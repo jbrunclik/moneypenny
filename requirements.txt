@@ -103,7 +103,7 @@ garminconnect==0.3.20
     # via -r requirements.in
 google-auth==2.62.0
     # via google-genai
-google-genai==3.3.0
+google-genai==3.6.1
     # via
     #   -r requirements.in
     #   langchain-google-genai
@@ -157,7 +157,7 @@ jsonpointer==3.4
     # via jsonpatch
 justext==3.0.2
     # via trafilatura
-langchain-core==1.8.3
+langchain-core==1.8.5
     # via
     #   -r requirements.in
     #   langchain-google-genai
@@ -165,15 +165,15 @@ langchain-core==1.8.3
     #   langgraph-checkpoint
     #   langgraph-prebuilt
     #   langgraph-sdk
-langchain-google-genai==4.5.0
+langchain-google-genai==4.5.3
     # via -r requirements.in
-langchain-protocol==0.0.20
+langchain-protocol==0.0.22
     # via
     #   langchain-core
     #   langgraph-sdk
 langdetect==1.0.9
     # via -r requirements.in
-langgraph==1.2.23
+langgraph==1.2.24
     # via -r requirements.in
 langgraph-checkpoint==4.3.0
     # via
@@ -254,7 +254,7 @@ pyasn1-modules==0.4.2
     # via google-auth
 pycparser==3.12 ; implementation_name != 'PyPy'
     # via cffi
-pydantic==2.14.3
+pydantic==2.14.4
     # via
     #   -r requirements.in
     #   apiflask
@@ -263,7 +263,7 @@ pydantic==2.14.3
     #   langchain-google-genai
     #   langgraph
     #   langsmith
-pydantic-core==2.50.4
+pydantic-core==2.50.5
     # via pydantic
 pyjwt==2.15.1
     # via -r requirements.in
@@ -286,7 +286,7 @@ pywebpush==2.5.0
     # via -r requirements.in
 pywin32==312 ; sys_platform == 'win32'
     # via docker
-pyyaml==6.0.3
+pyyaml==6.0.4
     # via
     #   -r requirements.in
     #   langchain-core
