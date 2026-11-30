@@ -25,7 +25,7 @@ const VIEWER_ID = 'pdf-viewer';
 // UI-local (F2): a race token for the open viewer's page renders
 let session = 0;
 
-export function closePdfViewer(): void {
+function closePdfViewer(): void {
   session++;
   document.getElementById(VIEWER_ID)?.remove();
 }
