@@ -48,6 +48,8 @@ production configuration it rejects.
 - **Page load**: `checkAuth()` validates token and schedules refresh
 - **Unreachable server at page load**: only an auth error (401, `AUTH_*`) signs out. A network error, timeout or 5xx keeps the token and retries `/auth/me` (`AUTH_CHECK_RETRY_DELAYS_MS`, at once on the `online` event) behind a "Can't reach Moneypenny - retrying..." toast; before Nov 15 2026 any failure signed out and cleared the drafts
 - **Refresh endpoint**: `POST /auth/refresh`
+- **User payload**: `/auth/me` and `POST /auth/google` return the same user object (`_user_payload()` in `routes/auth.py`): id, email, name, picture, `is_admin`, and the integration flags `todoist_connected` / `calendar_connected` ([Integrations](../features/integrations.md#connection-flags-at-startup))
+- **Logout and failed sign-in** (`logout()` in `state/slices/auth.ts`) also remove the chat list kept on the device ([App Shell](../features/ui-app-shell.md#chat-list-kept-on-the-device-nov-30-2026)); it is drawn before `/auth/me` answers, but only for an unexpired token's own user
 
 ### Token Security
 

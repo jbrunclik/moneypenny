@@ -451,7 +451,7 @@ other views, the input area must be restored. This is handled by `ensureInputAre
 **Main:**
 - [web/src/main.ts](../../web/src/main.ts) - Entry point
 - [web/src/core/init.ts](../../web/src/core/init.ts) - App startup order (one-line hook-ups)
-- [web/src/core/startup/](../../web/src/core/startup/) - Per-feature startup: app shell markup, sign-in, initial data and route, sync start, composer, message UI and scrolling, search, app status
+- [web/src/core/startup/](../../web/src/core/startup/) - Per-feature startup: app shell markup, the chat list kept on the device (`cached-list.ts`), sign-in, initial data and route, sync start, composer, message UI and scrolling, search, app status
 
 **Template:**
 - [src/templates/index.html](../../src/templates/index.html) - HTML shell

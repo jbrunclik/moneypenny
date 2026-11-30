@@ -9,6 +9,10 @@ The Planner is a dedicated productivity space that combines Todoist tasks and Go
 3. **Proactive Analysis**: On first load, LLM analyzes schedule and suggests priorities
 4. **Strategic Time-Blocking**: LLM helps allocate focus time and balance commitments
 
+The sidebar shows the Planner entry when the user has Todoist or Calendar connected,
+from the `todoist_connected` / `calendar_connected` flags `/auth/me` carries (Nov 30
+2026; see [Integrations](integrations.md#connection-flags-at-startup)).
+
 ## Planner-Specific Tool: refresh_planner_dashboard
 
 In planner mode, the LLM has access to an additional tool that ensures it always has current information after making changes.

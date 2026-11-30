@@ -85,9 +85,14 @@ for (const viewport of [
       await page.evaluate(() => document.getElementById('logout-btn')?.click());
       await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), CACHE_KEY)).toBeNull();
       await delayList(page);
+      // A device copy is drawn before the sign-in check, so it would be on
+      // screen by the time the (held) list request goes out
+      const listRequested = page.waitForRequest(
+        (r) => r.method() === 'GET' && /\/api\/conversations(\?|$)/.test(r.url())
+      );
       await page.reload();
+      await listRequested;
       await openDrawerIfMobile(page);
-      await page.waitForTimeout(LIST_DELAY_MS - 1000);
       await expect(page.locator('.conversation-item-wrapper', { hasText: 'Cached alpha' })).toHaveCount(0);
     });
   });

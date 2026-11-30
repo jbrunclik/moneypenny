@@ -76,6 +76,21 @@ answered 401 after a forced refresh - pass `was_connected=True`.
 Used by `todoist`, `google_calendar`, `garmin_connect`, `garmin_workout` and
 `rouvy_workout`.
 
+## Connection Flags at Startup
+
+`/auth/me` and the sign-in response (`_user_payload()` in
+[routes/auth.py](../../src/api/routes/auth.py)) carry `todoist_connected` and
+`calendar_connected`, read from the stored tokens only (Calendar also needs
+`is_google_calendar_configured()`) - no call to Todoist or Google. The sidebar's
+Planner entry shows when either is true (`shouldShowPlanner` in
+[Sidebar.ts](../../web/src/components/Sidebar.ts)). Startup no longer calls
+`/auth/todoist/status` or `/auth/calendar/status` (Nov 30 2026): they call Todoist and
+may refresh a Google token, and the chat list waited on them (~300 ms at p50, seconds at
+worst). Those endpoints stay for Settings, which validates the tokens; a flag can
+therefore say connected while a token has lapsed (the planner dashboard then reports
+that integration's error). Connecting or disconnecting in Settings updates the flags in
+the store (`components/settings/oauth.ts`, `todoist.ts`, `calendar.ts`).
+
 ## Key Files
 
 - [tools/__init__.py](../../src/agent/tools/__init__.py) - tool binding and anonymous-mode exclusions

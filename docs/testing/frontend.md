@@ -350,6 +350,10 @@ await page.request.post('/test/set-planner-integrations', {
   data: { todoist: true, calendar: false },
 });
 ```
+The E2E server also writes these into `/auth/me`'s `todoist_connected` /
+`calendar_connected` (`mock_integration_flags` in `tests/e2e_server/intercepts.py`),
+which is what decides the sidebar's Planner entry; set them before the page
+loads (or reload) for the entry to follow.
 
 **Custom Dashboard Data:**
 ```typescript

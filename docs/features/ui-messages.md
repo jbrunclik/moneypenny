@@ -1,7 +1,7 @@
 # Message Content
 
 How message content renders and is copied: links, images, code blocks, tables,
-diagrams and artifacts. Part of [UI Features](ui-features.md).
+math, diagrams and artifacts. Part of [UI Features](ui-features.md).
 
 ## URL Detection and Link Handling
 
@@ -129,6 +129,29 @@ A ```` ```mermaid ```` code block in an answer renders as an SVG diagram
   light and dark themes.
 - A block that doesn't parse stays the code block it was; the source stays in
   the DOM (hidden) so the copy button still copies it.
+
+## Math (KaTeX)
+
+`$...$` and `$$...$$` render with KaTeX in
+[markdown.ts](../../web/src/utils/markdown.ts) (`output: 'html'`; TeX it
+cannot salvage shows verbatim). Rendered formulas are cached
+(`KATEX_CACHE_MAX_ENTRIES` = 500, oldest unused first).
+
+- **Loaded on the first formula** (Nov 30 2026): KaTeX was 519 KB of the
+  1.25 MB startup bundle. Until `ensureKatex()` has it, a formula renders
+  as its TeX in a `<span class="math-pending">` (not cached); when the chunk
+  arrives, every `.math-pending` on screen is replaced in place, so a
+  finished streamed reply keeps its last frame. A failed load leaves the
+  TeX and the next formula retries.
+- **CSS comes with the chunk**: `katex.min.css` is imported alongside
+  `katex` in the dynamic import, and Vite's preload helper links it. A
+  *static* import's split CSS would never load (`app.py` injects only the
+  entry's CSS from the Vite manifest), which is why it used to sit in
+  `main.ts`.
+- **Not a stale page**: the load runs through `markOptionalChunkLoad`
+  ([optional-chunks.ts](../../web/src/utils/optional-chunks.ts)), so a
+  failed KaTeX chunk does not trigger the after-deploy reload
+  ([Deployment](../deployment.md#pages-loaded-before-a-deploy)).
 
 ## Inline Artifacts
 

@@ -1,6 +1,7 @@
 # App Shell
 
-Deep linking, the version update banner and the color scheme. Part of
+Deep linking, the chat list kept on the device, the version update banner and
+the color scheme. Part of
 [UI Features](ui-features.md).
 
 ## Deep Linking
@@ -53,6 +54,39 @@ The app supports hash-based routing (`#/conversations/{conversationId}`) for dee
 
 - Unit tests: [deeplink.test.ts](../../web/tests/unit/deeplink.test.ts) - Router function tests
 - E2E tests: [deeplink.spec.ts](../../web/tests/e2e/deeplink.spec.ts) - Full deep linking scenarios including browser navigation, edge cases, and pagination
+
+---
+
+## Chat list kept on the device (Nov 30 2026)
+
+A repeat open draws the last chat list at once instead of waiting for the
+network (the list used to wait ~340 ms at p50 after sign-in). On a phone the
+list sits in the closed drawer, so the gain is a full drawer when it opens.
+
+- **Kept**: [state/list-cache.ts](../../web/src/state/list-cache.ts) stores
+  the first page (`LIST_CACHE_MAX_ENTRIES` = 30, no `temp-` chats) under
+  `ai-chatbot-conversation-list-v1` (`STORAGE_KEY_CONVERSATION_LIST`) with the
+  user id and the nav row's planner flag only - no name, email or picture.
+  `startListCacheWriter` (started once per page in
+  `core/startup/initial-data.ts`) saves it after the server's list arrives
+  and on every change, at most once per `LIST_CACHE_WRITE_DEBOUNCE_MS` (2 s),
+  only while signed in.
+- **Drawn**: `drawCachedList()`
+  ([core/startup/cached-list.ts](../../web/src/core/startup/cached-list.ts))
+  runs in `init()` after the sidebar's handlers are wired and before the
+  sign-in check. `readListCache` returns the copy only for the stored token's
+  own user while the token is unexpired (claims decoded, not verified); any
+  other copy is removed. The nav row follows the copy's planner flag until
+  the user is known, so it does not jump in above the chats. The server's
+  list then replaces the copy.
+- **Removed** on logout and a failed sign-in (`logout()` calls
+  `clearListCache()`); `startSession` also redraws the then-empty list behind
+  the sign-in overlay.
+- **A chat opened during startup wins**: `loadInitialData` opens the initial
+  route only if the hash is unchanged since it started, so a tap on a drawn
+  chat is not navigated away from.
+- **Measured**: `list_ms` and `list_cached` in `client_boot_timings` (first
+  draw wins; see [Admin](admin.md#browser-errors)).
 
 ---
 

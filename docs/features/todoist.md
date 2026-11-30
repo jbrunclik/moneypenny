@@ -25,7 +25,7 @@ Each user connects their own Todoist account via OAuth 2.0 for AI-powered task m
 | `/auth/todoist/auth-url` | GET | Get OAuth authorization URL and state |
 | `/auth/todoist/connect` | POST | Exchange auth code for token |
 | `/auth/todoist/disconnect` | POST | Remove Todoist connection |
-| `/auth/todoist/status` | GET | Check connection status |
+| `/auth/todoist/status` | GET | Check connection status (calls Todoist; Settings only - startup reads `todoist_connected` from `/auth/me`, see [Integrations](integrations.md#connection-flags-at-startup)) |
 
 ## Todoist Tool Actions
 

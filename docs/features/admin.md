@@ -66,8 +66,11 @@ reports once, when ready, how long its stages took
 `client_boot_timings`, pruned on insert after `CLIENT_BOOT_TIMINGS_RETENTION_DAYS` = 90
 and beyond a user's newest `CLIENT_BOOT_TIMINGS_MAX_ROWS_PER_USER` = 3000): `response_end_ms` and `dom_content_loaded_ms` from navigation
 timing, then `script_ms` (main.ts runs), `auth_ms` (signed in), `data_ms` (the
-initial data stored), `route_ms` (the initial route open) and `ready_ms`, all ms
-since navigation start; plus `standalone`, `viewport` (mobile under 768 px),
+initial data stored), `route_ms` (the initial route open), `ready_ms` and
+`list_ms` (the chat list first drawn, from the device copy or the server's;
+Nov 30 2026, migration 0107), all ms since navigation start; plus
+`list_cached` (that first draw came from the copy kept on the device - see
+[App Shell](ui-app-shell.md#chat-list-kept-on-the-device-nov-30-2026)), `standalone`, `viewport` (mobile under 768 px),
 `connection` (effectiveType), `app_version`, the initial `route`, and
 `hidden`: the page went to the background before it was ready (marks then run
 up to a day; leave those rows out of medians). No admin

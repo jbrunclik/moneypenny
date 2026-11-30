@@ -133,6 +133,11 @@ open across a deploy still loses them afterwards, and its first lazy import
 `vite:preloadError` event; [web/src/core/stale-chunks.ts](../web/src/core/stale-chunks.ts)
 reloads the page once (the composer draft is persisted), and a second failure
 within `STALE_CHUNK_RELOAD_GUARD_MS` surfaces the error instead of looping.
+A chunk whose loader handles its own failure (KaTeX, Nov 30 2026) is loaded
+through `markOptionalChunkLoad` in
+[web/src/utils/optional-chunks.ts](../web/src/utils/optional-chunks.ts); while
+one is in flight a `vite:preloadError` is logged, not reloaded, so a page
+mid-reply does not jump.
 (Oct 14 2026: PDF attachments did nothing on click after the previous
 evening's deploy.)
 
