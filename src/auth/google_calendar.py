@@ -52,6 +52,11 @@ class GoogleCalendarApiError(Exception):
         self.timed_out = timed_out
 
 
+def is_google_calendar_configured() -> bool:
+    """Whether this deployment has Google Calendar OAuth credentials."""
+    return bool(Config.GOOGLE_CALENDAR_CLIENT_ID and Config.GOOGLE_CALENDAR_CLIENT_SECRET)
+
+
 def get_authorization_url(state: str) -> str:
     """Build the Google OAuth URL for Calendar access."""
     params = {

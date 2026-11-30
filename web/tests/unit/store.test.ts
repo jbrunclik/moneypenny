@@ -82,6 +82,8 @@ function createUser(email: string): User {
     name: 'Test User',
     picture: null,
     is_admin: false,
+    todoist_connected: false,
+    calendar_connected: false,
   };
 }
 

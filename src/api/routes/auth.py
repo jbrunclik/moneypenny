@@ -23,6 +23,7 @@ from src.api.schemas.auth import (
 from src.api.validation import validate_request
 from src.auth.admin import is_admin
 from src.auth.google_auth import GoogleAuthError, is_email_allowed, verify_google_id_token
+from src.auth.google_calendar import is_google_calendar_configured
 from src.auth.jwt_auth import create_token, require_auth
 from src.config import Config
 from src.db.models import User, db
@@ -84,14 +85,24 @@ def google_auth(data: GoogleAuthRequest) -> tuple[dict[str, Any], int]:
 
     return {
         "token": token,
-        "user": {
-            "id": user.id,
-            "email": user.email,
-            "name": user.name,
-            "picture": user.picture,
-            "is_admin": is_admin(user),
-        },
+        "user": _user_payload(user),
     }, 200
+
+
+def _user_payload(user: User) -> dict[str, str | bool | None]:
+    """The user as sign-in and /auth/me return it."""
+    return {
+        "id": user.id,
+        "email": user.email,
+        "name": user.name,
+        "picture": user.picture,
+        "is_admin": is_admin(user),
+        # The stored tokens only, no outside calls: startup shows the planner
+        # from these (Settings' status endpoints check the tokens themselves)
+        "todoist_connected": bool(user.todoist_access_token),
+        "calendar_connected": is_google_calendar_configured()
+        and bool(user.google_calendar_access_token),
+    }
 
 
 @auth.route("/client-id", methods=["GET"])
@@ -106,15 +117,7 @@ def get_client_id() -> dict[str, str]:
 @require_auth
 def me(user: User) -> dict[str, dict[str, str | bool | None]]:
     """Get current user info."""
-    return {
-        "user": {
-            "id": user.id,
-            "email": user.email,
-            "name": user.name,
-            "picture": user.picture,
-            "is_admin": is_admin(user),
-        }
-    }
+    return {"user": _user_payload(user)}
 
 
 @auth.route("/refresh", methods=["POST"])

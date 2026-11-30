@@ -19,7 +19,7 @@ class TestGetCalendarAuthUrl:
     def test_get_auth_url_success(self, client: FlaskClient, auth_headers: dict[str, str]) -> None:
         """Should return auth URL when calendar is configured."""
         with (
-            patch("src.api.routes.calendar._is_google_calendar_configured", return_value=True),
+            patch("src.api.routes.calendar.is_google_calendar_configured", return_value=True),
             patch("src.api.routes.calendar.get_google_calendar_auth_url") as mock_url,
         ):
             mock_url.return_value = "https://accounts.google.com/o/oauth2/v2/auth?..."
@@ -34,7 +34,7 @@ class TestGetCalendarAuthUrl:
         self, client: FlaskClient, auth_headers: dict[str, str]
     ) -> None:
         """Should return 400 when calendar is not configured."""
-        with patch("src.api.routes.calendar._is_google_calendar_configured", return_value=False):
+        with patch("src.api.routes.calendar.is_google_calendar_configured", return_value=False):
             response = client.get("/auth/calendar/auth-url", headers=auth_headers)
 
         assert response.status_code == 400
@@ -56,7 +56,7 @@ class TestConnectGoogleCalendar:
 
         state = issue_state(test_user.id, "calendar")
         with (
-            patch("src.api.routes.calendar._is_google_calendar_configured", return_value=True),
+            patch("src.api.routes.calendar.is_google_calendar_configured", return_value=True),
             patch("src.api.routes.calendar.exchange_calendar_code_for_tokens") as mock_exchange,
         ):
             mock_exchange.return_value = {
@@ -82,7 +82,7 @@ class TestConnectGoogleCalendar:
         self, client: FlaskClient, auth_headers: dict[str, str]
     ) -> None:
         """Should return 400 when calendar is not configured."""
-        with patch("src.api.routes.calendar._is_google_calendar_configured", return_value=False):
+        with patch("src.api.routes.calendar.is_google_calendar_configured", return_value=False):
             response = client.post(
                 "/auth/calendar/connect",
                 headers=auth_headers,
@@ -99,7 +99,7 @@ class TestConnectGoogleCalendar:
 
         state = issue_state(test_user.id, "calendar")
         with (
-            patch("src.api.routes.calendar._is_google_calendar_configured", return_value=True),
+            patch("src.api.routes.calendar.is_google_calendar_configured", return_value=True),
             patch("src.api.routes.calendar.exchange_calendar_code_for_tokens") as mock_exchange,
         ):
             mock_exchange.side_effect = GoogleCalendarAuthError("Exchange failed")
@@ -125,7 +125,7 @@ class TestConnectGoogleCalendar:
     ) -> None:
         """A state the server never issued must be rejected (S7 CSRF defense)."""
         with (
-            patch("src.api.routes.calendar._is_google_calendar_configured", return_value=True),
+            patch("src.api.routes.calendar.is_google_calendar_configured", return_value=True),
             patch("src.api.routes.calendar.exchange_calendar_code_for_tokens") as mock_exchange,
         ):
             response = client.post(
@@ -154,7 +154,7 @@ class TestConnectGoogleCalendar:
             )
 
         with (
-            patch("src.api.routes.calendar._is_google_calendar_configured", return_value=True),
+            patch("src.api.routes.calendar.is_google_calendar_configured", return_value=True),
             patch("src.api.routes.calendar.exchange_calendar_code_for_tokens") as mock_exchange,
         ):
             mock_exchange.return_value = {
@@ -186,7 +186,7 @@ class TestConnectGoogleCalendar:
                 "time",
                 return_value=_time.time() + oauth_state.OAUTH_STATE_TTL_SECONDS + 1,
             ),
-            patch("src.api.routes.calendar._is_google_calendar_configured", return_value=True),
+            patch("src.api.routes.calendar.is_google_calendar_configured", return_value=True),
         ):
             response = client.post(
                 "/auth/calendar/connect",
@@ -205,7 +205,7 @@ class TestConnectGoogleCalendar:
         other = test_database.get_or_create_user(email="other@example.com", name="Other")
         state = issue_state(other.id, "calendar")
 
-        with patch("src.api.routes.calendar._is_google_calendar_configured", return_value=True):
+        with patch("src.api.routes.calendar.is_google_calendar_configured", return_value=True):
             response = client.post(
                 "/auth/calendar/connect",
                 headers=auth_headers,
@@ -260,7 +260,7 @@ class TestGetCalendarStatus:
 
     def test_status_not_connected(self, client: FlaskClient, auth_headers: dict[str, str]) -> None:
         """Should return not connected when no token stored."""
-        with patch("src.api.routes.calendar._is_google_calendar_configured", return_value=True):
+        with patch("src.api.routes.calendar.is_google_calendar_configured", return_value=True):
             response = client.get("/auth/calendar/status", headers=auth_headers)
 
         assert response.status_code == 200
@@ -285,7 +285,7 @@ class TestGetCalendarStatus:
             email="user@example.com",
         )
 
-        with patch("src.api.routes.calendar._is_google_calendar_configured", return_value=True):
+        with patch("src.api.routes.calendar.is_google_calendar_configured", return_value=True):
             response = client.get("/auth/calendar/status", headers=auth_headers)
 
         assert response.status_code == 200
@@ -312,7 +312,7 @@ class TestGetCalendarStatus:
         )
 
         with (
-            patch("src.api.routes.calendar._is_google_calendar_configured", return_value=True),
+            patch("src.api.routes.calendar.is_google_calendar_configured", return_value=True),
             patch("src.auth.google_calendar.refresh_access_token") as mock_refresh,
         ):
             mock_refresh.side_effect = GoogleCalendarAuthError("Refresh failed")
@@ -342,7 +342,7 @@ class TestGetCalendarStatus:
         )
 
         with (
-            patch("src.api.routes.calendar._is_google_calendar_configured", return_value=True),
+            patch("src.api.routes.calendar.is_google_calendar_configured", return_value=True),
             patch("src.auth.google_calendar.refresh_access_token") as mock_refresh,
         ):
             mock_refresh.return_value = {
@@ -380,7 +380,7 @@ class TestGetCalendarStatus:
         )
 
         with (
-            patch("src.api.routes.calendar._is_google_calendar_configured", return_value=True),
+            patch("src.api.routes.calendar.is_google_calendar_configured", return_value=True),
             patch("src.auth.google_calendar.refresh_access_token") as mock_refresh,
         ):
             mock_refresh.side_effect = GoogleCalendarTransientError("Server error")
@@ -411,7 +411,7 @@ class TestGetCalendarStatus:
         )
 
         with (
-            patch("src.api.routes.calendar._is_google_calendar_configured", return_value=True),
+            patch("src.api.routes.calendar.is_google_calendar_configured", return_value=True),
             patch("src.auth.google_calendar.refresh_access_token") as mock_refresh,
         ):
             mock_refresh.side_effect = GoogleCalendarTokenRevokedError("Token revoked")
@@ -439,7 +439,7 @@ class TestGetCalendarStatus:
             email="user@example.com",
         )
 
-        with patch("src.api.routes.calendar._is_google_calendar_configured", return_value=True):
+        with patch("src.api.routes.calendar.is_google_calendar_configured", return_value=True):
             response = client.get("/auth/calendar/status", headers=auth_headers)
 
         assert response.status_code == 200
@@ -449,7 +449,7 @@ class TestGetCalendarStatus:
 
     def test_status_not_configured(self, client: FlaskClient, auth_headers: dict[str, str]) -> None:
         """Should return not connected when not configured."""
-        with patch("src.api.routes.calendar._is_google_calendar_configured", return_value=False):
+        with patch("src.api.routes.calendar.is_google_calendar_configured", return_value=False):
             response = client.get("/auth/calendar/status", headers=auth_headers)
 
         assert response.status_code == 200
@@ -473,7 +473,7 @@ class TestListCalendars:
         upstream: Any = None,
     ) -> Any:
         with (
-            patch("src.api.routes.calendar._is_google_calendar_configured", return_value=True),
+            patch("src.api.routes.calendar.is_google_calendar_configured", return_value=True),
             patch(
                 "src.api.routes.calendar.get_valid_calendar_access_token",
                 return_value="access" if connected else None,
@@ -507,7 +507,7 @@ class TestListCalendars:
         assert "error" not in data
 
     def test_not_configured_is_400(self, client: FlaskClient, auth_headers: dict[str, str]) -> None:
-        with patch("src.api.routes.calendar._is_google_calendar_configured", return_value=False):
+        with patch("src.api.routes.calendar.is_google_calendar_configured", return_value=False):
             response = client.get("/auth/calendar/calendars", headers=auth_headers)
 
         assert response.status_code == 400

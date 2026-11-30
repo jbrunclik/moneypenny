@@ -346,8 +346,6 @@ const DATA_STEPS = [
   'conversations.list',
   'models.list',
   'config.getUploadConfig',
-  'todoist.getStatus',
-  'calendar.getStatus',
   'renderConversationsList',
   'renderUserInfo',
   'refreshSpendWarning',

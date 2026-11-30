@@ -81,6 +81,8 @@ function createUser(): User {
     name: 'Test User',
     picture: 'https://example.com/pic.jpg',
     is_admin: false,
+    todoist_connected: false,
+    calendar_connected: false,
   };
 }
 

@@ -8583,6 +8583,16 @@
             "default": false,
             "title": "Is Admin",
             "type": "boolean"
+          },
+          "todoist_connected": {
+            "default": false,
+            "title": "Todoist Connected",
+            "type": "boolean"
+          },
+          "calendar_connected": {
+            "default": false,
+            "title": "Calendar Connected",
+            "type": "boolean"
           }
         },
         "required": [
@@ -8590,7 +8600,9 @@
           "email",
           "name",
           "picture",
-          "is_admin"
+          "is_admin",
+          "todoist_connected",
+          "calendar_connected"
         ],
         "title": "UserResponse",
         "type": "object"
@@ -9839,6 +9851,16 @@
             "default": false,
             "title": "Is Admin",
             "type": "boolean"
+          },
+          "todoist_connected": {
+            "default": false,
+            "title": "Todoist Connected",
+            "type": "boolean"
+          },
+          "calendar_connected": {
+            "default": false,
+            "title": "Calendar Connected",
+            "type": "boolean"
           }
         },
         "required": [
@@ -9846,7 +9868,9 @@
           "email",
           "name",
           "picture",
-          "is_admin"
+          "is_admin",
+          "todoist_connected",
+          "calendar_connected"
         ],
         "title": "UserResponse",
         "type": "object"

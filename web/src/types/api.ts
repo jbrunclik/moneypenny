@@ -49,11 +49,9 @@ export type PaginationDirection = (typeof PaginationDirection)[keyof typeof Pagi
 // User types
 // =============================================================================
 
-export type User = Schemas['UserContainerResponse.UserResponse'] & {
-  // Integration status - populated client-side after fetching status endpoints
-  todoist_connected?: boolean;
-  calendar_connected?: boolean;
-};
+// Carries the integration flags the planner's visibility reads (from the
+// stored tokens; Settings' status endpoints check the tokens themselves)
+export type User = Schemas['UserContainerResponse.UserResponse'];
 
 // =============================================================================
 // Conversation types

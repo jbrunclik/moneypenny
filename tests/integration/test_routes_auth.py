@@ -1,17 +1,19 @@
 """Integration tests for authentication routes."""
 
 import json
+from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 from unittest.mock import MagicMock, patch
 
 import jwt
+import pytest
 from flask.testing import FlaskClient
 
 from src.config import Config
 
 if TYPE_CHECKING:
-    from src.db.models import User
+    from src.db.models import Database, User
 
 
 class TestGoogleAuthRoute:
@@ -39,6 +41,19 @@ class TestGoogleAuthRoute:
         with patch.object(Config, "ADMIN_EMAILS", ["test@example.com"]):
             data = client.post("/auth/google", json={"credential": "valid-google-token"}).get_json()
         assert data["user"]["is_admin"] is True
+
+    def test_login_response_carries_the_integration_flags(
+        self,
+        client: FlaskClient,
+        mock_google_tokeninfo: MagicMock,
+        test_user: User,
+        test_database: Database,
+    ) -> None:
+        """The planner shows right after sign-in, without a reload."""
+        test_database.update_user_todoist_token(test_user.id, "todoist-token")
+        data = client.post("/auth/google", json={"credential": "valid-google-token"}).get_json()
+        assert data["user"]["todoist_connected"] is True
+        assert data["user"]["calendar_connected"] is False
 
     def test_successful_login_existing_user(
         self,
@@ -325,6 +340,69 @@ class TestRemovedUserIsLockedOut:
         self, client: FlaskClient, auth_headers: dict[str, str]
     ) -> None:
         assert client.get("/auth/me", headers=auth_headers).status_code == 200
+
+
+class TestMeReportsIntegrationFlags:
+    """Startup reads the planner's visibility from /auth/me (no status calls)."""
+
+    @pytest.fixture
+    def calendar_configured(self) -> Iterator[None]:
+        with (
+            patch.object(Config, "GOOGLE_CALENDAR_CLIENT_ID", "cid"),
+            patch.object(Config, "GOOGLE_CALENDAR_CLIENT_SECRET", "secret"),
+        ):
+            yield
+
+    def test_me_reports_integration_flags(
+        self,
+        client: FlaskClient,
+        auth_headers: dict[str, str],
+        test_user: User,
+        test_database: Database,
+        calendar_configured: None,
+    ) -> None:
+        test_database.update_user_todoist_token(test_user.id, "todoist-token")
+        test_database.update_user_google_calendar_tokens(test_user.id, "cal-token", "refresh")
+        data = client.get("/auth/me", headers=auth_headers).get_json()
+        assert data["user"]["todoist_connected"] is True
+        assert data["user"]["calendar_connected"] is True
+
+    def test_me_flags_false_without_tokens(
+        self, client: FlaskClient, auth_headers: dict[str, str], calendar_configured: None
+    ) -> None:
+        data = client.get("/auth/me", headers=auth_headers).get_json()
+        assert data["user"]["todoist_connected"] is False
+        assert data["user"]["calendar_connected"] is False
+
+    def test_me_calendar_false_when_not_configured(
+        self,
+        client: FlaskClient,
+        auth_headers: dict[str, str],
+        test_user: User,
+        test_database: Database,
+    ) -> None:
+        test_database.update_user_google_calendar_tokens(test_user.id, "cal-token", "refresh")
+        with patch.object(Config, "GOOGLE_CALENDAR_CLIENT_ID", ""):
+            data = client.get("/auth/me", headers=auth_headers).get_json()
+        assert data["user"]["calendar_connected"] is False
+
+    def test_me_makes_no_outside_calls(
+        self,
+        client: FlaskClient,
+        auth_headers: dict[str, str],
+        test_user: User,
+        test_database: Database,
+        calendar_configured: None,
+    ) -> None:
+        test_database.update_user_todoist_token(test_user.id, "todoist-token")
+        test_database.update_user_google_calendar_tokens(test_user.id, "cal-token", "refresh")
+        with (
+            patch("src.api.routes.todoist.get_todoist_user_info") as todoist_info,
+            patch("src.api.routes.calendar.get_valid_access_token") as calendar_token,
+        ):
+            assert client.get("/auth/me", headers=auth_headers).status_code == 200
+        todoist_info.assert_not_called()
+        calendar_token.assert_not_called()
 
 
 class TestMeReportsAdmin:

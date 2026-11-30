@@ -21,6 +21,10 @@ class UserResponse(ResponseModel):
     name: str
     picture: str | None = None
     is_admin: bool = False
+    # From the stored tokens only (no outside calls): startup shows the
+    # planner from these; Settings' status endpoints check the tokens
+    todoist_connected: bool = False
+    calendar_connected: bool = False
 
 
 class UserContainerResponse(ResponseModel):

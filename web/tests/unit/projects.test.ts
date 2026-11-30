@@ -147,7 +147,15 @@ beforeEach(() => {
     activeProjectId: null,
     conversations: [],
     currentConversation: null,
-    user: { id: 'user-1', email: 'a@b.c', name: 'Jiří', picture: null, is_admin: false },
+    user: {
+      id: 'user-1',
+      email: 'a@b.c',
+      name: 'Jiří',
+      picture: null,
+      is_admin: false,
+      todoist_connected: false,
+      calendar_connected: false,
+    },
   });
 });
 

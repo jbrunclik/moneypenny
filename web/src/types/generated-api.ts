@@ -9380,6 +9380,16 @@ export interface components {
              * @default false
              */
             is_admin: boolean;
+            /**
+             * Todoist Connected
+             * @default false
+             */
+            todoist_connected: boolean;
+            /**
+             * Calendar Connected
+             * @default false
+             */
+            calendar_connected: boolean;
         };
         /**
          * UserContainerResponse
@@ -10044,6 +10054,16 @@ export interface components {
              * @default false
              */
             is_admin: boolean;
+            /**
+             * Todoist Connected
+             * @default false
+             */
+            todoist_connected: boolean;
+            /**
+             * Calendar Connected
+             * @default false
+             */
+            calendar_connected: boolean;
         };
         /**
          * AuthResponse

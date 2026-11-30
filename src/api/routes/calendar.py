@@ -32,6 +32,7 @@ from src.auth.google_calendar import (
     fetch_calendar_list,
     get_valid_access_token,
     get_valid_calendar_access_token,
+    is_google_calendar_configured,
 )
 from src.auth.google_calendar import (
     compute_token_expiry as _compute_calendar_expiry,
@@ -47,7 +48,6 @@ from src.auth.google_calendar import (
 )
 from src.auth.jwt_auth import require_auth
 from src.auth.oauth_state import consume_state, issue_state
-from src.config import Config
 from src.db.models import User, db
 from src.utils.clock import to_api
 from src.utils.logging import get_logger
@@ -62,10 +62,6 @@ auth = APIBlueprint("calendar", __name__, url_prefix="/auth", tag="Calendar")
 # ============================================================================
 
 
-def _is_google_calendar_configured() -> bool:
-    return bool(Config.GOOGLE_CALENDAR_CLIENT_ID and Config.GOOGLE_CALENDAR_CLIENT_SECRET)
-
-
 # ============================================================================
 # Google Calendar Integration Routes
 # ============================================================================
@@ -77,7 +73,7 @@ def _is_google_calendar_configured() -> bool:
 @require_auth
 def get_calendar_auth_url(user: User) -> dict[str, str]:
     """Return the Google Calendar OAuth URL."""
-    if not _is_google_calendar_configured():
+    if not is_google_calendar_configured():
         raise_validation_error("Google Calendar integration is not configured")
 
     # State is stored server-side and validated on connect (S7)
@@ -94,7 +90,7 @@ def get_calendar_auth_url(user: User) -> dict[str, str]:
 @validate_request(GoogleCalendarConnectRequest)
 def connect_google_calendar(user: User, data: GoogleCalendarConnectRequest) -> dict[str, Any]:
     """Connect Google Calendar via OAuth."""
-    if not _is_google_calendar_configured():
+    if not is_google_calendar_configured():
         raise_validation_error("Google Calendar integration is not configured")
 
     logger.info("Google Calendar connection attempt", extra={"user_id": user.id})
@@ -167,7 +163,7 @@ def disconnect_google_calendar(user: User) -> dict[str, str]:
 @require_auth
 def get_google_calendar_status(user: User) -> dict[str, Any]:
     """Return Google Calendar connection status."""
-    if not _is_google_calendar_configured():
+    if not is_google_calendar_configured():
         return {
             "connected": False,
             "calendar_email": None,
@@ -234,7 +230,7 @@ def get_google_calendar_status(user: User) -> dict[str, Any]:
 @require_auth
 def list_available_calendars(user: User) -> dict[str, Any]:
     """List all available Google Calendars for the current user."""
-    if not _is_google_calendar_configured():
+    if not is_google_calendar_configured():
         raise_validation_error("Google Calendar integration is not configured")
 
     # Get valid access token

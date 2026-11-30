@@ -4,7 +4,6 @@
  */
 import { models, config } from '../../api/app';
 import { conversations } from '../../api/conversations';
-import { todoist, calendar } from '../../api/integrations';
 import { updateSendButtonState } from '../../components/MessageInput';
 import { renderModelDropdown } from '../../components/ModelSelector';
 import {
@@ -31,16 +30,14 @@ import { loadProjects } from '../projects';
 
 const log = createLogger('init');
 
-/** Fetch everything the first render needs, in parallel. */
+/**
+ * Fetch everything the first render needs, in parallel. The planner's
+ * visibility comes with the signed-in user (/auth/me's integration flags):
+ * the status endpoints call Todoist and Google, and the chat list waited on
+ * them (~300 ms at p50, seconds at worst - Nov 30 2026).
+ */
 function fetchInitialData() {
-  // Integration status decides the planner's visibility
-  return Promise.all([
-    conversations.list(),
-    models.list(),
-    config.getUploadConfig(),
-    todoist.getStatus().catch(() => ({ connected: false })),
-    calendar.getStatus().catch(() => ({ connected: false })),
-  ]);
+  return Promise.all([conversations.list(), models.list(), config.getUploadConfig()]);
 }
 
 /**
@@ -49,7 +46,7 @@ function fetchInitialData() {
  */
 function storeInitialData(
   store: AppState,
-  [convResult, modelsData, uploadConfig, todoistStatus, calendarStatus]: Awaited<
+  [convResult, modelsData, uploadConfig]: Awaited<
     ReturnType<typeof fetchInitialData>
   >,
 ): void {
@@ -64,21 +61,9 @@ function storeInitialData(
   store.setModels(modelsData.models, modelsData.default);
   store.setUploadConfig(uploadConfig);
 
-  // Update user with integration status for planner visibility
-  const currentUser = store.user;
-  if (currentUser) {
-    store.setUser({
-      ...currentUser,
-      todoist_connected: todoistStatus.connected,
-      calendar_connected: calendarStatus.connected,
-    });
-  }
-
   log.info('Initial data loaded', {
     conversationCount: convResult.conversations.length,
     modelCount: modelsData.models.length,
-    todoistConnected: todoistStatus.connected,
-    calendarConnected: calendarStatus.connected,
   });
 }
 

@@ -8,7 +8,7 @@ from datetime import date, datetime, timedelta
 from fnmatch import fnmatch
 from typing import Any
 
-from flask import Flask, g, jsonify, request
+from flask import Flask, Response, g, jsonify, request
 from pydantic import BaseModel
 
 from src.utils.clock import local_today, to_api, utc_now
@@ -336,8 +336,22 @@ def intercept_kv_store() -> Any | None:
     return None
 
 
+def mock_integration_flags(response: Response) -> Response:
+    """Report the planner's mocked integrations on /auth/me (the app reads
+    the planner's visibility from the user, not the status endpoints)."""
+    if request.path != "/auth/me" or response.status_code != 200:
+        return response
+    data = response.get_json(silent=True)
+    if isinstance(data, dict) and isinstance(data.get("user"), dict):
+        data["user"]["todoist_connected"] = bool(MOCK_CONFIG.get("planner_todoist_connected"))
+        data["user"]["calendar_connected"] = bool(MOCK_CONFIG.get("planner_calendar_connected"))
+        response.set_data(jsonify(data).get_data())
+    return response
+
+
 def register_intercepts(app: Flask) -> None:
     """Answer the faked endpoints before their real routes run."""
+    app.after_request(mock_integration_flags)
     app.before_request(intercept_missing_assets)
     app.before_request(intercept_search)
     app.before_request(intercept_planner)
