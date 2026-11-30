@@ -1,5 +1,5 @@
 import { test, expect } from '../global-setup';
-import { appReady, nextFrames } from './waits';
+import { appReady, nextFrames, scrollSettled } from './waits';
 
 const ANNOTATIONS = {
   summary: { checked: true, source_count: 1 },
@@ -21,6 +21,10 @@ for (const streaming of [true, false]) {
       await page.fill('#message-input', 'Check my claims please');
       await page.click('#send-btn');
       await expect(page.locator('.grounding-footer')).toHaveText(/1 of 2 claims from sources · 1 without a source/, { timeout: 15000 });
+      // The send glide can still be moving the reply: a click whose press and
+      // release land on different spots fires on the list, not the footer
+      // (CI trace Nov 30 2026: footer focused, no sheet)
+      await scrollSettled(page);
     });
 
     test('underline opens a card; Look it up sends a follow-up', async ({ page }) => {
