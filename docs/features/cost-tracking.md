@@ -121,6 +121,14 @@ runs through LangChain, which cannot send the tier, and the judge is ~6% of a
 run's cost (a smoke run's judge: $0.08 of $1.28), not worth a queue on every
 case. Batch (up to 24 h) fits none of them.
 
+Re-measured Nov 30 2026 (Nov 17-30, `side_costs` and the journal): of 113
+memory review passes, 48 ran on Flex ($0.401, $0.008 a pass) and 60 fell back
+on a 503 ($0.947, $0.016 a pass); a fallback waited a median 2.5 s before the
+standard call. Defrag ran on Flex 12 nights of 14 ($0.193; one 504 after the
+full 600 s). About half the reviews fall back, but the fallback costs only a
+few seconds of a background thread and the Flex half still saves ~$0.4 a
+fortnight, so both flags stay on.
+
 Thinking level: side calls go through `chat_model()`
 ([gemini_clients.py](../../src/agent/gemini_clients.py)), which sends no
 thinking level unless asked - and Gemini 4 Hydrogen's API default is high. Each

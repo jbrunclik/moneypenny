@@ -370,6 +370,10 @@ the item id too. Before a run, `job_spend_today` sums the item's own unattended 
 local midnight (the user's turns in the chat don't count); over the budget the run is
 skipped and recorded ("Scheduled item over budget"), not counted as a failure, until the
 next day. The default is a backstop: the costliest real day of any job was $0.20 (Nov 3-17).
+Re-measured Nov 30 2026 (Nov 17-30): no "Scheduled item over budget" and no "Scheduled
+item stopped after failures"; 46 recurring job-days at a median $0.071, p90 $0.12, max
+$0.19; all unattended spend $0.15-0.41 a day. Of 25 "Turn wrap-up notice" lines, 24 were
+cost notices (median $0.32); 7 chat turns and no job turn still stopped on `cost`.
 
 ## Command Center UI
 

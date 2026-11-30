@@ -197,6 +197,14 @@ Additional guards:
   with "Restore this version" (`POST /api/memories/<id>/restore-previous`). The two
   texts swap, so a restore can itself be undone. One level only.
 
+Re-measured Nov 30 2026 (Nov 16-30): no write set an end date - 0 of 14
+"Memory added via tool" and 29 "Memory updated via tool" lines, 0 of 130 live
+memories - so "Memories expired" was 0 on all 13 nights. The prompt's one line
+("Situations that hold for a while ... with valid_until") is ignored, and the
+background review's prompt does not mention end dates at all (TODO.md). No
+"Memory previous text restored" yet; 20 of the 31 memories changed since Nov 17
+carry a previous text.
+
 ### Episodic Recall (Conversation Search)
 
 Memory holds a small set of curated facts. Everything else that was ever discussed is

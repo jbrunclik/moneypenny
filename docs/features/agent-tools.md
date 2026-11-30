@@ -141,6 +141,10 @@ all agree — the first two are the obvious ones, the third is easy to miss:
   the quota, and Exa's 402 benches it for search too; other failures leave search
   alone. When Exa cannot read it either the error says "(also unavailable through
   the reading service)". One "Page read via fallback" line per read.
+  Re-measured Nov 30 2026 (Nov 16-30): the research fetch failure share fell from
+  27% to 9% (254 of 2,835 pages in 505 `research` calls); all 454 fallback reads
+  succeeded (355 after a 403, 13 after a 429, 86 PDFs) for $0.45 in total. Grounding
+  found 28% of 1,527 claims `not_found` over 355 checks.
 - **Long pages, links, data** (Nov 15 2026): `fetch_url(url, start=0)` returns
   `HTML_TEXT_MAX_LENGTH` characters from `start`; a cut page ends with "[Truncated at
   N of M characters - call fetch_url with start=N for more]", a trusted note outside
