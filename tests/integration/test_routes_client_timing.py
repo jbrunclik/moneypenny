@@ -137,3 +137,23 @@ def test_a_runaway_client_keeps_only_its_newest_rows(
     for route in ["a", "b", "c", "d", "e"]:
         client.post(URL, json=_report(route=route), headers=auth_headers)
     assert sorted(row["route"] for row in _rows(test_database)) == ["c", "d", "e"]
+
+
+def test_the_list_ready_mark_and_its_source_are_stored(
+    client: FlaskClient, auth_headers: dict[str, str], test_database: Database
+) -> None:
+    # When the chat list was first drawn, and whether from the device copy
+    report = _report(list_cached=True)
+    report["marks"]["list_ms"] = 150
+    assert client.post(URL, json=report, headers=auth_headers).status_code == 204
+    [row] = _rows(test_database)
+    assert (row["list_ms"], row["list_cached"]) == (150, 1)
+
+
+def test_a_report_without_the_list_mark_still_stores(
+    client: FlaskClient, auth_headers: dict[str, str], test_database: Database
+) -> None:
+    # A page loaded before the deploy sends the old shape
+    assert client.post(URL, json=_report(), headers=auth_headers).status_code == 204
+    [row] = _rows(test_database)
+    assert (row["list_ms"], row["list_cached"]) == (None, 0)

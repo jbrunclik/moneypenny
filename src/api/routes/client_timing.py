@@ -26,6 +26,7 @@ def report_client_timing(user: User, data: ClientTimingReport) -> tuple[str, int
             "app_version": data.app_version,
             "route": data.route,
             "hidden": data.hidden,
+            "list_cached": data.list_cached,
         },
     )
     return "", 204

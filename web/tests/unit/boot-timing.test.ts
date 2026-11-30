@@ -6,7 +6,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const report = vi.fn((_body: unknown) => Promise.resolve());
 vi.mock('@/api/client-timing', () => ({ clientTiming: { report: (b: unknown) => report(b) } }));
 
-const { markBootStage, reportBootTiming, routeLabel, _resetBootTiming } = await import(
+const { markBootStage, markListReady, reportBootTiming, routeLabel, _resetBootTiming } = await import(
   '@/core/startup/boot-timing'
 );
 
@@ -59,6 +59,28 @@ describe('reportBootTiming', () => {
     Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
     reportBootTiming(route);
     expect((report.mock.calls[0]?.[0] as { hidden: boolean }).hidden).toBe(true);
+  });
+
+  it('reports when the chat list was first ready, and whether it came from the device', () => {
+    const now = vi.spyOn(performance, 'now').mockReturnValue(150.2);
+    markBootStage('auth');
+    markListReady(true);
+    now.mockReturnValue(640);
+    markListReady(false); // the server's list replacing the device copy
+    reportBootTiming(route);
+    const body = report.mock.calls[0]?.[0] as unknown as {
+      marks: Record<string, number | null>;
+      list_cached: boolean;
+    };
+    expect(body.marks.list_ms).toBe(150);
+    expect(body.list_cached).toBe(true);
+  });
+
+  it('a list drawn only from the server is not flagged cached', () => {
+    markBootStage('auth');
+    markListReady(false);
+    reportBootTiming(route);
+    expect((report.mock.calls[0]?.[0] as { list_cached: boolean }).list_cached).toBe(false);
   });
 
   it('a load that stayed in view is not flagged', () => {

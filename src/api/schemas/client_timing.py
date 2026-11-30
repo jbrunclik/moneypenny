@@ -25,6 +25,8 @@ class BootMarks(RequestModel):
     data_ms: _Mark = None
     route_ms: _Mark = None
     ready_ms: _Mark = None
+    # The chat list first drawn (from the device copy or the server)
+    list_ms: _Mark = None
 
 
 class ClientTimingReport(RequestModel):
@@ -39,3 +41,6 @@ class ClientTimingReport(RequestModel):
     app_version: str | None = Field(None, max_length=64)
     route: str = Field(..., min_length=1, max_length=24, description="The initial route type")
     hidden: bool = Field(False, description="The page went to the background before it was ready")
+    list_cached: bool = Field(
+        False, description="The chat list was first drawn from the copy kept on the device"
+    )

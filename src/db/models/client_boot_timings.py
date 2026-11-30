@@ -28,6 +28,7 @@ BOOT_MARKS = (
     "data_ms",
     "route_ms",
     "ready_ms",
+    "list_ms",
 )
 
 
@@ -41,6 +42,7 @@ class BootTiming(TypedDict):
     app_version: str | None
     route: str
     hidden: bool
+    list_cached: bool
 
 
 class ClientBootTimingsMixin:
@@ -63,8 +65,9 @@ class ClientBootTimingsMixin:
                 conn,
                 f"""INSERT INTO client_boot_timings
                     (user_id, created_at, {", ".join(BOOT_MARKS)},
-                     standalone, viewport, connection, app_version, route, hidden)
-                    VALUES ({", ".join("?" * (len(BOOT_MARKS) + 8))})""",
+                     standalone, viewport, connection, app_version, route, hidden,
+                     list_cached)
+                    VALUES ({", ".join("?" * (len(BOOT_MARKS) + 9))})""",
                 (
                     user_id,
                     to_db(now),
@@ -75,6 +78,7 @@ class ClientBootTimingsMixin:
                     timing["app_version"],
                     timing["route"],
                     int(timing["hidden"]),
+                    int(timing["list_cached"]),
                 ),
             )
             self._execute_with_timing(

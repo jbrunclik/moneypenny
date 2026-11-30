@@ -271,6 +271,12 @@ The review itself changes nothing in production and edits nothing but
   `ready_ms` by `standalone` x `viewport` (home-screen app vs tab, mobile vs
   desktop) over `hidden = 0` rows (a load backgrounded mid-start is flagged
   `hidden` and reports minutes), and which stage (`auth_ms` -> `data_ms` -> `route_ms`) grew.
+  From Nov 30 2026 also `list_ms` (the chat list first drawn - on a phone,
+  into the closed drawer) by `list_cached` (from the device copy) x device:
+  baseline before the change, the list arrived with `data` at 567 / 946 ms
+  (p50 / p90, home-screen app on mobile) and `data - auth` was 338 / 500 ms.
+  A falling cached share means the device copy is being refused (token, user
+  or version) more often than expected.
 - Agent files (Nov 16 2026): "office text extracted" lines - any `error`
   (a real document that could not be read is a bug), the `truncated` share
   and `ms`; "Failed to prepare media for Gemini" with an `audio/` type; and

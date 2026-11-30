@@ -11439,6 +11439,11 @@ export interface components {
              * @default null
              */
             ready_ms?: number | null;
+            /**
+             * List Ms
+             * @default null
+             */
+            list_ms?: number | null;
         };
         /**
          * ClientTimingReport
@@ -11479,6 +11484,12 @@ export interface components {
              * @default false
              */
             hidden?: boolean;
+            /**
+             * List Cached
+             * @description The chat list was first drawn from the copy kept on the device
+             * @default false
+             */
+            list_cached?: boolean;
         };
         /**
          * GarminStatusResponse

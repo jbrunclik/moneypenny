@@ -12571,6 +12571,20 @@
             ],
             "default": null,
             "title": "Ready Ms"
+          },
+          "list_ms": {
+            "anyOf": [
+              {
+                "maximum": 86400000,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "List Ms"
           }
         },
         "title": "BootMarks",
@@ -12635,6 +12649,12 @@
             "default": false,
             "description": "The page went to the background before it was ready",
             "title": "Hidden",
+            "type": "boolean"
+          },
+          "list_cached": {
+            "default": false,
+            "description": "The chat list was first drawn from the copy kept on the device",
+            "title": "List Cached",
             "type": "boolean"
           }
         },

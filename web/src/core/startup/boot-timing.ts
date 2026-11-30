@@ -8,7 +8,7 @@ import { clientTiming, type ClientTimingReport } from '../../api/client-timing';
 import { MOBILE_BREAKPOINT_PX } from '../../config';
 import type { InitialRoute } from '../../router/deeplink';
 
-type Stage = 'script' | 'auth' | 'data' | 'route' | 'ready';
+type Stage = 'script' | 'auth' | 'list' | 'data' | 'route' | 'ready';
 
 // This load's stage marks
 const marks: Partial<Record<Stage, number>> = {};
@@ -19,6 +19,8 @@ let reported = false;
 let hidden = false;
 // UI-local (F2): the visibility listener is in place
 let watching = false;
+// UI-local (F2): the chat list was first drawn from the copy on the device
+let listCached = false;
 
 function noteHidden(): void {
   if (document.visibilityState === 'hidden' && !reported) hidden = true;
@@ -34,11 +36,22 @@ export function markBootStage(stage: Stage): void {
   }
 }
 
+/**
+ * The chat list is ready in the sidebar (drawn, whether or not a phone's
+ * drawer is open): the first call wins, so the server's list replacing the
+ * device copy keeps the device copy's time and source.
+ */
+export function markListReady(cached: boolean): void {
+  if (marks.list === undefined) listCached = cached;
+  markBootStage('list');
+}
+
 /** Test hook: a fresh page load. */
 export function _resetBootTiming(): void {
   for (const stage of Object.keys(marks) as Stage[]) delete marks[stage];
   reported = false;
   hidden = false;
+  listCached = false;
 }
 
 /** The initial route as a short label ("conversation", "planner", "home"...). */
@@ -74,6 +87,7 @@ function stageMarks(): ClientTimingReport['marks'] {
     data_ms: marks.data ?? null,
     route_ms: marks.route ?? null,
     ready_ms: marks.ready ?? null,
+    list_ms: marks.list ?? null,
   };
 }
 
@@ -99,6 +113,7 @@ export function reportBootTiming(route: InitialRoute | null | undefined): void {
     ...device(),
     route: routeLabel(route),
     hidden,
+    list_cached: listCached,
   };
   // Telemetry: a lost report is acceptable, a retried one would double-count
   clientTiming.report(report).catch(() => {});
