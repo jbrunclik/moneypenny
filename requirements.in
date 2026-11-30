@@ -18,11 +18,11 @@ langchain-core>=1.8.4
 pyjwt>=2.15.1
 
 # Web tools
-httpx>=0.28.1
+httpx>=0.29.0
 httpx2>=2.16.1  # google-genai 3.x's HTTP client; retry.py matches its errors
 beautifulsoup4>=4.15.0
 html2text>=2025.4.15
-trafilatura>=2.3.1
+trafilatura>=2.4.0
 ddgs>=9.16.0
 playwright>=1.65.0
 
@@ -52,7 +52,7 @@ yoyo-migrations>=9.0
 pyyaml>=6.0.4
 
 # HEIC/HEIF image uploads
-pillow-heif>=1.8.0
+pillow-heif>=1.9.0
 # Office uploads read as text (Nov 2026); defusedxml makes openpyxl parse safely
 python-docx>=1.2.0,<2
 openpyxl>=3.1.5,<4
