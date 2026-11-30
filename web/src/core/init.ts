@@ -39,6 +39,7 @@ import { initAppStatus } from './startup/app-status';
 import { markAppReady } from './startup/app-ready';
 import { initAuthEvents, startSession } from './startup/auth';
 import { drawCachedList } from './startup/cached-list';
+import { rememberStartupHash } from './startup/initial-data';
 import { initComposer } from './startup/composer';
 import { initShortcuts } from './shortcuts';
 import { initMessageEvents } from './startup/message-events';
@@ -110,7 +111,9 @@ export async function init(): Promise<void> {
   const initialRoute = initDeepLinking(handleDeepLinkNavigation);
 
   // Before the sign-in check, after the sidebar's handlers are wired (a tap
-  // on a drawn chat works): the last chat list kept on the device
+  // on a drawn chat works): the last chat list kept on the device. The hash
+  // is noted first, so a chat tapped in it wins over the initial route
+  rememberStartupHash();
   drawCachedList();
 
   // After every init* above: signing in renders data into those components

@@ -35,6 +35,17 @@ const log = createLogger('init');
 // (a sign-in after logout loads data again)
 let stopListCacheWriter: (() => void) | undefined;
 
+// UI-local (F2): the URL hash when the boot started, before the list kept on
+// the device was drawn - a chat tapped during the sign-in check (which can
+// retry for long offline) must win over the initial route too. Consumed by
+// the boot's data load; a later sign-in compares against its own start.
+let startupHash: string | null = null;
+
+/** Note the boot's URL hash, before anything drawn can be tapped. */
+export function rememberStartupHash(): void {
+  startupHash = window.location.hash;
+}
+
 /** Test hook: a fresh page (no writer started yet). */
 export function _resetListCacheWriter(): void {
   stopListCacheWriter?.();
@@ -129,7 +140,8 @@ export async function loadInitialData(initialRoute?: InitialRoute | null): Promi
   log.debug('Loading initial data', { initialRoute });
   const store = useStore.getState();
   store.setLoading(true);
-  const hashAtStart = window.location.hash;
+  const hashAtStart = startupHash ?? window.location.hash;
+  startupHash = null;
 
   // Heal silently-rotated push endpoints (idempotent upsert; needs auth,
   // which this post-login path guarantees)

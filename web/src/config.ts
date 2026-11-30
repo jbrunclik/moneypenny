@@ -107,6 +107,9 @@ export const OUTBOX_RESEND_DELAY_MS = 1000;
 /** Rendered formulas kept (streaming re-renders a reply's math every frame) */
 export const KATEX_CACHE_MAX_ENTRIES = 500;
 
+/** After KaTeX failed to load, wait this long before a formula tries again */
+export const KATEX_RETRY_AFTER_MS = 30 * MS_PER_SECOND;
+
 /**
  * Only sends younger than this go again on their own: an old failed request
  * ("turn the heating off", typed offline last week) waits for the user's Retry

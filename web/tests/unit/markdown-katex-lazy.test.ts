@@ -7,9 +7,13 @@
 import { describe, it, expect, vi } from 'vitest';
 import { ensureKatex, renderMarkdown, _setKatexLoader } from '@/utils/markdown';
 import { setSanitizedHtml } from '@/utils/dom';
+import { KATEX_RETRY_AFTER_MS } from '@/config';
 
 describe('KaTeX before it has loaded', () => {
-  it('a failed load leaves the TeX visible and the next formula retries', async () => {
+  it('a failed load leaves the TeX visible and retries only after a pause', async () => {
+    // A streaming reply renders every frame: without the pause a missing
+    // chunk would be requested at frame rate for the rest of the reply
+    vi.useFakeTimers({ toFake: ['Date'] });
     const failing = vi.fn(() => Promise.reject(new Error('chunk 404 after a deploy')));
     _setKatexLoader(failing);
     const html = renderMarkdown('Area $x^2$ here');
@@ -18,8 +22,14 @@ describe('KaTeX before it has loaded', () => {
     expect(html).not.toContain('class="katex"');
     await expect(ensureKatex()).resolves.toBeUndefined();
     renderMarkdown('Again $y$');
+    renderMarkdown('Again $y$ and more');
+    expect(failing).toHaveBeenCalledTimes(1);
+    vi.setSystemTime(Date.now() + KATEX_RETRY_AFTER_MS);
+    renderMarkdown('Later $z$');
     expect(failing).toHaveBeenCalledTimes(2);
+    await ensureKatex();
     _setKatexLoader();
+    vi.useRealTimers();
   });
 
   it('escapes the TeX it shows', () => {

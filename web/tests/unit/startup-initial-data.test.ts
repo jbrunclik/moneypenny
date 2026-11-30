@@ -70,7 +70,7 @@ vi.mock('@/core/startup/sync', () => ({
   }),
 }));
 
-import { _resetListCacheWriter, loadInitialData } from '@/core/startup/initial-data';
+import { _resetListCacheWriter, loadInitialData, rememberStartupHash } from '@/core/startup/initial-data';
 import { openInitialRoute } from '@/core/startup/initial-route';
 import { toast } from '@/components/Toast';
 import { calendar, todoist } from '@/api/integrations';
@@ -141,6 +141,26 @@ describe('loadInitialData', () => {
     await loadInitialData({ isPlanner: true } as unknown as InitialRoute);
     expect(openInitialRoute).not.toHaveBeenCalled();
     expect(h.calls).toContain('startSync');
+  });
+
+  it('a chat opened during the sign-in check (before data loads) also wins', async () => {
+    // The device copy is drawn before the sign-in check, which can take long
+    // (retrying offline): the boot hash is noted then, not when data loads
+    window.location.hash = '#/planner';
+    rememberStartupHash();
+    window.location.hash = '#/conversation/c9'; // tapped while /auth/me was in flight
+    await loadInitialData({ isPlanner: true } as unknown as InitialRoute);
+    expect(openInitialRoute).not.toHaveBeenCalled();
+  });
+
+  it('a sign-in later in the session compares against its own start', async () => {
+    window.location.hash = '#/planner';
+    rememberStartupHash();
+    await loadInitialData({ isPlanner: true } as unknown as InitialRoute); // boot load
+    vi.mocked(openInitialRoute).mockClear();
+    window.location.hash = '#/conversation/c9';
+    await loadInitialData({ type: 'conversation' } as unknown as InitialRoute); // auth:login
+    expect(openInitialRoute).toHaveBeenCalledTimes(1);
   });
 
   it('opens the initial route while loading, and starts sync only after it', async () => {

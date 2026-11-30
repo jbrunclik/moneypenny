@@ -1,7 +1,7 @@
 import { marked, type Tokens } from 'marked';
 import DOMPurify from 'dompurify';
 import type katexModule from 'katex';
-import { KATEX_CACHE_MAX_ENTRIES } from '../config';
+import { KATEX_CACHE_MAX_ENTRIES, KATEX_RETRY_AFTER_MS } from '../config';
 import hljs from 'highlight.js/lib/core';
 import { COPY_ICON } from './icons';
 import { escapeHtml, setSanitizedHtml, type SanitizedHtml } from './dom';
@@ -121,6 +121,8 @@ async function importKatex(): Promise<Katex> {
 let katexLib: Katex | null = null;
 let katexLoading: Promise<void> | null = null;
 let loadKatex: () => Promise<Katex> = importKatex;
+// When the last load failed (0: never)
+let katexFailedAt = 0;
 
 /**
  * Draw the formulas already on screen as math, in place (a finished
@@ -137,15 +139,21 @@ function renderPendingMathOnScreen(): void {
   }
 }
 
-/** Load KaTeX (once; after a failed load the next call retries). */
+/**
+ * Load KaTeX (once). After a failed load, calls within KATEX_RETRY_AFTER_MS
+ * do nothing: a streaming reply renders every frame, and each would request
+ * the missing chunk again.
+ */
 export function ensureKatex(): Promise<void> {
   if (katexLib) return Promise.resolve();
+  if (Date.now() - katexFailedAt < KATEX_RETRY_AFTER_MS) return Promise.resolve();
   katexLoading ??= markOptionalChunkLoad(loadKatex)
     .then((lib) => {
       katexLib = lib;
       renderPendingMathOnScreen();
     })
     .catch((error: unknown) => {
+      katexFailedAt = Date.now();
       log.warn('KaTeX failed to load; formulas stay as TeX', { error });
     })
     .finally(() => {
@@ -158,6 +166,7 @@ export function ensureKatex(): Promise<void> {
 export function _setKatexLoader(loader?: () => Promise<Katex>): void {
   loadKatex = loader ?? importKatex;
   katexLoading = null;
+  katexFailedAt = 0;
 }
 
 /** Show a formula's TeX verbatim (before KaTeX loads, or TeX it can't salvage). */
