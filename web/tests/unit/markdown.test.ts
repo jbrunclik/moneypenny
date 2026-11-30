@@ -2,7 +2,7 @@
  * Unit tests for markdown rendering — XSS prevention and feature regression
  */
 import { beforeAll, describe, it, expect, vi } from 'vitest';
-import { highlightCode, hljs, renderMarkdown, setQuizRenderer } from '@/utils/markdown';
+import { ensureKatex, highlightCode, hljs, renderMarkdown, setQuizRenderer } from '@/utils/markdown';
 import { renderQuizBlock } from '@/components/QuizBlock';
 
 describe('renderMarkdown XSS prevention', () => {
@@ -106,6 +106,11 @@ describe('renderMarkdown preserves legitimate features', () => {
 });
 
 describe('LaTeX math rendering (KaTeX)', () => {
+  // KaTeX loads on the first formula; these test the rendering once loaded
+  beforeAll(async () => {
+    await ensureKatex();
+  });
+
   it('renders inline $...$ math', () => {
     const html = renderMarkdown('The formula $E = mc^2$ is famous.');
     expect(html).toContain('class="katex"');

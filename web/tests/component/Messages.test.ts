@@ -48,6 +48,7 @@ vi.mock('@/components/messages/thumbnail-loader', async (importOriginal) => {
 
 // Import after mocks are set up
 import { renderMessages, addMessageToUI, removeRenderedMessagesFrom } from '@/components/messages';
+import { ensureKatex } from '@/utils/markdown';
 import { enableScrollOnImageLoad, disableScrollOnImageLoad } from '@/components/messages/image-load-scroll';
 
 // Helper to create mock message
@@ -259,6 +260,16 @@ describe('Messages - renderMessages', () => {
       const userMessage = container?.querySelector('.message.user');
       expect(userMessage).not.toBeNull();
       expect(userMessage?.innerHTML).toContain('Hello world');
+    });
+
+    it('a formula drawn before KaTeX loads becomes math once it has', async () => {
+      renderMessages([createMessage('1', 'Area is $x^2$ here', 'assistant')]);
+      const content = (): HTMLElement =>
+        document.querySelector('.message.assistant .message-content') as HTMLElement;
+      expect(content().querySelector('.math-pending')?.textContent).toBe('$x^2$');
+      await ensureKatex();
+      expect(content().querySelector('.math-pending')).toBeNull();
+      expect(content().querySelector('.katex')).not.toBeNull();
     });
 
     it('renders assistant messages correctly', () => {

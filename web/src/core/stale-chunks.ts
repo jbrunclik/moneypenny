@@ -10,6 +10,7 @@
 
 import { STALE_CHUNK_RELOAD_GUARD_MS } from '../config';
 import { createLogger } from '../utils/logger';
+import { optionalChunkLoadPending } from '../utils/optional-chunks';
 
 const log = createLogger('stale-chunks');
 
@@ -35,6 +36,11 @@ function writeReloadedAt(now: number): boolean {
 
 export function initStaleChunkReload(): void {
   window.addEventListener('vite:preloadError', (event) => {
+    // KaTeX and the like handle their own failure (the import rejects)
+    if (optionalChunkLoadPending()) {
+      log.warn('Optional chunk failed to load', { event });
+      return;
+    }
     const now = Date.now();
     if (now - readReloadedAt() < STALE_CHUNK_RELOAD_GUARD_MS) {
       log.warn('Lazy chunk failed again right after a reload', { event });

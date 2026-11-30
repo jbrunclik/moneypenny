@@ -22,10 +22,10 @@ import '@fontsource-variable/inter';
 import '@fontsource-variable/bricolage-grotesque';
 import './styles/main.css';
 import 'highlight.js/styles/github-dark.css';
-// KaTeX CSS must load at the ENTRY point: imported from markdown.ts it lands
-// in a code-split chunk's CSS, which the Flask template never injects
-// (app.py injects only the main entry's css file from the Vite manifest)
-import 'katex/dist/katex.min.css';
+// KaTeX (and its CSS) is not here: utils/markdown.ts imports it on the
+// first formula (Nov 30 2026). A *static* import's split CSS would never be
+// injected (app.py links only the entry's css from the Vite manifest); a
+// dynamic import's CSS is linked by Vite's preload helper at load time.
 
 import { init } from './core/init';
 import { initStaleChunkReload } from './core/stale-chunks';

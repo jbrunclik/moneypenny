@@ -83,6 +83,7 @@ const SKIPPED_FOR_SPEECH = [
   'table',
   '.mermaid-diagram',
   '.katex',
+  '.math-pending',
   '.artifact-list',
   '.claim-cite',
   '.grounding-footer',

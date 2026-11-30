@@ -27,4 +27,33 @@ test.describe('Math', () => {
     expect(scrolled.overflows).toBe(true);
     expect(scrolled.scrollLeft).toBeGreaterThan(0);
   });
+
+  for (const viewport of [
+    { name: 'desktop', width: 1280, height: 800 },
+    { name: 'mobile', width: 390, height: 844 },
+  ]) {
+    test(`KaTeX loads on the first formula, styled (${viewport.name})`, async ({ page, request }) => {
+      // Not in the startup bundle since Nov 30 2026: the first formula loads
+      // the KaTeX chunk and its CSS (linked by Vite's preload helper)
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await request.post('/test/set-mock-response', { data: { response: 'Area is $x^2$ here.' } });
+      await page.goto('/');
+      await appReady(page);
+      const katexAtStart = await page.evaluate(() =>
+        performance.getEntriesByType('resource').some((r) => r.name.includes('vendor-katex'))
+      );
+      expect(katexAtStart).toBe(false);
+      if (await page.locator('#menu-btn').isVisible()) await page.click('#menu-btn');
+      await page.click('#new-chat-btn');
+      await page.fill('#message-input', 'Area?');
+      await page.click('#send-btn');
+
+      const formula = page.locator('.message.assistant:not(.streaming) .katex');
+      await expect(formula).toBeVisible({ timeout: 15000 });
+      await expect(page.locator('.message.assistant .math-pending')).toHaveCount(0);
+      // KaTeX's stylesheet is applied: its fonts, and the MathML-free html output
+      const fontFamily = await formula.evaluate((el) => getComputedStyle(el).fontFamily);
+      expect(fontFamily).toContain('KaTeX');
+    });
+  }
 });

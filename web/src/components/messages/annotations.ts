@@ -11,7 +11,7 @@ import type { ClaimAnnotation, GroundingSummary } from '../../types/api';
 
 // Not answer text: code blocks, math, a streamed bubble's thinking trace and
 // attachments, and source numbers already inserted (inline code IS text)
-const SKIP_SELECTOR = 'pre, .katex, .thinking-indicator, .message-files, .claim-cite';
+const SKIP_SELECTOR = 'pre, .katex, .math-pending, .thinking-indicator, .message-files, .claim-cite';
 // Prefixes are compared on their last few characters, ignoring whitespace
 const PREFIX_TAIL_CHARS = 12;
 const MARKDOWN_SYNTAX = /\*\*|__|[*_`]|\]\([^)]*\)|[[\]]/g;

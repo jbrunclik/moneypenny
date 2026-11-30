@@ -2,10 +2,15 @@
  * Rendered formulas are cached: a streaming reply re-renders its whole text
  * every frame, and each formula went through KaTeX every time (Nov 16 2026).
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 import katex from 'katex';
-import { renderMarkdown, _clearKatexCache } from '@/utils/markdown';
+import { ensureKatex, renderMarkdown, _clearKatexCache } from '@/utils/markdown';
 import { KATEX_CACHE_MAX_ENTRIES } from '@/config';
+
+// KaTeX loads on the first formula; the cache holds rendered math only
+beforeAll(async () => {
+  await ensureKatex();
+});
 
 beforeEach(() => {
   _clearKatexCache();

@@ -1,11 +1,12 @@
 import { marked, type Tokens } from 'marked';
 import DOMPurify from 'dompurify';
-import katex from 'katex';
+import type katexModule from 'katex';
 import { KATEX_CACHE_MAX_ENTRIES } from '../config';
 import hljs from 'highlight.js/lib/core';
 import { COPY_ICON } from './icons';
 import { escapeHtml, setSanitizedHtml, type SanitizedHtml } from './dom';
 import { createLogger } from './logger';
+import { markOptionalChunkLoad } from './optional-chunks';
 
 // Import only the languages we need
 import javascript from 'highlight.js/lib/languages/javascript';
@@ -107,7 +108,69 @@ export function _clearKatexCache(): void {
   katexCache.clear();
 }
 
+// KaTeX loads on the first formula, not with the app (519 KB of the startup
+// bundle, Nov 30 2026). Its CSS comes with the chunk: Vite's preload helper
+// links a dynamic import's CSS (unlike a static import's split CSS, which
+// the Flask template never injects - see main.ts)
+type Katex = typeof katexModule;
+async function importKatex(): Promise<Katex> {
+  const [mod] = await Promise.all([import('katex'), import('katex/dist/katex.min.css')]);
+  return mod.default;
+}
+// UI-local (F2): the loaded library, the load in flight, and who to tell
+let katexLib: Katex | null = null;
+let katexLoading: Promise<void> | null = null;
+let loadKatex: () => Promise<Katex> = importKatex;
+
+/**
+ * Draw the formulas already on screen as math, in place (a finished
+ * streamed reply keeps its last frame: only its TeX spans change).
+ */
+function renderPendingMathOnScreen(): void {
+  for (const span of document.querySelectorAll<HTMLElement>('.math-pending')) {
+    const raw = span.textContent ?? '';
+    const display = raw.startsWith('$$');
+    const tex = display ? raw.slice(2, -2) : raw.slice(1, -1);
+    const holder = document.createElement('span');
+    setSanitizedHtml(holder, DOMPurify.sanitize(renderKatex(tex, display)) as SanitizedHtml);
+    span.replaceWith(...holder.childNodes);
+  }
+}
+
+/** Load KaTeX (once; after a failed load the next call retries). */
+export function ensureKatex(): Promise<void> {
+  if (katexLib) return Promise.resolve();
+  katexLoading ??= markOptionalChunkLoad(loadKatex)
+    .then((lib) => {
+      katexLib = lib;
+      renderPendingMathOnScreen();
+    })
+    .catch((error: unknown) => {
+      log.warn('KaTeX failed to load; formulas stay as TeX', { error });
+    })
+    .finally(() => {
+      katexLoading = null;
+    });
+  return katexLoading;
+}
+
+/** Test hook: load KaTeX with this function (none: the real import). */
+export function _setKatexLoader(loader?: () => Promise<Katex>): void {
+  loadKatex = loader ?? importKatex;
+  katexLoading = null;
+}
+
+/** Show a formula's TeX verbatim (before KaTeX loads, or TeX it can't salvage). */
+function rawTex(tex: string, displayMode: boolean): string {
+  return escapeHtml(displayMode ? `$$${tex}$$` : `$${tex}$`);
+}
+
 function renderKatex(tex: string, displayMode: boolean): string {
+  if (!katexLib) {
+    // Not cached: once KaTeX arrives the same formula renders as math
+    void ensureKatex();
+    return `<span class="math-pending">${rawTex(tex, displayMode)}</span>`;
+  }
   const key = `${displayMode ? 'D' : 'I'}${tex}`;
   const cached = katexCache.get(key);
   if (cached !== undefined) {
@@ -115,7 +178,7 @@ function renderKatex(tex: string, displayMode: boolean): string {
     katexCache.set(key, cached);
     return cached;
   }
-  const html = renderKatexUncached(tex, displayMode);
+  const html = renderKatexUncached(katexLib, tex, displayMode);
   katexCache.set(key, html);
   if (katexCache.size > KATEX_CACHE_MAX_ENTRIES) {
     const oldest = katexCache.keys().next().value;
@@ -124,7 +187,7 @@ function renderKatex(tex: string, displayMode: boolean): string {
   return html;
 }
 
-function renderKatexUncached(tex: string, displayMode: boolean): string {
+function renderKatexUncached(katex: Katex, tex: string, displayMode: boolean): string {
   try {
     // output: 'html' renders the visual layer only - the default
     // htmlAndMathml duplicates the expression as a (supposedly hidden)
@@ -132,8 +195,7 @@ function renderKatexUncached(tex: string, displayMode: boolean): string {
     return katex.renderToString(tex, { displayMode, throwOnError: false, output: 'html' });
   } catch {
     // Malformed TeX that even throwOnError can't salvage: show it verbatim
-    const raw = displayMode ? `$$${tex}$$` : `$${tex}$`;
-    return escapeHtml(raw);
+    return rawTex(tex, displayMode);
   }
 }
 

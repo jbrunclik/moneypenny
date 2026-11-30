@@ -73,6 +73,11 @@ describe('getSpeechChunks', () => {
     expect(el.querySelector('.thinking-indicator')).not.toBeNull();
   });
 
+  it('skips a formula still waiting for KaTeX, like a rendered one', () => {
+    const el = content('<p>Area is <span class="math-pending">$x^2$</span> here.</p>');
+    expect(getSpeechChunks(el)).toEqual(['Area is here.']);
+  });
+
   it('reads plain text without blocks as one chunk', () => {
     expect(getSpeechChunks(content('Just text [3].'))).toEqual(['Just text.']);
   });

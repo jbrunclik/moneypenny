@@ -5,6 +5,7 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import { STALE_CHUNK_RELOAD_GUARD_MS } from '@/config';
 import { initStaleChunkReload } from '@/core/stale-chunks';
+import { markOptionalChunkLoad } from '@/utils/optional-chunks';
 
 const RELOADED_AT_KEY = 'stale-chunk-reloaded-at';
 const NOW = new Date('2026-10-26T10:00:00Z').getTime();
@@ -35,6 +36,24 @@ describe('stale chunk reload', () => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
     sessionStorage.removeItem(RELOADED_AT_KEY);
+  });
+
+  it('leaves a failed optional chunk (KaTeX) to its loader: no reload', async () => {
+    let fail!: (e: Error) => void;
+    const load = markOptionalChunkLoad(
+      () =>
+        new Promise<void>((_resolve, reject) => {
+          fail = reject;
+        })
+    );
+    const event = preloadError();
+    expect(reload).not.toHaveBeenCalled();
+    expect(event.defaultPrevented).toBe(false);
+    fail(new Error('404'));
+    await expect(load).rejects.toThrow('404');
+    // Once it has settled, a missing chunk reloads again
+    preloadError();
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 
   it('reloads on the first missing chunk and records when', () => {

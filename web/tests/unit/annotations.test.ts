@@ -71,6 +71,14 @@ describe('applyAnnotations', () => {
     expect(el.querySelector('.claim')).toBeNull();
   });
 
+  it('never anchors inside a formula still waiting for KaTeX', () => {
+    // Its TeX is replaced by rendered math once KaTeX loads
+    const el = render('Area $x^2$ here');
+    expect(el.querySelector('.math-pending')).not.toBeNull();
+    const anchored = applyAnnotations(el, [claim({ quote: 'x^2' })]);
+    expect(anchored.size).toBe(0);
+  });
+
   it('anchors a quote written as inline code', () => {
     const el = render('Agentura `registr-vozidel.cz` vyřídí přepis.');
     const anchored = applyAnnotations(el, [claim({ quote: '`registr-vozidel.cz`' })]);
