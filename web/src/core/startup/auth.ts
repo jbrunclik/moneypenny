@@ -70,6 +70,9 @@ export async function startSession(initialRoute: InitialRoute): Promise<boolean>
     await completeIntegrationOAuth();
     await loadInitialData(initialRoute);
   } else {
+    // checkAuth's failure logged out (the store is empty): clear a chat list
+    // drawn from the device out of the sidebar behind the sign-in overlay
+    renderConversationsList();
     showLoginOverlay();
     // Clear any conversation hash since user isn't authenticated
     clearConversationHash();

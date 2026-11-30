@@ -38,6 +38,7 @@ import { mountAppShell } from './startup/app-shell';
 import { initAppStatus } from './startup/app-status';
 import { markAppReady } from './startup/app-ready';
 import { initAuthEvents, startSession } from './startup/auth';
+import { drawCachedList } from './startup/cached-list';
 import { initComposer } from './startup/composer';
 import { initShortcuts } from './shortcuts';
 import { initMessageEvents } from './startup/message-events';
@@ -107,6 +108,10 @@ export async function init(): Promise<void> {
   // Capture the initial route from the URL BEFORE the session starts: a
   // signed-out start clears the conversation hash
   const initialRoute = initDeepLinking(handleDeepLinkNavigation);
+
+  // Before the sign-in check, after the sidebar's handlers are wired (a tap
+  // on a drawn chat works): the last chat list kept on the device
+  drawCachedList();
 
   // After every init* above: signing in renders data into those components
   const signedIn = await startSession(initialRoute);

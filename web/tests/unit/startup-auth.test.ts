@@ -99,8 +99,21 @@ describe('startSession', () => {
     h.authenticated = false;
     await startSession(ROUTE);
     expect(overlay().classList.contains('hidden')).toBe(false);
-    expect(h.calls).toEqual(['clearConversationHash', 'initGoogleSignIn', 'renderGoogleButton']);
+    expect(h.calls).toEqual([
+      'renderConversationsList',
+      'clearConversationHash',
+      'initGoogleSignIn',
+      'renderGoogleButton',
+    ]);
     expect(loadInitialData).not.toHaveBeenCalled();
+  });
+
+  it('signed out, the chat list drawn from the device is cleared from the sidebar', async () => {
+    // checkAuth's failure path logged out (store emptied); the sidebar
+    // still shows the device copy until it re-renders
+    h.authenticated = false;
+    await startSession(ROUTE);
+    expect(h.calls[0]).toBe('renderConversationsList');
   });
 });
 

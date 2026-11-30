@@ -8,6 +8,8 @@ const h = vi.hoisted(() => {
   const state = {
     calls: [] as string[],
     listError: null as Error | null,
+    /** Runs while the list is loading (the user acting before the route opens) */
+    duringList: undefined as (() => void) | undefined,
     /** startSync's callback for "the first full sync is done" */
     onSyncStarted: undefined as (() => void) | undefined,
     /** A mock that records its name in `calls` */
@@ -20,6 +22,7 @@ vi.mock('@/api/conversations', () => ({
   conversations: {
     list: vi.fn(async () => {
       if (h.listError) throw h.listError;
+      h.duringList?.();
       return {
         conversations: [{ id: 'c1', title: 'One', model: 'm', created_at: '', updated_at: '' }],
         pagination: { next_cursor: null, has_more: false, total_count: 1 },
@@ -55,6 +58,11 @@ vi.mock('@/core/startup/initial-route', () => ({
     h.calls.push(`openInitialRoute loading=${String(useStore.getState().isLoading)}`);
   }),
 }));
+vi.mock('@/core/startup/boot-timing', () => ({
+  markBootStage: vi.fn(),
+  markListReady: vi.fn(),
+  reportBootTiming: vi.fn(),
+}));
 vi.mock('@/core/startup/sync', () => ({
   startSync: vi.fn((onStarted?: () => void) => {
     h.calls.push('startSync');
@@ -62,10 +70,12 @@ vi.mock('@/core/startup/sync', () => ({
   }),
 }));
 
-import { loadInitialData } from '@/core/startup/initial-data';
+import { _resetListCacheWriter, loadInitialData } from '@/core/startup/initial-data';
 import { openInitialRoute } from '@/core/startup/initial-route';
 import { toast } from '@/components/Toast';
 import { calendar, todoist } from '@/api/integrations';
+import { markListReady } from '@/core/startup/boot-timing';
+import { STORAGE_KEY_CONVERSATION_LIST } from '@/config';
 import type { InitialRoute } from '@/router/deeplink';
 import { useStore } from '@/state/store';
 import type { Conversation, User } from '@/types/api';
@@ -81,6 +91,10 @@ const USER = {
 beforeEach(() => {
   h.calls = [];
   h.listError = null;
+  h.duringList = undefined;
+  _resetListCacheWriter();
+  window.location.hash = '';
+  localStorage.clear();
   h.onSyncStarted = undefined;
   vi.clearAllMocks();
   useStore.setState({ user: USER, currentConversation: null, conversations: [], isLoading: false });
@@ -100,6 +114,33 @@ describe('loadInitialData', () => {
     expect(todoist.getStatus).not.toHaveBeenCalled();
     expect(calendar.getStatus).not.toHaveBeenCalled();
     expect(useStore.getState().user).toMatchObject({ todoist_connected: true, calendar_connected: false });
+  });
+
+  it('marks the chat list ready from the server once drawn', async () => {
+    await loadInitialData(null);
+    expect(markListReady).toHaveBeenCalledWith(false);
+  });
+
+  it("keeps the user's list on the device for the next open", async () => {
+    await loadInitialData(null);
+    const kept = JSON.parse(localStorage.getItem(STORAGE_KEY_CONVERSATION_LIST) ?? 'null') as {
+      userId: string;
+      conversations: Array<{ id: string }>;
+      nav: { planner: boolean };
+    };
+    expect(kept.userId).toBe('u1');
+    expect(kept.conversations.map((c) => c.id)).toEqual(['c1']);
+    expect(kept.nav).toEqual({ planner: true });
+  });
+
+  it('a chat the user opened while loading wins over the initial route', async () => {
+    window.location.hash = '#/planner';
+    h.duringList = () => {
+      window.location.hash = '#/conversation/c9';
+    };
+    await loadInitialData({ isPlanner: true } as unknown as InitialRoute);
+    expect(openInitialRoute).not.toHaveBeenCalled();
+    expect(h.calls).toContain('startSync');
   });
 
   it('opens the initial route while loading, and starts sync only after it', async () => {

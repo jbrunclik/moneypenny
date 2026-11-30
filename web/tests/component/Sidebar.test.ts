@@ -3,6 +3,7 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { useStore } from '@/state/store';
+import { clearListCache, showCachedNav } from '@/state/list-cache';
 import {
   renderConversationsList,
   renderUserInfo,
@@ -973,6 +974,21 @@ describe('Sidebar list layout', () => {
     useStore.setState({ user: { ...createUser(), todoist_connected: true } });
     renderConversationsList();
     expect(document.querySelector('.sidebar-nav-row .planner-entry')).not.toBeNull();
+  });
+
+  it('draws the nav row of the list kept on the device before sign-in finishes', () => {
+    // Without it the row would appear above the list once the user loads,
+    // pushing the chats down while they may be tapped
+    useStore.setState({ conversations: [conv('a')], isLoading: true });
+    showCachedNav({ planner: true });
+    renderConversationsList();
+    const row = document.querySelector('.sidebar-nav-row') as HTMLElement;
+    expect(row.querySelector('.planner-entry')).not.toBeNull();
+    expect(row.querySelector('.agents-entry')).not.toBeNull();
+    expect(document.querySelector('[data-conv-id="a"]')).not.toBeNull();
+    clearListCache();
+    renderConversationsList();
+    expect(document.querySelector('.sidebar-nav-row')).toBeNull();
   });
 
   it('puts pinned conversations in their own group first', () => {

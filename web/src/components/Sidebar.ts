@@ -4,6 +4,7 @@ import { createUserAvatarElement } from '../utils/avatar';
 import { isSidebarPreviewsEnabled, getSwipeQuickAction } from '../utils/preferences';
 import { ACTIVITY_ICON, ARCHIVE_ICON, CHECK_ICON, CHEVRON_RIGHT_ICON, CLOCK_ICON, COST_ICON, DATABASE_ICON, DELETE_ICON, EDIT_ICON, FOLDER_ICON, LANGUAGE_ICON, LOGOUT_ICON, PIN_ICON, PLANNER_ICON, ROBOT_ICON, SETTINGS_ICON, SPARKLES_ICON, SPORTS_ICON, UNARCHIVE_ICON, UNPIN_ICON, createIconButton, createIconElement, iconNodes, type IconHtml } from '../utils/icons';
 import { useStore } from '../state/store';
+import { cachedNavShown } from '../state/list-cache';
 import { canJoinProject } from '../utils/conversation-id';
 import { DEFAULT_CONVERSATION_TITLE } from '../types/api';
 import type { Conversation, JobsOverviewResponse, Project, User } from '../types/api';
@@ -39,33 +40,8 @@ let archiveScrollListenerCleanup: (() => void) | null = null;
  */
 function shouldShowPlanner(user: User | null): boolean {
   if (!user) return false;
-  // Check if user has either integration connected
-  // These fields are set after fetching integration status in loadInitialData
-  return !!(user.todoist_connected || user.calendar_connected);
-}
-
-/**
- * Check if the agents entry should be shown.
- * Always visible when user is logged in (agents are a core feature).
- */
-function shouldShowAgents(user: User | null): boolean {
-  return !!user;
-}
-
-/**
- * Check if the sports entry should be shown.
- * Always visible when user is logged in.
- */
-function shouldShowSports(user: User | null): boolean {
-  return !!user;
-}
-
-/**
- * Check if the language entry should be shown.
- * Always visible when user is logged in.
- */
-function shouldShowLanguage(user: User | null): boolean {
-  return !!user;
+  // The user's integration flags (from /auth/me and sign-in)
+  return user.todoist_connected || user.calendar_connected;
 }
 
 const el = createElement;
@@ -164,10 +140,14 @@ function agentsEntryWithCounts(isAgentsView: boolean, commandCenterData: JobsOve
 /** Navigation entries row (planner + agents + sports + language side by side) and its divider; none when none show. */
 function navEntries(): HTMLElement[] {
   const { user, isPlannerView, isAgentsView, isSportsView, isLanguageView, commandCenterData } = useStore.getState();
-  const showPlanner = shouldShowPlanner(user);
-  const showAgents = shouldShowAgents(user);
-  const showSports = shouldShowSports(user);
-  const showLanguage = shouldShowLanguage(user);
+  // Before sign-in finishes, the row the chat list kept on the device implies
+  // (else it appears later above the list and pushes the chats down)
+  const cachedNav = user ? null : cachedNavShown();
+  const showPlanner = cachedNav ? cachedNav.planner : shouldShowPlanner(user);
+  // Agents, sports and language: every signed-in user
+  const showAgents = !!user || !!cachedNav;
+  const showSports = showAgents;
+  const showLanguage = showAgents;
   if (!showPlanner && !showAgents && !showSports && !showLanguage) return [];
 
   // Count visible entries for layout

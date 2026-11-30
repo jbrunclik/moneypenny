@@ -164,6 +164,7 @@ vi.mock('@/router/deeplink', async (importOriginal) => ({
   clearConversationHash: h.rec('clearConversationHash'),
   pushEmptyHash: h.rec('pushEmptyHash'),
 }));
+vi.mock('@/core/startup/cached-list', () => ({ drawCachedList: h.rec('drawCachedList', false) }));
 vi.mock('@/auth/google', () => ({
   checkAuth: h.recAsync('checkAuth', true),
   initGoogleSignIn: h.recAsync('initGoogleSignIn'),
@@ -337,6 +338,7 @@ const COMPONENT_STEPS = [
   'setupTouchGestures',
   'initToolbarButtons',
   'initDeepLinking',
+  'drawCachedList',
   'checkAuth',
 ];
 
@@ -687,6 +689,8 @@ describe('app startup (signed out, booting into a route)', () => {
       'installAvatarFallback',
       'showConversationLoader',
       ...COMPONENT_STEPS,
+      // Clears a chat list drawn from the device behind the sign-in overlay
+      'renderConversationsList',
       'clearConversationHash',
       'initGoogleSignIn',
       'renderGoogleButton',

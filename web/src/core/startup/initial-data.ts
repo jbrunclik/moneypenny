@@ -24,11 +24,22 @@ import { loadTrashedConversations } from '../trash';
 import { openInitialRoute } from './initial-route';
 import { markAppReady } from './app-ready';
 import { startSync } from './sync';
-import { markBootStage, reportBootTiming } from './boot-timing';
+import { markBootStage, markListReady, reportBootTiming } from './boot-timing';
+import { startListCacheWriter } from '../../state/list-cache';
 import { openSharedText } from '../share-link';
 import { loadProjects } from '../projects';
 
 const log = createLogger('init');
+
+// UI-local (F2): keeps the chat list on the device; started once per page
+// (a sign-in after logout loads data again)
+let stopListCacheWriter: (() => void) | undefined;
+
+/** Test hook: a fresh page (no writer started yet). */
+export function _resetListCacheWriter(): void {
+  stopListCacheWriter?.();
+  stopListCacheWriter = undefined;
+}
 
 /**
  * Fetch everything the first render needs, in parallel. The planner's
@@ -118,6 +129,7 @@ export async function loadInitialData(initialRoute?: InitialRoute | null): Promi
   log.debug('Loading initial data', { initialRoute });
   const store = useStore.getState();
   store.setLoading(true);
+  const hashAtStart = window.location.hash;
 
   // Heal silently-rotated push endpoints (idempotent upsert; needs auth,
   // which this post-login path guarantees)
@@ -129,9 +141,17 @@ export async function loadInitialData(initialRoute?: InitialRoute | null): Promi
     void loadProjects();
     markBootStage('data');
     renderInitialData();
+    markListReady(false);
+    stopListCacheWriter ??= startListCacheWriter(useStore);
 
-    // After the store holds the conversation list: the views read it
-    await openInitialRoute(initialRoute);
+    // After the store holds the conversation list: the views read it. A
+    // chat the user opened meanwhile (from the list drawn from the device)
+    // wins: opening the route now would navigate away from it
+    if (window.location.hash === hashAtStart) {
+      await openInitialRoute(initialRoute);
+    } else {
+      log.info('Initial route skipped: the user navigated during startup');
+    }
     openSharedText(); // #/new?text=... (a home route to openInitialRoute)
     markBootStage('route');
 

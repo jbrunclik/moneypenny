@@ -32,6 +32,15 @@ export const STORAGE_KEY_VOICE_LANG = 'voice-input-lang';
 /** Dismissed version banner storage key */
 export const STORAGE_KEY_VERSION_DISMISSED = 'ai-chatbot-version-dismissed';
 
+/** The chat list kept on the device, drawn at startup until the server's arrives */
+export const STORAGE_KEY_CONVERSATION_LIST = 'ai-chatbot-conversation-list-v1';
+
+/** Chats kept on the device: the server's first page (CONVERSATIONS_DEFAULT_PAGE_SIZE) */
+export const LIST_CACHE_MAX_ENTRIES = 30;
+
+/** Wait after the chat list changes before saving it on the device */
+export const LIST_CACHE_WRITE_DEBOUNCE_MS = 2 * MS_PER_SECOND;
+
 // =============================================================================
 // API Client Configuration
 // =============================================================================

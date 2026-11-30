@@ -1,4 +1,5 @@
 import type { User } from '../../types/api';
+import { clearListCache } from '../list-cache';
 import type { AppSlice } from '../store';
 import { initialAgentsData } from './agents';
 import { initialArchiveData } from './archive';
@@ -34,7 +35,9 @@ export const createAuthSlice: AppSlice<AuthSlice> = (set) => ({
   setToken: (token) => set({ token }),
   setUser: (user) => set({ user }),
   setGoogleClientId: (googleClientId) => set({ googleClientId }),
-  logout: () =>
+  logout: () => {
+    // The chat list kept on the device too: never drawn after logout
+    clearListCache();
     // Wipe ALL user data, not just auth: the next login on a shared
     // browser may be a different account, and stale Maps (messages,
     // pagination, active requests, drafts) would leak the previous
@@ -57,5 +60,6 @@ export const createAuthSlice: AppSlice<AuthSlice> = (set) => ({
       ...initialSportsData(),
       ...initialLanguageData(),
       ...initialSettingsData(),
-    }),
+    });
+  },
 });
