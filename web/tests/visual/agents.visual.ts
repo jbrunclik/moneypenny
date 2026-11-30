@@ -175,13 +175,10 @@ test.describe('Visual: Agents Sidebar Entry', () => {
   });
 
   test('planner and agents side by side with badges', async ({ page }) => {
-    // Mock Todoist as connected so planner shows
-    await page.route('**/auth/todoist/status', async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ connected: true }),
-      });
+    // Todoist connected so the planner shows (the sidebar reads the flag
+    // from /auth/me, which the E2E server answers from this fixture)
+    await page.request.post('/test/set-planner-integrations', {
+      data: { todoist: true, calendar: false },
     });
 
     // Set command center data with badges
