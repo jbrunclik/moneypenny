@@ -172,7 +172,7 @@ test.describe('Chat - Model Selection', () => {
 
     // Switch back to the original conversation
     const convItems = page.locator('.conversation-item-wrapper');
-    await expect(convItems).toHaveCount(2);
+    await expect(convItems).toHaveCount(1); // the unsaved new chat has no row
     await convItems.last().click(); // Original conversation
 
     // Wait for conversation to load

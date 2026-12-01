@@ -7,6 +7,18 @@ Renaming, deleting and restoring conversations in the sidebar. Part of
 
 The sidebar displays a list of conversations with hover actions for rename and delete.
 
+### New Chat is the home state
+
+Dec 1 2026. New Chat opens an unsaved `temp-…` chat that stays in the store
+(drafts, anonymous mode and the header key off it) but gets **no sidebar
+row**: `renderConversationsList` in
+[Sidebar.ts](../../web/src/components/Sidebar.ts) filters temp chats out, so
+the greeting with no highlighted row is the "no active chat" state. The row
+appears the moment the first send persists the chat
+(`persistTempConversation`, before the reply streams). A draft typed there
+has no row; New Chat brings it back, since it reuses the empty chat. Tests:
+`sidebar-unsaved-chat.test.ts`, `new-chat-home.spec.ts`.
+
 ### Rename
 
 - **Desktop**: Hover over a conversation to reveal action buttons, click the pencil icon to rename

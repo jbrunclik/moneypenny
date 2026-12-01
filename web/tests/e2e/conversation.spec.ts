@@ -297,10 +297,11 @@ test.describe('Conversations', () => {
   });
 
   /**
-   * Regression test: clicking back on a temp "New Conversation" after navigating away
-   * should switch back to that temp conversation, not load a different one.
+   * Regression test: returning to the unsaved new chat after navigating away
+   * should switch back to that empty chat, not load a different one. The
+   * unsaved chat has no sidebar row, so New Chat (which reuses it) is the way back.
    */
-  test('clicking temp conversation after navigating to another should switch back correctly', async ({ page }) => {
+  test('New Chat after navigating to another conversation returns to the unsaved chat', async ({ page }) => {
     // First create a persisted conversation with messages
     await page.click('#new-chat-btn');
     await page.fill('#message-input', 'First conversation');
@@ -314,28 +315,24 @@ test.describe('Conversations', () => {
     const welcomeMessage = page.locator('.welcome-message');
     await expect(welcomeMessage).toBeVisible();
 
-    // We should have 2 conversations: the temp one at top, persisted one below
+    // Only the persisted conversation is listed; the unsaved one has no row
     const convItems = page.locator('.conversation-item-wrapper');
-    await expect(convItems).toHaveCount(2);
-
-    // The temp conversation should be at the top with default title
-    const tempConvItem = convItems.first();
-    await expect(tempConvItem).toContainText('New Conversation');
-    const tempConvId = await tempConvItem.getAttribute('data-conv-id');
-    expect(tempConvId).toMatch(/^temp-/);
+    await expect(convItems).toHaveCount(1);
+    await expect(page.locator('.conversation-item-wrapper.active')).toHaveCount(0);
 
     // Navigate to the persisted conversation
-    await convItems.last().click();
+    await convItems.first().click();
 
     // Verify we switched: messages should be visible
     await expect(page.locator('.message.user')).toContainText('First conversation');
 
-    // Now click back on the temp conversation
-    await tempConvItem.click();
+    // Now go back to the unsaved chat
+    await page.click('#new-chat-btn');
 
-    // Should be back to the empty temp conversation
+    // Should be back to the empty unsaved conversation, still with no row
     await expect(welcomeMessage).toBeVisible();
     await expect(page.locator('.message')).toHaveCount(0);
+    await expect(convItems).toHaveCount(1);
 
     // Note: The URL will still point to the persisted conversation because
     // we don't update the hash when switching to a temp conversation.

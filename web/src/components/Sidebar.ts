@@ -5,7 +5,7 @@ import { isSidebarPreviewsEnabled, getSwipeQuickAction } from '../utils/preferen
 import { ACTIVITY_ICON, ARCHIVE_ICON, CHECK_ICON, CHEVRON_RIGHT_ICON, CLOCK_ICON, COST_ICON, DATABASE_ICON, DELETE_ICON, EDIT_ICON, FOLDER_ICON, LANGUAGE_ICON, LOGOUT_ICON, PIN_ICON, PLANNER_ICON, ROBOT_ICON, SETTINGS_ICON, SPARKLES_ICON, SPORTS_ICON, UNARCHIVE_ICON, UNPIN_ICON, createIconButton, createIconElement, iconNodes, type IconHtml } from '../utils/icons';
 import { useStore } from '../state/store';
 import { cachedNavShown } from '../state/list-cache';
-import { canJoinProject } from '../utils/conversation-id';
+import { canJoinProject, isTempConversation } from '../utils/conversation-id';
 import { DEFAULT_CONVERSATION_TITLE } from '../types/api';
 import type { Conversation, JobsOverviewResponse, Project, User } from '../types/api';
 import { conversations as conversationsApi } from '../api/conversations';
@@ -285,8 +285,11 @@ export function renderConversationsList(): void {
   renderArchiveEntry();
   renderTrashEntry();
 
-  const { conversations, isLoading, conversationsPagination } = useStore.getState();
+  const { conversations: all, isLoading, conversationsPagination } = useStore.getState();
   const nav = navEntries();
+  // The unsaved new chat is the "no active chat" home state: it gets a row
+  // once its first message saves it (and doesn't cut the loading skeleton short)
+  const conversations = all.filter((c) => !isTempConversation(c.id));
 
   if (isLoading && conversations.length === 0) {
     lastRenderedList = null;

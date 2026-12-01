@@ -324,7 +324,10 @@ function reuseEmptyConversation(): boolean {
     store.isLanguageView ||
     store.isProjectView;
   const alreadyViewingIt = store.currentConversation?.id === reusable.id && !inSpecialView;
-  if (!alreadyViewingIt) {
+  if (alreadyViewingIt) {
+    // Already home: still close the mobile sidebar, or New Chat looks dead
+    closeSidebar();
+  } else {
     void selectConversation(reusable.id);
   }
   return true;

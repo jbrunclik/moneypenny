@@ -46,23 +46,21 @@ test.describe('Chat - Request Continuation on Conversation Switch', () => {
 
     // Poll by reloading the conversation until messages appear
     // Messages only appear when we reload (fetch from API), not automatically
-    // Wait for both conversations to be in the list
+    // Only the saved first conversation is listed (the unsaved new chat has no row)
     await page.waitForSelector('.conversation-item-wrapper', { timeout: 5000 });
     const convItems = page.locator('.conversation-item-wrapper');
-    await expect(convItems).toHaveCount(2);
+    await expect(convItems).toHaveCount(1);
 
-    // Find the conversation with the message by looking for one that has messages when clicked
-    // Note: The new conversation is at index 0 (most recently created), the original is at index 1
-    // But after the background request completes, the original may be reordered to index 0
-    // We need to find the one that actually has our messages
     let messagesFound = false;
     // Poll every 300ms, up to 20 attempts (6 seconds total)
     // Batch is fast, so we should see messages quickly
     for (let attempt = 0; attempt < 20; attempt++) {
-      // Try clicking on each conversation to find the one with messages
-      // The conversation with messages may be at position 0 or 1 depending on timing
-      const conversationToTry = attempt % 2 === 0 ? convItems.nth(0) : convItems.nth(1);
-      await conversationToTry.click();
+      // Alternate away and back: the unsaved chat (via New Chat) and the saved one
+      if (attempt % 2 === 0) {
+        await convItems.first().click();
+      } else {
+        await page.click('#new-chat-btn');
+      }
 
       // Wait for conversation to load
       await page.waitForSelector('.conversation-loader', { state: 'hidden', timeout: 2000 });
@@ -233,7 +231,7 @@ test.describe('Chat - Conversation Switch During Active Request', () => {
 
     // Now create second conversation and switch back
     await page.click('#new-chat-btn');
-    await expect(convItems).toHaveCount(2);
+    await expect(convItems).toHaveCount(1);
 
     // Switch back to first conversation
     await convItems.last().click();
@@ -272,7 +270,7 @@ test.describe('Chat - Conversation Switch During Active Request', () => {
 
     // Switch back to first conversation
     const convItems = page.locator('.conversation-item-wrapper');
-    await expect(convItems).toHaveCount(2);
+    await expect(convItems).toHaveCount(1);
     await convItems.last().click(); // First conversation
 
     // Either the loading indicator should be visible again OR the response should be complete
@@ -346,14 +344,14 @@ test.describe('Chat - Conversation Switch During Active Request', () => {
 
     // Rapidly switch between conversations multiple times
     const convItems = page.locator('.conversation-item-wrapper');
-    await expect(convItems).toHaveCount(2);
+    await expect(convItems).toHaveCount(1);
 
     // Switch back to first
     await convItems.last().click();
     await page.waitForTimeout(200); // rapid switching, 200ms apart, is the scenario
 
-    // Switch to second
-    await convItems.first().click();
+    // Switch to second (the unsaved new chat has no row: New Chat reuses it)
+    await page.click('#new-chat-btn');
     await page.waitForTimeout(200); // rapid switching, 200ms apart, is the scenario
 
     // Switch back to first again
@@ -399,7 +397,7 @@ test.describe('Chat - Conversation Switch During Active Request', () => {
 
     // Switch back to first conversation
     const convItems = page.locator('.conversation-item-wrapper');
-    await expect(convItems).toHaveCount(2);
+    await expect(convItems).toHaveCount(1);
     await convItems.last().click();
 
     // Either the thinking indicator should still be visible (streaming ongoing)
@@ -518,7 +516,7 @@ test.describe('Chat - Conversation Switch During Streaming Scroll', () => {
 
     // Switch back to first conversation
     const convItems = page.locator('.conversation-item-wrapper');
-    await expect(convItems).toHaveCount(2);
+    await expect(convItems).toHaveCount(1);
     await convItems.last().click();
 
     // Wait for either the streaming message to be restored OR the final message to load
