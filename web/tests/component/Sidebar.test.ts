@@ -100,7 +100,7 @@ describe('Sidebar', () => {
 
       const container = document.getElementById('conversations-list');
       expect(container?.innerHTML).toContain('No conversations yet');
-      expect(container?.innerHTML).toContain('Start a new chat');
+      expect(container?.innerHTML).toContain('Your chats will appear here');
     });
 
     it('renders skeleton rows when loading with no conversations', () => {

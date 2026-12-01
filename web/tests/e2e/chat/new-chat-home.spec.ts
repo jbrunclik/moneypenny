@@ -36,6 +36,8 @@ test.describe('Chat - New Chat home state (mobile)', () => {
     await expect(sidebar).toHaveClass(/open/);
     await page.click('#new-chat-btn');
     await expect(sidebar).not.toHaveClass(/open/);
+    // The slide-out still covers the menu button: a tap before it ends hits the sidebar
+    await expect(sidebar).not.toBeInViewport();
 
     // Already home: the reopened sidebar highlights nothing, and New Chat still closes it
     await page.click('#menu-btn');

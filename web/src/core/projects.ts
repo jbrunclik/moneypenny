@@ -35,6 +35,7 @@ import type { ProjectChats, ProjectPageCallbacks } from '../components/ProjectPa
 import { openProjectPicker } from '../components/ProjectPicker';
 import { renderSelectionChrome } from '../components/SidebarSelection';
 import { buildBulkTrashRequest } from '../state/slices/selection';
+import { isTempConversation } from '../utils/conversation-id';
 
 const log = createLogger('projects');
 
@@ -99,11 +100,11 @@ function storeChats(conversations: Conversation[]): void {
   }
 }
 
-/** The project's chats as the store holds them, newest first (renames, pins, deletes included). */
+/** The project's saved chats as the store holds them, newest first (renames, pins, deletes included). */
 function projectChats(projectId: string): ProjectChats {
   const conversations = useStore
     .getState()
-    .conversations.filter((c) => c.project_id === projectId && !c.archived)
+    .conversations.filter((c) => c.project_id === projectId && !c.archived && !isTempConversation(c.id))
     .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
   return { conversations, hasMore: pageHasMore };
 }

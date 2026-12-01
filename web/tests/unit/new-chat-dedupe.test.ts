@@ -37,6 +37,16 @@ describe('findReusableEmptyConversation', () => {
     ).toBe('main');
   });
 
+  it("reuses the project's own empty chat for New Chat in that project", () => {
+    const list = [conv({ id: 'main', project_id: null }), conv({ id: 'p', project_id: 'wallbox' })];
+    expect(findReusableEmptyConversation(list, 'wallbox')?.id).toBe('p');
+    expect(findReusableEmptyConversation(list, 'other')).toBeNull();
+  });
+
+  it('prefers the unsaved chat, which may hold a draft, over a saved empty one', () => {
+    expect(findReusableEmptyConversation([conv({ id: 'saved' }), conv({ id: 'temp-1' })])?.id).toBe('temp-1');
+  });
+
   it('skips titled, non-empty, archived and agent conversations', () => {
     expect(
       findReusableEmptyConversation([

@@ -70,6 +70,24 @@ for (const viewport of [
       await expect(page.locator('.project-page .project-chat-list [data-conv-id]')).toHaveCount(1);
     });
 
+    test("the project's New Chat returns to its unsaved chat and draft", async ({ page }) => {
+      const created = await page.request.post('/api/projects', { data: { name: 'Bikes' } });
+      const { id } = (await created.json()) as { id: string };
+      await page.goto(`/#/projects/${id}`);
+      await appReady(page);
+
+      const projectPage = page.locator('.project-page');
+      await projectPage.locator('.project-new-chat').click();
+      await page.fill('#message-input', 'Half-typed tyre question');
+      await page.waitForTimeout(500); // a draft typed earlier: past the 300 ms save debounce (in memory, nothing to poll)
+
+      // Back on the project page: the unsaved chat has no row; New Chat brings it back
+      await page.goto(`/#/projects/${id}`);
+      await expect(projectPage).toContainText('No chats in this project yet');
+      await projectPage.locator('.project-new-chat').click();
+      await expect(page.locator('#message-input')).toHaveValue('Half-typed tyre question');
+    });
+
     test('the name renames in place, and New Chat on the page starts a chat in it', async ({ page }) => {
       const created = await page.request.post('/api/projects', { data: { name: 'Bikes' } });
       const { id } = (await created.json()) as { id: string };

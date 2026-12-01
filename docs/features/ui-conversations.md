@@ -15,9 +15,16 @@ row**: `renderConversationsList` in
 [Sidebar.ts](../../web/src/components/Sidebar.ts) filters temp chats out, so
 the greeting with no highlighted row is the "no active chat" state. The row
 appears the moment the first send persists the chat
-(`persistTempConversation`, before the reply streams). A draft typed there
-has no row; New Chat brings it back, since it reuses the empty chat. Tests:
-`sidebar-unsaved-chat.test.ts`, `new-chat-home.spec.ts`.
+(`persistTempConversation`, before the reply streams). The project page's
+chat list hides a project's unsaved chat the same way (`projectChats` in
+[projects.ts](../../web/src/core/projects.ts)). A draft typed there has no
+row; New Chat brings it back: `findReusableEmptyConversation` reuses the
+empty chat in the same place (the main list, or that project's New Chat),
+preferring the unsaved chat over a saved empty one (a failed send synced
+from another device). New Chat on the home state still closes the mobile
+sidebar. The loading skeleton ignores the unsaved chat. Tests:
+`sidebar-unsaved-chat.test.ts`, `new-chat-dedupe.test.ts`,
+`projects.test.ts`, `new-chat-home.spec.ts`, `projects.spec.ts`.
 
 ### Rename
 

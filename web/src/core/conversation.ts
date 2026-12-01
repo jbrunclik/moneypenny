@@ -74,20 +74,20 @@ export function setPendingConversationId(id: string | null): void {
 
 /**
  * Find an existing empty, untitled, non-archived, non-agent conversation
- * that New Chat can reuse instead of creating another one.
+ * that New Chat can reuse instead of creating another one - in the same
+ * place (the main list, or that project). The unsaved chat comes first: it
+ * has no row, so New Chat is the only way back to a draft typed there.
  */
 export function findReusableEmptyConversation(
   conversationList: Conversation[],
+  projectId: string | null = null,
 ): Conversation | null {
-  return (
-    conversationList.find((c) => {
-      // A project's empty chat is not reused: New Chat would land in the project
-      if (c.title !== DEFAULT_CONVERSATION_TITLE || c.archived || c.is_agent || c.project_id) return false;
-      const isEmpty =
-        c.messageCount === 0 || (c.messageCount === undefined && c.messages?.length === 0);
-      return isEmpty;
-    }) ?? null
-  );
+  const empty = conversationList.filter((c) => {
+    if (c.title !== DEFAULT_CONVERSATION_TITLE || c.archived || c.is_agent) return false;
+    if ((c.project_id ?? null) !== projectId) return false;
+    return c.messageCount === 0 || (c.messageCount === undefined && c.messages?.length === 0);
+  });
+  return empty.find((c) => isTempConversation(c.id)) ?? empty[0] ?? null;
 }
 
 /**
@@ -312,9 +312,9 @@ function showLoadedConversation(convId: string, response: ConversationDetailResp
  * Reuse an existing empty conversation instead of piling up untitled ones.
  * Returns true when one was found (and selected unless already shown).
  */
-function reuseEmptyConversation(): boolean {
+function reuseEmptyConversation(projectId: string | null): boolean {
   const store = useStore.getState();
-  const reusable = findReusableEmptyConversation(store.conversations);
+  const reusable = findReusableEmptyConversation(store.conversations, projectId);
   if (!reusable) return false;
   const inSpecialView =
     store.isPlannerView ||
@@ -418,8 +418,8 @@ export function createConversation(projectId: string | null = null): void {
   // agents, sports...) checks its token and must not render over the new chat
   useStore.getState().startNavigation();
 
-  // An empty main-list chat is reused; a chat in a project is always new
-  if (projectId === null && reuseEmptyConversation()) return;
+  // An empty chat in the same place (main list or this project) is reused
+  if (reuseEmptyConversation(projectId)) return;
 
   // Leave any special view before creating new conversation
   leaveSpecialViewsForChat();

@@ -311,7 +311,7 @@ export function renderConversationsList(): void {
       ...projectGroup(conversations),
       el('div', { class: 'conversations-empty' }, [
         el('p', {}, ['No conversations yet']),
-        el('p', { class: 'text-muted' }, ['Start a new chat to begin']),
+        el('p', { class: 'text-muted' }, ['Your chats will appear here']),
       ])
     );
     return;

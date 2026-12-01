@@ -196,6 +196,17 @@ describe('navigateToProject', () => {
     expect(messages.querySelector('.empty-state__title')?.textContent).toBe('No chats in this project yet');
   });
 
+  it("doesn't list the project's unsaved new chat", async () => {
+    useStore.setState({ conversations: [chat('temp-1', { project_id: 'p1' })] });
+    (projects.get as Mock).mockResolvedValue(detail(project('p1', 'Home')));
+    (projects.conversations as Mock).mockResolvedValue(page([]));
+
+    await navigateToProject('p1');
+
+    expect(messages.querySelector('[data-conv-id="temp-1"]')).toBeNull();
+    expect(messages.querySelector('.empty-state__title')?.textContent).toBe('No chats in this project yet');
+  });
+
   it('saves the instructions on blur', async () => {
     (projects.get as Mock).mockResolvedValue(detail(project('p1', 'Home')));
     (projects.conversations as Mock).mockResolvedValue(page([]));
