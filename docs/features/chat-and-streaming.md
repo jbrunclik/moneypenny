@@ -66,6 +66,11 @@ the turn steerable, lets other devices follow it, and keeps the reply under its
 question. The page that sent it does not follow it as another device's turn
 (`followRemoteStream` skips a conversation with an `inflight-batch-turns` entry;
 `resumeInflightBatchIfAny` waits for that reply).
+Re-opening the chat mid-turn reloads its history, and once the server has saved the
+reply that history already shows it: `renderBatchReply`
+([batch-send.ts](../../web/src/core/batch-send.ts)) skips a reply already on screen
+(Dec 2026: it was appended twice with the same `data-message-id`; the store's
+`appendMessage` already replaced by id). Test: `batch-reply-already-shown.test.ts`.
 
 **Streaming** (`chat_stream`): `create_stream_generator(user, turn, ctx)` returns the SSE
 generator. The work is split three ways:

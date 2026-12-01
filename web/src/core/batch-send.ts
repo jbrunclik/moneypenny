@@ -95,6 +95,9 @@ export function toAssistantMessage(response: ChatResponse): Message {
 function renderBatchReply(assistantMessage: Message): void {
   const messagesContainer = getElementById<HTMLDivElement>('messages');
   if (!messagesContainer) return;
+  // Re-opening the chat mid-turn reloads its history; once the server has
+  // saved the reply, that history already shows it - don't add it twice
+  if (messagesContainer.querySelector(`:scope > [data-message-id="${assistantMessage.id}"]`)) return;
 
   const hasImagesToLoad = assistantMessage.files?.some(
     (f) => f.type.startsWith('image/') && !f.previewUrl
