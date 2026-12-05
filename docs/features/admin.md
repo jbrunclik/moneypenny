@@ -12,8 +12,12 @@ banner for anyone whose spend passes a daily threshold (rule S12 in
 - **Admin-only models** (`Config.ADMIN_ONLY_MODELS`, Nov 12 2026: Gemini 4
   Carbon, the "Advanced" model; Nov 19 2026: Gemini 4 Neon, "Balanced") are
   offered to admins only, for cost: Carbon bills $4/$20 per 1M tokens from
-  Dec 1 2026, Neon $3/$15, Hydrogen $1.50/$7.50. Neon stays admin-only until
-  its cost per turn is measured (TODO.md). For
+  Dec 1 2026, Neon $3/$15, Hydrogen $1.50/$7.50. Neon stays admin-only
+  (decided Dec 5 2026): over Nov 26 - Dec 5 (88 turns) it cost 2.3-2.5x
+  Hydrogen per turn at every gate level (`medium` $0.199 vs $0.085, `high`
+  $0.291 vs $0.117) and took about twice as long (median `medium` 42 s vs
+  19 s, p90 148 s vs 45 s); for the family that would roughly double chat
+  spend and halve reply speed. For
   everyone else `/api/models` leaves them out, creating or changing a chat or
   job with one is a 400, `edit_standing_chat` refuses it, and a chat or job
   that still stores one runs on `DEFAULT_MODEL`. The chat is then moved to
