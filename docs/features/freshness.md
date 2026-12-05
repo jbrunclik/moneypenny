@@ -131,6 +131,17 @@ against `medium`'s $0.080 and 19 s; the Nov 23 A/B of the 8 gate-`high` eval
 cases at `medium` scored 14/16 against 15/16 for 33% less. The gate still
 returns `high` and logs it, so `thinking` in `turn_timing` keeps the verdict,
 not the level the turn ran at.
+Re-measured Dec 5 2026 (Nov 26 - Dec 5, 671 chat turns): Hydrogen's `high`
+turns (70, 10%) went $0.194 -> $0.117 a turn, output 7.1k -> 3.8k tokens,
+median 57 s -> 27 s and p90 100 s -> 72 s; their spend fell from $1.69 to
+$0.82 a day. Chat spend per day went only $5.67 -> $5.50 because admin-only
+Neon took 13% of turns at 2.3-2.5x Hydrogen's cost per level. Quality held:
+of the 96 next messages after a `high` verdict, a handful pushed back ("to je
+nějaký divný", "přehání") and none read as disputing a fact; `make eval-smoke`
+passed 26/26 and the 8 gate-`high` cases 7/8 (one run each, $1.58 in all),
+with `fresh_pushback_holds` back at 5 and `artifact_comparison` answering
+without its artifact (it passed 2/2 at `medium` on Nov 23). `high` stays a
+verdict only.
 A gate that errors, times out or answers unparsed leaves `thinking` unset,
 which runs the model's own level, as do the places the gate does not run (agent
 runs, the planner). Standing chats never go light but can go deep. The gate's log line

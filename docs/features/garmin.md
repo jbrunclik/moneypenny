@@ -72,6 +72,13 @@ after-wake-up reset, then post-exercise and daytime updates); the row is the
 `dailyWeightSummaries[].latestWeight` shape - the probed account had no weigh-ins
 in the week - so check it once someone logs weight. Eval: `garmin_sleep_week_trend`.
 
+Re-measured Dec 5 2026 (Nov 19 - Dec 5, 22 Garmin turns, journal lines grouped
+by time): `get_trend` ran in 2 turns (6 calls: hrv, resting_hr, stress, sleep),
+with one readiness snapshot beside it. 16 turns made one single-day read; of
+the 3 with 3-5, two read different things for one day (readiness, stats,
+training status) and one repeated the readiness snapshot 3 times - none read
+one metric day by day, the pattern `get_trend` replaced. No `weight` trend yet.
+
 ## Garmin Workout Editing (`garmin_workout` tool)
 
 Unlike `garmin_connect`, this tool **writes** back to Garmin. It lets the agent keep the targets shown on the watch accurate before a session and evolve the program over time. Edits are applied in place via `update_workout` (HTTP PUT), so a workout keeps its id and any calendar schedule.

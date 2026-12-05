@@ -105,6 +105,12 @@ fetched" (`location_kind` current/named, `days`, `fetched_at`; a `fetched_at`
 older than the call is a cache hit). Evals: `weather_tomorrow_city_cs`,
 `weather_umbrella_today` (Nov 19 2026: 6/6, $0.19 for three runs each).
 
+Re-measured Dec 5 2026 (Nov 19 - Dec 5): 2 calls, both for a named place and
+both inside a day-trip plan whose search was needed anyway (Christmas markets,
+an afternoon outing); no errors, and no plain weather question came in, so
+nothing to retune. The regular review keeps watching weather turns that
+search.
+
 ## Daily briefing
 
 The briefing prompt (prompt-only change in

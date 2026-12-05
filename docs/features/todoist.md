@@ -46,6 +46,11 @@ The `todoist` tool exposes granular actions for full Todoist management.
 | `add_tasks` | `tasks` (2-25 entries: `content` + optional `due_string`/`due_date`, `priority`, `labels`, `project_id`, `section_id`), optional `project_id`/`section_id` as the default | Create several tasks in one tool call (Nov 19 2026): one REST create per entry (`todoist_add_task`), so one bad entry does not drop the rest - the result lists `added` and `failed`; an error only when none landed. A description or assignee goes through `add_task`/`update_task`. Without it a 3-task request took 3 model calls (~20k tokens each) |
 | `list_completed` | optional `since`/`until` (YYYY-MM-DD, APP_TIMEZONE dates, `until` inclusive; default the last 7 days), `project_id` | Completed tasks by completion date (`GET /tasks/completed/by_completion_date`, at most 3 months per call - Todoist's limit), newest first, with the project name and the local completion time ([todoist_completed.py](../../src/agent/tools/todoist_completed.py)) |
 
+Re-measured Dec 5 2026 (Nov 19 - Dec 5, journal lines grouped into turns by
+time): `add_tasks` ran once (2 tasks), single `add_task` once, and no turn
+chained 3+ `add_task` calls, so `add_task` needs no "use add_tasks" hint.
+`list_completed` has not run yet. Todoist is used lightly (6 turns).
+
 ### Project Actions
 
 | Action | Parameters | Description |
