@@ -339,7 +339,7 @@ function reuseEmptyConversation(projectId: string | null, carryFrom: string | nu
  * Text typed on a project's page moves into the chat New Chat opens there,
  * replacing that chat's own (stale) draft; the page's slot is emptied.
  */
-export function carryProjectDraft(projectId: string, toConvId: string): void {
+function carryProjectDraft(projectId: string, toConvId: string): void {
   const store = useStore.getState();
   const slot = projectDraftKey(projectId);
   const text = store.getConversationDraft(slot);
