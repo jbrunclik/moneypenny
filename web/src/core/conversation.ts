@@ -347,6 +347,17 @@ export function carryProjectDraft(projectId: string, toConvId: string): void {
   store.setConversationDraft(slot, '');
 }
 
+/** Remove the place's unsaved (temp) chats: a fresh one replaces them. */
+function dropUnsavedChats(projectId: string | null): void {
+  const store = useStore.getState();
+  for (const conv of store.conversations) {
+    const empty = (conv.messageCount ?? conv.messages?.length ?? 0) === 0;
+    if (isTempConversation(conv.id) && empty && (conv.project_id ?? null) === projectId) {
+      store.removeConversation(conv.id);
+    }
+  }
+}
+
 /** Add a local-only conversation with a temp ID and make it current. */
 function addTempConversation(projectId: string | null): { conv: Conversation; pendingAnonymous: boolean } {
   const store = useStore.getState();
@@ -425,8 +436,12 @@ export async function reloadCurrentConversation(conversationId: string): Promise
 /**
  * Create a new conversation (local only - saved to DB on first message).
  */
-export function createConversation(projectId: string | null = null): void {
-  log.debug('Creating new conversation', { projectId });
+export function createConversation(
+  projectId: string | null = null,
+  options: { reuseEmpty?: boolean } = {}
+): void {
+  const { reuseEmpty = true } = options;
+  log.debug('Creating new conversation', { projectId, reuseEmpty });
 
   // A navigation of its own, like a switch: a view still loading (planner,
   // agents, sports...) checks its token and must not render over the new chat
@@ -435,8 +450,13 @@ export function createConversation(projectId: string | null = null): void {
   // Text typed on the project's page goes with the chat it starts
   const carryFrom = useStore.getState().isProjectView ? projectId : null;
 
-  // An empty chat in the same place (main list or this project) is reused
-  if (reuseEmptyConversation(projectId, carryFrom)) return;
+  // An empty chat in the same place (main list or this project) is reused;
+  // a send that needs a chat now replaces the place's unsaved one instead
+  if (reuseEmpty) {
+    if (reuseEmptyConversation(projectId, carryFrom)) return;
+  } else {
+    dropUnsavedChats(projectId);
+  }
 
   // Leave any special view before creating new conversation
   leaveSpecialViewsForChat();

@@ -386,6 +386,17 @@ export function restoreDraftForConversation(convId: string): void {
   showDraft(input, typedWhileLoading ? input.value : useStore.getState().getConversationDraft(convId));
 }
 
+// UI-local (F2): the shell's own placeholder, kept while a page shows its own
+let defaultPlaceholder: string | null = null;
+
+/** Show a page's own composer placeholder; null brings the shell's back. */
+export function setComposerPlaceholder(text: string | null): void {
+  const input = getElementById<HTMLTextAreaElement>('message-input');
+  if (!input) return;
+  defaultPlaceholder ??= input.placeholder;
+  input.placeholder = text ?? defaultPlaceholder;
+}
+
 /**
  * Ensure the input area is visible.
  * This is a defensive function to recover from race conditions where the input

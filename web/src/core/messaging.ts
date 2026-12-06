@@ -395,8 +395,10 @@ async function sendMessageGuarded(releaseComposer: () => void): Promise<void> {
   if (isSendBlocked(store)) return;
 
   // Create local conversation if none selected
+  // (on a project's page: a fresh chat in that project, created synchronously)
   if (!store.currentConversation) {
-    createConversation();
+    const projectId = store.isProjectView ? store.activeProjectId : null;
+    createConversation(projectId, { reuseEmpty: !store.isProjectView });
     store = useStore.getState();
   }
   const forceTools = [...store.forceTools];

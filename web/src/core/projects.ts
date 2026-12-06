@@ -25,13 +25,13 @@ import {
   ensureInputAreaVisible,
   focusMessageInput,
   restoreDraftForConversation,
+  setComposerPlaceholder,
   shouldAutoFocusInput,
 } from '../components/MessageInput';
 import { getElementById } from '../utils/dom';
 import { clearConversationHash, setProjectHash } from '../router/deeplink';
 import { setCurrentConversationForBlobs } from '../utils/thumbnail-blob-urls';
 import { createConversation } from './conversation';
-import { hideChatChrome } from './kv-store';
 import { updateAnonymousButtonState, updateConversationCost } from './toolbar';
 import { APP_NAME } from '../config';
 import type { BulkTrashRequest, Conversation, Person, Project, ProjectDetail } from '../types/api';
@@ -75,6 +75,28 @@ function getMessagesContainer(): HTMLDivElement | null {
   return container;
 }
 
+// UI-local (F2): ends the watch that restores the composer's placeholder
+let stopWatchingView: (() => void) | null = null;
+
+/** The page's composer starts a chat in the project; any other view restores it. */
+function showProjectComposer(name: string): void {
+  const anonymousBtn = getElementById<HTMLButtonElement>('anonymous-btn');
+  if (anonymousBtn) updateAnonymousButtonState(anonymousBtn, false);
+  ensureInputAreaVisible();
+  document.querySelector('.scroll-to-bottom')?.classList.add('hidden');
+  setComposerPlaceholder(`Start a chat in ${name}…`);
+  stopWatchingView?.();
+  stopWatchingView = useStore.subscribe(
+    (state) => state.isProjectView,
+    (isProjectView) => {
+      if (isProjectView) return;
+      stopWatchingView?.();
+      stopWatchingView = null;
+      setComposerPlaceholder(null);
+    }
+  );
+}
+
 /** Leave whatever was on screen for the project page (like the storage view). */
 function enterProjectView(projectId: string, title: string): void {
   setCurrentConversationForBlobs('project-loading');
@@ -92,7 +114,7 @@ function enterProjectView(projectId: string, title: string): void {
   renderModelDropdown();
   void updateConversationCost(null);
   renderChatHeader(null);
-  hideChatChrome();
+  showProjectComposer(title);
   restoreDraftForConversation(projectDraftKey(projectId));
   renderConversationsList();
   closeSidebar();
@@ -164,6 +186,7 @@ export async function navigateToProject(projectId: string): Promise<void> {
   if (!useStore.getState().isNavigationValid(navToken)) return;
   useStore.getState().upsertProject(loaded.detail.project);
   updateChatTitle(loaded.detail.project.name);
+  setComposerPlaceholder(`Start a chat in ${loaded.detail.project.name}…`);
   renderConversationsList();
   container.replaceChildren(renderProjectPage(loaded.detail, loaded.chats, pageCallbacks(loaded.detail.project)));
   container.scrollTop = 0;

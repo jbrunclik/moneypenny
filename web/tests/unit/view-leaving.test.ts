@@ -231,6 +231,50 @@ describe('the project page draft follows a new chat in the project', () => {
   });
 });
 
+describe('a fresh chat for a send from the project page', () => {
+  beforeAll(() => {
+    initNavigation();
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useStore.setState({ conversations: [], currentConversation: null, conversationDrafts: {}, pendingFiles: [] });
+    useStore.getState().setActiveView('project');
+    useStore.getState().setActiveProjectId('p1');
+  });
+
+  it('sending keeps the files and replaces the unsaved project chat', () => {
+    useStore.setState({
+      conversations: [
+        { id: 'temp-old', title: DEFAULT_CONVERSATION_TITLE, model: 'm', created_at: '', updated_at: '', messageCount: 0, project_id: 'p1' },
+      ],
+      pendingFiles: [{ name: 'fit.pdf', type: 'application/pdf', data: 'x' }] as never,
+    });
+
+    createConversation('p1', { reuseEmpty: false });
+
+    const chats = useStore.getState().conversations.filter((c) => c.project_id === 'p1');
+    expect(chats).toHaveLength(1);
+    expect(chats[0]?.id).not.toBe('temp-old');
+    expect(useStore.getState().currentConversation?.id).toBe(chats[0]?.id);
+    expect(useStore.getState().pendingFiles).toHaveLength(1);
+    expect(m.getConversation).not.toHaveBeenCalled();
+  });
+
+  it("keeps a saved empty chat: only the project's unsaved chat is dropped", () => {
+    useStore.setState({
+      conversations: [
+        { id: 'saved-1', title: DEFAULT_CONVERSATION_TITLE, model: 'm', created_at: '', updated_at: '', messageCount: 0, project_id: 'p1' },
+      ],
+    });
+
+    createConversation('p1', { reuseEmpty: false });
+
+    expect(useStore.getState().conversations.map((c) => c.id)).toContain('saved-1');
+    expect(useStore.getState().currentConversation?.id).toMatch(/^temp-/);
+  });
+});
+
 describe('leaving a feature view before startup wired the leavers', () => {
   it('logs at debug and still switches to the chat view', async () => {
     vi.resetModules();

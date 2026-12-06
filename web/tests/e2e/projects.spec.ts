@@ -51,7 +51,8 @@ for (const viewport of [
       await expect(projectPage).toContainText('No chats in this project yet');
       await expect(page).toHaveURL(/#\/projects\//);
 
-      await projectPage.locator('.project-new-chat').click();
+      // The page's own composer starts a chat in the project
+      await expect(page.locator('#message-input')).toHaveAttribute('placeholder', 'Start a chat in Bikes…');
       await page.fill('#message-input', 'Which tyres for gravel?');
       await page.click('#send-btn');
       await expect(page).toHaveURL(/#\/conversations\//);
@@ -77,15 +78,37 @@ for (const viewport of [
       await appReady(page);
 
       const projectPage = page.locator('.project-page');
-      await projectPage.locator('.project-new-chat').click();
+      await openSidebar(page);
+      await page.click('#new-chat-btn');
       await page.fill('#message-input', 'Half-typed tyre question');
       await page.waitForTimeout(500); // a draft typed earlier: past the 300 ms save debounce (in memory, nothing to poll)
 
       // Back on the project page: the unsaved chat has no row; New Chat brings it back
       await page.goto(`/#/projects/${id}`);
       await expect(projectPage).toContainText('No chats in this project yet');
-      await projectPage.locator('.project-new-chat').click();
+      await openSidebar(page);
+      await page.click('#new-chat-btn');
       await expect(page.locator('#message-input')).toHaveValue('Half-typed tyre question');
+    });
+
+    test('text typed on the project page comes back after a reload and sends into the project', async ({ page }) => {
+      const created = await page.request.post('/api/projects', { data: { name: 'Bikes' } });
+      const { id } = (await created.json()) as { id: string };
+      await page.goto(`/#/projects/${id}`);
+      await appReady(page);
+
+      await page.fill('#message-input', 'Which chain for single-speed?');
+      await page.waitForTimeout(500); // past the 300 ms draft save debounce (in memory, nothing to poll)
+      await page.reload();
+      await appReady(page);
+      await expect(page.locator('.project-page')).toBeVisible();
+      await expect(page.locator('#message-input')).toHaveValue('Which chain for single-speed?');
+
+      await page.click('#send-btn');
+      await expect(page).toHaveURL(/#\/conversations\//);
+      await serverReplySaved(page);
+      const projectLink = viewport.name === 'desktop' ? '#chat-header .chat-header-project' : '#current-chat-project';
+      await expect(page.locator(projectLink)).toHaveText('Bikes');
     });
 
     test('the name renames in place, and New Chat on the page starts a chat in it', async ({ page }) => {

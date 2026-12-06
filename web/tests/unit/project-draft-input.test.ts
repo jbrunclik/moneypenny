@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DRAFT_SAVE_DEBOUNCE_MS } from '@/config';
 import { useStore } from '@/state/store';
-import { initMessageInput, restoreDraftForConversation } from '@/components/MessageInput';
+import { initMessageInput, restoreDraftForConversation, setComposerPlaceholder } from '@/components/MessageInput';
 import { projectDraftKey } from '@/utils/conversation-id';
 
 function type(input: HTMLTextAreaElement, text: string): void {
@@ -20,7 +20,7 @@ describe('the project draft slot in the composer', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.stubGlobal('matchMedia', () => ({ matches: false }));
-    document.body.innerHTML = '<textarea id="message-input"></textarea><button id="send-btn"></button>';
+    document.body.innerHTML = '<textarea id="message-input" placeholder="Type your message..."></textarea><button id="send-btn"></button>';
     input = document.getElementById('message-input') as HTMLTextAreaElement;
     useStore.setState({ conversationDrafts: {}, currentConversation: null });
     useStore.getState().setActiveView('project');
@@ -54,5 +54,12 @@ describe('the project draft slot in the composer', () => {
     useStore.getState().setActiveView('chat');
     type(input, 'hello');
     expect(useStore.getState().conversationDrafts).toEqual({});
+  });
+
+  it('the placeholder names the project, and null brings the default back', () => {
+    setComposerPlaceholder('Start a chat in Home…');
+    expect(input.placeholder).toBe('Start a chat in Home…');
+    setComposerPlaceholder(null);
+    expect(input.placeholder).toBe('Type your message...');
   });
 });
