@@ -111,6 +111,34 @@ for (const viewport of [
       await expect(page.locator(projectLink)).toHaveText('Bikes');
     });
 
+    test('a file attached on the project page is sent with the first message, in the project', async ({ page }) => {
+      const created = await page.request.post('/api/projects', { data: { name: 'Bikes' } });
+      const { id } = (await created.json()) as { id: string };
+      await page.goto(`/#/projects/${id}`);
+      await appReady(page);
+
+      await page.locator('#file-input').setInputFiles({
+        name: 'fit.png',
+        mimeType: 'image/png',
+        buffer: Buffer.from(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+          'base64'
+        ),
+      });
+      await page.waitForSelector('.file-preview');
+      await page.fill('#message-input', 'My fit photo');
+      await page.click('#send-btn');
+      await expect(page).toHaveURL(/#\/conversations\//);
+      await serverReplySaved(page);
+
+      await expect(page.locator('.message.user')).toHaveCount(1);
+      await expect(page.locator('.message.user img')).toHaveCount(1);
+      const projectLink = viewport.name === 'desktop' ? '#chat-header .chat-header-project' : '#current-chat-project';
+      await expect(page.locator(projectLink)).toHaveText('Bikes');
+      const listed = await page.request.get(`/api/projects/${id}/conversations`);
+      expect(((await listed.json()) as { conversations: unknown[] }).conversations).toHaveLength(1);
+    });
+
     test('the name renames in place, and New Chat on the page starts a chat in it', async ({ page }) => {
       const created = await page.request.post('/api/projects', { data: { name: 'Bikes' } });
       const { id } = (await created.json()) as { id: string };

@@ -490,16 +490,37 @@
     display: none;
 }
 
-/* Row actions: on hover with a pointer, always (muted) on touch */
+/* Row actions: on touch always shown (muted) in the row; with a pointer they
+   take no width (the text runs the full row) and appear over its end on
+   hover, on the card's own surface (a protected memory says so in its meta
+   line, so its lock needn't stay up) */
 @media (hover: hover) {
+    .project-knowledge .memory-content-row {
+        position: relative;
+    }
+
     .project-knowledge .memory-content-row > button {
+        position: absolute;
+        top: calc(-1 * var(--space-0-5));
         opacity: 0;
+        background: var(--bg-secondary);
         transition: opacity var(--transition-fast);
+    }
+
+    .project-knowledge .memory-content-row > button:nth-last-child(1) {
+        right: 0;
+    }
+
+    .project-knowledge .memory-content-row > button:nth-last-child(2) {
+        right: var(--space-6);
+    }
+
+    .project-knowledge .memory-content-row > button:nth-last-child(3) {
+        right: var(--space-12);
     }
 
     .project-knowledge .memory-item:hover .memory-content-row > button,
     .project-knowledge .memory-content-row > button:focus-visible,
-    .project-knowledge .memory-item--protected .memory-protect,
     .project-knowledge .memory-history[aria-expanded="true"] {
         opacity: 1;
     }

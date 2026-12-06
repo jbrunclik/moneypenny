@@ -124,13 +124,16 @@ keys are not enforced here, and such a column cannot be dropped on rollback).
     new-chat screen), the name (the owner renames it in place, like a chat title: click
     it or Rename; `inline-rename.ts`), member avatars + "Only you" / "Shared with …"
     (for the owner a button that opens the share sheet), and "N chats · last chat …"
-    (re-rendered with the store's chats). Share (owner) and a ⋯ button opening an action
+    (re-rendered with the store's chats; N is the server's `chat_count` while more
+    pages can load, `projectChatTotal`). A rename updates the composer placeholder
+    and the ⋯ sheet's title. Share (owner) and a ⋯ button opening an action
     sheet: Rename / Delete for the owner, Leave for a member. On mobile Share is
     icon-only and the "last chat" part is hidden.
   - *Composer*: the app's own composer stays on the page with the placeholder "Start a
     chat in <name>…" (`setComposerPlaceholder`; any other view restores the default).
-    Sending creates a fresh chat in the project (`createConversation(id, { reuseEmpty:
-    false })`, which drops the project's unsaved empty chats rather than reusing one).
+    Sending creates a fresh chat in the project (`createConversation(id, { forSend:
+    true })`: synchronous, no welcome rendered for it, and the project's unsaved empty
+    chats are dropped - except one holding a draft, which New Chat still brings back).
     Unsent text is kept in the page's own draft slot (`projectDraftKey`:
     `project:<id>`); the sidebar's New Chat on the page opens a project chat
     (reusing an empty one) and carries that text into it (`carryProjectDraft`).
@@ -143,8 +146,10 @@ keys are not enforced here, and such a column cannot be dropped on rollback).
     (long text clamped behind Show more) with Edit → textarea + Save / Cancel; project
     memory as quiet rows (`renderMemoriesSection`'s `compact` option: no category chip
     or age; author names when shared), the first `PROJECT_MEMORY_PREVIEW_COUNT` then
-    "Show all N"; documents. Section headers show a plain count, and "N of limit" once
-    past `PROJECT_LIMIT_SHOW_RATIO` of the limit. Deleted memories and documents sit
+    "Show all N" (kept in step with deletes); documents. Section headers show a plain
+    count that follows deletes and restores, and "N of limit" once past
+    `PROJECT_LIMIT_SHOW_RATIO` of the limit. Row actions take no width with a
+    pointer (they appear over the row's end on hover); on touch they stay in the row. Deleted memories and documents sit
     behind one "Recently deleted (N)" disclosure (restorable; hidden while empty).
 - **New-chat screen in a project** (`WelcomeMessage.ts`): the glyph, the project's name
   (a link to its page), the members line when shared and the greeting; once
