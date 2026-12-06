@@ -118,15 +118,39 @@ keys are not enforced here, and such a column cannot be dropped on rollback).
   a row flips in place and the sheet stays open (Remove confirms first). Adding pushes
   a notification to the member ("<owner> shared <project> with you", opening the
   project page), once per added member.
-- **Project page** (`#/projects/<id>`, `ProjectPage.ts`): name (the owner renames it
-  in place, like a chat title: click it or Rename; `inline-rename.ts`) and members
-  (for the owner a button that opens the share sheet), Share (owner) / Rename /
-  Delete or Leave, New chat in this project (the sidebar's New Chat does the same
-  while the page is open), the user's chats as
-  the sidebar's own rows (`projectConversationRows`: recency groups, hover and swipe
-  actions; the page re-renders them from the store),
-  instructions (save on blur), project memory (author names when shared), documents,
-  and the project's recently deleted memories and documents (restorable).
+- **Project page** (`#/projects/<id>`, `ProjectPage.ts` assembles it; revamped Dec
+  2026, [spec](../superpowers/specs/2026-12-06-project-page-revamp-design.md)):
+  - *Hero* (`project-hero.ts`): the folder glyph (`project-glyph.ts`, shared with the
+    new-chat screen), the name (the owner renames it in place, like a chat title: click
+    it or Rename; `inline-rename.ts`), member avatars + "Only you" / "Shared with …"
+    (for the owner a button that opens the share sheet), and "N chats · last chat …"
+    (re-rendered with the store's chats). Share (owner) and a ⋯ button opening an action
+    sheet: Rename / Delete for the owner, Leave for a member. On mobile Share is
+    icon-only and the "last chat" part is hidden.
+  - *Composer*: the app's own composer stays on the page with the placeholder "Start a
+    chat in <name>…" (`setComposerPlaceholder`; any other view restores the default).
+    Sending creates a fresh chat in the project (`createConversation(id, { reuseEmpty:
+    false })`, which drops the project's unsaved empty chats rather than reusing one).
+    Unsent text is kept in the page's own draft slot (`projectDraftKey`:
+    `project:<id>`); the sidebar's New Chat on the page opens a project chat
+    (reusing an empty one) and carries that text into it (`carryProjectDraft`).
+  - *Layout*: two columns - the user's chats, and the "What Moneypenny knows" card
+    (340px) - once the page is ≥880px wide (a container query on `.project-page`);
+    below that they stack.
+  - *Your chats*: the sidebar's own rows (`projectConversationRows`: recency groups,
+    hover and swipe actions; the page re-renders them from the store).
+  - *What Moneypenny knows* (`project-knowledge.ts`): instructions as a read view
+    (long text clamped behind Show more) with Edit → textarea + Save / Cancel; project
+    memory as quiet rows (`renderMemoriesSection`'s `compact` option: no category chip
+    or age; author names when shared), the first `PROJECT_MEMORY_PREVIEW_COUNT` then
+    "Show all N"; documents. Section headers show a plain count, and "N of limit" once
+    past `PROJECT_LIMIT_SHOW_RATIO` of the limit. Deleted memories and documents sit
+    behind one "Recently deleted (N)" disclosure (restorable; hidden while empty).
+- **New-chat screen in a project** (`WelcomeMessage.ts`): the glyph, the project's name
+  (a link to its page), the members line when shared and the greeting; once
+  `projects.get` answers it adds "N memories · N documents" and the instructions' first
+  line. On desktop it is anchored by its bottom edge so the lifted composer never covers
+  the late stats line (`messages.css`).
 - **Recently deleted projects** are on the Data page (owner's), with Restore.
 - **Moving chats**: the chat's menu (Move to project… / Remove from project, folder
   and folder-minus icons, with Undo),
@@ -150,6 +174,10 @@ keys are not enforced here, and such a column cannot be dropped on rollback).
 | `PROJECT_DOCUMENTS_MAX_ENTRIES` | 20 | Project documents |
 | `PROJECT_MAX_OPS_PER_CALL` | 5 | `manage_project` operations per call |
 
+Client constants in [config.ts](../../web/src/config.ts): `PROJECT_MEMORY_PREVIEW_COUNT`
+(5, memories listed before "Show all") and `PROJECT_LIMIT_SHOW_RATIO` (0.8, the share of
+a limit past which a section shows "N of limit").
+
 ## Instrumentation
 
 Log lines (ids and counts only): "Project created", "Project deleted", "Project member
@@ -165,8 +193,11 @@ regular-review check is in [regular-review.md](../regular-review.md).
   `src/agent/prompt_texts/projects.py`, `src/agent/tools/projects.py`,
   `src/agent/tools/project_scope.py`, `src/api/helpers/project_notes.py`
 - `web/src/core/projects.ts`, `web/src/components/ProjectPage.ts`,
+  `web/src/components/project-hero.ts`, `web/src/components/project-knowledge.ts`,
+  `web/src/components/project-glyph.ts`, `web/src/components/WelcomeMessage.ts`,
   `web/src/components/ProjectPicker.ts`, `web/src/state/slices/projects.ts`,
-  `web/src/api/projects.ts`
+  `web/src/api/projects.ts`; the draft carry in `web/src/core/conversation.ts`
+  (`carryProjectDraft`, `projectDraftKey` in `web/src/utils/conversation-id.ts`)
 
 ## Testing
 
@@ -176,6 +207,8 @@ Backend: `tests/integration/test_db_projects.py`, `test_db_project_scope.py`,
 `test_memory_tool_projects.py`, `test_memory_review_projects.py`,
 `test_instructions_tool_projects.py`, `test_documents_tool_projects.py`,
 `test_conversation_search_projects.py`, `test_prompt_projects.py`. Frontend:
-`web/tests/unit/projects.test.ts`, `project-picker.test.ts`,
-`web/tests/component/ShareSheet.test.ts`, `toolbar-anonymous.test.ts`, the Sidebar component tests, `web/tests/e2e/projects.spec.ts`, `web/tests/visual/projects.visual.ts`. Evals:
+`web/tests/unit/projects.test.ts`, `project-picker.test.ts`, `project-composer.test.ts`,
+`project-draft-input.test.ts`, `view-leaving.test.ts` (the draft carry),
+`web/tests/component/project-page.test.ts`, `project-knowledge.test.ts`,
+`welcome-message.test.ts`, `ShareSheet.test.ts`, `toolbar-anonymous.test.ts`, the Sidebar component tests, `web/tests/e2e/projects.spec.ts`, `web/tests/visual/projects.visual.ts`. Evals:
 `evals/cases/project_*.yaml`.

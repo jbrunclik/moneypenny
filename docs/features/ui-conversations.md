@@ -21,7 +21,11 @@ chat list hides a project's unsaved chat the same way (`projectChats` in
 row; New Chat brings it back: `findReusableEmptyConversation` reuses the
 empty chat in the same place (the main list, or that project's New Chat),
 preferring the unsaved chat over a saved empty one (a failed send synced
-from another device). New Chat on the home state still closes the mobile
+from another device). On a project page, New Chat also carries the text typed
+in the page's composer (its `project:<id>` draft slot) into the project chat it
+opens, replacing that chat's own draft (`carryProjectDraft` in
+[conversation.ts](../../web/src/core/conversation.ts); Dec 2026, see
+[projects.md](projects.md)). New Chat on the home state still closes the mobile
 sidebar. The loading skeleton ignores the unsaved chat. Tests:
 `sidebar-unsaved-chat.test.ts`, `new-chat-dedupe.test.ts`,
 `projects.test.ts`, `new-chat-home.spec.ts`, `projects.spec.ts`.
