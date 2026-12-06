@@ -52,13 +52,15 @@ vi.mock('@/components/messages', () => ({
 vi.mock('@/components/ModelSelector', () => ({ renderModelDropdown: vi.fn() }));
 vi.mock('@/components/ChatHeader', () => ({ renderChatHeader: vi.fn() }));
 vi.mock('@/components/WelcomeMessage', () => ({ createWelcomeMessage: vi.fn(() => document.createElement('div')) }));
-const input = vi.hoisted(() => ({ restoreDraft: vi.fn(), placeholder: vi.fn(), showArea: vi.fn() }));
+const input = vi.hoisted(() => ({ restoreDraft: vi.fn(), placeholder: vi.fn(), showArea: vi.fn(), flush: vi.fn(), clear: vi.fn() }));
 vi.mock('@/components/MessageInput', () => ({
   ensureInputAreaVisible: input.showArea,
   focusMessageInput: vi.fn(),
   shouldAutoFocusInput: vi.fn(() => false),
   restoreDraftForConversation: input.restoreDraft,
   setComposerPlaceholder: input.placeholder,
+  flushComposerDraft: input.flush,
+  clearMessageInput: input.clear,
 }));
 vi.mock('@/core/toolbar', () => ({ updateConversationCost: vi.fn(), updateAnonymousButtonState: vi.fn() }));
 vi.mock('@/core/conversation', () => ({ createConversation: vi.fn(), selectConversation: vi.fn() }));
@@ -195,6 +197,38 @@ describe('navigateToProject', () => {
     expect(messages.querySelector('.project-instructions-text')?.textContent).toBe('Metric units');
   });
 
+  it("saves the open chat's pending draft before the page takes the composer", async () => {
+    const open = chat('c1');
+    useStore.setState({ projects: [project('p1', 'Home')], currentConversation: open });
+    (projects.get as Mock).mockResolvedValue(detail(project('p1', 'Home')));
+    (projects.conversations as Mock).mockResolvedValue(page([]));
+    let currentAtFlush: string | undefined;
+    input.flush.mockImplementation(() => {
+      currentAtFlush = useStore.getState().currentConversation?.id;
+    });
+
+    await navigateToProject('p1');
+
+    expect(currentAtFlush).toBe('c1');
+    input.flush.mockReset();
+  });
+
+  it('leaving the page saves its pending draft to the project first', async () => {
+    useStore.setState({ projects: [project('p1', 'Home')] });
+    (projects.get as Mock).mockResolvedValue(detail(project('p1', 'Home')));
+    (projects.conversations as Mock).mockResolvedValue(page([]));
+    await navigateToProject('p1');
+    let viewAtFlush: boolean | undefined;
+    input.flush.mockImplementation(() => {
+      viewAtFlush = useStore.getState().isProjectView;
+    });
+
+    leaveProjectView();
+
+    expect(viewAtFlush).toBe(true);
+    input.flush.mockReset();
+  });
+
   it("shows the project page's own draft in the composer", async () => {
     useStore.setState({ projects: [project('p1', 'Home')] });
     (projects.get as Mock).mockResolvedValue(detail(project('p1', 'Home')));
@@ -291,6 +325,23 @@ describe('navigateToProject', () => {
 
     expect(projects.remove).toHaveBeenCalledWith('p1');
     expect(useStore.getState().conversations[0]?.project_id).toBeNull();
+  });
+
+  it("deleting the project drops the page's draft and empties the composer", async () => {
+    const p = project('p1', 'Home');
+    useStore.setState({ projects: [p], conversations: [] });
+    useStore.getState().setConversationDraft('project:p1', 'half-typed');
+    (projects.get as Mock).mockResolvedValue(detail(p));
+    (projects.conversations as Mock).mockResolvedValue(page([]));
+    (showConfirm as Mock).mockResolvedValue(true);
+    (projects.remove as Mock).mockResolvedValue(undefined);
+    await navigateToProject('p1');
+
+    moreAction('Delete');
+    await vi.waitFor(() => expect(useStore.getState().projects).toEqual([]));
+
+    expect(useStore.getState().getConversationDraft('project:p1')).toBe('');
+    expect(input.clear).toHaveBeenCalled();
   });
 
   it('renames in place: click the name, type, Enter', async () => {

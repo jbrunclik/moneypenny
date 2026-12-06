@@ -13,10 +13,6 @@ import { renderDeletedMemoriesSection, renderMemoriesSection } from './KVStorePa
 import type { DocumentsResponse, ProjectDetail } from '../types/api';
 import type { ProjectPageCallbacks } from './ProjectPage';
 
-/** Instructions longer than this get a "Show more" (the read view clamps to four lines). */
-const INSTRUCTIONS_CLAMP_CHARS = 280;
-const INSTRUCTIONS_CLAMP_LINES = 4;
-
 /** "" until the count passes PROJECT_LIMIT_SHOW_RATIO of the limit, then "54 of 60". */
 export function limitLabel(count: number, limit: number): string {
   return count > PROJECT_LIMIT_SHOW_RATIO * limit ? `${count} of ${limit}` : '';
@@ -46,13 +42,27 @@ function instructionsReadView(text: string, onEdit: () => void): HTMLElement[] {
     ];
   }
   const body = createElement('p', { class: 'project-instructions-text is-clamped' }, [text]);
-  const long = text.length > INSTRUCTIONS_CLAMP_CHARS || text.split('\n').length > INSTRUCTIONS_CLAMP_LINES;
-  if (!long) return [body];
   const more = button('Show more', 'link', () => {
     const clamped = body.classList.toggle('is-clamped');
     more.textContent = clamped ? 'Show more' : 'Show less';
   });
+  more.hidden = true;
+  offerShowMoreWhenClamped(body, more);
   return [body, more];
+}
+
+/**
+ * The toggle shows only when the four-line clamp actually cuts the text: that
+ * depends on the card's width (it changes at the layout breakpoint), so it is
+ * measured once laid out and again on resize.
+ */
+function offerShowMoreWhenClamped(body: HTMLElement, more: HTMLButtonElement): void {
+  const check = (): void => {
+    if (!body.classList.contains('is-clamped')) return;
+    more.hidden = body.scrollHeight <= body.clientHeight + 1;
+  };
+  requestAnimationFrame(check);
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(check).observe(body);
 }
 
 function instructionsEditor(

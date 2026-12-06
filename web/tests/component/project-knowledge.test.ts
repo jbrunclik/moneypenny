@@ -163,6 +163,27 @@ describe('what Moneypenny knows', () => {
     expect(card.querySelector<HTMLTextAreaElement>('.project-instructions-input')?.value).toBe('New rules');
   });
 
+  it('Show more appears when the clamped text overflows, whatever its length', async () => {
+    const heights = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(120);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(88);
+    const card = mount(detail({ instructions: 'x'.repeat(200) }));
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    expect(button(card, 'Show more')?.hidden).toBe(false);
+    button(card, 'Show more')?.click();
+    expect(card.querySelector('.project-instructions-text')?.classList.contains('is-clamped')).toBe(false);
+    heights.mockRestore();
+    vi.restoreAllMocks();
+  });
+
+  it('no Show more when the text fits', async () => {
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(40);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(40);
+    const card = mount(detail({ instructions: 'x'.repeat(400) }));
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    expect(button(card, 'Show more')?.hidden ?? true).toBe(true);
+    vi.restoreAllMocks();
+  });
+
   it('the counter shows only near the limit while editing', () => {
     const card = mount(detail({ instructions: 'x'.repeat(50), instructions_limit: 100 }));
     button(card, 'Edit')?.click();

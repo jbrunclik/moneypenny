@@ -347,6 +347,15 @@ function saveDraftNow(input: HTMLTextAreaElement): void {
   }
 }
 
+/**
+ * Save a draft still waiting on its debounce, to the composer's owner as it
+ * is now - before a view change makes someone else the owner.
+ */
+export function flushComposerDraft(): void {
+  const input = getElementById<HTMLTextAreaElement>('message-input');
+  if (input && draftSaveTimeout !== undefined) saveDraftNow(input);
+}
+
 function showDraft(input: HTMLTextAreaElement, text: string): void {
   input.value = text;
   autoResizeTextarea(input);

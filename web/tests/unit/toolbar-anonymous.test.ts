@@ -48,6 +48,19 @@ describe('the anonymous toggle', () => {
     expect(toast.info).toHaveBeenCalledWith(expect.stringContaining("can't be in a project"));
   });
 
+  it("stays off on a project's page, where a send starts a project chat", () => {
+    useStore.setState({ conversations: [], currentConversation: null, pendingAnonymousMode: false });
+    useStore.getState().setActiveView('project');
+    initToolbarButtons();
+
+    button.click();
+
+    expect(useStore.getState().pendingAnonymousMode).toBe(false);
+    expect(button.classList.contains('active')).toBe(false);
+    expect(toast.info).toHaveBeenCalledWith(expect.stringContaining("can't be in a project"));
+    useStore.getState().setActiveView('chat');
+  });
+
   it('turns on in an ordinary chat', () => {
     const conv = chat('c2', null);
     useStore.setState({ conversations: [conv], currentConversation: conv });

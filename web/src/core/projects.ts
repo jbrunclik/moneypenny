@@ -22,7 +22,9 @@ import { renderModelDropdown } from '../components/ModelSelector';
 import { renderChatHeader } from '../components/ChatHeader';
 import { createWelcomeMessage } from '../components/WelcomeMessage';
 import {
+  clearMessageInput,
   ensureInputAreaVisible,
+  flushComposerDraft,
   focusMessageInput,
   restoreDraftForConversation,
   setComposerPlaceholder,
@@ -98,6 +100,8 @@ function showProjectComposer(name: string): void {
 
 /** Leave whatever was on screen for the project page (like the storage view). */
 function enterProjectView(projectId: string, title: string): void {
+  // The open chat's last keystrokes are its own, not the page's
+  flushComposerDraft();
   setCurrentConversationForBlobs('project-loading');
   cleanupNewerMessagesScrollListener();
   if (hasActiveStreamingContext()) {
@@ -204,6 +208,8 @@ export async function navigateToProject(projectId: string): Promise<void> {
  * @param clearMessages - Whether to show the welcome state (default: true)
  */
 export function leaveProjectView(clearMessages: boolean = true): void {
+  // Text typed on the page stays the page's (its slot), whatever opens next
+  flushComposerDraft();
   stopWatchingChats?.();
   stopWatchingChats = null;
   const store = useStore.getState();
@@ -216,6 +222,8 @@ export function leaveProjectView(clearMessages: boolean = true): void {
   }
   renderConversationsList();
   if (!clearMessages) return;
+  // No chat owns the composer now: the page's text stays in its slot, not here
+  clearMessageInput();
   clearConversationHash();
   store.setCurrentConversation(null);
   updateChatTitle(APP_NAME);
@@ -332,6 +340,9 @@ async function deleteProject(project: Project): Promise<void> {
   }
   useStore.getState().removeProject(project.id);
   releaseChats(project.id);
+  // The page's unsent text goes with the project (a pending save first, or it refills the slot)
+  flushComposerDraft();
+  useStore.getState().setConversationDraft(projectDraftKey(project.id), '');
   leaveProjectView();
   toast.success('Project deleted.');
 }
@@ -354,6 +365,9 @@ async function leaveProject(project: Project): Promise<void> {
   }
   useStore.getState().removeProject(project.id);
   releaseChats(project.id);
+  // The page's unsent text goes with the project (a pending save first, or it refills the slot)
+  flushComposerDraft();
+  useStore.getState().setConversationDraft(projectDraftKey(project.id), '');
   leaveProjectView();
 }
 

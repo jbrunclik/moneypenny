@@ -5,7 +5,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DRAFT_SAVE_DEBOUNCE_MS } from '@/config';
 import { useStore } from '@/state/store';
-import { initMessageInput, restoreDraftForConversation, setComposerPlaceholder } from '@/components/MessageInput';
+import {
+  flushComposerDraft,
+  initMessageInput,
+  restoreDraftForConversation,
+  setComposerPlaceholder,
+} from '@/components/MessageInput';
 import { projectDraftKey } from '@/utils/conversation-id';
 
 function type(input: HTMLTextAreaElement, text: string): void {
@@ -61,5 +66,19 @@ describe('the project draft slot in the composer', () => {
     expect(input.placeholder).toBe('Start a chat in Home…');
     setComposerPlaceholder(null);
     expect(input.placeholder).toBe('Type your message...');
+  });
+
+  it('a pending save is flushed to the owner while it is still current', () => {
+    useStore.getState().setActiveView('chat');
+    useStore.setState({ currentConversation: { id: 'c1' } as never });
+    input.value = 'typed just now';
+    input.dispatchEvent(new Event('input'));
+
+    flushComposerDraft();
+    useStore.setState({ currentConversation: null });
+    vi.advanceTimersByTime(DRAFT_SAVE_DEBOUNCE_MS);
+
+    expect(useStore.getState().getConversationDraft('c1')).toBe('typed just now');
+    expect(useStore.getState().conversationDrafts).toEqual({ c1: 'typed just now' });
   });
 });

@@ -10,6 +10,7 @@ import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
 import { DEFAULT_CONVERSATION_TITLE, type ConversationDetailResponse } from '@/types/api';
 
 const m = vi.hoisted(() => ({
+  flushDraft: vi.fn(),
   leaveAgentsView: vi.fn(),
   leaveSportsView: vi.fn(),
   leaveProjectView: vi.fn(),
@@ -62,6 +63,7 @@ vi.mock('@/components/messages', () => ({
 }));
 vi.mock('@/components/MessageInput', () => ({
   beginDraftForLoadingConversation: vi.fn(),
+  flushComposerDraft: m.flushDraft,
   endDraftForLoadingConversation: vi.fn(),
   focusMessageInput: vi.fn(),
   ensureInputAreaVisible: vi.fn(),
@@ -189,6 +191,18 @@ describe('the project page draft follows a new chat in the project', () => {
     useStore.getState().setActiveView('project');
     useStore.getState().setActiveProjectId('p1');
     m.getConversation.mockImplementation((id: string) => Promise.resolve(detail(id)));
+  });
+
+  it("New Chat saves the page's pending draft before leaving it", () => {
+    let viewAtFlush: boolean | undefined;
+    m.flushDraft.mockImplementation(() => {
+      viewAtFlush = useStore.getState().isProjectView;
+    });
+
+    createConversation('p1');
+
+    expect(viewAtFlush).toBe(true);
+    m.flushDraft.mockReset();
   });
 
   it('New Chat carries the project draft into the chat', () => {

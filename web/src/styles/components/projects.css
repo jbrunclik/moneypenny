@@ -228,7 +228,7 @@
 }
 
 /* Narrow: a smaller glyph and title; Share keeps only its icon */
-@media (max-width: 767px) {
+@media (max-width: 768px) {
     .project-hero {
         gap: var(--space-3);
         padding-block: var(--space-2) var(--space-5);
@@ -279,6 +279,10 @@
 .project-chats {
     margin: 0;
     min-width: 0;
+}
+
+.project-more-chats {
+    margin-top: var(--space-3);
 }
 
 /* The section's count, quiet like the card's */

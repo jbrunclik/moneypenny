@@ -136,6 +136,11 @@ export function initToolbarButtons(): void {
       const state = useStore.getState();
       const convId = state.currentConversation?.id;
       if (!convId) {
+        // On a project's page a send starts a chat in the project: never anonymous
+        if (state.isProjectView) {
+          toast.info("An anonymous chat can't be in a project. Start it outside the project.");
+          return;
+        }
         // No conversation exists, store as pending anonymous mode
         const newState = !state.pendingAnonymousMode;
         state.setPendingAnonymousMode(newState);

@@ -29,6 +29,7 @@ import {
 import {
   beginDraftForLoadingConversation,
   endDraftForLoadingConversation,
+  flushComposerDraft,
   focusMessageInput,
   ensureInputAreaVisible,
   restoreDraftForConversation,
@@ -446,6 +447,9 @@ export function createConversation(
   // A navigation of its own, like a switch: a view still loading (planner,
   // agents, sports...) checks its token and must not render over the new chat
   useStore.getState().startNavigation();
+
+  // Save the outgoing owner's pending keystrokes before anything changes owner
+  flushComposerDraft();
 
   // Text typed on the project's page goes with the chat it starts
   const carryFrom = useStore.getState().isProjectView ? projectId : null;
