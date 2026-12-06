@@ -1,6 +1,7 @@
 /**
- * Visual regression tests for projects: a project's page (chats,
- * instructions, project memory) and the sidebar's Projects group.
+ * Visual regression tests for projects: a project's page (hero, chats, what
+ * Moneypenny knows), the new-chat screen inside a project, and the sidebar's
+ * Projects group.
  */
 import type { Page } from '@playwright/test';
 import { test, expect } from '../global-setup';
@@ -30,7 +31,21 @@ async function openProject(page: Page): Promise<void> {
   await pageSettled(page);
 }
 
+/** The project page's New Chat: the welcome names the project and what it knows. */
+async function openProjectNewChat(page: Page, mobile: boolean): Promise<void> {
+  await openProject(page);
+  if (mobile) await page.click('#menu-btn');
+  await page.click('#new-chat-btn');
+  await page.waitForSelector('.welcome-project-stats');
+  await pageSettled(page);
+}
+
 test.describe('Visual: Project page - Desktop', () => {
+  test('a new chat in a project names the project', async ({ page }) => {
+    await openProjectNewChat(page, false);
+    await expect(page.locator('.main')).toHaveScreenshot('project-new-chat.png');
+  });
+
   test('project page with chats, instructions and memory', async ({ page }) => {
     await openProject(page);
     await expect(page.locator('.main')).toHaveScreenshot('project-page.png');
@@ -75,6 +90,11 @@ test.describe('Visual: Project page - Desktop', () => {
 
 test.describe('Visual: Project page - Mobile', () => {
   test.use({ viewport: { width: 375, height: 812 } });
+
+  test('a new chat in a project on mobile', async ({ page }) => {
+    await openProjectNewChat(page, true);
+    await expect(page.locator('.main')).toHaveScreenshot('project-new-chat-mobile.png');
+  });
 
   test('project page on mobile', async ({ page }) => {
     await openProject(page);

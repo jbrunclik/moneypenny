@@ -7,10 +7,19 @@ import type { Conversation, Project, ProjectDetail } from '@/types/api';
 
 const sheet = vi.hoisted(() => ({ show: vi.fn() }));
 vi.mock('@/components/ActionSheet', () => ({ showActionSheet: sheet.show }));
+vi.mock('@/components/Modal', () => ({ showConfirm: vi.fn() }));
+vi.mock('@/components/Sidebar', () => ({
+  projectConversationRows: (convs: Array<{ id: string }>) =>
+    convs.map((c) => {
+      const row = document.createElement('div');
+      row.dataset.convId = c.id;
+      return row;
+    }),
+}));
 
 import { useStore } from '@/state/store';
 import { renderProjectHero, heroMetaText } from '@/components/project-hero';
-import type { ProjectPageCallbacks } from '@/components/ProjectPage';
+import { renderProjectPage, type ProjectPageCallbacks } from '@/components/ProjectPage';
 import type { SheetAction } from '@/components/ActionSheet';
 
 const NOW = new Date('2026-12-06T12:00:00Z');
@@ -139,5 +148,27 @@ describe('the project hero', () => {
     expect(sheetActions().map((a) => a.label)).toEqual(['Leave']);
     sheetActions()[0]?.onSelect();
     expect(cb.onLeave).toHaveBeenCalled();
+  });
+});
+
+describe('the project page layout', () => {
+  beforeEach(() => {
+    useStore.setState({ user: { id: 'user-1', name: 'Jiří Brunclík' } as never });
+  });
+
+  it('chats come before knowledge in the DOM, both in the layout under the hero', () => {
+    const page = renderProjectPage(detail(project()), { conversations: [chat('a', '2026-12-06T10:00:00Z')], hasMore: false }, callbacks());
+    const layout = page.querySelector('.project-layout');
+    expect(page.firstElementChild?.classList.contains('project-hero')).toBe(true);
+    expect([...(layout?.children ?? [])].map((c) => c.classList[c.classList.length - 1])).toEqual([
+      'project-chats',
+      'project-knowledge',
+    ]);
+  });
+
+  it('no chats shows the compact empty state', () => {
+    const page = renderProjectPage(detail(project()), { conversations: [], hasMore: false }, callbacks());
+    expect(page.querySelector('.project-chats .empty-state__title')?.textContent).toBe('No chats yet');
+    expect(page.querySelector('.project-chats .empty-state__hint')?.textContent).toBe('Start one below.');
   });
 });

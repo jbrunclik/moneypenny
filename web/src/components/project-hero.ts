@@ -65,10 +65,10 @@ export function renderHeroMeta(
   callbacks: ProjectPageCallbacks,
   now: Date = new Date()
 ): HTMLDivElement {
-  const parts = heroMetaText(chats, now).flatMap((text) => [
-    createElement('span', { class: 'project-hero-dot', 'aria-hidden': 'true' }, ['·']),
-    createElement('span', {}, [text]),
-  ]);
+  const parts = heroMetaText(chats, now).map((text, i) =>
+    // The second part (last chat) drops out on narrow screens
+    createElement('span', { class: i === 0 ? 'project-hero-part' : 'project-hero-part project-hero-last' }, [text])
+  );
   return createElement('div', { class: 'project-hero-meta' }, [renderMembers(detail, callbacks), ...parts]);
 }
 
@@ -100,10 +100,11 @@ function menuActions(detail: ProjectDetail, name: HTMLElement, callbacks: Projec
 function renderActions(detail: ProjectDetail, name: HTMLElement, callbacks: ProjectPageCallbacks): HTMLDivElement {
   const actions: HTMLElement[] = [];
   if (detail.project.is_owner) {
-    const share = createElement('button', { type: 'button', class: 'btn btn-secondary btn-sm project-share' }, [
-      iconNodes(USERS_ICON),
-      'Share',
-    ]);
+    const share = createElement(
+      'button',
+      { type: 'button', class: 'btn btn-secondary btn-sm project-share', 'aria-label': 'Share' },
+      [iconNodes(USERS_ICON), createElement('span', { class: 'project-share-label' }, ['Share'])]
+    );
     share.addEventListener('click', callbacks.onShare);
     actions.push(share);
   }

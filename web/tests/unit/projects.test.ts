@@ -235,7 +235,7 @@ describe('navigateToProject', () => {
 
     await navigateToProject('p1');
 
-    expect(messages.querySelector('.empty-state__title')?.textContent).toBe('No chats in this project yet');
+    expect(messages.querySelector('.empty-state__title')?.textContent).toBe('No chats yet');
   });
 
   it("doesn't list the project's unsaved new chat", async () => {
@@ -246,7 +246,7 @@ describe('navigateToProject', () => {
     await navigateToProject('p1');
 
     expect(messages.querySelector('[data-conv-id="temp-1"]')).toBeNull();
-    expect(messages.querySelector('.empty-state__title')?.textContent).toBe('No chats in this project yet');
+    expect(messages.querySelector('.empty-state__title')?.textContent).toBe('No chats yet');
   });
 
   it('saves the instructions with Save', async () => {

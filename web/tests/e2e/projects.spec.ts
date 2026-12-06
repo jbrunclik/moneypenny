@@ -48,7 +48,7 @@ for (const viewport of [
 
       const projectPage = page.locator('.project-page');
       await expect(projectPage.locator('.project-name')).toHaveText('Bikes');
-      await expect(projectPage).toContainText('No chats in this project yet');
+      await expect(projectPage).toContainText('No chats yet');
       await expect(page).toHaveURL(/#\/projects\//);
 
       // The page's own composer starts a chat in the project
@@ -85,7 +85,7 @@ for (const viewport of [
 
       // Back on the project page: the unsaved chat has no row; New Chat brings it back
       await page.goto(`/#/projects/${id}`);
-      await expect(projectPage).toContainText('No chats in this project yet');
+      await expect(projectPage).toContainText('No chats yet');
       await openSidebar(page);
       await page.click('#new-chat-btn');
       await expect(page.locator('#message-input')).toHaveValue('Half-typed tyre question');

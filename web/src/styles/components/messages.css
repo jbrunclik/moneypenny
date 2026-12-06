@@ -44,6 +44,16 @@
     margin: var(--space-3) 0 0;
 }
 
+/* Desktop lifts the composer to just under a one-line greeting (layout.css).
+   This welcome is taller and grows when the project loads, so it is anchored
+   by its bottom edge where the plain one ends (centre + 4px), whatever its
+   height: a percentage translate is of its own height. */
+@media (min-width: 769px) {
+    .main:has(.input-area:not(.hidden)) .welcome-message--project {
+        transform: translateY(calc(4px - 50%));
+    }
+}
+
 .welcome-project-name {
     margin-top: var(--space-2);
     font-size: var(--font-size-xl);

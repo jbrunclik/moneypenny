@@ -49,8 +49,8 @@ export function renderProjectChats(chats: ProjectChats, callbacks: ProjectPageCa
     section.appendChild(
       createEmptyState({
         icon: FOLDER_ICON,
-        title: 'No chats in this project yet',
-        hint: 'Start one here, or move a chat in from its menu.',
+        title: 'No chats yet',
+        hint: 'Start one below.',
         compact: true,
       })
     );
@@ -77,7 +77,9 @@ export function renderProjectPage(
 ): HTMLDivElement {
   return createElement('div', { class: 'kv-store project-page', 'data-project-id': detail.project.id }, [
     renderProjectHero(detail, chats.conversations, callbacks),
-    renderProjectChats(chats, callbacks),
-    renderProjectKnowledge(detail, callbacks),
+    createElement('div', { class: 'project-layout' }, [
+      renderProjectChats(chats, callbacks),
+      renderProjectKnowledge(detail, callbacks),
+    ]),
   ]);
 }

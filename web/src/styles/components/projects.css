@@ -148,7 +148,9 @@
     color: var(--text-muted);
 }
 
-.project-hero-dot {
+.project-hero-part::before {
+    content: '·';
+    margin-right: var(--space-2);
     color: var(--border);
 }
 
@@ -207,38 +209,101 @@
     flex-shrink: 0;
 }
 
+.project-share,
+.project-more {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1-5);
+}
+
 .project-more {
     padding-inline: var(--space-2);
 }
 
+.project-share svg,
 .project-more svg {
     width: 16px;
     height: 16px;
+    flex-shrink: 0;
 }
 
-/* Narrow: the actions wrap under the title, beside the glyph's column */
+/* Narrow: a smaller glyph and title; Share keeps only its icon */
 @media (max-width: 767px) {
     .project-hero {
-        flex-wrap: wrap;
         gap: var(--space-3);
         padding-block: var(--space-2) var(--space-5);
+    }
+
+    .project-hero .project-glyph--lg {
+        width: 44px;
+        height: 44px;
+        border-radius: var(--radius-md);
     }
 
     .project-name {
         font-size: var(--font-size-3xl);
     }
 
-    .project-hero-title {
-        flex-basis: calc(100% - 56px - var(--space-3));
+    .project-share-label,
+    .project-hero-last {
+        display: none;
     }
 
-    .project-hero-actions {
-        margin-left: calc(56px + var(--space-3));
+    .project-share {
+        padding-inline: var(--space-2);
     }
 }
 
-.project-more-chats {
-    margin-top: var(--space-3);
+/* ---------- Project page: layout ---------- */
+
+/* Wider than the chat column: chats and what Moneypenny knows side by side */
+.project-page.kv-store {
+    max-width: min(1040px, 100%);
+    container-type: inline-size;
+}
+
+.project-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+}
+
+@container (min-width: 880px) {
+    .project-layout {
+        grid-template-columns: minmax(0, 1fr) 340px;
+        gap: var(--space-8);
+        align-items: start;
+    }
+}
+
+.project-chats {
+    margin: 0;
+    min-width: 0;
+}
+
+/* The section's count, quiet like the card's */
+.project-chats .kv-store-section-count {
+    padding: 0;
+    background: none;
+}
+
+/* Recency labels without the sidebar's long rule */
+.project-chat-list .conversation-group-label::after {
+    display: none;
+}
+
+.project-chat-list .conversation-group-label:first-child {
+    padding-top: 0;
+}
+
+.project-chats .empty-state {
+    align-items: flex-start;
+    padding: var(--space-2) 0;
+    text-align: left;
+}
+
+.project-chats .empty-state__icon {
+    display: none;
 }
 
 /* ---------- What Moneypenny knows: one raised card ---------- */
@@ -382,6 +447,11 @@
 
 .project-knowledge .memory-item:hover {
     background: none;
+}
+
+/* Past the preview: .memory-item's display: flex would beat the attribute */
+.project-knowledge .memory-item[hidden] {
+    display: none;
 }
 
 .project-knowledge .memory-item + .memory-item {
