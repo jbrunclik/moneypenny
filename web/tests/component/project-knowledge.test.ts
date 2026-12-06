@@ -210,6 +210,12 @@ describe('what Moneypenny knows', () => {
     expect(card.querySelector('.kv-doc-section .project-section-count')?.textContent).toBe('1');
   });
 
+  it('the memory count follows a delete', async () => {
+    const card = mount(detail({ memories: [memory('a'), memory('b')] }));
+    card.querySelector<HTMLButtonElement>('.memory-delete')?.click();
+    await vi.waitFor(() => expect(card.querySelector('.project-memory .project-section-count')?.textContent).toBe('1'));
+  });
+
   it('recently deleted is one collapsed disclosure', async () => {
     const cb = callbacks();
     const card = mount(

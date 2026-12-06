@@ -150,6 +150,13 @@ function renderMemory(detail: ProjectDetail, callbacks: ProjectPageCallbacks): H
   section.querySelector('.kv-store-section-title')?.replaceWith(sectionTitle(BRAIN_ICON, 'Memory', ''));
   setSectionCount(section, detail.memories.length, detail.memory_limit);
   limitMemoryPreview(section);
+  // A delete removes its row; the quiet count follows
+  const list = section.querySelector('.kv-memories-list');
+  if (list) {
+    new MutationObserver(() => {
+      setSectionCount(section, list.querySelectorAll(':scope > .memory-item').length, detail.memory_limit);
+    }).observe(list, { childList: true });
+  }
   return section;
 }
 
