@@ -133,17 +133,43 @@ function renderInstructions(detail: ProjectDetail, callbacks: ProjectPageCallbac
   return createElement('div', { class: 'kv-store-section project-instructions' }, [title, body]);
 }
 
-/** The first few memories; the rest behind "Show all N". */
-function limitMemoryPreview(section: HTMLElement): void {
-  const items = [...section.querySelectorAll<HTMLElement>('.memory-item')];
-  if (items.length <= PROJECT_MEMORY_PREVIEW_COUNT) return;
-  for (const item of items.slice(PROJECT_MEMORY_PREVIEW_COUNT)) item.hidden = true;
-  const all = button(`Show all ${items.length}`, 'link', () => {
-    for (const item of items) item.hidden = false;
-    all.remove();
+/**
+ * The first few memories, the rest behind "Show all N". Returns a refresh for
+ * when rows go (a delete): the label counts what is left, and the button goes
+ * once all fit. Once expanded, everything stays shown.
+ */
+function memoryPreview(section: HTMLElement): () => void {
+  let expanded = false;
+  const all = button('', 'link', () => {
+    expanded = true;
+    refresh();
   });
   all.classList.add('project-memory-all');
-  section.appendChild(all);
+  const refresh = (): void => {
+    const items = [...section.querySelectorAll<HTMLElement>('.memory-item')];
+    const fold = !expanded && items.length > PROJECT_MEMORY_PREVIEW_COUNT;
+    items.forEach((item, i) => {
+      item.hidden = fold && i >= PROJECT_MEMORY_PREVIEW_COUNT;
+    });
+    if (!fold) {
+      all.remove();
+      return;
+    }
+    all.textContent = `Show all ${items.length}`;
+    if (!all.isConnected) section.appendChild(all);
+  };
+  refresh();
+  return refresh;
+}
+
+/** Keep a section's quiet count in step with its list's rows (deletes, restores). */
+function followCount(section: HTMLElement, rowSelector: string, limit: number, onChange?: () => void): void {
+  const list = section.querySelector('.kv-memories-list');
+  if (!list) return;
+  new MutationObserver(() => {
+    setSectionCount(section, list.querySelectorAll(`:scope > ${rowSelector}`).length, limit);
+    onChange?.();
+  }).observe(list, { childList: true });
 }
 
 function renderMemory(detail: ProjectDetail, callbacks: ProjectPageCallbacks): HTMLElement {
@@ -159,14 +185,8 @@ function renderMemory(detail: ProjectDetail, callbacks: ProjectPageCallbacks): H
   section.classList.add('project-memory');
   section.querySelector('.kv-store-section-title')?.replaceWith(sectionTitle(BRAIN_ICON, 'Memory', ''));
   setSectionCount(section, detail.memories.length, detail.memory_limit);
-  limitMemoryPreview(section);
-  // A delete removes its row; the quiet count follows
-  const list = section.querySelector('.kv-memories-list');
-  if (list) {
-    new MutationObserver(() => {
-      setSectionCount(section, list.querySelectorAll(':scope > .memory-item').length, detail.memory_limit);
-    }).observe(list, { childList: true });
-  }
+  const refreshPreview = memoryPreview(section);
+  followCount(section, '.memory-item', detail.memory_limit, refreshPreview);
   return section;
 }
 
@@ -205,6 +225,7 @@ export function renderProjectKnowledge(detail: ProjectDetail, callbacks: Project
   if (documents) {
     documents.querySelector('.kv-store-section-title')?.querySelector('.kv-store-section-count')?.remove();
     setSectionCount(documents, detail.documents.length, detail.documents_limit);
+    followCount(documents, '.kv-doc-item', detail.documents_limit);
     parts.push(documents);
   }
   return createElement('section', { class: 'project-knowledge', 'aria-label': 'What Moneypenny knows' }, [

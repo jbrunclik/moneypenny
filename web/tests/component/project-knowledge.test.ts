@@ -242,6 +242,31 @@ describe('what Moneypenny knows', () => {
     await vi.waitFor(() => expect(card.querySelector('.project-memory .project-section-count')?.textContent).toBe('1'));
   });
 
+  it('the documents count follows a delete', async () => {
+    const card = mount(detail({ documents: [doc('d1'), doc('d2')] }));
+    expect(card.querySelector('.kv-doc-section .project-section-count')?.textContent).toBe('2');
+    card.querySelector<HTMLButtonElement>('.kv-doc-delete')?.click();
+    await vi.waitFor(() => expect(card.querySelector('.kv-doc-section .project-section-count')?.textContent).toBe('1'));
+  });
+
+  it('Show all follows a delete: still five shown, the label counts what is left', async () => {
+    const memories = Array.from({ length: 7 }, (_, i) => memory(`m${i}`));
+    const card = mount(detail({ memories }));
+    card.querySelector<HTMLButtonElement>('.memory-delete')?.click();
+    const visible = (): number => [...card.querySelectorAll<HTMLElement>('.memory-item')].filter((m) => !m.hidden).length;
+    await vi.waitFor(() => expect(button(card, 'Show all 6')).toBeDefined());
+    expect(visible()).toBe(5);
+  });
+
+  it('Show all goes away once a delete leaves five', async () => {
+    const memories = Array.from({ length: 6 }, (_, i) => memory(`m${i}`));
+    const card = mount(detail({ memories }));
+    card.querySelector<HTMLButtonElement>('.memory-delete')?.click();
+    await vi.waitFor(() => expect(card.querySelectorAll('.memory-item')).toHaveLength(5));
+    await vi.waitFor(() => expect([...card.querySelectorAll('button')].some((b) => b.textContent?.startsWith('Show all'))).toBe(false));
+    expect([...card.querySelectorAll<HTMLElement>('.memory-item')].every((m) => !m.hidden)).toBe(true);
+  });
+
   it('recently deleted is one collapsed disclosure', async () => {
     const cb = callbacks();
     const card = mount(
