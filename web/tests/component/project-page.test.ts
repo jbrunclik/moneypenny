@@ -18,7 +18,7 @@ vi.mock('@/components/Sidebar', () => ({
 }));
 
 import { useStore } from '@/state/store';
-import { renderProjectHero, heroMetaText } from '@/components/project-hero';
+import { renderProjectHero, heroMetaText, projectChatTotal } from '@/components/project-hero';
 import { renderProjectPage, type ProjectPageCallbacks } from '@/components/ProjectPage';
 import type { SheetAction } from '@/components/ActionSheet';
 
@@ -94,7 +94,7 @@ describe('the project hero', () => {
       detail(project()),
       [chat('a', '2026-12-06T10:00:00Z'), chat('b', '2026-11-20T10:00:00Z')],
       callbacks(),
-      NOW
+      { now: NOW }
     );
     expect(hero.querySelector('.project-glyph--lg')).not.toBeNull();
     expect(hero.querySelector('.project-name')?.textContent).toBe('GT Grade Indoor');
@@ -106,20 +106,28 @@ describe('the project hero', () => {
   });
 
   it('meta says 1 chat, and leaves out the last chat with none', () => {
-    expect(heroMetaText([chat('a', '2026-12-06T11:59:50Z')], NOW)).toEqual(['1 chat', 'last chat just now']);
-    expect(heroMetaText([], NOW)).toEqual([]);
+    expect(heroMetaText([chat('a', '2026-12-06T11:59:50Z')], { now: NOW })).toEqual(['1 chat', 'last chat just now']);
+    expect(heroMetaText([], { now: NOW })).toEqual([]);
+  });
+
+  it("counts every chat, not only the loaded page: the server's total when more can load", () => {
+    const loaded = [chat('a', '2026-12-06T10:00:00Z'), chat('b', '2026-12-05T10:00:00Z')];
+    expect(projectChatTotal(project({ chat_count: 30 }), { conversations: loaded, hasMore: true })).toBe(30);
+    expect(projectChatTotal(project({ chat_count: 30 }), { conversations: loaded, hasMore: false })).toBe(2);
+    expect(projectChatTotal(project({ chat_count: 1 }), { conversations: loaded, hasMore: true })).toBe(2);
+    expect(heroMetaText(loaded, { now: NOW, total: 30 })[0]).toBe('30 chats');
   });
 
   it('avatars list every member, four at most and then +N', () => {
     const names = ['Jiří B', 'Jana B', 'Viki B', 'Ota B', 'Eva B'];
     const p = project({ shared: true, member_names: names, member_ids: names.map((_, i) => `u${i}`) });
-    const hero = renderProjectHero(detail(p), [], callbacks(), NOW);
+    const hero = renderProjectHero(detail(p), [], callbacks(), { now: NOW });
     expect([...hero.querySelectorAll('.project-avatar')].map((a) => a.textContent)).toEqual(['JB', 'JB', 'VB', 'OB', '+1']);
   });
 
   it("the owner's members line and Share open the share sheet", () => {
     const cb = callbacks();
-    const hero = renderProjectHero(detail(project()), [], cb, NOW);
+    const hero = renderProjectHero(detail(project()), [], cb, { now: NOW });
     hero.querySelector<HTMLButtonElement>('.project-members-btn')?.click();
     hero.querySelector<HTMLButtonElement>('.project-share')?.click();
     expect(cb.onShare).toHaveBeenCalledTimes(2);
@@ -127,7 +135,7 @@ describe('the project hero', () => {
 
   it('the owner gets Rename and Delete in the ⋯ menu', () => {
     const cb = callbacks();
-    const hero = renderProjectHero(detail(project()), [], cb, NOW);
+    const hero = renderProjectHero(detail(project()), [], cb, { now: NOW });
     const more = hero.querySelector<HTMLButtonElement>('.project-more');
     expect(more?.getAttribute('aria-label')).toBe('More actions');
     more?.click();
@@ -139,9 +147,16 @@ describe('the project hero', () => {
     expect(cb.onDelete).toHaveBeenCalled();
   });
 
+  it('the ⋯ menu is titled with the current name after a rename', () => {
+    const hero = renderProjectHero(detail(project()), [], callbacks(), { now: NOW });
+    useStore.setState({ projects: [project({ name: 'Indoor rig' })] });
+    hero.querySelector<HTMLButtonElement>('.project-more')?.click();
+    expect(sheet.show.mock.calls.at(-1)?.[0]).toBe('Indoor rig');
+  });
+
   it('a member gets Leave in the menu and no Share', () => {
     const cb = callbacks();
-    const hero = renderProjectHero(detail(project({ is_owner: false })), [], cb, NOW);
+    const hero = renderProjectHero(detail(project({ is_owner: false })), [], cb, { now: NOW });
     expect(hero.querySelector('.project-share')).toBeNull();
     expect(hero.querySelector('.project-members-btn')).toBeNull();
     hero.querySelector<HTMLButtonElement>('.project-more')?.click();
@@ -170,5 +185,21 @@ describe('the project page layout', () => {
     const page = renderProjectPage(detail(project()), { conversations: [], hasMore: false }, callbacks());
     expect(page.querySelector('.project-chats .empty-state__title')?.textContent).toBe('No chats yet');
     expect(page.querySelector('.project-chats .empty-state__hint')?.textContent).toBe('Start one below.');
+  });
+});
+
+describe('the chat counts with more chats to load', () => {
+  beforeEach(() => {
+    useStore.setState({ user: { id: 'user-1', name: 'Jiří Brunclík' } as never });
+  });
+
+  it("the hero and Your chats show the server's total", () => {
+    const page = renderProjectPage(
+      detail(project({ chat_count: 30 })),
+      { conversations: [chat('a', '2026-12-06T10:00:00Z')], hasMore: true },
+      callbacks()
+    );
+    expect(page.querySelector('.project-hero-meta')?.textContent).toContain('30 chats');
+    expect(page.querySelector('.project-chats .kv-store-section-count')?.textContent).toBe('30');
   });
 });

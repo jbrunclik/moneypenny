@@ -352,13 +352,14 @@ describe('navigateToProject', () => {
     await navigateToProject('p1');
 
     messages.querySelector<HTMLElement>('.project-name')?.click();
-    const input = messages.querySelector<HTMLInputElement>('.project-name input');
-    expect(input?.value).toBe('Home');
-    (input as HTMLInputElement).value = 'Byt';
-    input?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    const field = messages.querySelector<HTMLInputElement>('.project-name input');
+    expect(field?.value).toBe('Home');
+    (field as HTMLInputElement).value = 'Byt';
+    field?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
 
     await vi.waitFor(() => expect(projects.update).toHaveBeenCalledWith('p1', { name: 'Byt' }));
     expect(showPrompt).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(input.placeholder).toHaveBeenLastCalledWith('Start a chat in Byt…'));
   });
 
   it('Rename in the ⋯ menu starts the same in-place edit', async () => {

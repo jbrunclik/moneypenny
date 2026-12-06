@@ -6,7 +6,7 @@
 import { createElement } from '../utils/dom';
 import { FOLDER_ICON, HISTORY_ICON } from '../utils/icons';
 import { projectConversationRows } from './Sidebar';
-import { renderProjectHero } from './project-hero';
+import { projectChatTotal, renderProjectHero } from './project-hero';
 import { renderProjectKnowledge } from './project-knowledge';
 import type { Conversation, ProjectDetail } from '../types/api';
 import { createEmptyState } from './EmptyState';
@@ -41,9 +41,13 @@ export function renderProjectLoading(): HTMLDivElement {
 }
 
 /** The "Your chats" section (re-rendered alone when the store's chats change). */
-export function renderProjectChats(chats: ProjectChats, callbacks: ProjectPageCallbacks): HTMLDivElement {
+export function renderProjectChats(
+  chats: ProjectChats,
+  callbacks: ProjectPageCallbacks,
+  total: number = chats.conversations.length
+): HTMLDivElement {
   const section = createElement('div', { class: 'kv-store-section project-chats' }, [
-    sectionTitle(HISTORY_ICON, 'Your chats', String(chats.conversations.length)),
+    sectionTitle(HISTORY_ICON, 'Your chats', String(total)),
   ]);
   if (chats.conversations.length === 0) {
     section.appendChild(
@@ -75,10 +79,11 @@ export function renderProjectPage(
   chats: ProjectChats,
   callbacks: ProjectPageCallbacks
 ): HTMLDivElement {
+  const total = projectChatTotal(detail.project, chats);
   return createElement('div', { class: 'kv-store project-page', 'data-project-id': detail.project.id }, [
-    renderProjectHero(detail, chats.conversations, callbacks),
+    renderProjectHero(detail, chats.conversations, callbacks, { total }),
     createElement('div', { class: 'project-layout' }, [
-      renderProjectChats(chats, callbacks),
+      renderProjectChats(chats, callbacks, total),
       renderProjectKnowledge(detail, callbacks),
     ]),
   ]);

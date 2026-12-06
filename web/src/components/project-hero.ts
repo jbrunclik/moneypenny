@@ -10,19 +10,35 @@ import { useStore } from '../state/store';
 import { showActionSheet, type SheetAction } from './ActionSheet';
 import { startInlineRename } from './inline-rename';
 import { createProjectGlyph, membersText } from './project-glyph';
-import type { Conversation, ProjectDetail } from '../types/api';
-import type { ProjectPageCallbacks } from './ProjectPage';
+import type { Conversation, Project, ProjectDetail } from '../types/api';
+import type { ProjectChats, ProjectPageCallbacks } from './ProjectPage';
 
 /** Members shown as avatars before the rest collapse into "+N". */
 const MAX_AVATARS = 4;
 
+/** How the meta line counts: every chat (`total`, default the loaded ones) as of `now`. */
+export interface HeroMetaOptions {
+  total?: number;
+  now?: Date;
+}
+
+/**
+ * The user's chats in the project: the loaded page, or the server's count
+ * while more pages can load (a page alone would undercount).
+ */
+export function projectChatTotal(project: Project, chats: ProjectChats): number {
+  const loaded = chats.conversations.length;
+  return chats.hasMore ? Math.max(project.chat_count, loaded) : loaded;
+}
+
 /** "2 chats", "last chat 2h ago" ([] without chats). */
-export function heroMetaText(chats: Conversation[], now: Date = new Date()): string[] {
+export function heroMetaText(chats: Conversation[], options: HeroMetaOptions = {}): string[] {
   if (chats.length === 0) return [];
+  const { total = chats.length, now = new Date() } = options;
   const newest = chats.reduce((a, b) => (b.updated_at > a.updated_at ? b : a));
   const ago = formatRelativeTime(newest.updated_at, now);
   return [
-    `${chats.length} ${chats.length === 1 ? 'chat' : 'chats'}`,
+    `${total} ${total === 1 ? 'chat' : 'chats'}`,
     ago === 'now' ? 'last chat just now' : `last chat ${ago} ago`,
   ];
 }
@@ -63,9 +79,9 @@ export function renderHeroMeta(
   detail: ProjectDetail,
   chats: Conversation[],
   callbacks: ProjectPageCallbacks,
-  now: Date = new Date()
+  options: HeroMetaOptions = {}
 ): HTMLDivElement {
-  const parts = heroMetaText(chats, now).map((text, i) =>
+  const parts = heroMetaText(chats, options).map((text, i) =>
     // The second part (last chat) drops out on narrow screens
     createElement('span', { class: i === 0 ? 'project-hero-part' : 'project-hero-part project-hero-last' }, [text])
   );
@@ -112,7 +128,11 @@ function renderActions(detail: ProjectDetail, name: HTMLElement, callbacks: Proj
     { type: 'button', class: 'btn btn-secondary btn-sm project-more', 'aria-label': 'More actions', title: 'More actions' },
     MORE_ICON
   );
-  more.addEventListener('click', () => showActionSheet(detail.project.name, menuActions(detail, name, callbacks)));
+  more.addEventListener('click', () => {
+    // The name as it is now (a rename in place doesn't re-render the hero)
+    const current = useStore.getState().projects.find((p) => p.id === detail.project.id)?.name;
+    showActionSheet(current ?? detail.project.name, menuActions(detail, name, callbacks));
+  });
   actions.push(more);
   return createElement('div', { class: 'project-hero-actions' }, actions);
 }
@@ -121,12 +141,12 @@ export function renderProjectHero(
   detail: ProjectDetail,
   chats: Conversation[],
   callbacks: ProjectPageCallbacks,
-  now: Date = new Date()
+  options: HeroMetaOptions = {}
 ): HTMLDivElement {
   const name = renderName(detail, callbacks);
   return createElement('div', { class: 'project-hero' }, [
     createProjectGlyph('lg'),
-    createElement('div', { class: 'project-hero-title' }, [name, renderHeroMeta(detail, chats, callbacks, now)]),
+    createElement('div', { class: 'project-hero-title' }, [name, renderHeroMeta(detail, chats, callbacks, options)]),
     renderActions(detail, name, callbacks),
   ]);
 }

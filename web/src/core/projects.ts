@@ -158,13 +158,16 @@ function watchProjectChats(detail: ProjectDetail): void {
       const state = useStore.getState();
       if (!state.isProjectView || state.activeProjectId !== project.id) return;
       void Promise.all([import('../components/ProjectPage'), import('../components/project-hero')]).then(
-        ([{ renderProjectChats }, { renderHeroMeta }]) => {
+        ([{ renderProjectChats }, { renderHeroMeta, projectChatTotal }]) => {
           const chats = projectChats(project.id);
           const callbacks = pageCallbacks(project);
-          document.querySelector('.project-page .project-chats')?.replaceWith(renderProjectChats(chats, callbacks));
+          const total = projectChatTotal(project, chats);
+          document
+            .querySelector('.project-page .project-chats')
+            ?.replaceWith(renderProjectChats(chats, callbacks, total));
           document
             .querySelector('.project-page .project-hero-meta')
-            ?.replaceWith(renderHeroMeta(detail, chats.conversations, callbacks));
+            ?.replaceWith(renderHeroMeta(detail, chats.conversations, callbacks, { total }));
         }
       );
     }
@@ -262,6 +265,7 @@ async function renameProject(project: Project, name: string): Promise<void> {
   try {
     useStore.getState().upsertProject(await projects.update(project.id, { name }));
     updateChatTitle(name);
+    if (useStore.getState().activeProjectId === project.id) setComposerPlaceholder(`Start a chat in ${name}…`);
     renderConversationsList();
   } catch (error) {
     toast.error(error instanceof Error ? error.message : 'Failed to rename the project.');
