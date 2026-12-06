@@ -149,7 +149,7 @@
 }
 
 .project-hero-part::before {
-    content: '·';
+    content: "·";
     margin-right: var(--space-2);
     color: var(--border);
 }
@@ -463,7 +463,7 @@
 }
 
 .project-memory .memory-item::before {
-    content: '';
+    content: "";
     position: absolute;
     left: var(--space-1);
     top: calc(var(--space-2) + 0.6em);
