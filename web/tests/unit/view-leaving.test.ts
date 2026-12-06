@@ -7,7 +7,7 @@
  * Real store; the views' leave functions are mocked to record the call.
  */
 import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
-import type { ConversationDetailResponse } from '@/types/api';
+import { DEFAULT_CONVERSATION_TITLE, type ConversationDetailResponse } from '@/types/api';
 
 const m = vi.hoisted(() => ({
   leaveAgentsView: vi.fn(),
@@ -175,6 +175,59 @@ describe('opening a conversation from a feature view', () => {
 
     expect(m.leaveAgentsView).not.toHaveBeenCalled();
     expect(m.leaveSportsView).not.toHaveBeenCalled();
+  });
+});
+
+describe('the project page draft follows a new chat in the project', () => {
+  beforeAll(() => {
+    initNavigation();
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useStore.setState({ conversations: [], currentConversation: null, conversationDrafts: {} });
+    useStore.getState().setActiveView('project');
+    useStore.getState().setActiveProjectId('p1');
+    m.getConversation.mockImplementation((id: string) => Promise.resolve(detail(id)));
+  });
+
+  it('New Chat carries the project draft into the chat', () => {
+    useStore.getState().setConversationDraft('project:p1', 'plan the fit');
+
+    createConversation('p1');
+
+    const conv = useStore.getState().currentConversation;
+    expect(conv?.project_id).toBe('p1');
+    expect(useStore.getState().getConversationDraft(conv?.id ?? '')).toBe('plan the fit');
+    expect(useStore.getState().getConversationDraft('project:p1')).toBe('');
+  });
+
+  it("a carried draft wins over a reused chat's stale draft", () => {
+    useStore.setState({
+      conversations: [
+        { id: 'temp-old', title: DEFAULT_CONVERSATION_TITLE, model: 'm', created_at: '', updated_at: '', messageCount: 0, project_id: 'p1' },
+      ],
+    });
+    useStore.getState().setConversationDraft('temp-old', 'old');
+    useStore.getState().setConversationDraft('project:p1', 'new');
+
+    createConversation('p1');
+
+    expect(useStore.getState().getConversationDraft('temp-old')).toBe('new');
+    expect(useStore.getState().getConversationDraft('project:p1')).toBe('');
+  });
+
+  it('no slot, no change', () => {
+    useStore.setState({
+      conversations: [
+        { id: 'temp-old', title: DEFAULT_CONVERSATION_TITLE, model: 'm', created_at: '', updated_at: '', messageCount: 0, project_id: 'p1' },
+      ],
+    });
+    useStore.getState().setConversationDraft('temp-old', 'old');
+
+    createConversation('p1');
+
+    expect(useStore.getState().getConversationDraft('temp-old')).toBe('old');
   });
 });
 

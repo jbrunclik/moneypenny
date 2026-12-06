@@ -9,6 +9,14 @@ export function isTempConversation(convId: string | undefined): boolean {
 }
 
 /**
+ * The composer draft slot of a project's page: text typed there before any
+ * chat exists (drafts are keyed by conversation id; this key never is one).
+ */
+export function projectDraftKey(projectId: string): string {
+  return `project:${projectId}`;
+}
+
+/**
  * Whether a saved chat can be filed under a project: an ordinary chat, not
  * What's new, an agent's or an anonymous one (the server's ELIGIBLE_CHAT_SQL;
  * Sports, Language and planning chats never reach the chat list).

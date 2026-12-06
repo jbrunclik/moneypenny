@@ -21,7 +21,12 @@ import {
 import { renderModelDropdown } from '../components/ModelSelector';
 import { renderChatHeader } from '../components/ChatHeader';
 import { createWelcomeMessage } from '../components/WelcomeMessage';
-import { ensureInputAreaVisible, focusMessageInput, shouldAutoFocusInput } from '../components/MessageInput';
+import {
+  ensureInputAreaVisible,
+  focusMessageInput,
+  restoreDraftForConversation,
+  shouldAutoFocusInput,
+} from '../components/MessageInput';
 import { getElementById } from '../utils/dom';
 import { clearConversationHash, setProjectHash } from '../router/deeplink';
 import { setCurrentConversationForBlobs } from '../utils/thumbnail-blob-urls';
@@ -35,7 +40,7 @@ import type { ProjectChats, ProjectPageCallbacks } from '../components/ProjectPa
 import { openProjectPicker } from '../components/ProjectPicker';
 import { renderSelectionChrome } from '../components/SidebarSelection';
 import { buildBulkTrashRequest } from '../state/slices/selection';
-import { isTempConversation } from '../utils/conversation-id';
+import { isTempConversation, projectDraftKey } from '../utils/conversation-id';
 
 const log = createLogger('projects');
 
@@ -88,6 +93,7 @@ function enterProjectView(projectId: string, title: string): void {
   void updateConversationCost(null);
   renderChatHeader(null);
   hideChatChrome();
+  restoreDraftForConversation(projectDraftKey(projectId));
   renderConversationsList();
   closeSidebar();
 }

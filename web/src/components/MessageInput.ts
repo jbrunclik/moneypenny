@@ -5,6 +5,7 @@ import { getFileIcon, CLOSE_ICON, SEND_ICON, STOP_ICON, createIconButton, create
 import { useStore } from '../state/store';
 import type { FileUpload } from '../types/api';
 import { DRAFT_SAVE_DEBOUNCE_MS, MOBILE_BREAKPOINT_PX } from '../config';
+import { projectDraftKey } from '../utils/conversation-id';
 import { addFilesToPending } from './FileUpload';
 import { checkScrollButtonVisibility } from './ScrollToBottom';
 import { createLogger } from '../utils/logger';
@@ -330,10 +331,17 @@ let draftSaveTimeout: number | undefined;
 // the switch-in restore then wiped it from the composer)
 let loadingDraftOwnerId: string | null = null;
 
+/** Whose draft the composer holds: the open chat, or the project page's own slot. */
+function draftOwnerId(): string | undefined {
+  const { currentConversation, isProjectView, activeProjectId } = useStore.getState();
+  if (currentConversation) return currentConversation.id;
+  return isProjectView && activeProjectId ? projectDraftKey(activeProjectId) : undefined;
+}
+
 function saveDraftNow(input: HTMLTextAreaElement): void {
   clearTimeout(draftSaveTimeout);
   draftSaveTimeout = undefined;
-  const convId = loadingDraftOwnerId ?? useStore.getState().currentConversation?.id;
+  const convId = loadingDraftOwnerId ?? draftOwnerId();
   if (convId) {
     useStore.getState().setConversationDraft(convId, input.value);
   }

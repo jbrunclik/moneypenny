@@ -47,7 +47,7 @@ import { renderChatHeaderForConversation } from './conversation-header';
 import { switchToConversation } from './conversation-switch';
 import { updateConversationCost, updateAnonymousButtonState } from './toolbar';
 import { leaveStorageView } from './kv-store';
-import { isTempConversation } from '../utils/conversation-id';
+import { isTempConversation, projectDraftKey } from '../utils/conversation-id';
 
 const log = createLogger('conversation');
 
@@ -312,10 +312,11 @@ function showLoadedConversation(convId: string, response: ConversationDetailResp
  * Reuse an existing empty conversation instead of piling up untitled ones.
  * Returns true when one was found (and selected unless already shown).
  */
-function reuseEmptyConversation(projectId: string | null): boolean {
+function reuseEmptyConversation(projectId: string | null, carryFrom: string | null): boolean {
   const store = useStore.getState();
   const reusable = findReusableEmptyConversation(store.conversations, projectId);
   if (!reusable) return false;
+  if (carryFrom) carryProjectDraft(carryFrom, reusable.id);
   const inSpecialView =
     store.isPlannerView ||
     store.isAgentsView ||
@@ -331,6 +332,19 @@ function reuseEmptyConversation(projectId: string | null): boolean {
     void selectConversation(reusable.id);
   }
   return true;
+}
+
+/**
+ * Text typed on a project's page moves into the chat New Chat opens there,
+ * replacing that chat's own (stale) draft; the page's slot is emptied.
+ */
+export function carryProjectDraft(projectId: string, toConvId: string): void {
+  const store = useStore.getState();
+  const slot = projectDraftKey(projectId);
+  const text = store.getConversationDraft(slot);
+  if (!text) return;
+  store.setConversationDraft(toConvId, text);
+  store.setConversationDraft(slot, '');
 }
 
 /** Add a local-only conversation with a temp ID and make it current. */
@@ -418,8 +432,11 @@ export function createConversation(projectId: string | null = null): void {
   // agents, sports...) checks its token and must not render over the new chat
   useStore.getState().startNavigation();
 
+  // Text typed on the project's page goes with the chat it starts
+  const carryFrom = useStore.getState().isProjectView ? projectId : null;
+
   // An empty chat in the same place (main list or this project) is reused
-  if (reuseEmptyConversation(projectId)) return;
+  if (reuseEmptyConversation(projectId, carryFrom)) return;
 
   // Leave any special view before creating new conversation
   leaveSpecialViewsForChat();
@@ -439,6 +456,7 @@ export function createConversation(projectId: string | null = null): void {
   setCurrentConversationForBlobs(null);
 
   const { conv, pendingAnonymous } = addTempConversation(projectId);
+  if (carryFrom) carryProjectDraft(carryFrom, conv.id);
 
   renderConversationsList();
   setActiveConversation(conv.id);

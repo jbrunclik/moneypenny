@@ -52,10 +52,12 @@ vi.mock('@/components/messages', () => ({
 vi.mock('@/components/ModelSelector', () => ({ renderModelDropdown: vi.fn() }));
 vi.mock('@/components/ChatHeader', () => ({ renderChatHeader: vi.fn() }));
 vi.mock('@/components/WelcomeMessage', () => ({ createWelcomeMessage: vi.fn(() => document.createElement('div')) }));
+const input = vi.hoisted(() => ({ restoreDraft: vi.fn() }));
 vi.mock('@/components/MessageInput', () => ({
   ensureInputAreaVisible: vi.fn(),
   focusMessageInput: vi.fn(),
   shouldAutoFocusInput: vi.fn(() => false),
+  restoreDraftForConversation: input.restoreDraft,
 }));
 vi.mock('@/core/toolbar', () => ({ updateConversationCost: vi.fn(), updateAnonymousButtonState: vi.fn() }));
 vi.mock('@/core/kv-store', () => ({ hideChatChrome: vi.fn() }));
@@ -185,6 +187,16 @@ describe('navigateToProject', () => {
     expect(messages.querySelector('.project-name')?.textContent).toBe('Home');
     expect(messages.querySelector('.project-chat-list [data-conv-id="c1"]')).not.toBeNull();
     expect(messages.querySelector<HTMLTextAreaElement>('.project-instructions-input')?.value).toBe('Metric units');
+  });
+
+  it("shows the project page's own draft in the composer", async () => {
+    useStore.setState({ projects: [project('p1', 'Home')] });
+    (projects.get as Mock).mockResolvedValue(detail(project('p1', 'Home')));
+    (projects.conversations as Mock).mockResolvedValue(page([]));
+
+    await navigateToProject('p1');
+
+    expect(input.restoreDraft).toHaveBeenCalledWith('project:p1');
   });
 
   it('shows the empty state without chats', async () => {
