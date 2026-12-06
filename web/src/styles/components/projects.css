@@ -241,18 +241,234 @@
     margin-top: var(--space-3);
 }
 
+/* ---------- What Moneypenny knows: one raised card ---------- */
+
+.project-knowledge {
+    --knowledge-gap: var(--space-5);
+    align-self: start;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-lg);
+    padding: var(--space-5);
+    box-shadow: var(--shadow-sm);
+}
+
+.project-knowledge-eyebrow {
+    margin: 0 0 var(--knowledge-gap);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+/* Sub-sections: one hairline between each, the same gap above and below it */
+.project-knowledge > .kv-store-section {
+    margin: 0;
+}
+
+.project-knowledge > .kv-store-section + .kv-store-section,
+.project-knowledge > .project-deleted {
+    margin-top: var(--knowledge-gap);
+    padding-top: var(--knowledge-gap);
+    border-top: 1px solid var(--border-light);
+}
+
+.project-knowledge .kv-store-section-title {
+    margin-bottom: var(--space-2-5);
+    font-size: var(--font-size-sm);
+    color: var(--text-secondary);
+}
+
+.project-knowledge .kv-store-section-title .section-icon svg {
+    width: 16px;
+    height: 16px;
+}
+
+/* The shared rows' own pill count is replaced by a quiet one */
+.project-knowledge .kv-store-section-count {
+    display: none;
+}
+
+.project-section-count {
+    font-weight: 500;
+    color: var(--text-muted);
+}
+
+/* A text button: Edit, Show more, Show all */
+.project-link-btn {
+    padding: 0;
+    background: none;
+    border: none;
+    font: inherit;
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+    color: var(--accent-text);
+    cursor: pointer;
+}
+
+.project-link-btn:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.project-instructions-edit {
+    margin-left: auto;
+}
+
+.project-instructions-text {
+    margin: 0;
+    font-size: var(--font-size-sm);
+    line-height: 1.55;
+    color: var(--text-secondary);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.project-instructions-text.is-clamped {
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.project-instructions-body {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+}
+
+.project-instructions-empty {
+    margin: 0;
+    font-size: var(--font-size-sm);
+    color: var(--text-muted);
+}
+
 .project-instructions-input {
     width: 100%;
-    min-height: 120px;
+    min-height: 96px;
     box-sizing: border-box;
+    resize: none;
 }
 
 .project-instructions-footer {
     display: flex;
+    align-self: stretch;
     justify-content: flex-end;
     align-items: center;
-    gap: var(--space-3);
+    gap: var(--space-2);
+    font-size: var(--font-size-xs);
+    color: var(--text-muted);
+}
+
+.project-instructions-count {
+    margin-right: auto;
+}
+
+/* Memory and documents: quiet rows, a bullet instead of a card each */
+.project-knowledge .kv-memories-list {
+    gap: 0;
+}
+
+.project-knowledge .memory-item {
+    position: relative;
+    gap: var(--space-1);
+    padding: var(--space-2) 0 var(--space-2) var(--space-4);
+    background: none;
+    border: none;
+    border-radius: 0;
+}
+
+.project-knowledge .memory-item:hover {
+    background: none;
+}
+
+.project-knowledge .memory-item + .memory-item {
+    border-top: 1px solid var(--border-light);
+}
+
+.project-memory .memory-item::before {
+    content: '';
+    position: absolute;
+    left: var(--space-1);
+    top: calc(var(--space-2) + 0.6em);
+    width: 5px;
+    height: 5px;
+    border-radius: var(--radius-full);
+    background: var(--accent-text);
+}
+
+.project-knowledge .kv-doc-item,
+.project-knowledge .kv-doc-deleted {
+    padding-left: 0;
+}
+
+.project-knowledge .memory-item--protected {
+    border-left: none;
+}
+
+.project-knowledge .memory-meta {
+    margin-top: 0;
+}
+
+.project-knowledge .memory-meta:empty {
+    display: none;
+}
+
+/* Row actions: on hover with a pointer, always (muted) on touch */
+@media (hover: hover) {
+    .project-knowledge .memory-content-row > button {
+        opacity: 0;
+        transition: opacity var(--transition-fast);
+    }
+
+    .project-knowledge .memory-item:hover .memory-content-row > button,
+    .project-knowledge .memory-content-row > button:focus-visible,
+    .project-knowledge .memory-item--protected .memory-protect,
+    .project-knowledge .memory-history[aria-expanded="true"] {
+        opacity: 1;
+    }
+}
+
+/* Empty sub-sections: the hint as one quiet line */
+.project-knowledge .empty-state {
+    align-items: flex-start;
+    padding: 0;
+    text-align: left;
+}
+
+.project-knowledge .empty-state__icon,
+.project-knowledge .empty-state__title {
+    display: none;
+}
+
+.project-knowledge .empty-state__hint {
+    max-width: none;
+    color: var(--text-muted);
+}
+
+.project-memory-all {
     margin-top: var(--space-2);
+}
+
+/* Recently deleted: collapsed under the sub-sections */
+.project-deleted-summary {
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.project-deleted[open] .project-deleted-summary {
+    margin-bottom: var(--space-3);
+}
+
+.project-deleted .kv-store-section {
+    margin-bottom: var(--space-3);
+}
+
+.project-deleted .kv-store-section-title {
     font-size: var(--font-size-xs);
     color: var(--text-muted);
 }
@@ -291,7 +507,7 @@
     height: 14px;
 }
 
-/* Sections without a count (Instructions) show no empty pill */
+/* Sections without a count show no empty pill */
 .project-page .kv-store-section-count:empty {
     display: none;
 }

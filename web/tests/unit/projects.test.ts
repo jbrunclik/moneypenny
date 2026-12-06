@@ -192,7 +192,7 @@ describe('navigateToProject', () => {
     expect(setProjectHash).toHaveBeenCalledWith('p1');
     expect(messages.querySelector('.project-name')?.textContent).toBe('Home');
     expect(messages.querySelector('.project-chat-list [data-conv-id="c1"]')).not.toBeNull();
-    expect(messages.querySelector<HTMLTextAreaElement>('.project-instructions-input')?.value).toBe('Metric units');
+    expect(messages.querySelector('.project-instructions-text')?.textContent).toBe('Metric units');
   });
 
   it("shows the project page's own draft in the composer", async () => {
@@ -249,21 +249,20 @@ describe('navigateToProject', () => {
     expect(messages.querySelector('.empty-state__title')?.textContent).toBe('No chats in this project yet');
   });
 
-  it('saves the instructions on blur', async () => {
+  it('saves the instructions with Save', async () => {
     (projects.get as Mock).mockResolvedValue(detail(project('p1', 'Home')));
     (projects.conversations as Mock).mockResolvedValue(page([]));
     (projects.update as Mock).mockResolvedValue(project('p1', 'Home'));
     await navigateToProject('p1');
 
+    messages.querySelector<HTMLButtonElement>('.project-instructions-edit')?.click();
     const input = messages.querySelector<HTMLTextAreaElement>('.project-instructions-input');
     if (!input) throw new Error('no instructions field');
     input.value = 'Formal Czech';
-    input.dispatchEvent(new Event('input'));
-    input.dispatchEvent(new Event('blur'));
-    await Promise.resolve();
+    [...messages.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === 'Save')?.click();
 
-    expect(projects.update).toHaveBeenCalledWith('p1', { instructions: 'Formal Czech' });
-    expect(messages.querySelector('.project-instructions-count')?.textContent).toBe('12/4000');
+    await vi.waitFor(() => expect(projects.update).toHaveBeenCalledWith('p1', { instructions: 'Formal Czech' }));
+    await vi.waitFor(() => expect(messages.querySelector('.project-instructions-text')?.textContent).toBe('Formal Czech'));
   });
 
   it('leaves the view and drops a project it cannot load', async () => {

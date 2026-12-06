@@ -197,17 +197,19 @@ for (const viewport of [
       await expect(page.locator('.project-page .project-chat-list [data-conv-id]')).toHaveCount(2);
     });
 
-    test('the project instructions save on blur', async ({ page }) => {
+    test('the project instructions are added and saved with Save', async ({ page }) => {
       const created = await page.request.post('/api/projects', { data: { name: 'Home' } });
       expect(created.ok()).toBeTruthy();
       const { id } = (await created.json()) as { id: string };
 
       await page.goto(`/#/projects/${id}`);
       await appReady(page);
-      const field = page.locator('.project-instructions-input');
-      await field.fill('Metric units, prices in CZK');
-      await page.locator('.project-name').click();
-      await expect(page.locator('.project-instructions-saved')).toHaveText('Saved');
+      const knowledge = page.locator('.project-knowledge');
+      await expect(knowledge.locator('.project-instructions-empty')).toHaveText('No instructions yet');
+      await knowledge.getByRole('button', { name: 'Add', exact: true }).click();
+      await knowledge.locator('.project-instructions-input').fill('Metric units, prices in CZK');
+      await knowledge.getByRole('button', { name: 'Save', exact: true }).click();
+      await expect(knowledge.locator('.project-instructions-text')).toHaveText('Metric units, prices in CZK');
 
       const detail = await page.request.get(`/api/projects/${id}`);
       expect(((await detail.json()) as { instructions: string }).instructions).toBe('Metric units, prices in CZK');

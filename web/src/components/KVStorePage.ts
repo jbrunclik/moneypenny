@@ -66,6 +66,8 @@ export interface MemoriesSectionOptions {
   emptyHint?: string;
   /** memory id -> author's name, shown in a shared project */
   authors?: ReadonlyMap<string, string> | undefined;
+  /** Quiet rows (the project page): no category chip, no age */
+  compact?: boolean;
 }
 
 /** Category labels */
@@ -179,18 +181,30 @@ export function renderMemoriesSection(
   list.className = 'kv-memories-list';
 
   for (const memory of memories) {
-    list.appendChild(renderMemoryItem(memory, section, list, callbacks, options?.authors?.get(memory.id)));
+    list.appendChild(
+      renderMemoryItem(memory, section, list, callbacks, {
+        author: options?.authors?.get(memory.id),
+        compact: options?.compact ?? false,
+      })
+    );
   }
 
   section.appendChild(list);
   return section;
 }
 
+/** One row's extras: its author (shared projects) and the quiet look. */
+interface MemoryRowOptions {
+  author?: string | undefined;
+  compact: boolean;
+}
+
 /**
  * A memory's badges (category, protected, last day) and its age.
  */
-function renderMemoryMeta(memory: Memory, isProtected: boolean, author?: string): HTMLDivElement {
-  const categoryConfig = memory.category ? CATEGORY_CONFIG[memory.category] : null;
+function renderMemoryMeta(memory: Memory, isProtected: boolean, row: MemoryRowOptions): HTMLDivElement {
+  const { author, compact } = row;
+  const categoryConfig = memory.category && !compact ? CATEGORY_CONFIG[memory.category] : null;
   return createElement('div', { class: 'memory-meta' }, [
     author && createElement('span', { class: 'memory-author' }, [author]),
     categoryConfig &&
@@ -202,7 +216,7 @@ function renderMemoryMeta(memory: Memory, isProtected: boolean, author?: string)
       createElement('span', { class: 'memory-until-badge', title: 'Deleted after this day' }, [
         `Until ${formatUntil(memory.valid_until)}`,
       ]),
-    createElement('span', { class: 'memory-time' }, [formatRelativeTime(memory.updated_at)]),
+    !compact && createElement('span', { class: 'memory-time' }, [formatRelativeTime(memory.updated_at)]),
   ]);
 }
 
@@ -214,7 +228,7 @@ function renderMemoryItem(
   section: HTMLDivElement,
   list: HTMLDivElement,
   callbacks: MemoryCallbacks,
-  author?: string,
+  row: MemoryRowOptions,
 ): HTMLDivElement {
   const item = document.createElement('div');
   item.className = 'memory-item';
@@ -247,7 +261,7 @@ function renderMemoryItem(
         ),
         createIconButton({ class: 'memory-delete', title: 'Delete memory' }, DELETE_ICON),
       ]),
-      renderMemoryMeta(memory, isProtected, author),
+      renderMemoryMeta(memory, isProtected, row),
       ...(showPrevious && previous ? [renderPrevious(previous)] : [])
     );
     attachHandlers();

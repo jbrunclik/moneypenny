@@ -766,3 +766,9 @@ export const SCROLL_WRITE_MIN_VERIFY_PX = 20;
  * list never hears about.
  */
 export const LIST_PRESS_RENDER_HOLD_MAX_MS = 2 * MS_PER_SECOND;
+
+/** Project page: a section's limit shows once its count passes this share of it */
+export const PROJECT_LIMIT_SHOW_RATIO = 0.8;
+
+/** Project page: memories listed before "Show all" */
+export const PROJECT_MEMORY_PREVIEW_COUNT = 5;
