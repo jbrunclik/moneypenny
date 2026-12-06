@@ -242,6 +242,13 @@ describe('Messages - renderMessages', () => {
       expect(container?.innerHTML).toContain('What’s on your mind');
     });
 
+    it('an empty list for a send shows no welcome (the message is on its way)', () => {
+      renderMessages([], { welcome: false });
+
+      const container = document.getElementById('messages');
+      expect(container?.children).toHaveLength(0);
+    });
+
     it('does not scroll when rendering empty messages', () => {
       renderMessages([]);
 

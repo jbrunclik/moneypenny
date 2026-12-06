@@ -398,7 +398,7 @@ async function sendMessageGuarded(releaseComposer: () => void): Promise<void> {
   // (on a project's page: a fresh chat in that project, created synchronously)
   if (!store.currentConversation) {
     const projectId = store.isProjectView ? store.activeProjectId : null;
-    createConversation(projectId, { reuseEmpty: !store.isProjectView });
+    createConversation(projectId, { forSend: store.isProjectView });
     store = useStore.getState();
   }
   const forceTools = [...store.forceTools];

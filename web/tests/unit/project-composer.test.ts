@@ -59,7 +59,7 @@ describe('sending from a project page', () => {
   it('starts a fresh chat in the project and sends the text there', async () => {
     await sendMessage();
 
-    expect(conv.create).toHaveBeenCalledWith('p1', { reuseEmpty: false });
+    expect(conv.create).toHaveBeenCalledWith('p1', { forSend: true });
     expect(sendStreamingMessage).toHaveBeenCalledTimes(1);
   });
 
@@ -69,6 +69,6 @@ describe('sending from a project page', () => {
 
     await sendMessage();
 
-    expect(conv.create).toHaveBeenCalledWith(null, { reuseEmpty: true });
+    expect(conv.create).toHaveBeenCalledWith(null, { forSend: false });
   });
 });

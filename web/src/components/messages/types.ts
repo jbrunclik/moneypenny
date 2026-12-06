@@ -8,6 +8,9 @@ import type { ThinkingState } from '../../types/api';
  * Options for rendering messages
  */
 export interface RenderMessagesOptions {
+  /** An empty list shows the welcome (default); false when a send's message is on its way */
+  welcome?: boolean;
+
   /**
    * If true, skip the automatic scroll-to-bottom after rendering.
    * Useful when the caller wants to scroll to a specific message (e.g., search navigation).

@@ -11,6 +11,7 @@ import { DEFAULT_CONVERSATION_TITLE, type ConversationDetailResponse } from '@/t
 
 const m = vi.hoisted(() => ({
   flushDraft: vi.fn(),
+  renderMessages: vi.fn(),
   leaveAgentsView: vi.fn(),
   leaveSportsView: vi.fn(),
   leaveProjectView: vi.fn(),
@@ -54,7 +55,7 @@ vi.mock('@/components/Sidebar', () => ({
   setPlannerActive: vi.fn(),
 }));
 vi.mock('@/components/messages', () => ({
-  renderMessages: vi.fn(),
+  renderMessages: m.renderMessages,
   showConversationLoader: vi.fn(),
   hideConversationLoader: vi.fn(),
   updateChatTitle: vi.fn(),
@@ -265,7 +266,7 @@ describe('a fresh chat for a send from the project page', () => {
       pendingFiles: [{ name: 'fit.pdf', type: 'application/pdf', data: 'x' }] as never,
     });
 
-    createConversation('p1', { reuseEmpty: false });
+    createConversation('p1', { forSend: true });
 
     const chats = useStore.getState().conversations.filter((c) => c.project_id === 'p1');
     expect(chats).toHaveLength(1);
@@ -275,6 +276,26 @@ describe('a fresh chat for a send from the project page', () => {
     expect(m.getConversation).not.toHaveBeenCalled();
   });
 
+  it('keeps an unsaved project chat that holds a draft (New Chat brings it back)', () => {
+    useStore.setState({
+      conversations: [
+        { id: 'temp-old', title: DEFAULT_CONVERSATION_TITLE, model: 'm', created_at: '', updated_at: '', messageCount: 0, project_id: 'p1' },
+      ],
+    });
+    useStore.getState().setConversationDraft('temp-old', 'typed earlier');
+
+    createConversation('p1', { forSend: true });
+
+    expect(useStore.getState().conversations.map((c) => c.id)).toContain('temp-old');
+    expect(useStore.getState().getConversationDraft('temp-old')).toBe('typed earlier');
+  });
+
+  it('a chat made for a send renders no welcome (no project fetch for a screen that never shows)', () => {
+    createConversation('p1', { forSend: true });
+
+    expect(m.renderMessages).toHaveBeenCalledWith([], { welcome: false });
+  });
+
   it("keeps a saved empty chat: only the project's unsaved chat is dropped", () => {
     useStore.setState({
       conversations: [
@@ -282,7 +303,7 @@ describe('a fresh chat for a send from the project page', () => {
       ],
     });
 
-    createConversation('p1', { reuseEmpty: false });
+    createConversation('p1', { forSend: true });
 
     expect(useStore.getState().conversations.map((c) => c.id)).toContain('saved-1');
     expect(useStore.getState().currentConversation?.id).toMatch(/^temp-/);

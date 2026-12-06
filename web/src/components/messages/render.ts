@@ -167,7 +167,7 @@ export function renderMessages(messages: Message[], options: RenderMessagesOptio
   clearNewMessagesPill();
 
   if (messages.length === 0) {
-    container.replaceChildren(createWelcomeMessage());
+    container.replaceChildren(...(options.welcome === false ? [] : [createWelcomeMessage()]));
     // A button shown for a previous (scrollable) conversation would
     // otherwise stay visible - no scroll event fires on content swap
     checkScrollButtonVisibility();

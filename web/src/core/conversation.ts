@@ -348,12 +348,16 @@ function carryProjectDraft(projectId: string, toConvId: string): void {
   store.setConversationDraft(slot, '');
 }
 
-/** Remove the place's unsaved (temp) chats: a fresh one replaces them. */
+/**
+ * Remove the place's empty unsaved (temp) chats: a fresh one replaces them.
+ * One holding a draft stays - New Chat is the way back to that text.
+ */
 function dropUnsavedChats(projectId: string | null): void {
   const store = useStore.getState();
   for (const conv of store.conversations) {
     const empty = (conv.messageCount ?? conv.messages?.length ?? 0) === 0;
-    if (isTempConversation(conv.id) && empty && (conv.project_id ?? null) === projectId) {
+    const hasDraft = store.getConversationDraft(conv.id) !== '';
+    if (isTempConversation(conv.id) && empty && !hasDraft && (conv.project_id ?? null) === projectId) {
       store.removeConversation(conv.id);
     }
   }
@@ -436,13 +440,16 @@ export async function reloadCurrentConversation(conversationId: string): Promise
 
 /**
  * Create a new conversation (local only - saved to DB on first message).
+ * `forSend`: a send needs a chat right now - always a fresh one, made
+ * synchronously (reuse switches in asynchronously), and no welcome, which
+ * the message being sent would replace at once.
  */
 export function createConversation(
   projectId: string | null = null,
-  options: { reuseEmpty?: boolean } = {}
+  options: { forSend?: boolean } = {}
 ): void {
-  const { reuseEmpty = true } = options;
-  log.debug('Creating new conversation', { projectId, reuseEmpty });
+  const { forSend = false } = options;
+  log.debug('Creating new conversation', { projectId, forSend });
 
   // A navigation of its own, like a switch: a view still loading (planner,
   // agents, sports...) checks its token and must not render over the new chat
@@ -456,10 +463,10 @@ export function createConversation(
 
   // An empty chat in the same place (main list or this project) is reused;
   // a send that needs a chat now replaces the place's unsaved one instead
-  if (reuseEmpty) {
-    if (reuseEmptyConversation(projectId, carryFrom)) return;
-  } else {
+  if (forSend) {
     dropUnsavedChats(projectId);
+  } else if (reuseEmptyConversation(projectId, carryFrom)) {
+    return;
   }
 
   // Leave any special view before creating new conversation
@@ -486,7 +493,7 @@ export function createConversation(
   setActiveConversation(conv.id);
   updateChatTitle(conv.title);
   renderChatHeaderForConversation(conv);
-  renderMessages([]);
+  renderMessages([], { welcome: !forSend });
   renderModelDropdown();
   closeSidebar();
 
