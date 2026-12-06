@@ -94,16 +94,31 @@
     background: var(--accent);
 }
 
-/* ---------- Project page ---------- */
+/* ---------- Project page: the hero ---------- */
 
-.project-title-block {
+.project-hero {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-4);
+    padding-block: var(--space-4) var(--space-6);
+}
+
+.project-hero-title {
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
+    gap: var(--space-2);
+    flex: 1;
     min-width: 0;
 }
 
 .project-name {
+    margin: 0;
+    font-family: var(--font-family-display);
+    font-size: var(--font-size-4xl);
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: var(--text-primary);
     overflow-wrap: anywhere;
 }
 
@@ -124,30 +139,102 @@
     outline: none;
 }
 
-.project-members {
+.project-hero-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
     font-size: var(--font-size-sm);
     color: var(--text-muted);
 }
 
-/* The owner's members line opens the share sheet */
+.project-hero-dot {
+    color: var(--border);
+}
+
+.project-members {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--font-size-sm);
+    color: var(--text-secondary);
+}
+
+/* The owner's avatars + members open the share sheet */
 .project-members-btn {
-    align-self: flex-start;
     background: none;
     border: none;
     padding: 0;
     font-family: inherit;
-    text-align: left;
     cursor: pointer;
-    text-decoration: underline dotted;
-    text-underline-offset: 3px;
 }
 
 .project-members-btn:hover {
     color: var(--accent-text);
 }
 
-.project-new-chat {
-    margin-bottom: var(--space-3);
+.project-avatars {
+    display: inline-flex;
+}
+
+.project-avatar {
+    display: inline-grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: var(--radius-full);
+    background-color: var(--bg-user);
+    color: var(--color-user-text);
+    font-size: 0.625rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    box-shadow: 0 0 0 2px var(--bg-primary);
+}
+
+.project-avatar + .project-avatar {
+    margin-left: -6px;
+}
+
+.project-avatar--more {
+    background-color: var(--bg-tertiary);
+    color: var(--text-secondary);
+}
+
+.project-hero-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex-shrink: 0;
+}
+
+.project-more {
+    padding-inline: var(--space-2);
+}
+
+.project-more svg {
+    width: 16px;
+    height: 16px;
+}
+
+/* Narrow: the actions wrap under the title, beside the glyph's column */
+@media (max-width: 767px) {
+    .project-hero {
+        flex-wrap: wrap;
+        gap: var(--space-3);
+        padding-block: var(--space-2) var(--space-5);
+    }
+
+    .project-name {
+        font-size: var(--font-size-3xl);
+    }
+
+    .project-hero-title {
+        flex-basis: calc(100% - 56px - var(--space-3));
+    }
+
+    .project-hero-actions {
+        margin-left: calc(56px + var(--space-3));
+    }
 }
 
 .project-more-chats {

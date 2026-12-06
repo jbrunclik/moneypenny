@@ -31,7 +31,6 @@ import {
 import { getElementById } from '../utils/dom';
 import { clearConversationHash, setProjectHash } from '../router/deeplink';
 import { setCurrentConversationForBlobs } from '../utils/thumbnail-blob-urls';
-import { createConversation } from './conversation';
 import { updateAnonymousButtonState, updateConversationCost } from './toolbar';
 import { APP_NAME } from '../config';
 import type { BulkTrashRequest, Conversation, Person, Project, ProjectDetail } from '../types/api';
@@ -146,17 +145,24 @@ async function loadPage(projectId: string): Promise<{ detail: ProjectDetail; cha
 }
 
 /** Re-render the page's chat list whenever the store's chats change (actions, sync). */
-function watchProjectChats(project: Project): void {
+function watchProjectChats(detail: ProjectDetail): void {
+  const { project } = detail;
   stopWatchingChats?.();
   stopWatchingChats = useStore.subscribe(
     (state) => state.conversations,
     () => {
       const state = useStore.getState();
       if (!state.isProjectView || state.activeProjectId !== project.id) return;
-      void import('../components/ProjectPage').then(({ renderProjectChats }) => {
-        const current = document.querySelector('.project-page .project-chats');
-        current?.replaceWith(renderProjectChats(projectChats(project.id), pageCallbacks(project)));
-      });
+      void Promise.all([import('../components/ProjectPage'), import('../components/project-hero')]).then(
+        ([{ renderProjectChats }, { renderHeroMeta }]) => {
+          const chats = projectChats(project.id);
+          const callbacks = pageCallbacks(project);
+          document.querySelector('.project-page .project-chats')?.replaceWith(renderProjectChats(chats, callbacks));
+          document
+            .querySelector('.project-page .project-hero-meta')
+            ?.replaceWith(renderHeroMeta(detail, chats.conversations, callbacks));
+        }
+      );
     }
   );
 }
@@ -190,7 +196,7 @@ export async function navigateToProject(projectId: string): Promise<void> {
   renderConversationsList();
   container.replaceChildren(renderProjectPage(loaded.detail, loaded.chats, pageCallbacks(loaded.detail.project)));
   container.scrollTop = 0;
-  watchProjectChats(loaded.detail.project);
+  watchProjectChats(loaded.detail);
 }
 
 /**
@@ -220,11 +226,6 @@ export function leaveProjectView(clearMessages: boolean = true): void {
   if (shouldAutoFocusInput()) {
     focusMessageInput();
   }
-}
-
-/** Start a chat that is saved into the project with its first message. */
-export function newChatInProject(projectId: string): void {
-  createConversation(projectId);
 }
 
 /** Ask for a name and create a project; returns it, or null when cancelled or refused. */
@@ -370,7 +371,6 @@ async function loadMoreChats(project: Project): Promise<void> {
 
 function pageCallbacks(project: Project): ProjectPageCallbacks {
   return {
-    onNewChat: () => newChatInProject(project.id),
     onLoadMoreChats: () => void loadMoreChats(project),
     onSaveInstructions: async (instructions) => {
       try {

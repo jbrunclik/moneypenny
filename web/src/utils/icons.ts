@@ -570,6 +570,15 @@ export const MENU_ICON = icon(`<svg viewBox="0 0 24 24" fill="none" stroke="curr
 </svg>`);
 
 /**
+ * More actions (horizontal ellipsis)
+ */
+export const MORE_ICON = icon(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <circle cx="12" cy="12" r="1"/>
+  <circle cx="19" cy="12" r="1"/>
+  <circle cx="5" cy="12" r="1"/>
+</svg>`);
+
+/**
  * Command center icon (dashboard/grid)
  */
 export const COMMAND_CENTER_ICON = icon(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

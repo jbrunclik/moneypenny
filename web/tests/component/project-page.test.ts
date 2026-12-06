@@ -1,0 +1,143 @@
+/**
+ * The project page's hero: the glyph, the name, who has access, how many
+ * chats and when the last one moved; Share for the owner and a ⋯ menu.
+ */
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import type { Conversation, Project, ProjectDetail } from '@/types/api';
+
+const sheet = vi.hoisted(() => ({ show: vi.fn() }));
+vi.mock('@/components/ActionSheet', () => ({ showActionSheet: sheet.show }));
+
+import { useStore } from '@/state/store';
+import { renderProjectHero, heroMetaText } from '@/components/project-hero';
+import type { ProjectPageCallbacks } from '@/components/ProjectPage';
+import type { SheetAction } from '@/components/ActionSheet';
+
+const NOW = new Date('2026-12-06T12:00:00Z');
+
+function project(extra: Partial<Project> = {}): Project {
+  return {
+    id: 'p1',
+    name: 'GT Grade Indoor',
+    owner_id: 'user-1',
+    is_owner: true,
+    shared: false,
+    member_names: ['Jiří Brunclík'],
+    member_ids: ['user-1'],
+    chat_count: 0,
+    unread_count: 0,
+    created_at: '2026-11-01T00:00:00Z',
+    updated_at: '2026-11-01T00:00:00Z',
+    deleted_at: null,
+    ...extra,
+  };
+}
+
+function detail(p: Project): ProjectDetail {
+  return {
+    project: p,
+    instructions: '',
+    memories: [],
+    documents: [],
+    deleted_memories: [],
+    deleted_documents: [],
+    instructions_limit: 4000,
+    memory_limit: 60,
+    documents_limit: 20,
+  };
+}
+
+function chat(id: string, updated: string): Conversation {
+  return { id, title: id, model: 'm', created_at: updated, updated_at: updated };
+}
+
+function callbacks(): ProjectPageCallbacks {
+  return {
+    onLoadMoreChats: vi.fn(),
+    onSaveInstructions: vi.fn(() => Promise.resolve()),
+    onRename: vi.fn(),
+    onShare: vi.fn(),
+    onDelete: vi.fn(),
+    onLeave: vi.fn(),
+    onDeleteMemory: vi.fn(() => Promise.resolve()),
+    onSetMemoryProtected: vi.fn(() => Promise.resolve()),
+    onRestoreMemory: vi.fn(() => Promise.resolve()),
+    onRestorePreviousMemory: vi.fn(),
+    onDeleteDocument: vi.fn(() => Promise.resolve()),
+    onRestoreDocument: vi.fn(() => Promise.resolve()),
+    onOpenDocument: vi.fn(),
+  } as unknown as ProjectPageCallbacks;
+}
+
+function sheetActions(): SheetAction[] {
+  const [, actions] = sheet.show.mock.calls.at(-1) as [string, SheetAction[]];
+  return actions;
+}
+
+describe('the project hero', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useStore.setState({ user: { id: 'user-1', name: 'Jiří Brunclík' } as never });
+  });
+
+  it('the hero shows glyph, name, avatars and meta', () => {
+    const hero = renderProjectHero(
+      detail(project()),
+      [chat('a', '2026-12-06T10:00:00Z'), chat('b', '2026-11-20T10:00:00Z')],
+      callbacks(),
+      NOW
+    );
+    expect(hero.querySelector('.project-glyph--lg')).not.toBeNull();
+    expect(hero.querySelector('.project-name')?.textContent).toBe('GT Grade Indoor');
+    const meta = hero.querySelector('.project-hero-meta')?.textContent ?? '';
+    expect(meta).toContain('Only you');
+    expect(meta).toContain('2 chats');
+    expect(meta).toContain('last chat 2h ago');
+    expect([...hero.querySelectorAll('.project-avatar')].map((a) => a.textContent)).toEqual(['JB']);
+  });
+
+  it('meta says 1 chat, and leaves out the last chat with none', () => {
+    expect(heroMetaText([chat('a', '2026-12-06T11:59:50Z')], NOW)).toEqual(['1 chat', 'last chat just now']);
+    expect(heroMetaText([], NOW)).toEqual([]);
+  });
+
+  it('avatars list every member, four at most and then +N', () => {
+    const names = ['Jiří B', 'Jana B', 'Viki B', 'Ota B', 'Eva B'];
+    const p = project({ shared: true, member_names: names, member_ids: names.map((_, i) => `u${i}`) });
+    const hero = renderProjectHero(detail(p), [], callbacks(), NOW);
+    expect([...hero.querySelectorAll('.project-avatar')].map((a) => a.textContent)).toEqual(['JB', 'JB', 'VB', 'OB', '+1']);
+  });
+
+  it("the owner's members line and Share open the share sheet", () => {
+    const cb = callbacks();
+    const hero = renderProjectHero(detail(project()), [], cb, NOW);
+    hero.querySelector<HTMLButtonElement>('.project-members-btn')?.click();
+    hero.querySelector<HTMLButtonElement>('.project-share')?.click();
+    expect(cb.onShare).toHaveBeenCalledTimes(2);
+  });
+
+  it('the owner gets Rename and Delete in the ⋯ menu', () => {
+    const cb = callbacks();
+    const hero = renderProjectHero(detail(project()), [], cb, NOW);
+    const more = hero.querySelector<HTMLButtonElement>('.project-more');
+    expect(more?.getAttribute('aria-label')).toBe('More actions');
+    more?.click();
+    expect(sheetActions().map((a) => [a.label, Boolean(a.danger)])).toEqual([
+      ['Rename', false],
+      ['Delete', true],
+    ]);
+    sheetActions()[1]?.onSelect();
+    expect(cb.onDelete).toHaveBeenCalled();
+  });
+
+  it('a member gets Leave in the menu and no Share', () => {
+    const cb = callbacks();
+    const hero = renderProjectHero(detail(project({ is_owner: false })), [], cb, NOW);
+    expect(hero.querySelector('.project-share')).toBeNull();
+    expect(hero.querySelector('.project-members-btn')).toBeNull();
+    hero.querySelector<HTMLButtonElement>('.project-more')?.click();
+    expect(sheetActions().map((a) => a.label)).toEqual(['Leave']);
+    sheetActions()[0]?.onSelect();
+    expect(cb.onLeave).toHaveBeenCalled();
+  });
+});

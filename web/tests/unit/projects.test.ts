@@ -74,7 +74,6 @@ import { useStore } from '@/state/store';
 import { projects } from '@/api/projects';
 import { toast } from '@/components/Toast';
 import { showConfirm, showPrompt } from '@/components/Modal';
-import { createConversation } from '@/core/conversation';
 import { setProjectHash } from '@/router/deeplink';
 import {
   bulkMoveSelectedToProject,
@@ -83,10 +82,16 @@ import {
   moveChatFromMenu,
   moveChatToProject,
   navigateToProject,
-  newChatInProject,
   removeChatFromProject,
 } from '@/core/projects';
 import type { ProjectPickerOptions } from '@/components/ProjectPicker';
+
+/** Pick an action from the page's ⋯ menu (the action sheet is mocked). */
+function moreAction(label: string): void {
+  messages.querySelector<HTMLButtonElement>('.project-more')?.click();
+  const [, actions] = sheet.show.mock.calls.at(-1) as [string, Array<{ label: string; onSelect: () => void }>];
+  actions.find((a) => a.label === label)?.onSelect();
+}
 
 function pickerOptions(): ProjectPickerOptions {
   const [options] = picker.open.mock.calls.at(-1) as [ProjectPickerOptions];
@@ -282,7 +287,7 @@ describe('navigateToProject', () => {
     (projects.remove as Mock).mockResolvedValue(undefined);
     await navigateToProject('p1');
 
-    messages.querySelector<HTMLButtonElement>('.project-delete')?.click();
+    moreAction('Delete');
     await vi.waitFor(() => expect(useStore.getState().projects).toEqual([]));
 
     expect(projects.remove).toHaveBeenCalledWith('p1');
@@ -306,13 +311,13 @@ describe('navigateToProject', () => {
     expect(showPrompt).not.toHaveBeenCalled();
   });
 
-  it('the Rename button starts the same in-place edit', async () => {
+  it('Rename in the ⋯ menu starts the same in-place edit', async () => {
     const p = project('p1', 'Home');
     (projects.get as Mock).mockResolvedValue(detail(p));
     (projects.conversations as Mock).mockResolvedValue(page([]));
     await navigateToProject('p1');
 
-    messages.querySelector<HTMLButtonElement>('.project-rename')?.click();
+    moreAction('Rename');
 
     expect(messages.querySelector('.project-name input')).not.toBeNull();
     expect(showPrompt).not.toHaveBeenCalled();
@@ -348,10 +353,14 @@ describe('navigateToProject', () => {
     (projects.get as Mock).mockResolvedValue(detail(p));
     (projects.conversations as Mock).mockResolvedValue(page([]));
 
+    (projects.removeMember as Mock).mockResolvedValue(undefined);
+    (showConfirm as Mock).mockResolvedValue(true);
     await navigateToProject('p1');
 
-    expect(messages.querySelector('.project-leave')).not.toBeNull();
-    expect(messages.querySelector('.project-delete')).toBeNull();
+    moreAction('Leave');
+
+    await vi.waitFor(() => expect(projects.removeMember).toHaveBeenCalled());
+    expect(messages.querySelector('.project-share')).toBeNull();
   });
 });
 
@@ -373,11 +382,6 @@ describe('moving chats', () => {
 
     expect(useStore.getState().conversations[0]?.project_id).toBeUndefined();
     expect(toast.error).toHaveBeenCalled();
-  });
-
-  it('starts a new chat inside the project', () => {
-    newChatInProject('p1');
-    expect(createConversation).toHaveBeenCalledWith('p1');
   });
 });
 
@@ -485,6 +489,18 @@ describe('the chat list follows the store', () => {
     await vi.waitFor(() =>
       expect(messages.querySelectorAll('.project-chat-list [data-conv-id]')).toHaveLength(1)
     );
+  });
+
+  it("the hero's chat count follows the store", async () => {
+    const p = project('p1', 'Home');
+    (projects.get as Mock).mockResolvedValue(detail(p));
+    (projects.conversations as Mock).mockResolvedValue(page([chat('c1', { project_id: 'p1' }), chat('c2', { project_id: 'p1' })]));
+    await navigateToProject('p1');
+    expect(messages.querySelector('.project-hero-meta')?.textContent).toContain('2 chats');
+
+    useStore.getState().removeConversation('c2');
+
+    await vi.waitFor(() => expect(messages.querySelector('.project-hero-meta')?.textContent).toContain('1 chat'));
   });
 });
 
