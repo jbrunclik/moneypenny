@@ -46,7 +46,7 @@ function detail(memories: number, documents: number, instructions: string): Proj
     instructions_limit: 4000,
     memory_limit: 60,
     documents_limit: 20,
-  } as ProjectDetail;
+  } as unknown as ProjectDetail;
 }
 
 const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));

@@ -4,7 +4,10 @@
  * near the cap, and one Recently deleted disclosure.
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import type { Memory, Project, ProjectDetail, SavedDocument } from '@/types/api';
+import type { Project, ProjectDetail } from '@/types/api';
+
+type ProjectMemory = ProjectDetail['memories'][number];
+type ProjectDocument = ProjectDetail['documents'][number];
 
 vi.mock('@/components/Modal', () => ({ showConfirm: vi.fn(() => Promise.resolve(true)) }));
 
@@ -29,18 +32,19 @@ function project(extra: Partial<Project> = {}): Project {
   };
 }
 
-function memory(id: string, extra: Partial<Memory> = {}): Memory {
+function memory(id: string, extra: Partial<ProjectMemory> = {}): ProjectMemory {
   return {
     id,
     content: `Memory ${id}`,
     category: 'fact',
     created_at: '2026-11-01T00:00:00Z',
     updated_at: '2026-11-01T00:00:00Z',
+    author_name: null,
     ...extra,
-  } as Memory;
+  } as ProjectMemory;
 }
 
-function doc(id: string, extra: Partial<SavedDocument> = {}): SavedDocument {
+function doc(id: string, extra: Partial<ProjectDocument> = {}): ProjectDocument {
   return {
     id,
     title: `Doc ${id}`,
@@ -48,8 +52,9 @@ function doc(id: string, extra: Partial<SavedDocument> = {}): SavedDocument {
     mime_type: 'application/pdf',
     size_bytes: 1000,
     created_at: '2026-11-01T00:00:00Z',
+    author_name: null,
     ...extra,
-  } as SavedDocument;
+  } as ProjectDocument;
 }
 
 function detail(extra: Partial<ProjectDetail> = {}): ProjectDetail {
