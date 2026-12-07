@@ -50,6 +50,11 @@ const log = createLogger('projects');
 let pageCursor: string | null = null;
 let pageHasMore = false;
 let stopWatchingChats: (() => void) | null = null;
+// UI-local (F2): the chats the page has listed, and how many joined (+) or
+// left (-) since the server counted them - with pages still unloaded, the
+// hero's total is that count plus this
+let listedChatIds = new Set<string>();
+let chatCountDelta = 0;
 
 /** Fetch the user's projects into the store and re-render the sidebar. */
 export async function loadProjects(): Promise<void> {
@@ -145,7 +150,18 @@ async function loadPage(projectId: string): Promise<{ detail: ProjectDetail; cha
   storeChats(page.conversations);
   pageCursor = page.pagination.next_cursor ?? null;
   pageHasMore = page.pagination.has_more;
-  return { detail, chats: projectChats(projectId) };
+  const chats = projectChats(projectId);
+  listedChatIds = new Set(chats.conversations.map((c) => c.id));
+  chatCountDelta = 0;
+  return { detail, chats };
+}
+
+/** Count the chats that joined or left the list since the last render (deleted, moved, newly sent). */
+function followChatCount(conversations: Conversation[]): void {
+  const ids = new Set(conversations.map((c) => c.id));
+  for (const id of listedChatIds) if (!ids.has(id)) chatCountDelta -= 1;
+  for (const id of ids) if (!listedChatIds.has(id)) chatCountDelta += 1;
+  listedChatIds = ids;
 }
 
 /** Re-render the page's chat list whenever the store's chats change (actions, sync). */
@@ -161,7 +177,8 @@ function watchProjectChats(detail: ProjectDetail): void {
         ([{ renderProjectChats }, { renderHeroMeta, projectChatTotal }]) => {
           const chats = projectChats(project.id);
           const callbacks = pageCallbacks(project);
-          const total = projectChatTotal(project, chats);
+          followChatCount(chats.conversations);
+          const total = projectChatTotal({ ...project, chat_count: project.chat_count + chatCountDelta }, chats);
           document
             .querySelector('.project-page .project-chats')
             ?.replaceWith(renderProjectChats(chats, callbacks, total));
@@ -381,6 +398,8 @@ async function loadMoreChats(project: Project): Promise<void> {
     const page = await projects.conversations(project.id, pageCursor);
     pageCursor = page.pagination.next_cursor ?? null;
     pageHasMore = page.pagination.has_more;
+    // Already in the server's count: listed before the store adds them
+    for (const conv of page.conversations) listedChatIds.add(conv.id);
     storeChats(page.conversations); // the watch re-renders the list
   } catch (error) {
     log.error('Failed to load more project chats', { error });

@@ -601,6 +601,9 @@ test.describe('Visual: Agent Editor Modal', () => {
     // Click the new agent button
     await page.click('.btn-new-agent');
     await page.waitForSelector('.agent-editor');
+    // The editor focuses and selects Name two frames after opening: a fill
+    // before that had its next field's text typed over Name
+    await expect(page.locator('#agent-name')).toBeFocused();
 
     // Fill in the form (just basic fields for visual test)
     await page.fill('#agent-name', 'My Test Agent');
@@ -630,6 +633,8 @@ test.describe('Visual: Agent Editor Modal', () => {
     // Click the new agent button
     await page.click('.btn-new-agent');
     await page.waitForSelector('.agent-editor');
+    // Name takes focus two frames after opening (see 'agent editor with data')
+    await expect(page.locator('#agent-name')).toBeFocused();
 
     // Fill in name
     await page.fill('#agent-name', 'Test Agent');

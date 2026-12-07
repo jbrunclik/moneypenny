@@ -125,7 +125,8 @@ keys are not enforced here, and such a column cannot be dropped on rollback).
     it or Rename; `inline-rename.ts`), member avatars + "Only you" / "Shared with …"
     (for the owner a button that opens the share sheet), and "N chats · last chat …"
     (re-rendered with the store's chats; N is the server's `chat_count` while more
-    pages can load, `projectChatTotal`). A rename updates the composer placeholder
+    pages can load, `projectChatTotal`, moved by the chats that left or joined the
+    list since - deletes, moves, a new send - but not by a loaded page). A rename updates the composer placeholder
     and the ⋯ sheet's title. Share (owner) and a ⋯ button opening an action
     sheet: Rename / Delete for the owner, Leave for a member. On mobile Share is
     icon-only and the "last chat" part is hidden.

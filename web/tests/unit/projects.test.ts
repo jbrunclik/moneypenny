@@ -553,6 +553,29 @@ describe('the chat list follows the store', () => {
 
     await vi.waitFor(() => expect(messages.querySelector('.project-hero-meta')?.textContent).toContain('1 chat'));
   });
+
+  it('with more pages to load, the server count follows deletes, new chats and loaded pages', async () => {
+    const p = project('p1', 'Home', { chat_count: 30 });
+    (projects.get as Mock).mockResolvedValue(detail(p));
+    (projects.conversations as Mock).mockResolvedValueOnce(
+      page([chat('c1', { project_id: 'p1' }), chat('c2', { project_id: 'p1' })], true)
+    );
+    await navigateToProject('p1');
+    const meta = () => messages.querySelector('.project-hero-meta')?.textContent;
+    expect(meta()).toContain('30 chats');
+
+    useStore.getState().removeConversation('c2');
+    await vi.waitFor(() => expect(meta()).toContain('29 chats'));
+
+    useStore.getState().addConversation(chat('c9', { project_id: 'p1' }));
+    await vi.waitFor(() => expect(meta()).toContain('30 chats'));
+
+    // A loaded page shows chats the count already had
+    (projects.conversations as Mock).mockResolvedValueOnce(page([chat('c3', { project_id: 'p1' })], true));
+    messages.querySelector<HTMLButtonElement>('.project-more-chats')?.click();
+    await vi.waitFor(() => expect(messages.querySelector('[data-conv-id="c3"]')).not.toBeNull());
+    expect(meta()).toContain('30 chats');
+  });
 });
 
 describe('recently deleted on the project page', () => {

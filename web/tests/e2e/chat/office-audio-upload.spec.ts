@@ -8,7 +8,7 @@ import { readFileSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 import { test, expect } from './fixtures';
-import { appReady } from '../waits';
+import { appReady, pageSettled } from '../waits';
 
 const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'fixtures');
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
@@ -66,6 +66,10 @@ test('a voice memo from earlier plays in place', async ({ page }) => {
   await appReady(page);
   await page.locator('.conversation-item-wrapper').first().click();
 
+  // The opened chat's entrance animation moves the bubble: a click while it
+  // runs lands beside the play disc (WebKit, ~1 in 13 runs)
+  await expect(page.locator('.message-audio button.audio-play')).toBeVisible();
+  await pageSettled(page);
   await page.locator('.message-audio button.audio-play').click();
   await expect(page.locator('audio.message-audio-player')).toBeVisible();
   await expect(page.locator('.message-audio button.audio-play')).toHaveCount(0);
