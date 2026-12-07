@@ -49,7 +49,7 @@ courlan==1.5.0
     # via trafilatura
 croniter==7.0.0
     # via -r requirements.in
-cryptography==50.0.2
+cryptography==51.0.1
     # via
     #   -r requirements.in
     #   google-auth
@@ -101,7 +101,7 @@ garminconnect==0.3.21
     # via -r requirements.in
 google-auth==2.62.0
     # via google-genai
-google-genai==3.6.1
+google-genai==3.7.0
     # via
     #   -r requirements.in
     #   langchain-google-genai
@@ -121,14 +121,14 @@ http-ece==1.2.1
     # via pywebpush
 httpcore==1.0.9
     # via httpx
-httpcore2==2.16.2 ; sys_platform != 'emscripten'
+httpcore2==2.17.1 ; sys_platform != 'emscripten'
     # via httpx2
 httpx==0.29.0
     # via
     #   -r requirements.in
     #   langchain-core
     #   langgraph-sdk
-httpx2==2.16.2
+httpx2==2.17.1
     # via
     #   -r requirements.in
     #   google-genai
@@ -152,8 +152,10 @@ jinja2==3.1.6
 jsonpatch==1.36
     # via langchain-core
 jsonpointer==3.4
-    # via jsonpatch
-langchain-core==1.8.5
+    # via
+    #   jsonpatch
+    #   langchain-core
+langchain-core==1.9.0
     # via
     #   -r requirements.in
     #   langchain-google-genai
@@ -161,7 +163,7 @@ langchain-core==1.8.5
     #   langgraph-checkpoint
     #   langgraph-prebuilt
     #   langgraph-sdk
-langchain-google-genai==4.5.3
+langchain-google-genai==4.5.4
     # via -r requirements.in
 langchain-protocol==0.0.22
     # via
@@ -169,7 +171,7 @@ langchain-protocol==0.0.22
     #   langgraph-sdk
 langdetect==1.0.9
     # via -r requirements.in
-langgraph==1.2.24
+langgraph==1.2.25
     # via -r requirements.in
 langgraph-checkpoint==4.3.0
     # via
@@ -230,7 +232,7 @@ pillow==13.0.0
     #   python-pptx
 pillow-heif==1.9.0
     # via -r requirements.in
-playwright==1.65.2
+playwright==1.65.3
     # via -r requirements.in
 primp==2.0.1
     # via ddgs
