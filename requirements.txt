@@ -121,14 +121,14 @@ http-ece==1.2.1
     # via pywebpush
 httpcore==1.0.9
     # via httpx
-httpcore2==2.17.1 ; sys_platform != 'emscripten'
+httpcore2==2.17.2 ; sys_platform != 'emscripten'
     # via httpx2
 httpx==0.29.0
     # via
     #   -r requirements.in
     #   langchain-core
     #   langgraph-sdk
-httpx2==2.17.1
+httpx2==2.17.2
     # via
     #   -r requirements.in
     #   google-genai
