@@ -424,8 +424,8 @@ class TestValidateCharacterization:
         currencies = ", ".join(sorted(Config.CURRENCY_RATES))
 
         assert Config.validate() == [
-            "GEMINI_API_KEY is required. "
-            "Get your API key from https://ai.google.dev/ and set it in .env",
+            "No model provider configured: set GEMINI_API_KEY (https://ai.google.dev/) "
+            "or FOUNDRY_ENDPOINT (https://...) and FOUNDRY_API_KEY in .env",
             "GOOGLE_CLIENT_ID is required in production. "
             "Set up OAuth at https://console.cloud.google.com/apis/credentials "
             "or set FLASK_ENV=development to skip authentication",
@@ -504,3 +504,75 @@ class TestTimezoneSettings:
         monkeypatch.setattr(Config, "APP_TIMEZONE", zone)
         errors = Config.validate()
         assert any(e.startswith("APP_TIMEZONE") for e in errors)
+
+
+def _reloaded_config(env: dict[str, str]) -> type:
+    from importlib import reload
+
+    with patch.dict(os.environ, env):
+        reload(src.config)
+        return src.config.Config
+
+
+class TestProviderCredentials:
+    """A provider is usable only with complete credentials (never an empty key)."""
+
+    def test_openai_credentials_need_https_endpoint_and_key(self) -> None:
+        config = _reloaded_config({"FOUNDRY_ENDPOINT": "http://x.example", "FOUNDRY_API_KEY": "k"})
+        assert config.provider_credentials_ok("openai") is False
+        config = _reloaded_config({"FOUNDRY_ENDPOINT": "https://x.example/", "FOUNDRY_API_KEY": ""})
+        assert config.provider_credentials_ok("openai") is False
+        config = _reloaded_config(
+            {"FOUNDRY_ENDPOINT": "https://x.example/", "FOUNDRY_API_KEY": "k"}
+        )
+        assert config.provider_credentials_ok("openai") is True
+
+    def test_gemini_credentials_need_a_key(self) -> None:
+        assert _reloaded_config({"GEMINI_API_KEY": ""}).provider_credentials_ok("gemini") is False
+        assert _reloaded_config({"GEMINI_API_KEY": "g"}).provider_credentials_ok("gemini") is True
+
+    def test_validate_accepts_openai_only(self) -> None:
+        config = _reloaded_config(
+            {
+                "GEMINI_API_KEY": "",
+                "FOUNDRY_ENDPOINT": "https://x.example/",
+                "FOUNDRY_API_KEY": "k",
+            }
+        )
+        assert not any("API_KEY" in e for e in config.validate())
+
+    def test_validate_needs_some_provider(self) -> None:
+        config = _reloaded_config(
+            {"GEMINI_API_KEY": "", "FOUNDRY_ENDPOINT": "", "FOUNDRY_API_KEY": ""}
+        )
+        errors = [e for e in config.validate() if "GEMINI_API_KEY" in e]
+        assert errors and "FOUNDRY_API_KEY" in errors[0]
+
+
+OPENAI_MODELS = [
+    "gpt-6.1-terra",
+    "gpt-6.2-sol",
+    "gpt-6.2-astra",
+    "gpt-6-luna",
+    "text-embedding-3-small",
+    "gpt-image-2",
+]
+
+
+@pytest.mark.parametrize("model", OPENAI_MODELS)
+def test_openai_models_are_priced(model: str) -> None:
+    from src.config import Config
+
+    pricing = Config.MODEL_PRICING[model]
+    assert {"input", "cached_input", "output"} <= pricing.keys()
+
+
+def test_cache_writes_cost_more_than_plain_input() -> None:
+    """Azure bills automatic prompt-cache writes (input_token_details.cache_creation)
+    at 1.25x input; those tokens are part of input_tokens."""
+    from src.services.costs import calculate_token_cost
+
+    plain = calculate_token_cost("gpt-6.1-terra", 1_000_000, 0)
+    written = calculate_token_cost("gpt-6.1-terra", 1_000_000, 0, cache_write_tokens=1_000_000)
+    assert plain == pytest.approx(1.00)
+    assert written == pytest.approx(1.25)

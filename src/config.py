@@ -20,6 +20,11 @@ class Config:
 
     # Gemini API
     GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
+    # OpenAI models on Microsoft Foundry: the resource endpoint
+    # (https://<resource>.openai.azure.com/) and its key. Both empty = the
+    # openai provider is unavailable (docs/features/model-providers.md)
+    FOUNDRY_ENDPOINT: str = os.getenv("FOUNDRY_ENDPOINT", "")
+    FOUNDRY_API_KEY: str = os.getenv("FOUNDRY_API_KEY", "")
 
     # Available models - each model has a full name and short name for compact display.
     # Optional per-model key "thinking_level" (e.g. "low"/"high") sets Gemini 3+
@@ -283,6 +288,30 @@ class Config:
             "input": 1.25,  # $1.25 per million input tokens (historical)
             "cached_input": 0.3125,
             "output": 5.00,  # $5.00 per million output tokens (historical)
+        },
+        # OpenAI models on Microsoft Foundry, Global Standard, short context
+        # (Azure Retail Prices API, prices.azure.com, read Dec 8 2026; the
+        # pricing page renders them client-side). Azure bills automatic
+        # prompt-cache writes (input_token_details.cache_creation) at
+        # cache_write. Flex (half price) exists for Sol, Astra and Luna, not
+        # Terra. Long context (bigger prompts) costs 2x; not modelled.
+        "gpt-6.1-terra": {"input": 1.00, "cached_input": 0.05, "cache_write": 1.25, "output": 5.00},
+        "gpt-6.2-sol": {"input": 2.00, "cached_input": 0.10, "cache_write": 2.50, "output": 10.00},
+        "gpt-6.2-astra": {
+            "input": 8.00,
+            "cached_input": 0.40,
+            "cache_write": 10.00,
+            "output": 40.00,
+        },
+        "gpt-6-luna": {"input": 0.10, "cached_input": 0.01, "cache_write": 0.125, "output": 0.50},
+        # Only the Data Zone meter is listed ($0.022); Global is 1/1.1 of it
+        "text-embedding-3-small": {"input": 0.02, "cached_input": 0.02, "output": 0.0},
+        "gpt-image-2": {
+            "input": 5.00,  # text input
+            "cached_input": 1.25,
+            "output": 30.00,  # image output tokens (no separate text output meter)
+            "image_input": 8.00,
+            "image_output": 30.00,
         },
         "gemini-3-pro-image": {
             "input": 2.00,  # $2.00 per million input tokens (text prompts)
@@ -1400,15 +1429,25 @@ class Config:
         return []
 
     @classmethod
+    def provider_credentials_ok(cls, provider: str) -> bool:
+        """Whether a model provider has complete credentials. An empty key is
+        never passed to an SDK (it would fall back to ambient credentials)."""
+        if provider == "gemini":
+            return bool(cls.GEMINI_API_KEY)
+        if provider == "openai":
+            return cls.FOUNDRY_ENDPOINT.startswith("https://") and bool(cls.FOUNDRY_API_KEY)
+        return False
+
+    @classmethod
     def validate(cls) -> list[str]:
         """Validate required configuration. Returns list of errors with clear guidance."""
         errors: list[str] = []
 
-        # Always required
-        if not cls.GEMINI_API_KEY:
+        # Always required: credentials for at least one model provider
+        if not any(cls.provider_credentials_ok(p) for p in ("gemini", "openai")):
             errors.append(
-                "GEMINI_API_KEY is required. "
-                "Get your API key from https://ai.google.dev/ and set it in .env"
+                "No model provider configured: set GEMINI_API_KEY (https://ai.google.dev/) "
+                "or FOUNDRY_ENDPOINT (https://...) and FOUNDRY_API_KEY in .env"
             )
 
         if not cls.is_development():

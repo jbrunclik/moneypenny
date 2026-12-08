@@ -54,6 +54,7 @@ def calculate_token_cost(
     input_tokens: int,
     output_tokens: int,
     cached_input_tokens: int = 0,
+    cache_write_tokens: int = 0,
 ) -> float:
     """Calculate cost for token usage.
 
@@ -65,6 +66,9 @@ def calculate_token_cost(
         cached_input_tokens: Subset of input_tokens served from the context
             cache (usage_metadata.input_token_details.cache_read), billed at
             the discounted cached_input rate
+        cache_write_tokens: Subset of the uncached input_tokens written to the
+            prompt cache (input_token_details.cache_creation), billed at the
+            cache_write rate where the model has one (Azure OpenAI)
 
     Returns:
         Cost in USD
@@ -72,10 +76,12 @@ def calculate_token_cost(
     pricing = get_model_pricing(model_name)
     cached = min(max(cached_input_tokens, 0), input_tokens)
     uncached = input_tokens - cached
-    input_cost = (uncached / 1_000_000) * pricing.get("input", 0.0)
+    written = min(max(cache_write_tokens, 0), uncached) if "cache_write" in pricing else 0
+    input_cost = ((uncached - written) / 1_000_000) * pricing.get("input", 0.0)
+    write_cost = (written / 1_000_000) * pricing.get("cache_write", 0.0)
     cached_cost = (cached / 1_000_000) * pricing.get("cached_input", pricing.get("input", 0.0))
     output_cost = (output_tokens / 1_000_000) * pricing.get("output", 0.0)
-    return input_cost + cached_cost + output_cost
+    return input_cost + write_cost + cached_cost + output_cost
 
 
 def calculate_image_generation_cost(usage_metadata: dict[str, Any]) -> float:
