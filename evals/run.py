@@ -39,7 +39,7 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import yaml
 
@@ -689,13 +689,51 @@ def run_with_timeout(fn: Callable[[], Any], timeout_s: float) -> Any:
     return outcome.get("value")
 
 
+def eval_provider() -> str:
+    """The provider the suite runs on: --provider (EVAL_PROVIDER, inherited by
+    workers), else Gemini."""
+    from src.services.model_provider import DEFAULT_PROVIDER
+
+    return os.environ.get("EVAL_PROVIDER") or DEFAULT_PROVIDER
+
+
 def chat_model() -> str:
     """The turn's chat model: --model (EVAL_CHAT_MODEL, inherited by workers)
-    or DEFAULT_MODEL. Only the chat model moves; delegate, deep-research,
-    side models and the judge stay as configured."""
+    as a model id, or a slot served on the eval's provider; default the
+    default slot. Only the chat model moves; side models follow --provider,
+    the judge stays as configured. Reads no database (the main process has
+    none migrated)."""
     from src.config import Config
+    from src.utils.model_roles import SLOTS
 
-    return os.environ.get("EVAL_CHAT_MODEL") or Config.DEFAULT_MODEL
+    chosen = os.environ.get("EVAL_CHAT_MODEL") or Config.DEFAULT_SLOT
+    if chosen not in SLOTS:
+        return chosen
+    return Config.MODEL_ROLES[eval_provider()][chosen]
+
+
+def check_provider(provider: str) -> str | None:
+    """Why the suite cannot run on `provider`, or None."""
+    from src.config import Config
+    from src.utils.model_roles import PROVIDERS
+
+    if provider not in PROVIDERS:
+        return f"unknown provider {provider!r} (choose from: {', '.join(PROVIDERS)})"
+    if not Config.provider_credentials_ok(provider):
+        return f"{provider} has no credentials in .env"
+    return None
+
+
+def apply_provider() -> None:
+    """Set the switch in this process's database to --provider, so every
+    role (titles, gate, grounding, reviews, images) runs on it. Without
+    --provider the database's default (Gemini) stays."""
+    if not os.environ.get("EVAL_PROVIDER"):
+        return
+    from src.services.model_provider import set_active_provider
+    from src.utils.model_roles import Provider
+
+    set_active_provider(cast(Provider, eval_provider()), by_user_id="evals")
 
 
 def check_model(model: str) -> str | None:
@@ -1818,7 +1856,12 @@ def main() -> int:
     )
     parser.add_argument(
         "--model",
-        help="chat model for the turns (default DEFAULT_MODEL); judge and side models stay",
+        help="chat model for the turns: a slot (fast/balanced/advanced) or a model id "
+        "(default fast); judge and side models stay",
+    )
+    parser.add_argument(
+        "--provider",
+        help="run every role on this provider (gemini/openai; default gemini); the judge stays",
     )
     parser.add_argument("--repeat", type=int, default=1, help="run the selection N times")
     args = parser.parse_args()
@@ -1827,11 +1870,13 @@ def main() -> int:
     if args.model:
         # Read by chat_model() here and in the workers (they inherit the env)
         os.environ["EVAL_CHAT_MODEL"] = args.model
+    if args.provider:
+        os.environ["EVAL_PROVIDER"] = args.provider
     # Imported here, not at module scope: Config reads env at import time and
     # must not be loaded before the DATABASE_PATH override above.
     from src.config import Config
 
-    if error := check_model(chat_model()):
+    if error := check_provider(eval_provider()) or check_model(chat_model()):
         print(error)
         return 1
     try:
@@ -1850,7 +1895,7 @@ def main() -> int:
     out_path = results_dir / f"{to_local(utc_now()).strftime('%Y%m%d-%H%M%S')}.json"
     repeat = max(1, args.repeat)
     print(
-        f"{len(cases)} cases x{repeat} on {min(workers, len(cases))} workers, model {chat_model()}",
+        f"{len(cases)} cases x{repeat} on {min(workers, len(cases))} workers, model {chat_model()} on {eval_provider()}",
         flush=True,
     )
     started = time.monotonic()

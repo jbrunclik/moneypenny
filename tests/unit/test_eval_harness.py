@@ -1104,12 +1104,62 @@ def test_a_case_runs_on_canned_web_unless_live(
 class TestModelAndGate:
     def test_chat_model_env_override(self, monkeypatch: pytest.MonkeyPatch) -> None:
         from evals.run import chat_model
-        from src.config import Config
 
         monkeypatch.delenv("EVAL_CHAT_MODEL", raising=False)
-        assert chat_model() == Config.DEFAULT_MODEL
+        monkeypatch.delenv("EVAL_PROVIDER", raising=False)
+        assert chat_model() == "gemini-4-hydrogen"  # the default slot on Gemini
         monkeypatch.setenv("EVAL_CHAT_MODEL", "gemini-4-carbon")
-        assert chat_model() == "gemini-4-carbon"
+        assert chat_model() == "gemini-4-carbon"  # a model id, as given
+        monkeypatch.setenv("EVAL_CHAT_MODEL", "balanced")
+        assert chat_model() == "gemini-4-neon"  # a slot, on the eval's provider
+
+    def test_provider_moves_the_chat_model(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        from evals.run import chat_model
+
+        monkeypatch.setenv("EVAL_PROVIDER", "openai")
+        monkeypatch.delenv("EVAL_CHAT_MODEL", raising=False)
+        assert chat_model() == "gpt-6.1-terra"
+        monkeypatch.setenv("EVAL_CHAT_MODEL", "advanced")
+        assert chat_model() == "gpt-6.2-astra"
+
+    def test_provider_switches_every_role_but_the_judge(
+        self, monkeypatch: pytest.MonkeyPatch, test_database: Any
+    ) -> None:
+        from evals.run import apply_provider
+        from src.config import Config
+        from src.services.model_provider import resolve
+
+        judge_before = Config.EVAL_JUDGE_MODEL
+        monkeypatch.setattr(Config, "FOUNDRY_ENDPOINT", "https://example.test/")
+        monkeypatch.setattr(Config, "FOUNDRY_API_KEY", "key")
+        monkeypatch.setenv("EVAL_PROVIDER", "openai")
+        apply_provider()
+        assert resolve("light") == "gpt-6-luna"
+        assert resolve("writer") == "gpt-6.2-sol"
+        assert judge_before == Config.EVAL_JUDGE_MODEL
+
+    def test_no_provider_leaves_the_switch_alone(
+        self, monkeypatch: pytest.MonkeyPatch, test_database: Any
+    ) -> None:
+        from evals.run import apply_provider
+        from src.services.model_provider import resolve
+
+        monkeypatch.delenv("EVAL_PROVIDER", raising=False)
+        apply_provider()
+        assert resolve("light") == "gemini-3.5-flash-lite"
+
+    def test_a_provider_without_credentials_is_refused(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from evals.run import check_provider
+        from src.config import Config
+
+        monkeypatch.setattr(Config, "FOUNDRY_API_KEY", "")
+        error = check_provider("openai")
+        assert error and "openai" in error
+        assert check_provider("llama") and "gemini" in (check_provider("llama") or "")
+        monkeypatch.setattr(Config, "GEMINI_API_KEY", "key")
+        assert check_provider("gemini") is None
 
     def test_unpriced_model_is_rejected(self) -> None:
         from evals.run import check_model

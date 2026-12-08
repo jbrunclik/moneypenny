@@ -51,7 +51,6 @@ class Config:
             "short_name": "Advanced",
         },
     }
-    DEFAULT_MODEL = "gemini-4-hydrogen"
 
     # Image generation model
 
@@ -544,8 +543,8 @@ class Config:
     TITLE_CONTEXT_MAX_LENGTH = 500  # Max chars of context to send for title generation
     TITLE_FALLBACK_LENGTH = 50  # Length for fallback title from user message
 
-    # The agent editor's schedule parsing and prompt enhancement on DEFAULT_MODEL;
-    # Hydrogen's API default is high thinking, which these short tasks don't need
+    # The agent editor's schedule parsing and prompt enhancement on the "standard"
+    # role; Hydrogen's API default is high thinking, which these short tasks don't need
     AI_ASSIST_THINKING_LEVEL = "low"
 
     # LLM settings

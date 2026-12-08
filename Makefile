@@ -177,11 +177,11 @@ run:
 test:
 	$(PYTHON) -m pytest tests/ -v -n auto
 
-eval: ## Run agent eval harness (golden cases, hits live Gemini API)
-	PYTHONPATH=. $(PYTHON) evals/run.py
+eval: ## Run agent eval harness (golden cases, hits the live model API) [PROVIDER=openai]
+	PYTHONPATH=. $(PYTHON) evals/run.py $(if $(PROVIDER),--provider $(PROVIDER))
 
-eval-smoke: ## The ~$1 smoke subset (smoke: true cases) - run it on changes to src/agent/
-	PYTHONPATH=. $(PYTHON) evals/run.py --smoke
+eval-smoke: ## The ~$1 smoke subset (smoke: true cases) - run it on changes to src/agent/ [PROVIDER=openai]
+	PYTHONPATH=. $(PYTHON) evals/run.py --smoke $(if $(PROVIDER),--provider $(PROVIDER))
 
 eval-ab: ## Compare cases on BASE vs the working tree, or two models: make eval-ab BASE=main~1 | MODEL_A=x MODEL_B=y ONLY='a,b' [RUNS=2]
 	PYTHONPATH=. $(PYTHON) evals/ab.py $(BASE) $(if $(MODEL_A),--model-a $(MODEL_A) --model-b $(MODEL_B)) --only '$(ONLY)' --runs $(or $(RUNS),2)

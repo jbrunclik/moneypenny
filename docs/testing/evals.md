@@ -82,7 +82,8 @@ capture) instead of steering the agent back to the old tool.
    migrates it, `evals/pool.py`) and a temp blob store next to it (`BLOB_STORAGE_PATH`, so
    attachments and generated files never land in the repo's dev `files.db`),
    and an eval user, then runs each case through
-   `ChatAgent.chat_batch` with the production `DEFAULT_MODEL` (or `--model`).
+   `ChatAgent.chat_batch` with the Fast slot's model on the eval's provider
+   (`--provider`, default Gemini), or `--model`.
    Web is **canned by default** (Nov 18 2026, [fake_web.py](../../evals/fake_web.py)):
    a case's `web:` block answers every search and page fetch through the real
    tools' seams, and a case without one finds nothing. Only `web: live`
@@ -316,9 +317,23 @@ usage counters. Recapture a case when its pages go stale. Cases about TODAY's
 facts (who holds an office, today's rate or opening hours, a recent event),
 the browser and deep research stay `web: live` - their comment says why.
 
+## Running on a provider
+
+`--provider gemini|openai` (`EVAL_PROVIDER`, inherited by the workers) runs
+the whole suite on that provider: each worker sets the switch in its own
+database after migrating it (`apply_provider`), so every role - the chat
+slot, freshness gate, grounding, titles, reviews, deep research, images -
+resolves there ([model-providers.md](../features/model-providers.md)). The
+judge stays on `EVAL_JUDGE_MODEL` (Gemini) so scores compare across providers
+and with `evals/history.jsonl`; the run therefore still needs `GEMINI_API_KEY`.
+A provider without credentials is refused before any case runs. The
+summary line names the provider.
+
 ## Comparing a model
 
-`--model <id>` swaps the turn's chat model only (`EVAL_CHAT_MODEL`, inherited by
+`--model <slot|id>` swaps the turn's chat model only. A slot (`fast`,
+`balanced`, `advanced`) means that slot's model on the eval's provider; an id
+is used as given (`EVAL_CHAT_MODEL`, inherited by
 the workers); delegate, deep-research subagents, the side models (freshness
 gate, grounding, summarizer) and the judge stay as configured, because the
 question is "can this model answer the turn". The id must have a

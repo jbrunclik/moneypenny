@@ -15,7 +15,7 @@ from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from typing import Any
 
-from evals.run import EvalCase, execute_case, isolate_environment
+from evals.run import EvalCase, apply_provider, execute_case, isolate_environment
 
 _worker: dict[str, Any] = {}
 
@@ -25,6 +25,7 @@ def _init_worker() -> None:
     from src.db.models import db
 
     db.migrate()  # each worker's fresh temp database
+    apply_provider()  # --provider, in this worker's database
     _worker["db"] = db
     _worker["user"] = db.get_or_create_user("eval@example.com", "Eval User")
 

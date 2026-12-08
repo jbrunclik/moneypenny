@@ -171,7 +171,7 @@ class TestStreamResumeEvents:
         yield
 
     def _make_message(self, test_database: Database, test_user: User, content: str = "") -> str:
-        conv = test_database.create_conversation(test_user.id, model=Config.DEFAULT_MODEL)
+        conv = test_database.create_conversation(test_user.id, model=Config.DEFAULT_SLOT)
         msg = test_database.add_message(conv.id, MessageRole.ASSISTANT, content)
         return msg.id
 
@@ -267,7 +267,7 @@ class TestResumeStallBound:
         from src.api.helpers.stream_resume import stream_resume_events
 
         monkeypatch.setattr(Config, "STREAM_RESUME_STALL_SECONDS", 0)
-        conv = test_database.create_conversation(test_user.id, model=Config.DEFAULT_MODEL)
+        conv = test_database.create_conversation(test_user.id, model=Config.DEFAULT_SLOT)
         msg = test_database.add_message(conv.id, MessageRole.ASSISTANT, "")
         test_database.journal_append_events(
             msg.id, [(1, json.dumps({"type": "token", "text": "partial", "seq": 1}))]
@@ -287,7 +287,7 @@ class TestResumeStallBound:
         from src.api.helpers import stream_resume
 
         monkeypatch.setattr(stream_resume, "turn_owner_gone", lambda _message_id: True)
-        conv = test_database.create_conversation(test_user.id, model=Config.DEFAULT_MODEL)
+        conv = test_database.create_conversation(test_user.id, model=Config.DEFAULT_SLOT)
         msg = test_database.add_message(conv.id, MessageRole.ASSISTANT, "")
         test_database.journal_append_events(
             msg.id, [(1, json.dumps({"type": "token", "text": "partial", "seq": 1}))]
@@ -304,7 +304,7 @@ class TestResumeStallBound:
         from src.api.helpers.stream_resume import stream_resume_events
 
         monkeypatch.setattr(Config, "STREAM_RESUME_SAVE_GRACE_SECONDS", -1)
-        conv = test_database.create_conversation(test_user.id, model=Config.DEFAULT_MODEL)
+        conv = test_database.create_conversation(test_user.id, model=Config.DEFAULT_SLOT)
         msg = test_database.add_message(conv.id, MessageRole.ASSISTANT, "")
         test_database.journal_append_events(
             msg.id, [(1, json.dumps({"type": "stream_end", "seq": 1}))]
@@ -328,7 +328,7 @@ class TestResumeStallBound:
         monkeypatch.setattr(Config, "CHAT_TIMEOUT_SECONDS", 0.5)
         monkeypatch.setattr(Config, "DEEP_RESEARCH_RUN_TIMEOUT_SECONDS", 0.5)
         monkeypatch.setattr(Config, "SSE_KEEPALIVE_INTERVAL_SECONDS", 0)
-        conv = test_database.create_conversation(test_user.id, model=Config.DEFAULT_MODEL)
+        conv = test_database.create_conversation(test_user.id, model=Config.DEFAULT_SLOT)
         msg = test_database.add_message(conv.id, MessageRole.ASSISTANT, "")
 
         chunks = list(stream_resume_events(msg.id, after_seq=0))
@@ -349,7 +349,7 @@ class TestResumeDoneEvent:
     ) -> None:
         from src.api.helpers.stream_resume import stream_resume_events
 
-        conv = test_database.create_conversation(test_user.id, model=Config.DEFAULT_MODEL)
+        conv = test_database.create_conversation(test_user.id, model=Config.DEFAULT_SLOT)
         sources = [{"title": "T", "url": "https://example.com"}]
         images = [{"prompt": "a cat"}]
         msg = test_database.add_message(
