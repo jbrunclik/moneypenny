@@ -63,7 +63,7 @@ def create_chat_model(
     tools: list[Any] | None = None,
     temperature: float | None = None,
     thinking_level: str | None = None,
-    role: Role = "fast",
+    role: Role | None = None,
 ) -> BaseChatModel:
     """Create a chat model on the model's provider, optionally with tools bound.
 
@@ -77,13 +77,14 @@ def create_chat_model(
         thinking_level: Overrides the model's configured thinking_level (the
             freshness gate runs easy turns lighter); on OpenAI the reasoning effort.
         role: The role the model serves: picks the OpenAI reasoning effort
-            when no thinking_level is given.
+            when no thinking_level is given. None = the model's chat slot
+            (fast for a model that serves none).
     """
     model: BaseChatModel
     if _provider(model_name) == "openai":
         model = openai_chat_model(
             model_name,
-            effort=openai_effort(thinking_level, role),
+            effort=openai_effort(thinking_level, role or slot_of_model(model_name) or "fast"),
             include_thoughts=include_thoughts,
             timeout=Config.GEMINI_REQUEST_TIMEOUT_SECONDS,
             max_retries=Config.AGENT_MODEL_SDK_MAX_RETRIES,

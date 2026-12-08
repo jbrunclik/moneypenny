@@ -2,6 +2,7 @@
 
 from unittest.mock import MagicMock
 
+import pytest
 from langchain_core.messages import AIMessageChunk
 
 from src.agent.deep_research import writer
@@ -10,10 +11,27 @@ from src.agent.deep_research.plan import DeepResearchPlan
 from src.agent.deep_research.subagent import ItemResult
 from src.agent.source_pages import SourcePage
 from src.agent.turn_usage import TokenTotals
+from src.config import Config
 
 
 def _plan() -> DeepResearchPlan:
     return DeepResearchPlan("o", "Which agency?", "Praha", ["prices", "speed"], ["prices", "speed"])
+
+
+@pytest.mark.parametrize("model_id", [None, "gpt-6.1-terra"])
+def test_the_writer_runs_at_the_writer_effort_on_openai(
+    monkeypatch: pytest.MonkeyPatch, model_id: str | None
+) -> None:
+    # The writer model also serves a chat slot, and its fallback is another
+    # slot's model: neither may take that slot's effort
+    monkeypatch.setattr(Config, "FOUNDRY_ENDPOINT", "https://foundry.example/")
+    monkeypatch.setattr(Config, "FOUNDRY_API_KEY", "k")
+    monkeypatch.setattr(writer, "resolve", lambda role: Config.MODEL_ROLES["openai"][role])
+    assert Config.OPENAI_REASONING_EFFORT["writer"] == "high"
+
+    model = writer.writer_model(model_id)
+
+    assert model.reasoning == {"effort": "high"}  # type: ignore[attr-defined]
 
 
 def test_report_messages_number_pages_wrap_them_and_name_failures() -> None:

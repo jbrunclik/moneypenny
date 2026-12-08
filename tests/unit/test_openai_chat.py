@@ -112,6 +112,18 @@ class TestModels:
 
         assert model.reasoning == {"effort": "high"}  # type: ignore[attr-defined]
 
+    def test_without_a_role_a_chat_model_takes_its_slots_effort(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # Chat turns, their fallback and the no-tools retry pass no role
+        efforts = {**Config.OPENAI_REASONING_EFFORT, "advanced": "high"}
+        monkeypatch.setattr(Config, "OPENAI_REASONING_EFFORT", efforts)
+        advanced = Config.MODEL_ROLES["openai"]["advanced"]
+
+        model = chat_model.create_chat_model(advanced, with_tools=False)
+
+        assert model.reasoning == {"effort": "high"}  # type: ignore[attr-defined]
+
     def test_a_gemini_id_still_builds_gemini(self) -> None:
         model = chat_model.create_chat_model("gemini-4-hydrogen", with_tools=False)
 

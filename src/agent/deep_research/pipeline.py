@@ -14,7 +14,7 @@ from collections.abc import Callable, Generator, Iterator
 from typing import Any
 
 from src.agent.cancellation import TurnCancelled, token_for
-from src.agent.chat_model import create_chat_model, fallback_model_id
+from src.agent.chat_model import fallback_model_id
 from src.agent.deep_research.offer import build_offer
 from src.agent.deep_research.orchestrator import Orchestrator, merge_pages
 from src.agent.deep_research.plan import DeepResearchPlan
@@ -204,7 +204,7 @@ def _write(
         if chunks or fallback is None or not is_model_unavailable(error):
             raise
     logger.warning("Deep research writer unavailable, falling back", extra={"fallback": fallback})
-    for text in stream_report(messages, create_chat_model(fallback, with_tools=False), totals):
+    for text in stream_report(messages, writer_model(fallback), totals):
         chunks.append(text)
         yield {"type": "token", "text": text}
     return fallback

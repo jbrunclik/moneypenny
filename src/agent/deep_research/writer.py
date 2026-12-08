@@ -99,8 +99,10 @@ def report_messages(
     return system, HumanMessage(content="\n\n".join(parts))
 
 
-def writer_model() -> BaseChatModel:
-    return create_chat_model(resolve("writer"), with_tools=False)
+def writer_model(model_id: str | None = None) -> BaseChatModel:
+    """The report writer: the writer role's model, or the given fallback,
+    at the writer's reasoning effort either way."""
+    return create_chat_model(model_id or resolve("writer"), with_tools=False, role="writer")
 
 
 def stream_report(messages: Any, model: Any, totals: TokenTotals) -> Iterator[str]:
