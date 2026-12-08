@@ -5,10 +5,13 @@ import datetime as _dt
 import json
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 from src.agent.tools import (
     retrieve_file,
     set_conversation_context,
 )
+from src.config import Config
 
 # ============================================================================
 # Tests for File Retrieval Tool
@@ -288,6 +291,64 @@ class TestRetrieveFileVideo:
             "file_uri": "https://files.example/a1",
             "mime_type": "audio/mp4",
         }
+        set_conversation_context(None, None)
+
+    @patch("src.agent.tools.file_retrieval.active_provider", return_value="openai")
+    @patch("src.agent.tools.file_retrieval.ensure_gemini_file_uri_for_key")
+    @patch("src.agent.tools.conversation_files.get_blob_store")
+    @patch("src.agent.tools.conversation_files.db")
+    def test_video_on_openai_is_not_uploaded_and_the_model_is_told(
+        self,
+        mock_db: MagicMock,
+        mock_get_blob_store: MagicMock,
+        mock_ensure: MagicMock,
+        _provider: MagicMock,
+    ) -> None:
+        set_conversation_context("conv-123", "user-456")
+        mock_db.get_conversation.return_value = MagicMock()
+        mock_db.get_message_by_id.return_value = self._video_message()
+        mock_blob_store = MagicMock()
+        mock_blob_store.get.return_value = (b"fake_video_data", "video/mp4")
+        mock_get_blob_store.return_value = mock_blob_store
+
+        result = retrieve_file.invoke({"message_id": "msg-1", "file_index": 0})
+
+        mock_ensure.assert_not_called()
+        assert isinstance(result, list)
+        assert "clip.mp4" in result[0]["text"]
+        assert result[1]["type"] == "text"
+        assert "this assistant cannot watch videos" in result[1]["text"]
+        set_conversation_context(None, None)
+
+    @patch("src.agent.tools.file_retrieval.active_provider", return_value="openai")
+    @patch("src.agent.tools.file_retrieval.ensure_gemini_file_uri_for_key")
+    @patch("src.agent.tools.conversation_files.get_blob_store")
+    @patch("src.agent.tools.conversation_files.db")
+    def test_a_large_pdf_on_openai_goes_inline(
+        self,
+        mock_db: MagicMock,
+        mock_get_blob_store: MagicMock,
+        mock_ensure: MagicMock,
+        _provider: MagicMock,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """No Files API on OpenAI: an oversized PDF is sent inline instead."""
+        monkeypatch.setattr(Config, "GEMINI_INLINE_FILE_MAX_BYTES", 4)
+        set_conversation_context("conv-123", "user-456")
+        mock_db.get_conversation.return_value = MagicMock()
+        mock_db.get_message_by_id.return_value = self._video_message(
+            mime="application/pdf", name="big.pdf"
+        )
+        mock_blob_store = MagicMock()
+        mock_blob_store.get.return_value = (b"%PDF-big", "application/pdf")
+        mock_get_blob_store.return_value = mock_blob_store
+
+        result = retrieve_file.invoke({"message_id": "msg-1", "file_index": 0})
+
+        mock_ensure.assert_not_called()
+        assert isinstance(result, list)
+        assert result[1]["mime_type"] == "application/pdf"
+        assert base64.b64decode(result[1]["base64"]) == b"%PDF-big"
         set_conversation_context(None, None)
 
     @patch("src.agent.tools.conversation_files.db")

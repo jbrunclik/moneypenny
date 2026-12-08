@@ -11,7 +11,8 @@ from src.agent.message_content import office_text_for_model
 from src.agent.tools.conversation_files import load_conversation_file
 from src.agent.tools.errors import tool_error
 from src.config import Config
-from src.utils.files import gemini_mime_type, is_media_mime
+from src.services.model_provider import active_provider
+from src.utils.files import gemini_mime_type, is_media_mime, media_unsupported_reason
 from src.utils.images import downscale_image_for_reference
 from src.utils.logging import get_logger
 from src.utils.office_text import OFFICE_KINDS
@@ -68,6 +69,36 @@ def retrieve_file(
     )
 
 
+def _needs_files_api(data: bytes) -> bool:
+    """An image or PDF too big to send inline: Gemini takes it via its Files
+    API; OpenAI has none, so there it goes inline anyway."""
+    return len(data) > Config.GEMINI_INLINE_FILE_MAX_BYTES and active_provider() == "gemini"
+
+
+def _via_files_api(
+    header: str, file_name: str, file_id: str, mime_type: str, data: bytes
+) -> str | list[dict[str, str]]:
+    """Video and audio always, and oversized images/PDFs, go via the Gemini
+    Files API (no base64: a 100MB video would be needlessly inflated)."""
+    if active_provider() != "gemini":
+        # OpenAI takes neither video nor audio, and has no Files API to send them by
+        note = f"[{file_name} could not be opened: {media_unsupported_reason(mime_type)}.]"
+        return [{"type": "text", "text": header}, {"type": "text", "text": note}]
+    kind = mime_type.split("/")[0] if is_media_mime(mime_type) else "file"
+    try:
+        uri = ensure_gemini_file_uri_for_key(file_id, data, mime_type)
+    except GeminiFileError as e:
+        return tool_error(f"Failed to prepare {kind} for viewing: {e}")
+    logger.info(
+        "retrieve_file: file prepared via Files API",
+        extra={"file_id": file_id, "mime_type": mime_type},
+    )
+    return [
+        {"type": "text", "text": header},
+        {"type": "media", "file_uri": uri, "mime_type": gemini_mime_type(mime_type)},
+    ]
+
+
 def build_file_content(
     *,
     source: str,
@@ -96,24 +127,8 @@ def build_file_content(
         binary_data, mime_type = downscale_image_for_reference(binary_data, mime_type)
 
     is_visual = mime_type.startswith("image/") or mime_type == "application/pdf"
-    too_big_inline = len(binary_data) > Config.GEMINI_INLINE_FILE_MAX_BYTES
-
-    # Video and audio always, and oversized images/PDFs, go via the Gemini
-    # Files API; skip the base64 encoding - a 100MB video would be needlessly inflated
-    if is_media_mime(mime_type) or (is_visual and too_big_inline):
-        kind = mime_type.split("/")[0] if is_media_mime(mime_type) else "file"
-        try:
-            uri = ensure_gemini_file_uri_for_key(file_id, binary_data, mime_type)
-        except GeminiFileError as e:
-            return tool_error(f"Failed to prepare {kind} for viewing: {e}")
-        logger.info(
-            "retrieve_file: file prepared via Files API",
-            extra={"file_id": file_id, "mime_type": mime_type},
-        )
-        return [
-            {"type": "text", "text": header},
-            {"type": "media", "file_uri": uri, "mime_type": gemini_mime_type(mime_type)},
-        ]
+    if is_media_mime(mime_type) or (is_visual and _needs_files_api(binary_data)):
+        return _via_files_api(header, file_name, file_id, mime_type, binary_data)
 
     if is_visual:
         return [

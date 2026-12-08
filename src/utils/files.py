@@ -273,6 +273,18 @@ def is_media_mime(mime_type: str) -> bool:
     return mime_type.startswith(("video/", "audio/"))
 
 
+_MEDIA_UNSUPPORTED = {
+    "video": "this assistant cannot watch videos",
+    "audio": "this assistant cannot listen to audio",
+}
+
+
+def media_unsupported_reason(mime_type: str) -> str:
+    """What the model is told about a video or audio attachment when the
+    active provider takes neither (OpenAI)."""
+    return _MEDIA_UNSUPPORTED["video" if mime_type.startswith("video/") else "audio"]
+
+
 def gemini_mime_type(mime_type: str) -> str:
     """The MIME type to tell Gemini for an attachment."""
     return _GEMINI_MIME_NAMES.get(mime_type, mime_type)

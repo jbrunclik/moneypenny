@@ -409,6 +409,11 @@ class TestUserImages:
 
         assert grounding_check.user_files(messages) == [_IMAGE]
 
+    def test_a_pdf_in_openai_file_shape_counts(self) -> None:
+        pdf = {"type": "file", "base64": "JVBERg==", "mime_type": "application/pdf"}
+
+        assert grounding_check.user_files([HumanMessage(content=[pdf]), *_WEB_TURN]) == [pdf]
+
     def test_text_only_message_has_no_images(self) -> None:
         assert grounding_check.user_files([HumanMessage(content="hi"), *_WEB_TURN]) == []
 

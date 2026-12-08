@@ -141,6 +141,30 @@ class TestAttachGeminiFileUris:
         assert "gemini_upload_error" in files[0]
 
 
+class TestAttachOnOpenAI:
+    """OpenAI takes neither video nor audio: no Files API upload, and the
+    model is told it cannot watch or listen."""
+
+    @pytest.mark.parametrize(
+        ("mime", "reason"),
+        [
+            ("video/mp4", "this assistant cannot watch videos"),
+            ("audio/x-m4a", "this assistant cannot listen to audio"),
+        ],
+    )
+    def test_media_is_not_uploaded(self, mime: str, reason: str) -> None:
+        files = [{"name": "b", "type": mime, "data": base64.b64encode(b"v").decode()}]
+        with (
+            patch("src.agent.gemini_files.active_provider", return_value="openai"),
+            patch("src.agent.gemini_files._get_client") as client,
+        ):
+            attach_gemini_file_uris("msg-10", files)
+
+        client.assert_not_called()
+        assert "gemini_file_uri" not in files[0]
+        assert files[0]["gemini_upload_error"] == reason
+
+
 class TestAttachAudio:
     def test_audio_is_uploaded_with_a_type_gemini_knows(self) -> None:
         client = _mock_client(("ACTIVE",))

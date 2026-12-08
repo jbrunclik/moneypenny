@@ -20,8 +20,14 @@ from src.agent.gemini_clients import shared_genai_client
 from src.db.models import db
 from src.db.models.timestamps import from_db
 from src.services.gemini_file_cache import GEMINI_FILES_NAMESPACE, SYSTEM_KV_USER_ID, cache_key
+from src.services.model_provider import active_provider
 from src.utils.clock import to_api, utc_now
-from src.utils.files import UploadedFile, gemini_mime_type, is_media_mime
+from src.utils.files import (
+    UploadedFile,
+    gemini_mime_type,
+    is_media_mime,
+    media_unsupported_reason,
+)
 from src.utils.logging import get_logger
 
 logger = get_logger(__name__)
@@ -121,10 +127,16 @@ def attach_gemini_file_uris(message_id: str, files: list[UploadedFile]) -> None:
 
     Adds "gemini_file_uri" on success or "gemini_upload_error" on failure.
     Never raises — a failed video upload must not fail the whole chat request.
+    On OpenAI, which takes neither video nor audio, nothing is uploaded: the
+    error says so, and the model is told.
     """
+    on_gemini = active_provider() == "gemini"
     for idx, file in enumerate(files):
         mime_type = file.get("type", "")
         if not is_media_mime(mime_type):
+            continue
+        if not on_gemini:
+            file["gemini_upload_error"] = media_unsupported_reason(mime_type)
             continue
         try:
             data = base64.b64decode(file.get("data", ""))

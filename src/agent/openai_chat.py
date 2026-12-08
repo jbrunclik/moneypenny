@@ -13,6 +13,7 @@ from langchain_core.messages import AIMessage, BaseMessage
 from langchain_openai import ChatOpenAI
 
 from src.config import Config
+from src.utils.files import media_unsupported_reason
 
 # Appended to the system prompt for OpenAI models only: the Gemini-tuned prompt
 # left gpt-6.1-terra saying "I'll remember" without calling manage_memory, and
@@ -30,11 +31,6 @@ OPENAI_TOOL_RULES = """
 
 # Where langchain-google-genai keeps the thought signatures of tool calls
 _GEMINI_SIGNATURES_KEY = "__gemini_function_call_thought_signatures__"
-_MEDIA_NOTES = {
-    "video": "this assistant cannot watch videos",
-    "audio": "this assistant cannot listen to audio",
-}
-
 
 # A message content block (LangChain's dict-shaped parts)
 Block = dict[str, object]
@@ -60,7 +56,7 @@ def _media_note(block: Block) -> Block:
     return {
         "type": "text",
         "text": f"[{kind} '{name}' could not be attached: "
-        f"{_MEDIA_NOTES[kind.lower()]}. Tell the user.]",
+        f"{media_unsupported_reason(mime)}. Tell the user.]",
     }
 
 

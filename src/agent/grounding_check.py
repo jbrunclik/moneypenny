@@ -118,14 +118,15 @@ def _turn_tool_facts(result_messages: list[BaseMessage]) -> str:
 
 
 def _file_blocks(content: Any) -> list[dict[str, Any]]:
-    """Image and PDF blocks of a message (LangChain types both as "image")."""
+    """Image and PDF blocks of a message (LangChain types both as "image";
+    OpenAI's shape for a PDF is a "file" block)."""
     if not isinstance(content, list):
         return []
     return [
         block
         for block in content
         if isinstance(block, dict)
-        and block.get("type") == "image"
+        and block.get("type") in ("image", "file")
         and (
             str(block.get("mime_type", "")).startswith("image/")
             or block.get("mime_type") == "application/pdf"
