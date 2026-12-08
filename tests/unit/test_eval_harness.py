@@ -1475,3 +1475,21 @@ def test_document_cases_each_get_a_fresh_user(test_database, test_user) -> None:
     assert run._case_user(seeded, test_user, test_database).id != test_user.id
     assert run._case_user(attached, test_user, test_database).id != test_user.id
     assert run._case_user(plain, test_user, test_database) is test_user
+
+
+def test_memory_cases_each_get_a_fresh_user(test_database, test_user) -> None:
+    """A case graded on manage_memory saves to the bank it runs as: shared, a
+    repeat (or another memory case) finds the fact already saved and rightly
+    skips the write, failing the required tool."""
+    from evals import run
+
+    writes = run.EvalCase(id="m", description="d", user="u", required_tools=["manage_memory"])
+    patterned = run.EvalCase(
+        id="n",
+        description="d",
+        user="u",
+        forbidden_arg_patterns={"manage_memory.operations": ["x"]},
+    )
+
+    assert run._case_user(writes, test_user, test_database).id != test_user.id
+    assert run._case_user(patterned, test_user, test_database).id != test_user.id

@@ -1395,13 +1395,19 @@ def _case_user(case: EvalCase, user: Any, db: Any) -> Any:
     user - do not re-add"); an agent-mode case too (agent names are unique
     per user); and so does a document-memory case (it seeds saved documents
     or grades the document tools): a shared library would show one case's
-    documents to another, or let it replace them."""
+    documents to another, or let it replace them. A case graded on
+    manage_memory too: a repeat would find its fact already saved."""
     document_tools = {"manage_documents", "open_document"}
     graded = {*case.required_tools, *case.forbidden_tools}
     graded |= {key.partition(".")[0] for key in case.required_arg_patterns}
     graded |= {key.partition(".")[0] for key in case.forbidden_arg_patterns}
     documents_case = bool(case.documents) or bool(graded & document_tools)
-    if not (case.memory_review or case.mode == "agent" or documents_case or case.project):
+    # A shared bank keeps what an earlier case or repeat saved: the next run
+    # finds the fact already there and rightly skips the graded write
+    memory_case = "manage_memory" in graded
+    if not (
+        case.memory_review or case.mode == "agent" or documents_case or memory_case or case.project
+    ):
         return user
     import uuid
 
