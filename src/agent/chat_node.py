@@ -5,10 +5,10 @@ import time
 from typing import Any
 
 from langchain_core.callbacks import BaseCallbackManager
+from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage, SystemMessage
 from langchain_core.messages.ai import add_usage
 from langchain_core.runnables import RunnableConfig
-from langchain_google_genai import ChatGoogleGenerativeAI
 from langgraph.config import get_stream_writer
 
 from src.agent.cancellation import CancelOnToken, raise_if_cancelled
@@ -33,6 +33,7 @@ from src.agent.turn_budget import (
 from src.agent.turn_usage import model_timing_of, record_model_usage
 from src.config import Config
 from src.utils.logging import get_logger
+from src.utils.model_roles import shown_model
 
 logger = get_logger(__name__)
 
@@ -60,14 +61,16 @@ def _emit_retry_status(error: Exception, attempt: int) -> None:
 def _emit_model_fallback(from_model: str, to_model: str) -> None:
     """Tell the stream the other model tier is answering (client shows a note)."""
     try:
-        get_stream_writer()({"type": "model_fallback", "from": from_model, "to": to_model})
+        get_stream_writer()(
+            {"type": "model_fallback", "from": from_model, "to": shown_model(to_model)}
+        )
     except Exception:
         logger.debug("No stream writer for model fallback", exc_info=True)
 
 
 def _invoke_with_fallback(
     state: AgentState,
-    model: ChatGoogleGenerativeAI,
+    model: BaseChatModel,
     messages: list[BaseMessage],
     config: RunnableConfig | None,
     fallback: FallbackModel | None,
@@ -172,7 +175,7 @@ def _answer_without_tools(
 
 def chat_node(
     state: AgentState,
-    model: ChatGoogleGenerativeAI,
+    model: BaseChatModel,
     config: RunnableConfig | None = None,
     fallback: FallbackModel | None = None,
     model_name: str = "unknown",
@@ -257,7 +260,7 @@ def _final_answer(
 
 
 def _invoke_model(
-    model: ChatGoogleGenerativeAI, messages: list[BaseMessage], config: RunnableConfig | None
+    model: BaseChatModel, messages: list[BaseMessage], config: RunnableConfig | None
 ) -> BaseMessage:
     """One model call that Stop can abort mid-stream (checked per attempt and
     per token). A failure after text streamed is a PartialStreamError, which

@@ -14,7 +14,7 @@ from collections.abc import Callable, Generator, Iterator
 from typing import Any
 
 from src.agent.cancellation import TurnCancelled, token_for
-from src.agent.chat_model import create_chat_model, other_model_tier
+from src.agent.chat_model import create_chat_model, fallback_model_id
 from src.agent.deep_research.offer import build_offer
 from src.agent.deep_research.orchestrator import Orchestrator, merge_pages
 from src.agent.deep_research.plan import DeepResearchPlan
@@ -30,6 +30,7 @@ from src.agent.retry import is_model_unavailable
 from src.agent.source_pages import SourcePage
 from src.agent.turn_usage import TokenTotals
 from src.config import Config
+from src.services.model_provider import resolve
 from src.utils.clock import local_today
 from src.utils.logging import get_logger
 
@@ -178,9 +179,7 @@ def _report(
     usage = _usage(totals, orchestrator, run, pages, outcome)
     usage["answer_model"] = model_used
     if followup_usage.get("input_tokens") or followup_usage.get("output_tokens"):
-        usage["deep_research_usage"].append(
-            {"model": Config.DEEP_RESEARCH_SUBAGENT_MODEL, **followup_usage}
-        )
+        usage["deep_research_usage"].append({"model": resolve("standard"), **followup_usage})
     yield _final(report, usage)
 
 
@@ -192,7 +191,7 @@ def _write(
     A writer model that is down before the first token falls back to the
     other tier (as chat turns do, src/agent/chat_node.py).
     """
-    model_name = Config.DEEP_RESEARCH_WRITER_MODEL
+    model_name = resolve("writer")
     try:
         for text in stream_report(messages, writer_model(), totals):
             chunks.append(text)
@@ -201,7 +200,7 @@ def _write(
                 break
         return model_name
     except Exception as error:
-        fallback = other_model_tier(model_name)
+        fallback = fallback_model_id(model_name)
         if chunks or fallback is None or not is_model_unavailable(error):
             raise
     logger.warning("Deep research writer unavailable, falling back", extra={"fallback": fallback})
@@ -253,7 +252,7 @@ def _usage(
         "tool_call_count": 0,
         # Every started subagent, done or cut (orchestrator.spent)
         "deep_research_usage": [
-            {"model": Config.DEEP_RESEARCH_SUBAGENT_MODEL, **u}
+            {"model": resolve("standard"), **u}
             for u in orchestrator.spent()
             if u.get("input_tokens") or u.get("output_tokens")
         ],

@@ -12,6 +12,7 @@ from src.agent.tool_results import get_full_tool_results, set_current_request_id
 from src.agent.tools import fetch_url, research, web_search
 from src.agent.tools.delegate import in_delegate
 from src.config import Config
+from src.services.model_provider import resolve
 
 Status = Literal["done", "failed", "skipped", "timed_out"]
 
@@ -36,7 +37,7 @@ def run_subagent(brief: str, board: ResearchBoard, index: int, request_id: str) 
     try:
         with round_cap_override(Config.DEEP_RESEARCH_SUBAGENT_MAX_ROUNDS):
             agent = ChatAgent(
-                model_name=Config.DEEP_RESEARCH_SUBAGENT_MODEL,
+                model_name=resolve("standard"),
                 with_tools=True,
                 tools=tools,
                 system_prompt_override=DEEP_RESEARCH_SUBAGENT_PROMPT,

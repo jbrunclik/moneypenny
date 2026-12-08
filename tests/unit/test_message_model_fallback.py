@@ -58,7 +58,7 @@ def test_a_resumed_streams_done_event_carries_the_fallback(
 
     [done] = [json.loads(c[len("data: ") :]) for c in chunks if c.startswith("data: ")]
     assert done["type"] == "done"
-    assert done["model_fallback"] == "gemini-4-hydrogen"
+    assert done["model_fallback"] == "fast"
 
 
 def test_a_reply_from_its_own_model_has_none(
@@ -85,7 +85,7 @@ def test_conversation_messages_carry_the_fallback(
 
     user, reply = body["messages"]
     assert user.get("model_fallback") is None
-    assert reply["model_fallback"] == "gemini-4-hydrogen"
+    assert reply["model_fallback"] == "fast"
 
 
 def test_a_streamed_turn_that_fell_back_saves_it(
@@ -123,7 +123,7 @@ def test_a_streamed_turn_that_fell_back_saves_it(
     events = [json.loads(line[6:]) for line in body.splitlines() if line.startswith("data: ")]
     assert {"type": "model_fallback", "to": "gemini-4-hydrogen"} in events
     done = next(e for e in events if e.get("type") == "done")
-    assert done["model_fallback"] == "gemini-4-hydrogen"
+    assert done["model_fallback"] == "fast"
     reply = test_database.get_messages(test_conversation.id)[-1]
     assert reply.role == MessageRole.ASSISTANT
     assert reply.model_fallback == "gemini-4-hydrogen"

@@ -14,6 +14,7 @@ from src.enums import MessageRole
 from src.utils.clock import to_api, utc_now
 from src.utils.files import StoredFile, UploadedFile
 from src.utils.logging import get_logger
+from src.utils.model_roles import shown_model
 
 logger = get_logger(__name__)
 
@@ -130,9 +131,10 @@ def add_memory_note(data: dict[str, object], msg: Message) -> None:
 
 
 def add_model_fallback(data: dict[str, object], msg: Message) -> None:
-    """The model that wrote the reply when the turn's own model was down."""
+    """The slot that wrote the reply when the turn's own model was down (the
+    message records the model id: its cost is priced with it)."""
     if msg.model_fallback:
-        data["model_fallback"] = msg.model_fallback
+        data["model_fallback"] = shown_model(msg.model_fallback)
 
 
 def add_research(data: dict[str, Any], msg: Any) -> None:

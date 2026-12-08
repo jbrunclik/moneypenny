@@ -29,8 +29,6 @@ class Config:
     # Available models - each model has a full name and short name for compact display.
     # Optional per-model key "thinking_level" (e.g. "low"/"high") sets Gemini 3+
     # native reasoning depth; omit it to use the API default (create_chat_model).
-    # "fallback" names the model a turn retries on when this one is overloaded
-    # or down (other_model_tier in src/agent/chat_model.py).
     MODELS: ClassVar[dict[str, dict[str, str]]] = {
         "gemini-4-hydrogen": {
             "name": "Gemini 4 Hydrogen",
@@ -39,7 +37,6 @@ class Config:
             # 3.8 Flash); hard turns run here too since Nov 26 2026
             # (FRESHNESS_GATE_DEEP_THINKING_LEVEL)
             "thinking_level": "medium",
-            "fallback": "gemini-4-carbon",
         },
         "gemini-4-neon": {
             "name": "Gemini 4 Neon",
@@ -48,12 +45,10 @@ class Config:
             # vs ~1,470 on a trip-plan probe, Nov 19 2026), so a default call
             # cost what Carbon does from Dec 1; medium ~1,430 at ~28 s
             "thinking_level": "medium",
-            "fallback": "gemini-4-hydrogen",
         },
         "gemini-4-carbon": {
             "name": "Gemini 4 Carbon",
             "short_name": "Advanced",
-            "fallback": "gemini-4-hydrogen",
         },
     }
     DEFAULT_MODEL = "gemini-4-hydrogen"
@@ -662,9 +657,6 @@ class Config:
     # read plus an Exa read; httpx's timeouts are per read, not per page
     RESEARCH_PAGE_DEADLINE_SECONDS = RESEARCH_FETCH_TIMEOUT_SECONDS + WEB_EXTRACT_TIMEOUT_SECONDS
 
-    # Model for delegate_task subagents (context-isolated research runs).
-    # `or` (not a getenv default): a copied .env.example sets it to "".
-    DELEGATE_MODEL: str = os.getenv("DELEGATE_MODEL") or DEFAULT_MODEL
     # Post-answer grounding check (src/agent/grounding_check.py): after a turn
     # that used web tools, a cheap model judges every specific claim against the
     # pages the turn read; the claims are stored as annotations beside the answer.
@@ -715,10 +707,9 @@ class Config:
     )
 
     # Deep research (src/agent/deep_research/): the agent offers a run with an
-    # editable plan; parallel subagents share a board, Pro writes the report.
+    # editable plan; parallel subagents share a board, the "writer" role writes
+    # the report (subagents run on "standard"; MODEL_ROLES).
     DEEP_RESEARCH_ENABLED: bool = os.getenv("DEEP_RESEARCH_ENABLED", "true").lower() == "true"
-    DEEP_RESEARCH_WRITER_MODEL: str = os.getenv("DEEP_RESEARCH_WRITER_MODEL") or "gemini-4-carbon"
-    DEEP_RESEARCH_SUBAGENT_MODEL: str = os.getenv("DEEP_RESEARCH_SUBAGENT_MODEL") or DEFAULT_MODEL
     # The 2-4 follow-up questions read off a finished report (not the API's high)
     DEEP_RESEARCH_FOLLOWUP_THINKING_LEVEL = "low"
     DEEP_RESEARCH_PARALLELISM: int = int(os.getenv("DEEP_RESEARCH_PARALLELISM", "4"))

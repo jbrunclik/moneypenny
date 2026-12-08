@@ -115,9 +115,7 @@ def test_events_in_order_and_a_final_event(fakes: dict[str, MagicMock]) -> None:
     final = events[-1]
     assert final["content"] == "Report text."
     usage = final["usage_info"]
-    assert (
-        usage["input_tokens"] == 900 and usage["answer_model"] == Config.DEEP_RESEARCH_WRITER_MODEL
-    )
+    assert usage["input_tokens"] == 900 and usage["answer_model"] == "gemini-4-carbon"
     assert usage["grounding"]["annotations"][0]["source"] == 1
     # Every started subagent (orchestrator.spent), then the follow-up extraction
     assert [u["input_tokens"] for u in usage["deep_research_usage"]] == [70, 300]
@@ -236,7 +234,7 @@ def test_the_followup_extraction_is_priced(fakes: dict[str, MagicMock]) -> None:
     usage = _events()[-1]["usage_info"]["deep_research_usage"]
 
     assert {
-        "model": Config.DEEP_RESEARCH_SUBAGENT_MODEL,
+        "model": "gemini-4-hydrogen",
         "input_tokens": 300,
         "output_tokens": 20,
         "cached_input_tokens": 0,
@@ -261,7 +259,7 @@ def test_stop_while_writing_prices_the_partial_report_at_the_writer(
         unregister_token("req-1")
 
     assert final["stop_reason"] == "user"
-    assert final["usage_info"]["answer_model"] == Config.DEEP_RESEARCH_WRITER_MODEL
+    assert final["usage_info"]["answer_model"] == "gemini-4-carbon"
 
 
 def test_the_runs_search_snippets_reach_the_verifier(

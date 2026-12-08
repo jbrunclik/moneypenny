@@ -164,4 +164,4 @@ class TestBatchModelFallback:
                 json={"message": "Hi"},
             )
 
-        assert response.get_json()["model_fallback"] == "gemini-4-carbon"
+        assert response.get_json()["model_fallback"] == "advanced"

@@ -10,7 +10,7 @@ from langchain_core.messages import AIMessage, HumanMessage
 
 from src.agent import chat_model
 from src.agent import chat_node as chat_node_module
-from src.agent.chat_model import other_model_tier
+from src.agent.chat_model import fallback_model_id
 from src.agent.chat_node import chat_node
 from src.agent.retry import is_model_unavailable, is_model_unresponsive, with_retry
 from src.agent.turn_usage import batch_usage_info
@@ -147,22 +147,32 @@ class TestUnresponsive:
         assert calls.call_count == 1
 
 
-class TestOtherTier:
-    def test_hydrogen_falls_back_to_carbon(self) -> None:
-        assert other_model_tier("gemini-4-hydrogen") == "gemini-4-carbon"
+class TestFallbackBySlot:
+    """Fallback goes by slot on the model's own provider, never across."""
 
-    def test_neon_and_carbon_fall_back_to_hydrogen(self) -> None:
-        """Neon must not take Hydrogen's outage traffic (unmeasured, admin-only)."""
-        assert other_model_tier("gemini-4-neon") == "gemini-4-hydrogen"
-        assert other_model_tier("gemini-4-carbon") == "gemini-4-hydrogen"
+    @pytest.mark.parametrize(
+        ("model", "fallback"),
+        [
+            ("gemini-4-hydrogen", "gemini-4-neon"),
+            ("gemini-4-neon", "gemini-4-hydrogen"),
+            ("gemini-4-carbon", "gemini-4-hydrogen"),
+            ("gpt-6.1-terra", "gpt-6.2-sol"),
+            ("gpt-6.2-sol", "gpt-6.1-terra"),
+            ("gpt-6.2-astra", "gpt-6.1-terra"),
+        ],
+    )
+    def test_each_slot_falls_back_on_its_own_provider(self, model: str, fallback: str) -> None:
+        assert fallback_model_id(model) == fallback
 
-    def test_every_fallback_is_another_configured_model(self) -> None:
-        for name in Config.MODELS:
-            fallback = other_model_tier(name)
-            assert fallback in Config.MODELS and fallback != name, name
+    def test_every_fallback_is_another_model_of_the_same_provider(self) -> None:
+        for provider, roles in Config.MODEL_ROLES.items():
+            for slot in ("fast", "balanced", "advanced"):
+                fallback = fallback_model_id(roles[slot])
+                assert fallback in roles.values() and fallback != roles[slot], (provider, slot)
 
     def test_unknown_model_has_no_fallback(self) -> None:
-        assert other_model_tier("some-other-model") is None
+        assert fallback_model_id("some-other-model") is None
+        assert fallback_model_id("gemini-3.5-flash-lite") is None  # a side role, not a slot
 
 
 def _state() -> Any:
@@ -301,7 +311,7 @@ def test_cost_is_priced_at_the_model_that_answered(monkeypatch: pytest.MonkeyPat
 def test_fallback_model_is_built_once_with_the_same_tools(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    fast, advanced = "gemini-4-hydrogen", "gemini-4-carbon"
+    fast, balanced = "gemini-4-hydrogen", "gemini-4-neon"
     built = MagicMock(return_value="backup-model")
     monkeypatch.setattr(chat_model, "create_chat_model", built)
     tools = [MagicMock(name="tool")]
@@ -310,9 +320,9 @@ def test_fallback_model_is_built_once_with_the_same_tools(
     assert factory is not None
     built.assert_not_called()  # built lazily, on the first fallback
 
-    assert factory() == (advanced, "backup-model")
-    assert factory() == (advanced, "backup-model")
-    built.assert_called_once_with(advanced, with_tools=True, include_thoughts=False, tools=tools)
+    assert factory() == (balanced, "backup-model")
+    assert factory() == (balanced, "backup-model")
+    built.assert_called_once_with(balanced, with_tools=True, include_thoughts=False, tools=tools)
 
 
 def test_unknown_model_gets_no_fallback_factory() -> None:

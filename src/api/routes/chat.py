@@ -62,6 +62,7 @@ from src.auth.jwt_auth import require_auth
 from src.db.models import User, db
 from src.enums import MessageRole
 from src.utils.logging import get_logger
+from src.utils.model_roles import shown_model
 
 logger = get_logger(__name__)
 
@@ -212,7 +213,7 @@ def _batch_response(turn: PreparedTurn, done: _BatchTurn) -> dict[str, str]:
         response_data["unanswered_steering_id"] = done.unanswered_steering_id
     if done.model_fallback:
         # The conversation's model was down; the other tier answered
-        response_data["model_fallback"] = done.model_fallback
+        response_data["model_fallback"] = shown_model(done.model_fallback)
     return response_data
 
 

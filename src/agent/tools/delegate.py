@@ -22,7 +22,7 @@ from src.agent.content import extract_read_sources
 from src.agent.prompt_texts.agents import DELEGATE_SYSTEM_PROMPT
 from src.agent.tools.errors import tool_error
 from src.agent.tools.permission_check import check_autonomous_permission
-from src.config import Config
+from src.services.model_provider import resolve
 from src.utils.logging import get_logger
 
 logger = get_logger(__name__)
@@ -67,15 +67,13 @@ def delegate_task(task: str, expected_output: str = "") -> str:
     if expected_output.strip():
         prompt += f"\n\nExpected output: {expected_output.strip()}"
 
-    logger.info(
-        "delegate_task starting",
-        extra={"task_preview": task[:120], "model": Config.DELEGATE_MODEL},
-    )
+    model = resolve("standard")
+    logger.info("delegate_task starting", extra={"task_preview": task[:120], "model": model})
 
     token = in_delegate.set(True)
     try:
         subagent = ChatAgent(
-            model_name=Config.DELEGATE_MODEL,
+            model_name=model,
             with_tools=True,
             tools=[research, web_search, fetch_url],
             system_prompt_override=DELEGATE_SYSTEM_PROMPT,
@@ -107,7 +105,7 @@ def delegate_task(task: str, expected_output: str = "") -> str:
         # Consumed by the cost pipeline; kept at the top level so it survives
         # _full_result stripping and lands in the saved tool results
         "_delegate_usage": {
-            "model": Config.DELEGATE_MODEL,
+            "model": model,
             "input_tokens": usage_info.get("input_tokens", 0),
             "output_tokens": usage_info.get("output_tokens", 0),
             "cached_input_tokens": usage_info.get("cached_input_tokens", 0),

@@ -24,6 +24,22 @@ def provider_of(model_id: str) -> Provider:
     raise KeyError(model_id)
 
 
+def slot_of_model(model_id: str) -> Slot | None:
+    """The slot a chat model serves on its provider (or served before slots),
+    or None for a model that is no slot's."""
+    for roles in Config.MODEL_ROLES.values():
+        for slot in SLOTS:
+            if roles[slot] == model_id:
+                return slot
+    return cast("Slot | None", Config.LEGACY_MODEL_SLOTS.get(model_id))
+
+
+def shown_model(model_id: str) -> str:
+    """What the client is told answered: the model's slot (the picker's name
+    for it), or the id of a model that is no slot's."""
+    return slot_of_model(model_id) or model_id
+
+
 def slot_for(value: str | None) -> Slot:
     """The slot for a stored or requested value: a slot, a legacy model id, or
     nothing (the default slot)."""

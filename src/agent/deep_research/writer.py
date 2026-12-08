@@ -8,8 +8,8 @@ follow-up questions for the next round (no heading to parse, any language).
 from collections.abc import Iterator
 from typing import Any
 
+from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import HumanMessage, SystemMessage
-from langchain_google_genai import ChatGoogleGenerativeAI
 from pydantic import BaseModel, Field
 
 from src.agent.chat_model import create_chat_model
@@ -17,12 +17,12 @@ from src.agent.content import extract_text_content
 from src.agent.deep_research.board import ResearchBoard, agent_label
 from src.agent.deep_research.plan import DeepResearchPlan
 from src.agent.deep_research.subagent import ItemResult
-from src.agent.gemini_clients import chat_model
 from src.agent.prompt_texts.deep_research import FOLLOWUP_PROMPT, REPORT_PROMPT
 from src.agent.source_pages import SourcePage
 from src.agent.tools.web_content import wrap_untrusted_content
 from src.agent.turn_usage import TokenTotals
 from src.config import Config
+from src.services.model_provider import resolve
 from src.utils.logging import get_logger
 
 logger = get_logger(__name__)
@@ -99,8 +99,8 @@ def report_messages(
     return system, HumanMessage(content="\n\n".join(parts))
 
 
-def writer_model() -> ChatGoogleGenerativeAI:
-    return create_chat_model(Config.DEEP_RESEARCH_WRITER_MODEL, with_tools=False)
+def writer_model() -> BaseChatModel:
+    return create_chat_model(resolve("writer"), with_tools=False)
 
 
 def stream_report(messages: Any, model: Any, totals: TokenTotals) -> Iterator[str]:
@@ -118,11 +118,12 @@ def extract_followups(report: str) -> tuple[list[str], dict[str, int]]:
     ([], {}) on any failure.
     """
     try:
-        llm = chat_model(
-            Config.DEEP_RESEARCH_SUBAGENT_MODEL,
+        llm = create_chat_model(
+            resolve("standard"),
+            with_tools=False,
             temperature=0,
-            max_retries=Config.AGENT_MODEL_SDK_MAX_RETRIES,
             thinking_level=Config.DEEP_RESEARCH_FOLLOWUP_THINKING_LEVEL,
+            role="standard",
         )
         out = llm.with_structured_output(FollowUps, include_raw=True).invoke(
             FOLLOWUP_PROMPT.format(report=report)

@@ -1,14 +1,29 @@
-"""Gemini chat models for the graph: creation, tool binding and the fallback tier."""
+"""Chat models for the graph: creation per provider, tool binding and the
+slot fallback (docs/features/model-providers.md)."""
 
 from collections.abc import Callable
 from typing import Any
 
+from langchain_core.language_models import BaseChatModel
 from langchain_google_genai import ChatGoogleGenerativeAI
 
+from src.agent.openai_chat import openai_chat_model
 from src.agent.tools import get_available_tools
 from src.config import Config
+from src.utils.model_roles import Provider, Role, fallback_slot, provider_of, slot_of_model
 
-FallbackModel = Callable[[], tuple[str, ChatGoogleGenerativeAI]]
+FallbackModel = Callable[[], tuple[str, BaseChatModel]]
+
+# Gemini thinking levels an OpenAI reasoning effort takes as they are
+_EFFORTS = frozenset({"minimal", "low", "medium", "high"})
+
+
+def _provider(model_id: str) -> Provider:
+    """The model's provider; ids in no role (evals, tests) are Gemini's."""
+    try:
+        return provider_of(model_id)
+    except KeyError:
+        return "gemini"
 
 
 def _model_kwargs(
@@ -42,6 +57,14 @@ def _model_kwargs(
     return kwargs
 
 
+def _openai_effort(thinking_level: str | None, role: Role) -> str:
+    """An explicit thinking level (the freshness gate) where OpenAI has it,
+    else the role's configured effort."""
+    if thinking_level in _EFFORTS:
+        return str(thinking_level)
+    return Config.OPENAI_REASONING_EFFORT.get(role, "medium")
+
+
 def create_chat_model(
     model_name: str,
     with_tools: bool = True,
@@ -49,21 +72,34 @@ def create_chat_model(
     tools: list[Any] | None = None,
     temperature: float | None = None,
     thinking_level: str | None = None,
-) -> ChatGoogleGenerativeAI:
-    """Create a Gemini chat model, optionally with tools bound.
+    role: Role = "fast",
+) -> BaseChatModel:
+    """Create a chat model on the model's provider, optionally with tools bound.
 
     Args:
-        model_name: The Gemini model to use
+        model_name: The model id (a Gemini or an OpenAI one)
         with_tools: Whether to bind tools to the model
         include_thoughts: Whether to include thinking/reasoning summaries in responses
         tools: Custom list of tools to bind (defaults to get_available_tools())
-        temperature: Override for model temperature (defaults to Config.GEMINI_DEFAULT_TEMPERATURE)
+        temperature: Override for model temperature (defaults to
+            Config.GEMINI_DEFAULT_TEMPERATURE; OpenAI reasoning models take none)
         thinking_level: Overrides the model's configured thinking_level (the
-            freshness gate runs easy turns lighter).
+            freshness gate runs easy turns lighter); on OpenAI the reasoning effort.
+        role: The role the model serves: picks the OpenAI reasoning effort
+            when no thinking_level is given.
     """
-    kwargs = _model_kwargs(model_name, include_thoughts, temperature, thinking_level)
-
-    model = ChatGoogleGenerativeAI(**kwargs, timeout=Config.GEMINI_REQUEST_TIMEOUT_SECONDS)
+    model: BaseChatModel
+    if _provider(model_name) == "openai":
+        model = openai_chat_model(
+            model_name,
+            effort=_openai_effort(thinking_level, role),
+            include_thoughts=include_thoughts,
+            timeout=Config.GEMINI_REQUEST_TIMEOUT_SECONDS,
+            max_retries=Config.AGENT_MODEL_SDK_MAX_RETRIES,
+        )
+    else:
+        kwargs = _model_kwargs(model_name, include_thoughts, temperature, thinking_level)
+        model = ChatGoogleGenerativeAI(**kwargs, timeout=Config.GEMINI_REQUEST_TIMEOUT_SECONDS)
 
     active_tools = tools if tools is not None else get_available_tools()
     if with_tools and active_tools:
@@ -72,22 +108,27 @@ def create_chat_model(
     return model
 
 
-def other_model_tier(model_name: str) -> str | None:
-    """The model a turn falls back to when this one fails ("fallback" on its
-    MODELS entry), or None for a model that is not user-selectable."""
-    return Config.MODELS.get(model_name, {}).get("fallback")
+def fallback_model_id(model_name: str) -> str | None:
+    """The model a turn falls back to when this one fails: its slot's fallback
+    slot on the same provider (never another provider), or None for a model
+    that serves no slot."""
+    slot = slot_of_model(model_name)
+    provider = _provider(model_name)
+    if slot is None or model_name not in Config.MODEL_ROLES[provider].values():
+        return None
+    return Config.MODEL_ROLES[provider][fallback_slot(slot)]
 
 
 def fallback_model_factory(
     model_name: str, with_tools: bool, include_thoughts: bool, tools: list[Any]
 ) -> FallbackModel | None:
-    """Builds the other tier's model on first use, with the same tools."""
-    other = other_model_tier(model_name)
+    """Builds the fallback slot's model on first use, with the same tools."""
+    other = fallback_model_id(model_name)
     if other is None:
         return None
-    built: list[ChatGoogleGenerativeAI] = []
+    built: list[BaseChatModel] = []
 
-    def factory() -> tuple[str, ChatGoogleGenerativeAI]:
+    def factory() -> tuple[str, BaseChatModel]:
         if not built:
             built.append(
                 create_chat_model(

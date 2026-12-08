@@ -64,6 +64,10 @@ def _thinking_part(part: dict[str, Any]) -> str | None:
     # Gemini format: {'type': 'thinking', 'thinking': '...'}
     if part.get("type") == "thinking":
         return str(part.get("thinking", ""))
+    # OpenAI Responses format: {'type': 'reasoning', 'summary': [{'text': '...'}]}
+    if part.get("type") == "reasoning":
+        summary = part.get("summary") or []
+        return "".join(str(s.get("text", "")) for s in summary if isinstance(s, dict))
     return None
 
 

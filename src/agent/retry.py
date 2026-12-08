@@ -16,6 +16,7 @@ from typing import Any
 
 import httpx
 import httpx2
+import openai
 from google.genai.errors import APIError as GenaiAPIError
 from langchain_core.exceptions import ModelError
 
@@ -55,6 +56,10 @@ def _typed_verdict(error: BaseException) -> bool | None:
         return bool(error.is_retryable)
     if isinstance(error, GenaiAPIError):
         return error.code in _RETRYABLE_STATUS_CODES
+    if isinstance(error, openai.APIStatusError):
+        return error.status_code in _RETRYABLE_STATUS_CODES
+    if isinstance(error, openai.APIConnectionError):  # timeouts included
+        return True
     if isinstance(error, TRANSIENT_EXCEPTIONS):
         return True
     return None
@@ -120,6 +125,8 @@ def is_model_unavailable(error: BaseException) -> bool:
     current: BaseException | None = error
     while current is not None and id(current) not in seen:
         seen.add(id(current))
+        if isinstance(current, openai.APIStatusError) and current.status_code == 503:
+            return True
         head = str(current)[:_PATTERN_SCAN_CHARS].upper()
         if "503" in head and "UNAVAILABLE" in head:
             return True
@@ -127,7 +134,12 @@ def is_model_unavailable(error: BaseException) -> bool:
     return False
 
 
-_TIMEOUT_EXCEPTIONS = (TimeoutError, httpx.TimeoutException, httpx2.TimeoutException)
+_TIMEOUT_EXCEPTIONS = (
+    TimeoutError,
+    httpx.TimeoutException,
+    httpx2.TimeoutException,
+    openai.APITimeoutError,
+)
 
 
 def _is_unresponsive_link(error: BaseException) -> bool:
@@ -135,6 +147,8 @@ def _is_unresponsive_link(error: BaseException) -> bool:
     if isinstance(error, _TIMEOUT_EXCEPTIONS):
         return True
     if isinstance(error, GenaiAPIError) and error.code == 504:
+        return True
+    if isinstance(error, openai.APIStatusError) and error.status_code == 504:
         return True
     head = str(error)[:_PATTERN_SCAN_CHARS].upper()
     return ("504" in head and "DEADLINE_EXCEEDED" in head) or "READ OPERATION TIMED OUT" in head
