@@ -65,6 +65,65 @@ class Config:
 
     # Image generation model
     IMAGE_GENERATION_MODEL = "gemini-3-pro-image"
+
+    # Model providers (docs/features/model-providers.md). Code asks for a role;
+    # the admin's provider switch (src/services/model_provider.py) picks the
+    # column. Chats and jobs store a slot (fast/balanced/advanced), never a model.
+    MODEL_ROLES: ClassVar[dict[str, dict[str, str]]] = {
+        "gemini": {
+            "fast": "gemini-4-hydrogen",
+            "balanced": "gemini-4-neon",
+            "advanced": "gemini-4-carbon",
+            "light": "gemini-3.5-flash-lite",
+            "standard": "gemini-4-hydrogen",
+            "writer": "gemini-4-carbon",
+            "embedding": "gemini-embedding-001",
+            "image": "gemini-3-pro-image",
+        },
+        "openai": {
+            "fast": "gpt-6.1-terra",
+            "balanced": "gpt-6.2-sol",
+            "advanced": "gpt-6.2-astra",
+            "light": "gpt-6-luna",
+            "standard": "gpt-6.1-terra",
+            "writer": "gpt-6.2-sol",
+            "embedding": "text-embedding-3-small",
+            "image": "gpt-image-2",
+        },
+    }
+    # What the picker shows: no model names, so the provider can change
+    # underneath without the UI changing
+    SLOT_INFO: ClassVar[dict[str, dict[str, str]]] = {
+        "fast": {"short_name": "Fast", "description": "Quick everyday answers"},
+        "balanced": {"short_name": "Balanced", "description": "More careful answers"},
+        "advanced": {"short_name": "Advanced", "description": "The most thorough answers"},
+    }
+    # Outage fallback by slot, the same for both providers; never across providers
+    SLOT_FALLBACK: ClassVar[dict[str, str]] = {
+        "fast": "balanced",
+        "balanced": "fast",
+        "advanced": "fast",
+    }
+    DEFAULT_SLOT = "fast"
+    # Model ids stored before slots (migration 0108 and stale clients)
+    LEGACY_MODEL_SLOTS: ClassVar[dict[str, str]] = {
+        "gemini-4-hydrogen": "fast",
+        "gemini-3.8-flash": "fast",
+        "gemini-3-flash-preview": "fast",
+        "gemini-4-neon": "balanced",
+        "gemini-4-carbon": "advanced",
+        "gemini-3.1-pro-preview": "advanced",
+    }
+    # OpenAI reasoning effort per role (a tunable, re-measured with the trial);
+    # an explicit thinking_level (the freshness gate) overrides it
+    OPENAI_REASONING_EFFORT: ClassVar[dict[str, str]] = {
+        "fast": "medium",
+        "balanced": "medium",
+        "advanced": "medium",
+        "light": "low",
+        "standard": "medium",
+        "writer": "high",
+    }
     MAX_IMAGE_PROMPT_LENGTH: int = int(os.getenv("MAX_IMAGE_PROMPT_LENGTH", "2000"))  # characters
 
     # Google Identity Services (GIS) - only Client ID needed

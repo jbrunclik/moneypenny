@@ -1,0 +1,37 @@
+"""Roles, slots and providers: the pure lookups behind the model-provider switch.
+
+The switch itself (which provider is active) lives in
+src/services/model_provider.py; this module only knows the tables in Config.
+"""
+
+from typing import Literal, cast
+
+from src.config import Config
+
+Provider = Literal["gemini", "openai"]
+Role = Literal["fast", "balanced", "advanced", "light", "standard", "writer", "embedding", "image"]
+Slot = Literal["fast", "balanced", "advanced"]
+
+PROVIDERS: tuple[Provider, ...] = ("gemini", "openai")
+SLOTS: tuple[Slot, ...] = ("fast", "balanced", "advanced")
+
+
+def provider_of(model_id: str) -> Provider:
+    """The provider serving a model id (KeyError for a model in no role)."""
+    for provider in PROVIDERS:
+        if model_id in Config.MODEL_ROLES[provider].values():
+            return provider
+    raise KeyError(model_id)
+
+
+def slot_for(value: str | None) -> Slot:
+    """The slot for a stored or requested value: a slot, a legacy model id, or
+    nothing (the default slot)."""
+    if value in SLOTS:
+        return value
+    return cast(Slot, Config.LEGACY_MODEL_SLOTS.get(value or "", Config.DEFAULT_SLOT))
+
+
+def fallback_slot(slot: Slot) -> Slot:
+    """The slot a turn retries on when its model is down."""
+    return cast(Slot, Config.SLOT_FALLBACK[slot])
