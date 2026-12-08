@@ -190,8 +190,10 @@ expect:
                                            # - the write a turn must make, judge-free
 ```
 
-The judge sees the response text PLUS the list of tools actually called and
-any formally cited sources — rubrics may reference tool actions ("persists
+The judge sees the response text PLUS the text of any artifact the turn made
+or updated (`with_artifacts_for_judge`: the reply around an artifact is meant
+to be a sentence or two, so grading the reply alone failed every answer that
+was one), the list of tools actually called and any formally cited sources — rubrics may reference tool actions ("persists
 via kv_store", "cites a source") and the judge can verify them. It cannot see
 generated file contents or tool arguments; phrase file-output rubrics as
 "delivered via execute_code counts", and check arguments deterministically with

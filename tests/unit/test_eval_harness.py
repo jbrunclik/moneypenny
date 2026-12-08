@@ -109,6 +109,53 @@ class TestParseJudgeResponse:
         assert score == 0
 
 
+class TestArtifactsForJudge:
+    """The judge sees what an artifact shows: the reply around one is meant
+    to be a sentence or two (create_artifact's description)."""
+
+    def _turn(self, *calls: tuple[str, dict[str, Any]]) -> list[Any]:
+        from langchain_core.messages import AIMessage
+
+        return [
+            AIMessage(
+                content="",
+                tool_calls=[
+                    {"name": name, "args": args, "id": f"c{i}"}
+                    for i, (name, args) in enumerate(calls)
+                ],
+            )
+        ]
+
+    def test_an_artifacts_text_follows_the_reply(self) -> None:
+        from evals.run import with_artifacts_for_judge
+
+        html = "<style>.x{color:red}</style><h1>Plan</h1><ul><li>9:00 odjezd z Brna</li></ul><script>mp.x()</script>"
+        messages = self._turn(("create_artifact", {"title": "Víkend", "html": html}))
+
+        text = with_artifacts_for_judge("Připravil jsem plán.", messages)
+
+        assert text.startswith("Připravil jsem plán.")
+        assert "Víkend" in text and "9:00 odjezd z Brna" in text
+        assert "color:red" not in text and "mp.x" not in text
+
+    def test_the_latest_version_of_an_updated_artifact_counts(self) -> None:
+        from evals.run import with_artifacts_for_judge
+
+        messages = self._turn(
+            ("create_artifact", {"title": "A", "html": "<p>old</p>"}),
+            ("update_artifact", {"artifact_id": "x", "html": "<p>new</p>"}),
+        )
+
+        text = with_artifacts_for_judge("Hotovo.", messages)
+
+        assert "new" in text
+
+    def test_no_artifact_leaves_the_reply_alone(self) -> None:
+        from evals.run import with_artifacts_for_judge
+
+        assert with_artifacts_for_judge("Ahoj.", self._turn(("web_search", {"q": "x"}))) == "Ahoj."
+
+
 class TestDeterministicFailures:
     def _case(self, **expect: object) -> EvalCase:
         return EvalCase(

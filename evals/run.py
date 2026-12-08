@@ -448,6 +448,47 @@ def grounding_summary(usage: dict[str, Any]) -> dict[str, Any] | None:
     }
 
 
+# How much of each artifact's text the judge reads
+_JUDGE_ARTIFACT_MAX_CHARS = 6_000
+
+
+def _artifact_text(html: str) -> str:
+    """What an artifact shows, as plain text (no scripts or styles)."""
+    from bs4 import BeautifulSoup
+
+    soup = BeautifulSoup(html, "html.parser")
+    for element in soup(["script", "style"]):
+        element.decompose()
+    lines = (line.strip() for line in soup.get_text("\n").splitlines())
+    return "\n".join(line for line in lines if line)[:_JUDGE_ARTIFACT_MAX_CHARS]
+
+
+def with_artifacts_for_judge(response: str, result_messages: list[Any]) -> str:
+    """The reply followed by the text of the artifacts the turn made, as the
+    user sees them below it: the reply around an artifact is meant to be a
+    sentence or two, so grading the reply alone fails every answer that is
+    one (Dec 8 2026)."""
+    shown: list[tuple[str, str]] = []  # (title, html), the latest version each
+    for message in result_messages:
+        for call in getattr(message, "tool_calls", None) or []:
+            args = call.get("args") or {}
+            html = args.get("html")
+            if not isinstance(html, str):
+                continue
+            if call.get("name") == "create_artifact":
+                shown.append((str(args.get("title") or ""), html))
+            elif call.get("name") == "update_artifact":
+                title = str(args.get("title") or (shown[-1][0] if shown else ""))
+                if shown:
+                    shown[-1] = (title, html)
+                else:
+                    shown.append((title, html))
+    parts = [response]
+    for title, html in shown:
+        parts.append(f"[Artifact shown below the reply: {title}]\n{_artifact_text(html)}")
+    return "\n\n".join(parts)
+
+
 def annotate_for_judge(response: str, grounding: dict[str, Any] | None) -> str:
     """The answer with each claim's verdict right after it, as users see it.
 
@@ -1411,9 +1452,9 @@ def _judge(
                 content=_JUDGE_INSTRUCTION.format(
                     rubric=case.rubric,
                     user=case.user,
-                    response=annotate_for_judge(response, usage.get("grounding"))[
-                        :JUDGE_RESPONSE_MAX_CHARS
-                    ],
+                    response=with_artifacts_for_judge(
+                        annotate_for_judge(response, usage.get("grounding")), result_messages
+                    )[:JUDGE_RESPONSE_MAX_CHARS],
                     tools_called=", ".join(sorted(tools_used)) or "none",
                     cited_sources=json.dumps(cited, ensure_ascii=False) if cited else "none",
                     integration_changes=integration_changes,
