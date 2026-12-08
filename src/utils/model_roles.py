@@ -61,3 +61,13 @@ def requested_slot(value: str | None) -> Slot | None:
 def fallback_slot(slot: Slot) -> Slot:
     """The slot a turn retries on when its model is down."""
     return cast(Slot, Config.SLOT_FALLBACK[slot])
+
+
+def embedding_models_to_write() -> list[str]:
+    """The embedding model of every provider with credentials: a write embeds
+    with each, so a switch finds its vectors already there. (Here, not beside
+    the switch in src/services/model_provider.py: the db layer's message
+    hook writes embeddings itself.)"""
+    return [
+        Config.MODEL_ROLES[p]["embedding"] for p in PROVIDERS if Config.provider_credentials_ok(p)
+    ]

@@ -780,9 +780,9 @@ class Config:
     EVAL_WORKERS: int = int(os.getenv("EVAL_WORKERS", "4"))
 
     # Embeddings for semantic recall (memories + past conversations).
-    # Vectors stored in the embeddings table; brute-force cosine search.
+    # Vectors stored in the embeddings table, one row per model (the embedding
+    # role of each provider with credentials); brute-force cosine search.
     EMBEDDINGS_ENABLED: bool = os.getenv("EMBEDDINGS_ENABLED", "true").lower() == "true"
-    EMBEDDING_MODEL: str = os.getenv("EMBEDDING_MODEL") or "gemini-embedding-001"
     EMBEDDING_DIM: int = int(os.getenv("EMBEDDING_DIM", "768"))
     # Per-call deadline: the SDK default is none, and one hung call stalled a
     # chat turn for ~165 s inside search_conversations (Oct 2026). Past it the

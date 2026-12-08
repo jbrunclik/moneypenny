@@ -236,9 +236,9 @@ class TestSemanticConversationSearch:
         )
         message = database.get_messages(conv.id)[0]
         database.upsert_embedding(
-            user.id, "message", message.id, "test-model", 2, pack_vector([1.0, 0.0])
+            user.id, "message", message.id, "gemini-embedding-001", 2, pack_vector([1.0, 0.0])
         )
-        monkeypatch.setattr(module, "embed_text", lambda text: [1.0, 0.1])
+        monkeypatch.setattr(module, "embed_text", lambda text, model: [1.0, 0.1])
 
         result = str(search_conversations.invoke({"query": "what does my dog enjoy"}))
 
@@ -255,7 +255,7 @@ class TestSemanticConversationSearch:
         monkeypatch.setattr(
             "src.db.models.embeddings.EmbeddingsMixin.embed_and_store_async", lambda *args: None
         )
-        monkeypatch.setattr(module, "embed_text", lambda text: None)
+        monkeypatch.setattr(module, "embed_text", lambda text, model: None)
         database, user = search_context
         _conversation_with_message(database, user, "Keyword chat", "contains magicword here")
 
@@ -278,9 +278,9 @@ class TestSemanticConversationSearch:
         conv = _conversation_with_message(database, user, "Tiles", "hexagonal tiles decision")
         message = database.get_messages(conv.id)[0]
         database.upsert_embedding(
-            user.id, "message", message.id, "test-model", 2, pack_vector([1.0, 0.0])
+            user.id, "message", message.id, "gemini-embedding-001", 2, pack_vector([1.0, 0.0])
         )
-        monkeypatch.setattr(module, "embed_text", lambda text: [1.0, 0.0])
+        monkeypatch.setattr(module, "embed_text", lambda text, model: [1.0, 0.0])
 
         result = str(search_conversations.invoke({"query": "hexagonal tiles"}))
 
@@ -318,9 +318,13 @@ class TestSearchAdditions:
         human = _conversation_with_message(database, user, "Weekend", "Shall we visit the animals?")
         human_msg = database.get_messages(human.id)[0]
         # The agent's run is the closer semantic match
-        database.upsert_embedding(user.id, "message", run.id, "m", 2, pack_vector([1.0, 0.0]))
-        database.upsert_embedding(user.id, "message", human_msg.id, "m", 2, pack_vector([0.8, 0.6]))
-        monkeypatch.setattr(module, "embed_text", lambda text: [1.0, 0.0])
+        database.upsert_embedding(
+            user.id, "message", run.id, "gemini-embedding-001", 2, pack_vector([1.0, 0.0])
+        )
+        database.upsert_embedding(
+            user.id, "message", human_msg.id, "gemini-embedding-001", 2, pack_vector([0.8, 0.6])
+        )
+        monkeypatch.setattr(module, "embed_text", lambda text, model: [1.0, 0.0])
 
         result = str(search_conversations.invoke({"query": "where to take the kids"}))
 
@@ -388,7 +392,7 @@ def embedded(
     monkeypatch.setattr(
         "src.db.models.embeddings.EmbeddingsMixin.embed_and_store_async", lambda *args: None
     )
-    monkeypatch.setattr(module, "embed_text", lambda text: [1.0, 0.0])
+    monkeypatch.setattr(module, "embed_text", lambda text, model: [1.0, 0.0])
     return search_context
 
 
@@ -396,7 +400,9 @@ def _embed_first(database: Database, user: User, conv: Conversation, vec: list[f
     from src.utils.embeddings import pack_vector
 
     message = database.get_messages(conv.id)[0]
-    database.upsert_embedding(user.id, "message", message.id, "test-model", 2, pack_vector(vec))
+    database.upsert_embedding(
+        user.id, "message", message.id, "gemini-embedding-001", 2, pack_vector(vec)
+    )
 
 
 class TestFusedSearch:
@@ -562,7 +568,9 @@ class TestReviewMinors:
             run = database.add_message(agent.conversation_id, "assistant", f"zoo report {i}")
             from src.utils.embeddings import pack_vector
 
-            database.upsert_embedding(user.id, "message", run.id, "m", 2, pack_vector([1.0, 0.0]))
+            database.upsert_embedding(
+                user.id, "message", run.id, "gemini-embedding-001", 2, pack_vector([1.0, 0.0])
+            )
         result = str(search_conversations.invoke({"query": "qqq", "limit": 2}))
         assert "Family chat" in result
 

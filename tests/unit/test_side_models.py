@@ -175,8 +175,6 @@ _MAY_NAME_MODELS = {
     "src/db/models/embeddings.py",
     "src/db/models/side_costs.py",
     "src/agent/tools/image_generation.py",
-    "scripts/backfill_embeddings.py",
-    "scripts/fix_memory_unicode_escapes.py",
 }
 
 

@@ -1,7 +1,8 @@
 """Text embeddings for semantic recall (memories, past conversations).
 
-Vectors come from the Gemini embedding API and are stored as packed float32
-blobs in the embeddings table. Similarity search is brute-force cosine in
+Vectors come from the provider's embedding API (Gemini, or OpenAI on Azure
+AI Foundry) and are stored as packed float32 blobs in the embeddings table,
+one row per model (migration 0109). Similarity search is brute-force cosine in
 Python - at family scale (a few thousand vectors per user) that beats the
 complexity of a vector-index extension.
 
@@ -14,12 +15,14 @@ import struct
 from array import array
 from typing import Any
 
+import openai
 from google import genai
 from google.genai import types
 
 from src.config import Config
 from src.utils.lazy import Lazy
 from src.utils.logging import get_logger
+from src.utils.model_roles import provider_of
 
 logger = get_logger(__name__)
 
@@ -42,22 +45,51 @@ def _get_client() -> Any:
     return _client.get()
 
 
-def embed_text(text: str) -> list[float] | None:
-    """Embed one text; None on any failure (callers degrade to keyword search)."""
+def _new_openai_client() -> openai.OpenAI:
+    return openai.OpenAI(
+        base_url=Config.FOUNDRY_ENDPOINT.rstrip("/") + "/openai/v1/",
+        api_key=Config.FOUNDRY_API_KEY,
+        timeout=Config.EMBEDDING_TIMEOUT_SECONDS,
+        max_retries=1,
+    )
+
+
+# per-worker: a stateless API client
+_openai_client = Lazy(_new_openai_client)
+
+
+def _get_openai_client() -> openai.OpenAI:
+    return _openai_client.get()
+
+
+def _embed(text: str, model: str) -> list[float]:
+    if provider_of(model) == "openai":
+        if not Config.provider_credentials_ok("openai"):
+            raise ValueError("OpenAI has no credentials")
+        # Same dimension as the Gemini vectors: the table and search assume one
+        response = _get_openai_client().embeddings.create(
+            model=model, input=text, dimensions=Config.EMBEDDING_DIM
+        )
+        return list(response.data[0].embedding)
+    result = _get_client().models.embed_content(
+        model=model, contents=text, config={"output_dimensionality": Config.EMBEDDING_DIM}
+    )
+    return list(result.embeddings[0].values)
+
+
+def embed_text(text: str, model: str) -> list[float] | None:
+    """Embed one text with `model`; None on any failure (callers degrade to
+    keyword search)."""
     text = (text or "").strip()
     if not text:
         return None
     try:
-        response = _get_client().models.embed_content(
-            model=Config.EMBEDDING_MODEL,
-            contents=text[:MAX_EMBED_CHARS],
-            config={"output_dimensionality": Config.EMBEDDING_DIM},
-        )
-        values: list[float] = list(response.embeddings[0].values)
-        return values
+        return _embed(text[:MAX_EMBED_CHARS], model)
     except Exception as e:  # optional; callers degrade to keyword search
         logger.warning(
-            "Embedding failed", extra={"error": str(e), "text_length": len(text)}, exc_info=True
+            "Embedding failed",
+            extra={"error": str(e), "text_length": len(text), "model": model},
+            exc_info=True,
         )
         return None
 

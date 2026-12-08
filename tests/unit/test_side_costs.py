@@ -119,30 +119,36 @@ class TestEmbeddingCost:
         from src.config import Config
         from src.constants import EMBEDDING_CHARS_PER_TOKEN
 
-        database.record_embedding_cost("x" * 4000, user_id="u1")
+        cost = database.record_embedding_cost(
+            "x" * 4000, user_id="u1", model="text-embedding-3-small"
+        )
 
         [row] = _rows(database)
         tokens = 4000 // EMBEDDING_CHARS_PER_TOKEN
-        price = Config.MODEL_PRICING[Config.EMBEDDING_MODEL]["input"]
+        price = Config.MODEL_PRICING["text-embedding-3-small"]["input"]
         assert row["feature"] == "embedding"
-        assert row["model"] == Config.EMBEDDING_MODEL
+        assert row["model"] == "text-embedding-3-small"
         assert row["input_tokens"] == tokens
         assert row["output_tokens"] == 0
-        assert row["cost_usd"] == pytest.approx(tokens * price / 1_000_000)
+        assert row["cost_usd"] == pytest.approx(tokens * price / 1_000_000) == cost
         assert row["user_id"] == "u1"
 
     def test_only_the_characters_actually_sent_count(self, database: Database) -> None:
         from src.constants import EMBEDDING_CHARS_PER_TOKEN
         from src.utils.embeddings import MAX_EMBED_CHARS
 
-        database.record_embedding_cost("y" * (MAX_EMBED_CHARS * 3), user_id=None)
+        database.record_embedding_cost(
+            "y" * (MAX_EMBED_CHARS * 3), user_id=None, model="gemini-embedding-001"
+        )
 
         [row] = _rows(database)
         assert row["input_tokens"] == MAX_EMBED_CHARS // EMBEDDING_CHARS_PER_TOKEN
 
     def test_a_failed_write_never_raises(self, database: Database) -> None:
         with patch.object(database, "add_side_cost", side_effect=RuntimeError("disk")):
-            database.record_embedding_cost("text", user_id="u1")  # no exception
+            database.record_embedding_cost(
+                "text", user_id="u1", model="gemini-embedding-001"
+            )  # no exception
 
     def test_a_background_embed_records_its_cost(self, database: Database) -> None:
         import threading

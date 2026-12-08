@@ -18,6 +18,7 @@ from src.db.models.timestamps import to_db
 from src.utils.clock import utc_now
 from src.utils.embeddings import embed_text, pack_vector
 from src.utils.logging import get_logger
+from src.utils.model_roles import embedding_models_to_write
 
 if TYPE_CHECKING:
     from datetime import datetime
@@ -50,15 +51,14 @@ class EmbeddingsMixin:
         dim: int,
         vector: bytes,
     ) -> None:
-        """Insert or replace the embedding for (kind, ref_id)."""
+        """Insert or replace `model`'s embedding for (kind, ref_id)."""
         with self._pool.get_connection() as conn:
             self._execute_with_timing(
                 conn,
                 """INSERT INTO embeddings (id, user_id, kind, ref_id, model, dim, vector, created_at)
                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                   ON CONFLICT(kind, ref_id) DO UPDATE SET
+                   ON CONFLICT(kind, ref_id, model) DO UPDATE SET
                        user_id = excluded.user_id,
-                       model = excluded.model,
                        dim = excluded.dim,
                        vector = excluded.vector,
                        created_at = excluded.created_at""",
@@ -77,48 +77,55 @@ class EmbeddingsMixin:
 
     if TYPE_CHECKING:
 
-        def record_embedding_cost(self, text: str, user_id: str | None) -> None:
+        def record_embedding_cost(self, text: str, user_id: str | None, model: str) -> float:
             """Defined in SideCostsMixin."""
 
-    def embed_and_store_async(self, user_id: str, kind: str, ref_id: str, text: str) -> None:
-        """Embed text and upsert it into the embeddings table on a daemon thread.
-
-        Fire-and-forget: failures are logged, never raised - embedding freshness
-        is best-effort and the write path must not block on the embedding API.
-        """
-        if not Config.EMBEDDINGS_ENABLED:
-            return
-
-        def _work() -> None:
-            vec = embed_text(text)
+    def embed_and_store(self, user_id: str, kind: str, ref_id: str, text: str) -> None:
+        """Embed text with every available provider's embedding model and upsert
+        each vector, so a provider switch finds its vectors there. Failures are
+        logged, never raised."""
+        for model in embedding_models_to_write():
+            vec = embed_text(text, model)
             if vec is None:
-                return
-            self.record_embedding_cost(text, user_id)
+                continue
+            self.record_embedding_cost(text, user_id, model)
             try:
-                self.upsert_embedding(
-                    user_id, kind, ref_id, Config.EMBEDDING_MODEL, len(vec), pack_vector(vec)
-                )
+                self.upsert_embedding(user_id, kind, ref_id, model, len(vec), pack_vector(vec))
             except Exception:
                 logger.warning(
                     "Failed to store embedding",
-                    extra={"kind": kind, "ref_id": ref_id},
+                    extra={"kind": kind, "ref_id": ref_id, "model": model},
                     exc_info=True,
                 )
 
-        threading.Thread(target=_work, daemon=True, name=f"embed-{kind}").start()
+    def embed_and_store_async(self, user_id: str, kind: str, ref_id: str, text: str) -> None:
+        """embed_and_store on a daemon thread: embedding freshness is
+        best-effort and the write path must not block on the embedding API."""
+        if not Config.EMBEDDINGS_ENABLED:
+            return
+        threading.Thread(
+            target=self.embed_and_store,
+            args=(user_id, kind, ref_id, text),
+            daemon=True,
+            name=f"embed-{kind}",
+        ).start()
 
-    def get_embeddings(self, user_id: str, kind: str) -> list[tuple[str, int, bytes]]:
-        """All (ref_id, dim, vector) rows for a user and kind."""
+    def get_embeddings(
+        self, user_id: str, kind: str, model: str | None = None
+    ) -> list[tuple[str, int, bytes]]:
+        """All (ref_id, dim, vector) rows for a user and kind; a search passes
+        its model (vectors of two models are not comparable)."""
         with self._pool.get_connection() as conn:
             cursor = self._execute_with_timing(
                 conn,
-                "SELECT ref_id, dim, vector FROM embeddings WHERE user_id = ? AND kind = ?",
-                (user_id, kind),
+                """SELECT ref_id, dim, vector FROM embeddings
+                   WHERE user_id = ? AND kind = ? AND (? IS NULL OR model = ?)""",
+                (user_id, kind, model, model),
             )
             return [(row[0], row[1], row[2]) for row in cursor.fetchall()]
 
     def get_embeddings_for_refs(
-        self, kind: str, ref_ids: Collection[str]
+        self, kind: str, ref_ids: Collection[str], model: str
     ) -> list[tuple[str, int, bytes]]:
         """(ref_id, dim, vector) for exactly these refs, whoever wrote them.
         Callers pass only ids the turn may see (a project's memories are
@@ -130,13 +137,14 @@ class EmbeddingsMixin:
         with self._pool.get_connection() as conn:
             cursor = self._execute_with_timing(
                 conn,
-                f"SELECT ref_id, dim, vector FROM embeddings WHERE kind = ? AND ref_id IN ({marks})",
-                (kind, *ids),
+                f"""SELECT ref_id, dim, vector FROM embeddings
+                    WHERE kind = ? AND model = ? AND ref_id IN ({marks})""",
+                (kind, model, *ids),
             )
             return [(row[0], row[1], row[2]) for row in cursor.fetchall()]
 
     def get_message_embeddings(
-        self, user_id: str, after: datetime | None, before: datetime | None
+        self, user_id: str, after: datetime | None, before: datetime | None, model: str
     ) -> list[tuple[str, int, bytes]]:
         """The user's message (ref_id, dim, vector) rows from ``[after, before)``.
 
@@ -150,10 +158,10 @@ class EmbeddingsMixin:
                 conn,
                 """SELECT e.ref_id, e.dim, e.vector FROM embeddings e
                    JOIN messages m ON m.id = e.ref_id
-                   WHERE e.user_id = ? AND e.kind = 'message'
+                   WHERE e.user_id = ? AND e.kind = 'message' AND e.model = ?
                      AND (? IS NULL OR m.created_at >= ?)
                      AND (? IS NULL OR m.created_at < ?)""",
-                (user_id, after_db, after_db, before_db, before_db),
+                (user_id, model, after_db, after_db, before_db, before_db),
             )
             return [(row[0], row[1], row[2]) for row in cursor.fetchall()]
 
@@ -195,7 +203,7 @@ class EmbeddingsMixin:
         return [by_id[message_id] for message_id in message_ids if message_id in by_id]
 
     def delete_embedding(self, kind: str, ref_id: str) -> None:
-        """Remove the embedding for (kind, ref_id), if any."""
+        """Remove every model's embedding for (kind, ref_id), if any."""
         with self._pool.get_connection() as conn:
             self._execute_with_timing(
                 conn,

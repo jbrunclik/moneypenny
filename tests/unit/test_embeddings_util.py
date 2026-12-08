@@ -4,6 +4,8 @@ import math
 import struct
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 from src.config import Config
 from src.utils.embeddings import embed_text, pack_vector, top_k_similar
 
@@ -70,7 +72,8 @@ class TestEmbedText:
         client.models.embed_content.return_value = response
         mock_get_client.return_value = client
 
-        assert embed_text("hello") == [0.1, 0.2]
+        assert embed_text("hello", "gemini-embedding-001") == [0.1, 0.2]
+        assert client.models.embed_content.call_args.kwargs["model"] == "gemini-embedding-001"
 
     @patch("src.utils.embeddings._get_client")
     def test_returns_none_on_failure(self, mock_get_client: MagicMock) -> None:
@@ -78,10 +81,32 @@ class TestEmbedText:
         client.models.embed_content.side_effect = RuntimeError("api down")
         mock_get_client.return_value = client
 
-        assert embed_text("hello") is None
+        assert embed_text("hello", "gemini-embedding-001") is None
 
     def test_empty_text_returns_none(self) -> None:
-        assert embed_text("   ") is None
+        assert embed_text("   ", "gemini-embedding-001") is None
+
+    @patch("src.utils.embeddings._get_openai_client")
+    def test_an_openai_model_embeds_through_foundry_at_the_stored_dimension(
+        self, mock_get_client: MagicMock, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(Config, "FOUNDRY_ENDPOINT", "https://foundry.example/")
+        monkeypatch.setattr(Config, "FOUNDRY_API_KEY", "k")
+        client = MagicMock()
+        client.embeddings.create.return_value.data = [MagicMock(embedding=[0.3, 0.4])]
+        mock_get_client.return_value = client
+
+        assert embed_text("hello", "text-embedding-3-small") == [0.3, 0.4]
+        kwargs = client.embeddings.create.call_args.kwargs
+        assert kwargs["model"] == "text-embedding-3-small"
+        assert kwargs["dimensions"] == Config.EMBEDDING_DIM
+
+    def test_an_openai_model_without_credentials_is_none(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(Config, "FOUNDRY_API_KEY", "")
+
+        assert embed_text("hello", "text-embedding-3-small") is None
 
 
 class TestEmbeddingClient:

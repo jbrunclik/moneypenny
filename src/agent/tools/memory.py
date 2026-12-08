@@ -39,6 +39,7 @@ from src.db.models.memory import (
     MemoryWrite,
     MemoryWriteConflictError,
 )
+from src.services.model_provider import resolve
 from src.utils.clock import local_today
 from src.utils.embeddings import embed_text, top_k_similar
 from src.utils.logging import get_logger
@@ -781,14 +782,15 @@ def search_memory(query: str) -> str:
 
 
 def _semantic_ids(user_id: str, query: str, live_ids: set[str]) -> list[str]:
-    """Live memories close in meaning to the query, best first."""
-    query_vec = embed_text(query)
+    """Live memories close in meaning to the query, best first (the active
+    provider's vectors only: two models' vectors are not comparable)."""
+    model = resolve("embedding")
+    query_vec = embed_text(query, model)
     if query_vec is None:
         return []
-    db.record_embedding_cost(query, user_id)
-    candidates = [
-        (ref_id, vector) for ref_id, _dim, vector in db.get_embeddings_for_refs("memory", live_ids)
-    ]
+    db.record_embedding_cost(query, user_id, model)
+    stored = db.get_embeddings_for_refs("memory", live_ids, model)
+    candidates = [(ref_id, vector) for ref_id, _dim, vector in stored]
     return [
         ref_id
         for ref_id, score in top_k_similar(query_vec, candidates, _SEARCH_MEMORY_MAX_RESULTS)

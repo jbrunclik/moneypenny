@@ -43,6 +43,7 @@ def main() -> int:
     from src.config import Config
     from src.utils.clock import to_api, utc_now
     from src.utils.embeddings import embed_text, pack_vector
+    from src.utils.model_roles import embedding_models_to_write
 
     conn = sqlite3.connect(Config.DATABASE_PATH, timeout=30)
     rows = conn.execute(
@@ -58,20 +59,22 @@ def main() -> int:
         if not args.dry_run:
             conn.execute("UPDATE user_memories SET content = ? WHERE id = ?", (fixed, memory_id))
             repaired += 1
-            # Re-embed from the repaired text (the old vector encoded escapes)
-            vec = embed_text(fixed)
-            if vec is not None:
+            # Re-embed from the repaired text (the old vectors encoded escapes)
+            for model in embedding_models_to_write():
+                vec = embed_text(fixed, model)
+                if vec is None:
+                    continue
                 conn.execute(
                     """INSERT INTO embeddings (id, user_id, kind, ref_id, model, dim, vector, created_at)
                        VALUES (?, ?, 'memory', ?, ?, ?, ?, ?)
-                       ON CONFLICT(kind, ref_id) DO UPDATE SET
-                           model = excluded.model, dim = excluded.dim,
+                       ON CONFLICT(kind, ref_id, model) DO UPDATE SET
+                           dim = excluded.dim,
                            vector = excluded.vector, created_at = excluded.created_at""",
                     (
                         str(uuid.uuid4()),
                         user_id,
                         memory_id,
-                        Config.EMBEDDING_MODEL,
+                        model,
                         len(vec),
                         pack_vector(vec),
                         to_api(utc_now()),  # write-only column

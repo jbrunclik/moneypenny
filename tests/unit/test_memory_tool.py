@@ -633,9 +633,9 @@ class TestSearchMemory:
         test_database, test_user = memory_context
         memory = test_database.add_memory(test_user.id, "Has a golden retriever named Max", "fact")
         test_database.upsert_embedding(
-            test_user.id, "memory", memory.id, "test-model", 2, pack_vector([1.0, 0.0])
+            test_user.id, "memory", memory.id, "gemini-embedding-001", 2, pack_vector([1.0, 0.0])
         )
-        monkeypatch.setattr(memory_module, "embed_text", lambda text: [1.0, 0.1])
+        monkeypatch.setattr(memory_module, "embed_text", lambda text, model: [1.0, 0.1])
 
         result = str(search_memory.invoke({"query": "what pet do I own"}))
 
@@ -682,7 +682,7 @@ class TestMemoryEmbeddingHook:
         test_database, test_user = memory_context
         memory = test_database.add_memory(test_user.id, "Ephemeral", "context")
         test_database.upsert_embedding(
-            test_user.id, "memory", memory.id, "test-model", 2, pack_vector([1.0, 0.0])
+            test_user.id, "memory", memory.id, "gemini-embedding-001", 2, pack_vector([1.0, 0.0])
         )
 
         _invoke([{"action": "delete", "id": memory.id}])

@@ -25,6 +25,7 @@ from src.agent.tools.project_scope import chat_project_id
 from src.config import Config
 from src.db.models import Message, RecentConversation, SearchResult, db
 from src.db.models.timestamps import from_db
+from src.services.model_provider import resolve
 from src.utils.clock import local_date_start, to_local
 from src.utils.embeddings import embed_text, top_k_similar
 from src.utils.logging import get_logger
@@ -227,15 +228,17 @@ def _semantic_matches(
     """
     if not Config.EMBEDDINGS_ENABLED:
         return []
-    query_vec = embed_text(query)
+    # The active provider's vectors only: two models' vectors are not comparable
+    model = resolve("embedding")
+    query_vec = embed_text(query, model)
     if query_vec is None:
         return []
-    db.record_embedding_cost(query, user_id)
+    db.record_embedding_cost(query, user_id, model)
 
     stored = (
-        db.get_message_embeddings(user_id, after, before)
+        db.get_message_embeddings(user_id, after, before, model)
         if after or before
-        else db.get_embeddings(user_id, "message")
+        else db.get_embeddings(user_id, "message", model)
     )
     candidates = [(ref_id, vector) for ref_id, _dim, vector in stored]
     ranked = [

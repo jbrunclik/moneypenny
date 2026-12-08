@@ -268,10 +268,17 @@ class TestProjectScope:
         self, test_database: Database, test_user: User, other_user: User
     ) -> None:
         for user, ref in ((test_user, "a"), (other_user, "b"), (other_user, "c")):
-            test_database.upsert_embedding(user.id, "memory", ref, "m", 2, b"\x00" * 8)
-        refs = {r for r, _dim, _vec in test_database.get_embeddings_for_refs("memory", {"a", "b"})}
+            test_database.upsert_embedding(
+                user.id, "memory", ref, "gemini-embedding-001", 2, b"\x00" * 8
+            )
+        refs = {
+            r
+            for r, _dim, _vec in test_database.get_embeddings_for_refs(
+                "memory", {"a", "b"}, "gemini-embedding-001"
+            )
+        }
         assert refs == {"a", "b"}
-        assert test_database.get_embeddings_for_refs("memory", set()) == []
+        assert test_database.get_embeddings_for_refs("memory", set(), "gemini-embedding-001") == []
 
 
 class TestMembershipCheckedInTheWrite:
