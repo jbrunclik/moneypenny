@@ -12,7 +12,7 @@ from pathlib import Path
 
 _SRC = Path(__file__).parents[2] / "src"
 
-ANY_BASELINE = 982  # Nov 19 2026 (Garmin payloads typed as GarminJson)
+ANY_BASELINE = 981  # Dec 8 2026 (image backends typed)
 
 
 def _any_uses(path: Path) -> int:

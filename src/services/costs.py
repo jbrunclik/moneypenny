@@ -89,7 +89,9 @@ def calculate_image_generation_cost(usage_metadata: dict[str, Any]) -> float:
 
     Args:
         usage_metadata: Usage metadata dict with prompt_token_count, candidates_token_count,
-            image_output_token_count (optional), thoughts_token_count
+            image_output_token_count (optional), thoughts_token_count, image_input_token_count
+            (OpenAI's reference images, optional) and the model that ran (results saved
+            before Dec 2026 have none: Gemini's image model)
 
     Returns:
         Cost in USD
@@ -106,8 +108,11 @@ def calculate_image_generation_cost(usage_metadata: dict[str, Any]) -> float:
 
     # Input (prompt) is charged at the input rate, image output at the image
     # rate, and text + thinking output at the (much lower) text output rate
-    pricing = get_model_pricing(Config.IMAGE_GENERATION_MODEL)
-    input_cost = (prompt_tokens / 1_000_000) * pricing["input"]
+    pricing = get_model_pricing(str(usage_metadata.get("model") or "gemini-3-pro-image"))
+    image_input_tokens = usage_metadata.get("image_input_token_count", 0)
+    input_cost = (prompt_tokens / 1_000_000) * pricing["input"] + (
+        image_input_tokens / 1_000_000
+    ) * pricing.get("image_input", pricing["input"])
     image_cost = (image_tokens / 1_000_000) * pricing["image_output"]
     text_output_cost = (text_output_tokens / 1_000_000) * pricing["output"]
 

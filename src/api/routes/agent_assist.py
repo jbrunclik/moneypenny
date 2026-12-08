@@ -27,6 +27,7 @@ from src.api.validation import validate_request
 from src.auth.jwt_auth import require_auth
 from src.config import Config
 from src.db.models import User
+from src.services.model_provider import active_provider
 from src.services.side_costs import record_side_cost
 from src.utils.logging import get_logger
 
@@ -37,7 +38,7 @@ _PROMPT_TOOL_DESCRIPTIONS: dict[str, str] = {
     "web_search": "Search the open web for current information, news, stats, and references.",
     "fetch_url": "Download the raw content of a specific URL (articles, docs, JSON) for analysis.",
     "retrieve_file": "Read files that the user previously uploaded in this conversation.",
-    "generate_image": "Create or edit images through Gemini based on detailed prompts or references.",
+    "generate_image": "Create or edit images from detailed prompts or reference images.",
     "execute_code": "Run short Python code in an isolated sandbox for data wrangling or calculations.",
     "request_approval": "Pause execution and ask the user for approval before sensitive work.",
     "trigger_agent": "Trigger another autonomous agent and optionally pass along instructions.",
@@ -109,7 +110,7 @@ def _tool_usable_for(user: User, tool_name: str) -> bool:
     if tool_name == "execute_code":
         return Config.CODE_SANDBOX_ENABLED
     if tool_name == "generate_image":
-        return bool(Config.GEMINI_API_KEY)
+        return Config.provider_credentials_ok(active_provider())
     if tool_name == "get_weather":
         return is_places_available()
 

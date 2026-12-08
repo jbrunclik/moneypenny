@@ -54,7 +54,6 @@ class Config:
     DEFAULT_MODEL = "gemini-4-hydrogen"
 
     # Image generation model
-    IMAGE_GENERATION_MODEL = "gemini-3-pro-image"
 
     # Model providers (docs/features/model-providers.md). Code asks for a role;
     # the admin's provider switch (src/services/model_provider.py) picks the

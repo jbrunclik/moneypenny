@@ -7,7 +7,7 @@ for extracting human-readable details from tool calls.
 from collections.abc import Callable, Mapping
 from typing import Any
 
-from src.agent.tools import get_all_tool_names, get_available_tools
+from src.agent.tools import available_tool_names, get_all_tool_names
 from src.agent.tools.context import get_conversation_context
 from src.db.models import db
 from src.utils.logging import get_logger
@@ -314,7 +314,7 @@ def validate_tool_names() -> None:
     # Whether an entry is MISSING is config-dependent: only warn about tools
     # this environment can actually bind, so an unconfigured integration is
     # silent rather than noisy.
-    bindable = {tool.name for tool in get_available_tools()} | _CONDITIONAL_TOOLS
+    bindable = available_tool_names() | _CONDITIONAL_TOOLS
     unlabelled = bindable - set(TOOL_METADATA)
     if unlabelled:
         logger.warning(

@@ -1,26 +1,31 @@
-"""Image generation tool using Gemini."""
+"""Image generation tool: Gemini or OpenAI, whichever provider is active\n(backends in image_backends.py)."""
 
 import base64
 import json
-from typing import Any
 
-from google.genai import errors as genai_errors
-from google.genai import types
-from langchain_core.tools import tool
+from langchain_core.tools import BaseTool, tool
 
-from src.agent.gemini_clients import shared_genai_client
 from src.agent.tools.context import (
     get_conversation_context,
     get_current_message_files,
 )
 from src.agent.tools.errors import tool_error
+from src.agent.tools.image_backends import (
+    ImageResult,
+    generate_with_gemini,
+    generate_with_openai,
+    openai_quality,
+    openai_size,
+)
 from src.agent.tools.permission_check import check_autonomous_permission
 from src.config import Config
 from src.db.blob_store import get_blob_store
 from src.db.models import db, make_blob_key
+from src.services.model_provider import resolve
 from src.utils.files import StoredFile
 from src.utils.images import downscale_image_for_reference
 from src.utils.logging import get_logger
+from src.utils.model_roles import provider_of
 
 logger = get_logger(__name__)
 
@@ -31,7 +36,51 @@ VALID_ASPECT_RATIOS = {"1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "4:5",
 VALID_IMAGE_SIZES = {"1K", "2K", "4K"}
 
 
-@tool
+_DESCRIPTION = """Create or edit an image.
+
+Use this tool when the user asks you to create, generate, draw, or make an image.
+If the user uploaded an image and wants you to modify/edit it, use reference_images
+to include the uploaded image(s) as reference for the generation.
+
+To use an image from earlier in the conversation, use history_image_message_id and
+history_image_file_index. The IDs can be found in the conversation history metadata
+(each message with files - the user's uploads and your own replies' generated images
+or code outputs - includes a "files" array with "id" in format "message_id:file_index").
+
+Before the first generate_image call of a turn, call load_skill('image-generation'):
+how to write the prompt, what the image model cannot do, and keeping a person's likeness.
+
+Args:
+    prompt: A detailed description of the image to generate or the edit to make.
+            Be specific about style, colors, composition, lighting, and any text.
+    aspect_ratio: The image aspect ratio. Options: 1:1 (square, default),
+                 16:9 (landscape/widescreen), 9:16 (portrait/mobile),
+                 4:3 (standard), 3:4 (portrait), 3:2, 2:3,
+                 4:5 (social media portrait), 5:4, 21:9 (ultrawide banner)
+    image_size: Output resolution: "1K" (default), "2K", or "4K". Use "2K" when the
+               user needs a sharper or higher-resolution result (profile pictures,
+               wallpapers, edits of high-resolution photos) - same price as 1K.
+               Use "4K" only for print or when explicitly asked (~1.8x the cost).
+{search}    reference_images: Which uploaded images FROM THE CURRENT MESSAGE to use as reference.
+                     Options: "all" (use all uploaded images), "0" (first image),
+                     "0,1" (first and second), etc. None means generate from scratch.
+    history_image_message_id: Message ID of a previously uploaded image to use as reference.
+                             Found in history metadata as "id" in format "message_id:file_index".
+    history_image_file_index: File index within the message (default 0 for first file).
+
+Returns:
+    JSON with the prompt used and base64 image data, or an error message
+"""
+
+# Gemini's image model can ground itself in web search results; OpenAI's
+# cannot (the agent researches first and puts what it found in the prompt)
+_SEARCH_ARG = """    use_search: Ground the image in web search results. Use for images that depend
+               on real-world or current facts (today's weather, recent events, real
+               products, landmarks, people's public appearance, data infographics).
+"""
+
+
+@tool("generate_image", description=_DESCRIPTION.format(search=_SEARCH_ARG))
 def generate_image(
     prompt: str,
     aspect_ratio: str = "1:1",
@@ -41,44 +90,54 @@ def generate_image(
     history_image_message_id: str | None = None,
     history_image_file_index: int = 0,
 ) -> str:
-    """Generate or edit an image using Gemini image generation.
+    return _generate(
+        prompt,
+        aspect_ratio,
+        image_size,
+        use_search,
+        reference_images,
+        history_image_message_id,
+        history_image_file_index,
+    )
 
-    Use this tool when the user asks you to create, generate, draw, or make an image.
-    If the user uploaded an image and wants you to modify/edit it, use reference_images
-    to include the uploaded image(s) as reference for the generation.
 
-    To use an image from earlier in the conversation, use history_image_message_id and
-    history_image_file_index. The IDs can be found in the conversation history metadata
-    (each message with files - the user's uploads and your own replies' generated images
-    or code outputs - includes a "files" array with "id" in format "message_id:file_index").
+@tool("generate_image", description=_DESCRIPTION.format(search=""))
+def _generate_image_without_search(
+    prompt: str,
+    aspect_ratio: str = "1:1",
+    image_size: str = "1K",
+    reference_images: str | None = None,
+    history_image_message_id: str | None = None,
+    history_image_file_index: int = 0,
+) -> str:
+    return _generate(
+        prompt,
+        aspect_ratio,
+        image_size,
+        False,
+        reference_images,
+        history_image_message_id,
+        history_image_file_index,
+    )
 
-    Before the first generate_image call of a turn, call load_skill('image-generation'):
-    how to write the prompt, what the image model cannot do, and keeping a person's likeness.
 
-    Args:
-        prompt: A detailed description of the image to generate or the edit to make.
-                Be specific about style, colors, composition, lighting, and any text.
-        aspect_ratio: The image aspect ratio. Options: 1:1 (square, default),
-                     16:9 (landscape/widescreen), 9:16 (portrait/mobile),
-                     4:3 (standard), 3:4 (portrait), 3:2, 2:3,
-                     4:5 (social media portrait), 5:4, 21:9 (ultrawide banner)
-        image_size: Output resolution: "1K" (default), "2K", or "4K". Use "2K" when the
-                   user needs a sharper or higher-resolution result (profile pictures,
-                   wallpapers, edits of high-resolution photos) - same price as 1K.
-                   Use "4K" only for print or when explicitly asked (~1.8x the cost).
-        use_search: Ground the image in Google Search results. Use for images that depend
-                   on real-world or current facts (today's weather, recent events, real
-                   products, landmarks, people's public appearance, data infographics).
-        reference_images: Which uploaded images FROM THE CURRENT MESSAGE to use as reference.
-                         Options: "all" (use all uploaded images), "0" (first image),
-                         "0,1" (first and second), etc. None means generate from scratch.
-        history_image_message_id: Message ID of a previously uploaded image to use as reference.
-                                 Found in history metadata as "id" in format "message_id:file_index".
-        history_image_file_index: File index within the message (default 0 for first file).
+def image_tool() -> BaseTool:
+    """The generate_image tool for the active provider: OpenAI's offers no
+    search grounding. Both run on whichever provider is active at call time."""
+    if provider_of(resolve("image")) == "openai":
+        return _generate_image_without_search
+    return generate_image
 
-    Returns:
-        JSON with the prompt used and base64 image data, or an error message
-    """
+
+def _generate(
+    prompt: str,
+    aspect_ratio: str,
+    image_size: str,
+    use_search: bool,
+    reference_images: str | None,
+    history_image_message_id: str | None,
+    history_image_file_index: int,
+) -> str:
     # Unattended runs: blocked unless the job grants it
     check_autonomous_permission("generate_image", {"prompt": prompt})
 
@@ -87,63 +146,47 @@ def generate_image(
         return normalized
     prompt, image_size = normalized
 
-    try:
-        logger.debug(
-            "Starting image generation",
-            extra={
-                "model": Config.IMAGE_GENERATION_MODEL,
-                "aspect_ratio": aspect_ratio,
-                "image_size": image_size,
-                "use_search": use_search,
-                "has_reference_images": reference_images is not None,
-                "has_history_image": history_image_message_id is not None,
-            },
+    model = resolve("image")
+    logger.debug(
+        "Starting image generation",
+        extra={
+            "model": model,
+            "aspect_ratio": aspect_ratio,
+            "image_size": image_size,
+            "use_search": use_search,
+            "has_reference_images": reference_images is not None,
+            "has_history_image": history_image_message_id is not None,
+        },
+    )
+    references: list[dict[str, str]] = []
+    if history_image_message_id:
+        history_image = _history_image(history_image_message_id, history_image_file_index)
+        if isinstance(history_image, str):
+            return history_image
+        references.append(history_image)
+    if reference_images:
+        references.extend(_reference_images(reference_images))
+
+    if provider_of(model) == "openai":
+        result = generate_with_openai(
+            model,
+            prompt,
+            size=openai_size(aspect_ratio),
+            quality=openai_quality(image_size),
+            references=references,
         )
-        client = shared_genai_client()
-
-        # Build contents - either text-only or multimodal with reference images
-        history_image_data: dict[str, str] | None = None
-
-        # Handle history image reference (from earlier in conversation)
-        if history_image_message_id:
-            history_image = _history_image(history_image_message_id, history_image_file_index)
-            if isinstance(history_image, str):
-                return history_image
-            history_image_data = history_image
-
-        contents = _generation_contents(prompt, history_image_data, reference_images)
-
-        # Generate image using Gemini image generation model
-        # The model generates one final image by default (uses internal "thinking" to iterate)
-        logger.debug("Calling Gemini image generation API")
-        response = client.models.generate_content(
-            model=Config.IMAGE_GENERATION_MODEL,
-            contents=contents,
-            config=types.GenerateContentConfig(
-                response_modalities=["IMAGE"],
-                image_config=types.ImageConfig(aspect_ratio=aspect_ratio, image_size=image_size),
-                tools=[types.Tool(google_search=types.GoogleSearch())] if use_search else None,
-            ),
+    else:
+        result = generate_with_gemini(
+            model,
+            prompt,
+            aspect_ratio=aspect_ratio,
+            image_size=image_size,
+            use_search=use_search,
+            references=references,
         )
-        logger.debug("Image generation API call completed")
-
-        return _image_result(response, prompt, aspect_ratio, image_size, reference_images)
-
-    except genai_errors.ClientError as e:
-        error_msg = str(e)
-        logger.warning("Image generation client error", extra={"error": error_msg})
-        # Provide user-friendly error messages for common issues
-        if "SAFETY" in error_msg.upper() or "BLOCKED" in error_msg.upper():
-            return tool_error(
-                "The image generation was blocked due to safety filters. Please try a different prompt."
-            )
-        return tool_error(f"Image generation failed: {error_msg}")
-    except genai_errors.ServerError as e:
-        logger.exception("Image generation server error", extra={"error": str(e)})
-        return tool_error("Image generation service temporarily unavailable. Please try again.")
-    except genai_errors.APIError as e:
-        logger.exception("Image generation API error", extra={"error": str(e)})
-        return tool_error(f"Image generation failed: {e}")
+    if isinstance(result, str):
+        return result
+    return _image_result(result, prompt, aspect_ratio, image_size, reference_images)
 
 
 def _normalized_request(prompt: str, aspect_ratio: str, image_size: str) -> tuple[str, str] | str:
@@ -258,27 +301,20 @@ def _reference_indices(reference_images: str, image_count: int) -> list[int]:
         return []
 
 
-def _reference_image_parts(reference_images: str) -> list[dict[str, Any]]:
-    """Inline-data parts for the current message's images named by reference_images."""
-    # Get files from context for image-to-image editing
+def _reference_images(reference_images: str) -> list[dict[str, str]]:
+    """The current message's images named by reference_images, base64."""
     files = get_current_message_files()
     if not files:
         logger.warning("reference_images specified but no files in current message")
         return []
-    # Filter to only image files
     image_files = [f for f in files if f.get("type", "").startswith("image/")]
     if not image_files:
         logger.warning("reference_images specified but no image files found in uploads")
         return []
 
     indices = _reference_indices(reference_images, len(image_files))
-    parts = [
-        {
-            "inline_data": {
-                "mime_type": image_files[idx]["type"],
-                "data": image_files[idx]["data"],  # Already base64
-            }
-        }
+    images = [
+        {"mime_type": image_files[idx]["type"], "data": image_files[idx]["data"]}
         for idx in indices
         if 0 <= idx < len(image_files)
     ]
@@ -286,134 +322,52 @@ def _reference_image_parts(reference_images: str) -> list[dict[str, Any]]:
         logger.debug(
             "Added current message reference images to generation request",
             extra={
-                "reference_image_count": len(parts),
+                "reference_image_count": len(images),
                 "total_available_images": len(image_files),
             },
         )
-    return parts
-
-
-def _generation_contents(
-    prompt: str, history_image_data: dict[str, str] | None, reference_images: str | None
-) -> Any:
-    """The prompt alone, or the prompt followed by its reference images."""
-    if not reference_images and not history_image_data:
-        return prompt  # Default: text-only
-
-    # Start building multimodal contents
-    contents: list[Any] = [prompt]
-
-    # Add history image first if present
-    if history_image_data:
-        contents.append(
-            {
-                "inline_data": {
-                    "mime_type": history_image_data["mime_type"],
-                    "data": history_image_data["data"],
-                }
-            }
-        )
-        logger.debug("Added history image to generation request")
-
-    # Add current message reference images if specified
-    if reference_images:
-        contents.extend(_reference_image_parts(reference_images))
-
-    # Log total reference images
-    total_refs = len(contents) - 1  # Subtract 1 for the prompt
-    if total_refs > 0:
-        logger.debug(
-            "Total reference images for generation",
-            extra={"count": total_refs},
-        )
-    return contents
-
-
-def _usage_metadata(response: Any) -> dict[str, Any] | None:
-    """Token usage of the generation for cost tracking, when the response has it."""
-    if not (hasattr(response, "usage_metadata") and response.usage_metadata):
-        return None
-    usage = response.usage_metadata
-    usage_metadata_dict: dict[str, Any] = {
-        "prompt_token_count": getattr(usage, "prompt_token_count", 0) or 0,
-        "candidates_token_count": getattr(usage, "candidates_token_count", 0) or 0,
-        "thoughts_token_count": getattr(usage, "thoughts_token_count", 0) or 0,
-        "total_token_count": getattr(usage, "total_token_count", 0) or 0,
-    }
-    # Image output tokens bill ~10x text tokens; record them separately
-    details = getattr(usage, "candidates_tokens_details", None)
-    if isinstance(details, list) and details:
-        usage_metadata_dict["image_output_token_count"] = sum(
-            d.token_count or 0 for d in details if d.modality == types.MediaModality.IMAGE
-        )
-    logger.debug(
-        "Image generation usage metadata extracted",
-        extra=usage_metadata_dict,
-    )
-    return usage_metadata_dict
+    return images
 
 
 def _image_result(
-    response: Any,
+    image: ImageResult,
     prompt: str,
     aspect_ratio: str,
     image_size: str,
     reference_images: str | None,
 ) -> str:
-    """The tool result for a generation response: its image, or why there is none."""
-    # Extract usage metadata for cost tracking
-    usage_metadata_dict = _usage_metadata(response)
-
-    # Extract image from response
-    if not response.candidates:
-        logger.warning("No candidates in image generation response")
-        return tool_error("No image generated. The model may have refused the request.")
-
-    candidate = response.candidates[0]
-    if not candidate.content or not candidate.content.parts:
-        logger.warning("No content/parts in image generation response")
-        return tool_error("No image generated. The model may have refused the request.")
-
-    for part in candidate.content.parts:
-        image_data = part.inline_data if hasattr(part, "inline_data") else None
-        # Encode to base64
-        if not image_data or image_data.data is None:
-            continue
-        image_base64 = base64.b64encode(image_data.data).decode("utf-8")
-        logger.info(
-            "Image generated successfully",
-            extra={
-                "image_size_bytes": len(image_data.data),
-                "image_size": image_size,
-                "mime_type": image_data.mime_type,
-                "aspect_ratio": aspect_ratio,
-                "used_reference_images": reference_images is not None,
-            },
-        )
-        # Return TWO things:
-        # 1. A summary for the LLM (no image data - to avoid sending 500KB back to the model)
-        # 2. The full image data stored in a special field that gets extracted server-side
-        #
-        # The LLM only sees the summary, which confirms the image was generated.
-        # The server extracts _full_result for storage and display.
-        result: dict[str, Any] = {
-            "success": True,
-            "prompt": prompt,
+    """The tool result for a generated image."""
+    logger.info(
+        "Image generated successfully",
+        extra={
+            "image_size_bytes": len(image.data),
+            "image_size": image_size,
+            "mime_type": image.mime_type,
             "aspect_ratio": aspect_ratio,
-            "message": "Image generated successfully. The image will be displayed to the user.",
-            # This field is extracted server-side and NOT sent to the LLM
-            "_full_result": {
-                "image": {
-                    "data": image_base64,
-                    "mime_type": image_data.mime_type or "image/png",
-                },
+            "used_reference_images": reference_images is not None,
+            "model": image.usage.get("model") if image.usage else None,
+        },
+    )
+    # Return TWO things:
+    # 1. A summary for the LLM (no image data - to avoid sending 500KB back to the model)
+    # 2. The full image data stored in a special field that gets extracted server-side
+    #
+    # The LLM only sees the summary, which confirms the image was generated.
+    # The server extracts _full_result for storage and display.
+    result: dict[str, object] = {
+        "success": True,
+        "prompt": prompt,
+        "aspect_ratio": aspect_ratio,
+        "message": "Image generated successfully. The image will be displayed to the user.",
+        # This field is extracted server-side and NOT sent to the LLM
+        "_full_result": {
+            "image": {
+                "data": base64.b64encode(image.data).decode("utf-8"),
+                "mime_type": image.mime_type,
             },
-        }
-        # Include usage_metadata for cost tracking
-        if usage_metadata_dict:
-            result["usage_metadata"] = usage_metadata_dict
-
-        return json.dumps(result)
-
-    logger.warning("No image data found in response parts")
-    return tool_error("No image data found in response")
+        },
+    }
+    # Include usage_metadata for cost tracking
+    if image.usage:
+        result["usage_metadata"] = image.usage
+    return json.dumps(result)

@@ -38,7 +38,7 @@ from src.agent.tools.file_retrieval import retrieve_file
 from src.agent.tools.garmin import garmin_connect, is_garmin_available
 from src.agent.tools.garmin_workout import garmin_workout
 from src.agent.tools.google_calendar import google_calendar, is_google_calendar_available
-from src.agent.tools.image_generation import generate_image
+from src.agent.tools.image_generation import generate_image, image_tool
 from src.agent.tools.instructions_tool import propose_instruction_change
 from src.agent.tools.integration_status import INTEGRATION_TOOLS
 from src.agent.tools.memory import manage_memory, search_memory
@@ -112,13 +112,24 @@ def get_available_tools() -> list[Any]:
     """Get the list of available tools, including execute_code if Docker is available.
 
     This function checks Docker availability on first call and caches the result.
+    The image tool's schema follows the active provider (a database read).
     """
+    return _available_tools(image_tool())
+
+
+def available_tool_names() -> set[str]:
+    """The names get_available_tools() would bind, without reading the
+    database (tool_display checks them at import, before migrations run)."""
+    return {tool.name for tool in _available_tools(generate_image)}
+
+
+def _available_tools(image: BaseTool) -> list[Any]:
     tools: list[Any] = [
         fetch_url,
         web_search,
         research,
         delegate_task,
-        generate_image,
+        image,
         retrieve_file,
         create_file,
         load_skill,
@@ -223,7 +234,8 @@ def _add_permitted_tools(
 ) -> None:
     """Append each permitted, available tool not already in `tools`."""
     for tool_name in granted_tools(permissions):
-        tool = _TOOL_MAP.get(tool_name)
+        # The image tool's schema follows the active provider
+        tool = image_tool() if tool_name == "generate_image" else _TOOL_MAP.get(tool_name)
         if tool is None or tool in tools:
             continue
         # Check availability for integration tools
@@ -398,7 +410,7 @@ def _unrestricted_job_tools(user_id: str) -> list[Any]:
         tools.append(execute_code)
     if Config.BROWSER_ENABLED and is_browser_available():
         tools.append(browser)
-    tools.append(generate_image)
+    tools.append(image_tool())
     # Unrestricted agents keep memory access; restricted ones must ask for it.
     # The saved documents go with it: such a run is shown their list
     tools.extend([manage_memory, manage_documents, open_document])
@@ -545,6 +557,7 @@ __all__ = [  # noqa: RUF022 - grouped by kind, not alphabetically
     "is_whatsapp_available",
     "is_places_available",
     # Tool lists
+    "available_tool_names",
     "get_available_tools",
     "get_tools_for_request",
     "tools_for_grants",
