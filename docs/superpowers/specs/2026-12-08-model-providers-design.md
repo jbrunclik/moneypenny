@@ -251,3 +251,18 @@ replaced by the real adapter.
 - Flex availability on Foundry.
 - Test strategy per `.claude/rules/` (TDD; desktop + mobile check of the
   admin control and picker).
+
+## Verified (Dec 8 2026, Task 0 spike against gpt-6.1-terra on Foundry)
+
+`langchain-openai` 1.8.8 `ChatOpenAI(use_responses_api=True, reasoning={"effort":
+"medium", "summary": "auto"}, store=False, output_version="responses/v1")` does
+everything the adapter needs, so the adapter is a `ChatOpenAI` subclass (no raw
+SDK model):
+
+- streaming yields `reasoning` blocks with summary text and `text` blocks;
+- a bound-tools loop with `store=False` works without `previous_response_id`,
+  and replaying that history (reasoning items included) on the next turn works;
+- a Gemini-shaped history (thinking blocks, signature kwargs, Gemini tool-call
+  ids) is accepted both raw and with thinking blocks stripped;
+- an OpenAI history (reasoning items in content) is accepted by Gemini 4
+  Hydrogen raw and as text only.
