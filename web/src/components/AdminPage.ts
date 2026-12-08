@@ -6,6 +6,7 @@
  */
 import { admin } from '../api/admin';
 import { createDeviceChecksSection } from './AdminDeviceChecks';
+import { createModelProviderSection } from './AdminModelProvider';
 import type { AdminOverview } from '../types/api';
 import { createElement, createSvgElement } from '../utils/dom';
 import { getFocusableElements, trapTabKey } from '../utils/focus-trap';
@@ -380,7 +381,7 @@ function onKeydown(e: KeyboardEvent): void {
 async function load(body: HTMLElement, options: AdminPageOptions): Promise<void> {
   body.innerHTML = '<p class="admin-loading">Loading…</p>';
   try {
-    body.replaceChildren(...renderAdminOverview(await admin.getOverview()));
+    body.replaceChildren(createModelProviderSection(), ...renderAdminOverview(await admin.getOverview()));
     const { onRunDeviceChecks } = options;
     if (onRunDeviceChecks) {
       const runChecks = (): void => {

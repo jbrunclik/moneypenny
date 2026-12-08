@@ -5,6 +5,7 @@ from collections.abc import Generator, Iterator
 from typing import Any
 from unittest.mock import MagicMock
 
+from src.utils.model_roles import shown_model
 from tests.e2e_server.context import MOCK_CONFIG
 
 # Release-gated thinking (thinking_until_released): flush re-send, poll, cap
@@ -190,7 +191,8 @@ def _token_events(
 def _fallback_events(fallback_model: str | None) -> Generator[dict[str, Any]]:
     """The model_fallback event chat_node emits when the turn's model is down."""
     if fallback_model:
-        yield {"type": "model_fallback", "to": fallback_model}
+        # The slot, as chat_node emits it; the saved usage keeps the model id
+        yield {"type": "model_fallback", "to": shown_model(fallback_model)}
 
 
 def _final_event(

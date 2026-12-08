@@ -43,6 +43,27 @@ test.describe('Admin page', () => {
     await expect(adminPage.locator('.admin-chart rect')).toHaveCount(30);
   });
 
+  test('switches the model provider; the picker still shows the three tiers', async ({ page }) => {
+    await page.goto('/');
+    await openUserMenu(page);
+    await page.click('#admin-btn');
+
+    const section = page.locator('.model-provider-section');
+    const gemini = section.locator('.model-provider-option[data-provider="gemini"]');
+    const openai = section.locator('.model-provider-option[data-provider="openai"]');
+    await expect(gemini).toHaveAttribute('aria-pressed', 'true');
+    await openai.click();
+    await expect(openai).toHaveAttribute('aria-pressed', 'true');
+    await expect(gemini).toHaveAttribute('aria-pressed', 'false');
+
+    await page.keyboard.press('Escape');
+    await page.reload();
+    await page.click('#model-selector-btn');
+    const names = page.locator('#model-dropdown .model-option .model-name');
+    await expect(names).toHaveText(['Fast', 'Balanced', 'Advanced']);
+    await expect(page.locator('#model-dropdown')).not.toContainText(/gemini|gpt/i);
+  });
+
   test('closes with Escape and with Back', async ({ page }) => {
     await page.goto('/');
     await openUserMenu(page);

@@ -14,8 +14,8 @@ import {
 function setConversationModel(model: string): void {
   useStore.setState({
     models: [
-      { id: 'gemini-4-hydrogen', short_name: 'Fast', description: 'Quick everyday answers' },
-      { id: 'gemini-4-carbon', short_name: 'Advanced', description: 'The most thorough answers' },
+      { id: 'fast', short_name: 'Fast', description: 'Quick everyday answers' },
+      { id: 'advanced', short_name: 'Advanced', description: 'The most thorough answers' },
     ],
     currentConversation: { id: 'c1', title: 't', model, created_at: '', updated_at: '' },
   } as never);
@@ -38,33 +38,35 @@ function reply(id = 'm1'): { messageEl: HTMLElement; wrapper: HTMLElement } {
 
 describe('model fallback note', () => {
   beforeEach(() => {
-    setConversationModel('gemini-4-carbon');
+    setConversationModel('advanced');
   });
 
   it('names the model that did not answer and the one that did', () => {
-    expect(modelFallbackText('gemini-4-hydrogen')).toBe(
+    expect(modelFallbackText('fast')).toBe(
       "Advanced wasn't responding, so Fast answered instead."
     );
   });
 
   it('still reads right once the chat was switched to the fallback model', () => {
-    setConversationModel('gemini-4-hydrogen');
-    expect(modelFallbackText('gemini-4-hydrogen')).toBe(
+    setConversationModel('fast');
+    expect(modelFallbackText('fast')).toBe(
       "The chat's model wasn't responding, so Fast answered instead."
     );
   });
 
-  it('shows an unknown model by its id', () => {
-    expect(modelFallbackText('gemini-other')).toBe(
-      "Advanced wasn't responding, so gemini-other answered instead."
-    );
+  it('names a slot missing from the picker by the slot', () => {
+    expect(modelFallbackText('balanced')).toBe("Advanced wasn't responding, so Balanced answered instead.");
+  });
+
+  it('never shows a model id', () => {
+    expect(modelFallbackText('gemini-other')).toBe("Advanced wasn't responding, so another model answered instead.");
   });
 
   it('sits above the actions, once', () => {
     const { wrapper } = reply();
 
-    appendModelFallbackNote(wrapper, 'gemini-4-hydrogen');
-    appendModelFallbackNote(wrapper, 'gemini-4-hydrogen');
+    appendModelFallbackNote(wrapper, 'fast');
+    appendModelFallbackNote(wrapper, 'fast');
 
     const notes = wrapper.querySelectorAll('.message-model-fallback');
     expect(notes).toHaveLength(1);
@@ -77,7 +79,7 @@ describe('model fallback note', () => {
     const { messageEl, wrapper } = reply();
     wrapper.querySelector('.message-actions')?.remove();
 
-    showModelFallbackNote(messageEl, 'gemini-4-hydrogen');
+    showModelFallbackNote(messageEl, 'fast');
 
     expect(wrapper.lastElementChild?.classList.contains('message-model-fallback')).toBe(true);
   });
@@ -86,7 +88,7 @@ describe('model fallback note', () => {
     const { messageEl, wrapper } = reply('');
     const regenerate = vi.fn();
     document.addEventListener('message:regenerate', regenerate);
-    appendModelFallbackNote(wrapper, 'gemini-4-hydrogen');
+    appendModelFallbackNote(wrapper, 'fast');
     const retry = wrapper.querySelector<HTMLButtonElement>('.message-model-fallback-retry');
 
     retry?.click();

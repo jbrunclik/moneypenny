@@ -90,6 +90,15 @@ describe('ModelSelector', () => {
       expect(buttonLabel()).toBe('Pro');
     });
 
+    it('labels a slot by its name and description, never a model id', () => {
+      useStore.setState({
+        models: [{ id: 'balanced', short_name: 'Balanced', description: 'Thoughtful everyday answers' }],
+      });
+      renderModelDropdown();
+      expect(option('balanced').textContent).toBe('BalancedThoughtful everyday answers');
+      expect(option('balanced').textContent).not.toMatch(/gemini|gpt/i);
+    });
+
     it('shows the full name under the short one, and escapes model text', () => {
       renderModelDropdown();
       expect(option('fast').querySelector('.model-option-desc')?.textContent).toBe('Gemini Flash');

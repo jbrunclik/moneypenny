@@ -11,15 +11,19 @@ import { WARNING_ICON, setIcon } from '../../utils/icons';
 
 const NOTE_CLASS = 'message-model-fallback';
 
-function shortName(modelId: string | undefined): string | null {
-  if (!modelId) return null;
-  const model = useStore.getState().models.find((m) => m.id === modelId);
-  return model?.short_name ?? modelId;
+/** Slot names for a slot the user's picker lacks (an admin-only one) */
+const SLOT_NAMES: Record<string, string> = { fast: 'Fast', balanced: 'Balanced', advanced: 'Advanced' };
+
+/** The slot's short name; never a model id (the picker shows none) */
+function shortName(slot: string | undefined): string | null {
+  if (!slot) return null;
+  const model = useStore.getState().models.find((m) => m.id === slot);
+  return model?.short_name ?? SLOT_NAMES[slot] ?? null;
 }
 
 /** "Advanced wasn't responding, so Fast answered instead." */
 export function modelFallbackText(toModelId: string): string {
-  const to = shortName(toModelId) ?? toModelId;
+  const to = shortName(toModelId) ?? 'another model';
   const fromId = useStore.getState().currentConversation?.model;
   const from = fromId && fromId !== toModelId ? shortName(fromId) : null;
   return from

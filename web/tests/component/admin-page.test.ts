@@ -269,3 +269,62 @@ describe('openAdminPage', () => {
     expect(document.querySelector('.admin-page .admin-error')).not.toBeNull();
   });
 });
+
+describe('model provider section', () => {
+  afterEach(() => {
+    closeAdminPage();
+    vi.restoreAllMocks();
+  });
+
+  async function openWith(state: { active: 'gemini' | 'openai'; available: ('gemini' | 'openai')[] }) {
+    vi.spyOn(admin, 'getOverview').mockResolvedValue(overview());
+    vi.spyOn(admin, 'getModelProvider').mockResolvedValue(state);
+    await openAdminPage();
+    await vi.waitFor(() => {
+      expect(document.querySelectorAll('.model-provider-option')).toHaveLength(2);
+    });
+    return document.querySelector<HTMLElement>('.model-provider-section');
+  }
+
+  function option(section: HTMLElement | null, provider: string): HTMLButtonElement {
+    const button = section?.querySelector<HTMLButtonElement>(`.model-provider-option[data-provider="${provider}"]`);
+    if (!button) throw new Error(`no ${provider} option`);
+    return button;
+  }
+
+  it('renders both providers, the active one pressed', async () => {
+    const section = await openWith({ active: 'gemini', available: ['gemini', 'openai'] });
+    expect(section?.querySelector('h2')?.textContent).toBe('Model provider');
+    expect(option(section, 'gemini').getAttribute('aria-pressed')).toBe('true');
+    expect(option(section, 'openai').getAttribute('aria-pressed')).toBe('false');
+    expect(option(section, 'openai').disabled).toBe(false);
+  });
+
+  it('disables a provider without credentials', async () => {
+    const section = await openWith({ active: 'gemini', available: ['gemini'] });
+    expect(option(section, 'openai').disabled).toBe(true);
+    expect(option(section, 'openai').textContent).toContain('credentials missing');
+  });
+
+  it('switches the provider on click', async () => {
+    const section = await openWith({ active: 'gemini', available: ['gemini', 'openai'] });
+    const put = vi
+      .spyOn(admin, 'setModelProvider')
+      .mockResolvedValue({ active: 'openai', available: ['gemini', 'openai'] });
+    option(section, 'openai').click();
+    expect(put).toHaveBeenCalledWith('openai');
+    await vi.waitFor(() => {
+      expect(option(section, 'openai').getAttribute('aria-pressed')).toBe('true');
+    });
+  });
+
+  it('shows the refusal when a switch fails', async () => {
+    const section = await openWith({ active: 'gemini', available: ['gemini', 'openai'] });
+    vi.spyOn(admin, 'setModelProvider').mockRejectedValue(new Error('openai has no credentials'));
+    option(section, 'openai').click();
+    await vi.waitFor(() => {
+      expect(section?.querySelector('.admin-error')?.textContent).toContain('could not be switched');
+    });
+    expect(option(section, 'gemini').getAttribute('aria-pressed')).toBe('true');
+  });
+});

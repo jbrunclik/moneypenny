@@ -106,6 +106,12 @@ describe('AgentEditor', () => {
     expect(field('.agent-editor-save').textContent?.trim()).toBe('Create Agent');
   });
 
+  it('names each model option by its short name only', async () => {
+    await open();
+    const labels = [...field<HTMLSelectElement>('#agent-model').options].map((o) => o.textContent);
+    expect(labels).toEqual(['One', 'Two']);
+  });
+
   it('leaves out the model field when only one model is offered', async () => {
     useStore.setState({ models: [{ id: 'm1', description: 'Model One', short_name: 'One' }] as never });
     const { result } = await open();

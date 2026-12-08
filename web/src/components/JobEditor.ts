@@ -314,7 +314,7 @@ function modelField(model: string): HTMLElement | null {
     el(
       'select',
       { id: 'agent-model', class: 'form-input form-select' },
-      models.map((m) => option(m.id, `${m.short_name} - ${m.description}`, model === m.id))
+      models.map((m) => option(m.id, m.short_name, model === m.id))
     ),
     help('The LLM model used when running this agent.'),
   ]);

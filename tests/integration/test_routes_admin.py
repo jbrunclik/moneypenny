@@ -147,3 +147,60 @@ class TestSpendStatus:
 
     def test_requires_a_token(self, client: FlaskClient) -> None:
         assert client.get("/api/users/me/spend-status").status_code == 401
+
+
+class TestModelProvider:
+    URL = "/api/admin/model-provider"
+
+    def test_refuses_a_regular_user(
+        self, client: FlaskClient, auth_headers: dict[str, str]
+    ) -> None:
+        with patch.object(Config, "ADMIN_EMAILS", ["someone-else@example.com"]):
+            response = client.put(self.URL, json={"provider": "gemini"}, headers=auth_headers)
+            assert response.status_code == 403
+            assert client.get(self.URL, headers=auth_headers).status_code == 403
+
+    def test_lists_which_providers_have_credentials(
+        self, client: FlaskClient, auth_headers: dict[str, str], test_user: User
+    ) -> None:
+        with (
+            patch.object(Config, "ADMIN_EMAILS", [test_user.email]),
+            patch.object(Config, "GEMINI_API_KEY", "key"),
+            patch.object(Config, "FOUNDRY_API_KEY", ""),
+        ):
+            response = client.get(self.URL, headers=auth_headers)
+        assert response.status_code == 200
+        assert response.get_json() == {"active": "gemini", "available": ["gemini"]}
+
+    def test_switching_without_credentials_is_refused(
+        self, client: FlaskClient, auth_headers: dict[str, str], test_user: User
+    ) -> None:
+        with (
+            patch.object(Config, "ADMIN_EMAILS", [test_user.email]),
+            patch.object(Config, "GEMINI_API_KEY", "key"),
+            patch.object(Config, "FOUNDRY_API_KEY", ""),
+        ):
+            response = client.put(self.URL, json={"provider": "openai"}, headers=auth_headers)
+            assert response.status_code == 400
+            assert "openai has no credentials" in response.get_json()["error"]["message"]
+            assert client.get(self.URL, headers=auth_headers).get_json()["active"] == "gemini"
+
+    def test_switches_the_provider(
+        self, client: FlaskClient, auth_headers: dict[str, str], test_user: User
+    ) -> None:
+        with (
+            patch.object(Config, "ADMIN_EMAILS", [test_user.email]),
+            patch.object(Config, "GEMINI_API_KEY", "key"),
+            patch.object(Config, "FOUNDRY_ENDPOINT", "https://example.test/"),
+            patch.object(Config, "FOUNDRY_API_KEY", "key"),
+        ):
+            response = client.put(self.URL, json={"provider": "openai"}, headers=auth_headers)
+            assert response.status_code == 200
+            assert response.get_json() == {"active": "openai", "available": ["gemini", "openai"]}
+
+    def test_rejects_an_unknown_provider(
+        self, client: FlaskClient, auth_headers: dict[str, str], test_user: User
+    ) -> None:
+        with patch.object(Config, "ADMIN_EMAILS", [test_user.email]):
+            response = client.put(self.URL, json={"provider": "llama"}, headers=auth_headers)
+        assert response.status_code == 400

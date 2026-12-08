@@ -27,6 +27,8 @@ type MaybeAbsent<T> = Omit<T, NullableKeys<T>> & Partial<Pick<T, NullableKeys<T>
 // Admin page and spend status (S12)
 export type AdminOverview = Schemas['AdminOverviewResponse'];
 export type SpendStatus = Schemas['SpendStatusResponse'];
+export type ModelProviderState = Schemas['ModelProviderResponse'];
+export type ModelProvider = ModelProviderState['active'];
 // Device check runner (admin page)
 export type DeviceCheckRun = Schemas['DeviceCheckRun'];
 export type DeviceCheckRunRequest = Schemas['DeviceCheckRunRequest'];

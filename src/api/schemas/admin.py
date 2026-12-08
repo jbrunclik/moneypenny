@@ -2,7 +2,8 @@
 
 from pydantic import Field
 
-from src.api.schemas.base import ResponseModel, Timestamp
+from src.api.schemas.base import RequestModel, ResponseModel, Timestamp
+from src.utils.model_roles import Provider
 
 
 class Money(ResponseModel):
@@ -147,3 +148,14 @@ class SpendStatusResponse(ResponseModel):
     today: Money
     threshold_usd: float
     over_threshold: bool
+
+
+class ModelProviderResponse(ResponseModel):
+    """The provider serving every model role, and which ones could."""
+
+    active: Provider
+    available: list[Provider] = Field(..., description="Providers with complete credentials")
+
+
+class ModelProviderRequest(RequestModel):
+    provider: Provider

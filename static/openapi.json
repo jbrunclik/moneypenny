@@ -3047,6 +3047,115 @@
         "summary": "The user opened the standing chat: its messages so far are read."
       }
     },
+    "/api/admin/model-provider": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelProviderResponse"
+                }
+              }
+            },
+            "description": "Successful response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "tags": [
+          "Admin"
+        ],
+        "summary": "The provider serving every model role, and which ones have credentials."
+      },
+      "put": {
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelProviderResponse"
+                }
+              }
+            },
+            "description": "Successful response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Switch every model role to another provider from the next model call.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelProviderRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/projects/{project_id}": {
       "get": {
         "parameters": [
@@ -15755,6 +15864,54 @@
           "was_reset"
         ],
         "title": "PlannerConversationResponse",
+        "type": "object"
+      },
+      "ModelProviderResponse": {
+        "description": "The provider serving every model role, and which ones could.",
+        "properties": {
+          "active": {
+            "enum": [
+              "gemini",
+              "openai"
+            ],
+            "title": "Active",
+            "type": "string"
+          },
+          "available": {
+            "description": "Providers with complete credentials",
+            "items": {
+              "enum": [
+                "gemini",
+                "openai"
+              ],
+              "type": "string"
+            },
+            "title": "Available",
+            "type": "array"
+          }
+        },
+        "required": [
+          "active",
+          "available"
+        ],
+        "title": "ModelProviderResponse",
+        "type": "object"
+      },
+      "ModelProviderRequest": {
+        "properties": {
+          "provider": {
+            "enum": [
+              "gemini",
+              "openai"
+            ],
+            "title": "Provider",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider"
+        ],
+        "title": "ModelProviderRequest",
         "type": "object"
       },
       "ProjectDetailResponse.ProjectDocumentResponse": {

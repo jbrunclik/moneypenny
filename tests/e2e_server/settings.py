@@ -11,6 +11,10 @@ PROJECT_ROOT = Path(__file__).parent.parent.parent
 os.environ["FLASK_ENV"] = "testing"
 os.environ["E2E_TESTING"] = "true"  # Enable auth bypass for E2E tests
 os.environ["GEMINI_API_KEY"] = "test-api-key-for-e2e"
+# Both providers have credentials, so the admin page can switch between them;
+# the .invalid host never resolves, so nothing reaches a real endpoint
+os.environ["FOUNDRY_ENDPOINT"] = "https://foundry.invalid/"
+os.environ["FOUNDRY_API_KEY"] = "test-foundry-key-for-e2e"
 os.environ["GOOGLE_CLIENT_ID"] = "test-client-id"
 os.environ["JWT_SECRET_KEY"] = "test-secret-key-for-e2e-testing"
 os.environ["ALLOWED_EMAILS"] = "*"  # Allow all emails in E2E tests
