@@ -60,7 +60,8 @@ class TestSideChatModel:
 
         assert model_id == "gpt-6-luna"
         assert not isinstance(model, ChatGoogleGenerativeAI)
-        assert model.reasoning == {"effort": "low"}  # type: ignore[attr-defined]
+        effort = Config.OPENAI_REASONING_EFFORT["light"]
+        assert model.reasoning == {"effort": effort}  # type: ignore[attr-defined]
         assert model.tool_rules is False  # type: ignore[attr-defined]
 
     def test_gemini_serves_it_by_default(self) -> None:

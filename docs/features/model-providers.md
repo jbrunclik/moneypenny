@@ -77,7 +77,17 @@ production `.env`, never in the repo.
   ([src/agent/openai_chat.py](../../src/agent/openai_chat.py)). It is stateless
   (`store=false`), maps `thinking_level` to `reasoning.effort` and uses
   `reasoning.summary="auto"`, so the thinking view works on both providers.
-  It sends no temperature.
+  It sends no temperature. The effort per role is `Config.OPENAI_REASONING_EFFORT`
+  (writer high; light medium, since the freshness gate at low wanted lookups
+  for weather and injury questions); a model built without a role takes its
+  slot's.
+- **Prompt rules**: chat turns on OpenAI get `OPENAI_TOOL_RULES` appended to the
+  system prompt, against habits the evals found in gpt-6.1-terra: promising
+  without the tool call, asking "shall I?" after a clear request (the shared
+  prompt's "Move [event] to [time]?" is for a change the agent infers), skipping
+  a requested item that resembles an existing one, clarifying questions in place
+  of an answer, and one product pick where the skill asks for 2-4. Side calls
+  go without them. Tune them with `--provider openai --only <cases>`.
 - **Attachments**: images and PDFs go inline. Video and audio are not sent;
   the turn gets "[Video '...' could not be attached: this assistant cannot
   watch videos. Tell the user.]", so the agent says so. The Gemini Files

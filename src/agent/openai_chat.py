@@ -17,7 +17,10 @@ from src.utils.files import media_unsupported_reason
 
 # Appended to the system prompt for OpenAI models only: the Gemini-tuned prompt
 # left gpt-6.1-terra saying "I'll remember" without calling manage_memory, and
-# describing a proposed reminder without its content (smoke evals, Dec 8 2026)
+# describing a proposed reminder without its content (smoke evals, Dec 8 2026).
+# The first full run (124/170, Dec 8 2026) added three habits: asking "shall I?"
+# after a clear request, skipping a requested item because a similar one
+# existed, and clarifying questions in place of an answer
 OPENAI_TOOL_RULES = """
 
 # Tool use rules
@@ -27,7 +30,23 @@ OPENAI_TOOL_RULES = """
   manage_memory before you reply - never only promise to remember it.
 - When a tool proposes something for the user to confirm on a card (a reminder,
   a scheduled job, a change), your reply still states what it is: for a
-  reminder, what it reminds them of and when."""
+  reminder, what it reminds them of and when.
+- A clear request to add, move, change or remove something is the go-ahead: make
+  the change with the tool in this turn, then say what you did. The rule to ask
+  "Move [event] to [time]?" first is for a change you infer; when the user names
+  the change ("it moved to 9:00, update it"), that message is the explicit yes. Do every item
+  the user listed; if one looks like something that already exists, still do it
+  and mention the existing one.
+- Answer first. When a detail is missing but a sensible assumption works, answer
+  on that assumption and state it in a few words; ask at most one short question,
+  after the answer, never instead of it. Asked to help with something (a
+  presentation, a plan, a text, a choice), start on it in this reply - an
+  outline, first points or a draft - then ask what to adjust.
+- A skill you loaded sets the shape of the answer: give what it asks for (for a
+  product choice, the 2-4 options it compares, with prices and shops), not a
+  single pick.
+- A question a dedicated tool answers (weather, a route, the calendar, tasks)
+  needs no research or web_search on top of it."""
 
 # Where langchain-google-genai keeps the thought signatures of tool calls
 _GEMINI_SIGNATURES_KEY = "__gemini_function_call_thought_signatures__"

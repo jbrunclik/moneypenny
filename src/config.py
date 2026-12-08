@@ -114,7 +114,9 @@ class Config:
         "fast": "medium",
         "balanced": "medium",
         "advanced": "medium",
-        "light": "low",
+        # The freshness gate at low wanted a lookup for weather and injury
+        # questions (2 and 3 of 3 calls); medium got 9/9, ~1 s slower (Dec 8 2026)
+        "light": "medium",
         "standard": "medium",
         "writer": "high",
     }
