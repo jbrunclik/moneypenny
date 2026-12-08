@@ -66,7 +66,7 @@ class Config:
             "standard": "gemini-4-hydrogen",
             "writer": "gemini-4-carbon",
             "embedding": "gemini-embedding-001",
-            "image": "gemini-3-pro-image",
+            "image": "gemini-nano-banana-3",
         },
         "openai": {
             "fast": "gpt-6.1-terra",
@@ -76,7 +76,8 @@ class Config:
             "standard": "gpt-6.1-terra",
             "writer": "gpt-6.2-sol",
             "embedding": "text-embedding-3-small",
-            "image": "gpt-image-2",
+            # Nano Banana 3 on both: no OpenAI image model is deployable for us
+            "image": "gemini-nano-banana-3",
         },
     }
     # What the picker shows: no model names, so the provider can change
@@ -361,13 +362,14 @@ class Config:
         "gpt-6-luna": {"input": 0.10, "cached_input": 0.01, "cache_write": 0.125, "output": 0.50},
         # Only the Data Zone meter is listed ($0.022); Global is 1/1.1 of it
         "text-embedding-3-small": {"input": 0.02, "cached_input": 0.02, "output": 0.0},
-        "gpt-image-2": {
-            "input": 5.00,  # text input
-            "cached_input": 1.25,
-            "output": 30.00,  # image output tokens (no separate text output meter)
-            "image_input": 8.00,
+        # Dec 2026 list: a 1K image is 1,120 tokens ($0.0336); 2K $0.0504, 4K $0.113
+        "gemini-nano-banana-3": {
+            "input": 1.50,  # text/image input
+            "cached_input": 1.50,  # no cached rate listed
+            "output": 7.50,  # text + thinking
             "image_output": 30.00,
         },
+        # Images saved before Dec 9 2026 (and model-less results) price as it
         "gemini-3-pro-image": {
             "input": 2.00,  # $2.00 per million input tokens (text prompts)
             "cached_input": 0.50,

@@ -1,22 +1,16 @@
-"""Image generation tool: Gemini or OpenAI, whichever provider is active\n(backends in image_backends.py)."""
+"""Image generation tool: Nano Banana 3 on either provider (image_backends.py)."""
 
 import base64
 import json
 
-from langchain_core.tools import BaseTool, tool
+from langchain_core.tools import tool
 
 from src.agent.tools.context import (
     get_conversation_context,
     get_current_message_files,
 )
 from src.agent.tools.errors import tool_error
-from src.agent.tools.image_backends import (
-    ImageResult,
-    generate_with_gemini,
-    generate_with_openai,
-    openai_quality,
-    openai_size,
-)
+from src.agent.tools.image_backends import ImageResult, generate_with_gemini
 from src.agent.tools.permission_check import check_autonomous_permission
 from src.config import Config
 from src.db.blob_store import get_blob_store
@@ -25,14 +19,13 @@ from src.services.model_provider import resolve
 from src.utils.files import StoredFile
 from src.utils.images import downscale_image_for_reference
 from src.utils.logging import get_logger
-from src.utils.model_roles import provider_of
 
 logger = get_logger(__name__)
 
 # Valid aspect ratios for image generation
 VALID_ASPECT_RATIOS = {"1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "4:5", "5:4", "21:9"}
 
-# Output resolutions; 1K and 2K cost the same, 4K costs ~1.8x
+# Output resolutions; on Nano Banana 3 2K costs ~1.5x a 1K image, 4K ~3.4x
 VALID_IMAGE_SIZES = {"1K", "2K", "4K"}
 
 
@@ -59,9 +52,12 @@ Args:
                  4:5 (social media portrait), 5:4, 21:9 (ultrawide banner)
     image_size: Output resolution: "1K" (default), "2K", or "4K". Use "2K" when the
                user needs a sharper or higher-resolution result (profile pictures,
-               wallpapers, edits of high-resolution photos) - same price as 1K.
-               Use "4K" only for print or when explicitly asked (~1.8x the cost).
-{search}    reference_images: Which uploaded images FROM THE CURRENT MESSAGE to use as reference.
+               wallpapers, edits of high-resolution photos) - ~1.5x the cost of 1K.
+               Use "4K" only for print or when explicitly asked (~3.4x the cost).
+    use_search: Ground the image in web search results. Use for images that depend
+               on real-world or current facts (today's weather, recent events, real
+               products, landmarks, people's public appearance, data infographics).
+    reference_images: Which uploaded images FROM THE CURRENT MESSAGE to use as reference.
                      Options: "all" (use all uploaded images), "0" (first image),
                      "0,1" (first and second), etc. None means generate from scratch.
     history_image_message_id: Message ID of a previously uploaded image to use as reference.
@@ -72,15 +68,8 @@ Returns:
     JSON with the prompt used and base64 image data, or an error message
 """
 
-# Gemini's image model can ground itself in web search results; OpenAI's
-# cannot (the agent researches first and puts what it found in the prompt)
-_SEARCH_ARG = """    use_search: Ground the image in web search results. Use for images that depend
-               on real-world or current facts (today's weather, recent events, real
-               products, landmarks, people's public appearance, data infographics).
-"""
 
-
-@tool("generate_image", description=_DESCRIPTION.format(search=_SEARCH_ARG))
+@tool("generate_image", description=_DESCRIPTION)
 def generate_image(
     prompt: str,
     aspect_ratio: str = "1:1",
@@ -99,34 +88,6 @@ def generate_image(
         history_image_message_id,
         history_image_file_index,
     )
-
-
-@tool("generate_image", description=_DESCRIPTION.format(search=""))
-def _generate_image_without_search(
-    prompt: str,
-    aspect_ratio: str = "1:1",
-    image_size: str = "1K",
-    reference_images: str | None = None,
-    history_image_message_id: str | None = None,
-    history_image_file_index: int = 0,
-) -> str:
-    return _generate(
-        prompt,
-        aspect_ratio,
-        image_size,
-        False,
-        reference_images,
-        history_image_message_id,
-        history_image_file_index,
-    )
-
-
-def image_tool() -> BaseTool:
-    """The generate_image tool for the active provider: OpenAI's offers no
-    search grounding. Both run on whichever provider is active at call time."""
-    if provider_of(resolve("image")) == "openai":
-        return _generate_image_without_search
-    return generate_image
 
 
 def _generate(
@@ -167,23 +128,14 @@ def _generate(
     if reference_images:
         references.extend(_reference_images(reference_images))
 
-    if provider_of(model) == "openai":
-        result = generate_with_openai(
-            model,
-            prompt,
-            size=openai_size(aspect_ratio),
-            quality=openai_quality(image_size),
-            references=references,
-        )
-    else:
-        result = generate_with_gemini(
-            model,
-            prompt,
-            aspect_ratio=aspect_ratio,
-            image_size=image_size,
-            use_search=use_search,
-            references=references,
-        )
+    result = generate_with_gemini(
+        model,
+        prompt,
+        aspect_ratio=aspect_ratio,
+        image_size=image_size,
+        use_search=use_search,
+        references=references,
+    )
     if isinstance(result, str):
         return result
     return _image_result(result, prompt, aspect_ratio, image_size, reference_images)

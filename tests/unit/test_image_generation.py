@@ -1,15 +1,13 @@
 """Unit tests for the generate_image tool (src/agent/tools/image_generation.py)."""
 
 import json
-from collections.abc import Iterator
 from unittest.mock import MagicMock, patch
 
 import pytest
 from google.genai import errors as genai_errors
 
 from src.agent.tools import generate_image
-from src.agent.tools.image_generation import VALID_ASPECT_RATIOS, image_tool
-from src.config import Config
+from src.agent.tools.image_generation import VALID_ASPECT_RATIOS
 from src.services.costs import calculate_image_generation_cost
 
 
@@ -617,87 +615,26 @@ class TestGenerationFailures:
         assert parsed["error"] == "No image data found in response"
 
 
-# --- Dec 2026: image generation on the active provider ----------------------
+# --- Dec 2026: Nano Banana 3 serves images on both providers -----------------
 
 
-def _openai_images(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
-    """A fake Foundry images client answering with one PNG."""
-    import base64
-    from types import SimpleNamespace
+@pytest.mark.parametrize("provider", ["gemini", "openai"])
+def test_images_run_on_nano_banana_3_whichever_provider_is_active(provider: str) -> None:
+    with (
+        patch("src.services.model_provider.active_provider", return_value=provider),
+        patch("src.agent.gemini_clients.genai.Client") as client_class,
+    ):
+        client = _mock_image_client(client_class)
+        parsed = json.loads(generate_image.invoke({"prompt": "a lake", "use_search": True}))
 
-    from src.agent.tools import image_backends
-
-    monkeypatch.setattr(Config, "FOUNDRY_ENDPOINT", "https://foundry.example/")
-    monkeypatch.setattr(Config, "FOUNDRY_API_KEY", "k")
-    usage = SimpleNamespace(
-        input_tokens=50,
-        output_tokens=1056,
-        input_tokens_details=SimpleNamespace(text_tokens=40, image_tokens=10),
-    )
-    answer = SimpleNamespace(
-        data=[SimpleNamespace(b64_json=base64.b64encode(b"png-bytes").decode())], usage=usage
-    )
-    client = MagicMock()
-    client.images.generate.return_value = answer
-    client.images.edit.return_value = answer
-    monkeypatch.setattr(image_backends, "_openai_client", lambda: client)
-    return client
+    assert parsed["success"] is True
+    assert client.models.generate_content.call_args.kwargs["model"] == "gemini-nano-banana-3"
 
 
-@pytest.fixture
-def on_openai() -> Iterator[None]:
-    with patch("src.services.model_provider.active_provider", return_value="openai"):
-        yield
-
-
-class TestImagesOnOpenAI:
-    def test_the_tool_offers_no_search_grounding(self, on_openai: None) -> None:
-        assert "use_search" not in image_tool().args
-        with patch("src.services.model_provider.active_provider", return_value="gemini"):
-            assert "use_search" in image_tool().args
-
-    def test_a_landscape_request_asks_for_the_nearest_landscape_size(
-        self, on_openai: None, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        client = _openai_images(monkeypatch)
-
-        parsed = json.loads(image_tool().invoke({"prompt": "a lake", "aspect_ratio": "16:9"}))
-
-        assert parsed["success"] is True
-        kwargs = client.images.generate.call_args.kwargs
-        assert (kwargs["model"], kwargs["size"]) == ("gpt-image-2", "1536x1024")
-        assert parsed["_full_result"]["image"]["mime_type"] == "image/png"
-        client.images.edit.assert_not_called()
-
-    def test_an_edit_of_a_history_image_uses_the_edit_endpoint(
-        self, on_openai: None, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        import base64
-
-        client = _openai_images(monkeypatch)
-        history = {"mime_type": "image/png", "data": base64.b64encode(b"old").decode()}
-        with patch("src.agent.tools.image_generation._history_image", return_value=history):
-            parsed = json.loads(
-                image_tool().invoke({"prompt": "make it blue", "history_image_message_id": "m1"})
-            )
-
-        assert parsed["success"] is True
-        client.images.generate.assert_not_called()
-        [image] = client.images.edit.call_args.kwargs["image"]
-        assert image[1] == b"old"
-
-    def test_its_cost_is_priced_as_gpt_image_2(
-        self, on_openai: None, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        _openai_images(monkeypatch)
-
-        parsed = json.loads(image_tool().invoke({"prompt": "a lake"}))
-
-        usage = parsed["usage_metadata"]
-        assert usage["model"] == "gpt-image-2"
-        price = Config.MODEL_PRICING["gpt-image-2"]
-        expected = 40 * price["input"] + 10 * price["image_input"] + 1056 * price["image_output"]
-        assert calculate_image_generation_cost(usage) == pytest.approx(expected / 1_000_000)
+def test_nano_banana_3_is_priced_at_its_list_rates() -> None:
+    # Dec 2026 list: $30 per 1M image tokens, 1,120 tokens per 1K image
+    usage = {"model": "gemini-nano-banana-3", "candidates_token_count": 1_120}
+    assert calculate_image_generation_cost(usage) == pytest.approx(0.0336)
 
 
 def test_no_tool_text_names_gemini_or_google_search() -> None:

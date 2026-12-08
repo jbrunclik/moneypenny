@@ -21,7 +21,7 @@ maps it ([src/config.py](../../src/config.py)):
 | `standard` | compaction, memory review, program and instructions reviews, AI assist, deep-research follow-up extraction | gemini-4-hydrogen | gpt-6.1-terra |
 | `writer` | deep-research report, memory defrag | gemini-4-carbon | gpt-6.2-sol |
 | `embedding` | semantic recall | gemini-embedding-001 | text-embedding-3-small |
-| `image` | `generate_image` | gemini-3-pro-image | gpt-image-2 |
+| `image` | `generate_image` | gemini-nano-banana-3 | gemini-nano-banana-3 (Gemini on both) |
 
 - `resolve(role)` ([src/services/model_provider.py](../../src/services/model_provider.py))
   returns the active provider's model. Side calls use `side_chat_model` /
@@ -93,9 +93,9 @@ production `.env`, never in the repo.
   watch videos. Tell the user.]", so the agent says so. The Gemini Files
   upload is skipped while OpenAI is active
   ([file-handling.md](file-handling.md)).
-- **Images**: `generate_image` has no `use_search` on OpenAI. Aspect ratios
-  map to the nearest of 1024x1024 / 1536x1024 / 1024x1536, `image_size` maps
-  to quality (1K medium, 2K/4K high), and edits use the images edit endpoint
+- **Images**: run on Gemini's Nano Banana 3 on both providers, the one role
+  that crosses providers (no OpenAI image model was deployable in the Foundry
+  resource's region). So `GEMINI_API_KEY` stays set while OpenAI is active
   ([image-generation.md](image-generation.md)).
 - **Embeddings**: vectors from different models aren't comparable. The
   embeddings table keeps one row per model (`0109_embeddings_per_model`).
@@ -114,10 +114,9 @@ production `.env`, never in the repo.
 The roles, slots, switch, per-model embeddings and cost-by-model don't care
 what serves a provider. The `openai` provider itself assumes OpenAI's models
 on Foundry: the `<endpoint>/openai/v1/` URL (`https://` only), the Responses
-API with reasoning summaries, the images generate/edit endpoints, an
-embedding model that takes `dimensions`, and fixed model ids and prices. Another
+API with reasoning summaries, an embedding model that takes `dimensions`, and fixed model ids and prices. Another
 OpenAI-compatible backend (say Sonnet behind LiteLLM) would likely chat once
-the URL rule is relaxed, but the thinking view, images and embeddings each need
+the URL rule is relaxed, but the thinking view and embeddings each need
 a check or another model in that role. Making the provider generic is in
 TODO.md.
 

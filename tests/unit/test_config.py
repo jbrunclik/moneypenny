@@ -555,7 +555,6 @@ OPENAI_MODELS = [
     "gpt-6.2-astra",
     "gpt-6-luna",
     "text-embedding-3-small",
-    "gpt-image-2",
 ]
 
 

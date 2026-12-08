@@ -1,14 +1,12 @@
 # Image Generation
 
-The app generates images with the active provider's `image` role ([model-providers.md](model-providers.md)):
-Gemini's `gemini-3-pro-image` or OpenAI's `gpt-image-2` on Azure AI Foundry. The
-backends live in [tools/image_backends.py](../../src/agent/tools/image_backends.py).
-
-On OpenAI the tool offers no `use_search` (its schema has no such argument; the
-agent can `research` first and put the findings in the prompt). `aspect_ratio`
-maps to the nearest of 1024x1024 / 1536x1024 / 1024x1536 (16:9 -> 1536x1024),
-`image_size` to quality (1K medium, 2K/4K high), and edits with reference or
-earlier images go to the images edit endpoint.
+The app generates images with Gemini's Nano Banana 3 (`gemini-nano-banana-3`)
+whichever provider is active: both providers' `image` role names it
+([model-providers.md](model-providers.md)), so an OpenAI turn still needs
+`GEMINI_API_KEY` to make an image. Since Dec 9 2026; before that Nano Banana Pro
+(`gemini-3-pro-image`). No OpenAI image model could be deployed in the Foundry
+resource's region, and the gpt-image backend was removed. The backend lives in
+[tools/image_backends.py](../../src/agent/tools/image_backends.py).
 
 ## How it works
 
@@ -26,10 +24,10 @@ Supported: `1:1` (default), `16:9`, `9:16`, `4:3`, `3:4`, `3:2`, `2:3`, `4:5`, `
 
 ## Resolution and Search Grounding
 
-- **`image_size`**: `1K` (default), `2K`, `4K` (case-insensitive; the API itself rejects lowercase `k`). 1K and 2K both produce 1120 image tokens (~$0.134); 4K produces 2000 (~$0.24). Output is always JPEG, roughly 0.5 MB at 1K, 3–4 MB at 2K, and ~11 MB at 4K.
+- **`image_size`**: `1K` (default), `2K`, `4K` (case-insensitive; the API itself rejects lowercase `k`). List prices (Dec 2026): $0.0336 at 1K (1,120 image tokens), $0.0504 at 2K, $0.113 at 4K, plus the model's thinking at the text output rate (~700-1,000 tokens, ~$0.006). A 1K image measured ~$0.04 in all and came back as a ~0.75 MB JPEG.
 - **`use_search`**: adds the Google Search tool to the request so the image can reflect real-world or current facts. Search requests are free up to 5,000/month (shared across Gemini 3.x models), so they are not tracked as a cost.
 - **Large references are downscaled**: when a stored image is reused via `history_image_*`, anything with a longest edge above `IMAGE_REFERENCE_MAX_EDGE_PX` (default 2048) is resized and re-encoded as JPEG before being sent inline. A 4K image is ~15 MB as base64, and Gemini's inline request limit is ~20 MB.
-- **Not available on the Developer API**: `output_mime_type` / compression (Vertex only). The model also has no masks, denoise strength, seeds, negative prompts, or ControlNet/FaceID. Edits regenerate the whole image, so the system prompt tells the agent to spell out what must stay unchanged when a person's likeness matters.
+- **Not wired up**: Nano Banana 3's 8K output, masks, transparency and layers; `output_mime_type` / compression are Vertex only. There are no seeds, negative prompts, or ControlNet/FaceID. Edits regenerate the whole image, so the system prompt tells the agent to spell out what must stay unchanged when a person's likeness matters.
 
 ## Image-to-Image Editing
 

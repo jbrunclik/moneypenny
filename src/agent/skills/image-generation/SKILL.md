@@ -9,7 +9,7 @@ For image prompts, be specific and detailed:
 - Describe colors, lighting, composition, mood, and atmosphere
 - If text should appear in the image, specify it clearly
 - For modifications, describe the complete desired result, not just the changes
-- Use image_size="2K" for sharper results (same price as 1K); "4K" only for print or when asked
+- Use image_size="2K" for sharper results (~1.5x the cost of 1K); "4K" only for print or when asked
 - Use use_search=True when the image depends on real-world or current facts (weather, events, real places or products)
 
 **What the image model can and cannot do:**

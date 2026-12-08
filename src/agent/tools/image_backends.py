@@ -1,26 +1,21 @@
-"""Image generation backends: Gemini's image model and OpenAI's on Azure AI
-Foundry (docs/features/model-providers.md).
+"""Image generation backend: Gemini's image model (Nano Banana 3) on either
+provider (docs/features/image-generation.md).
 
-Each takes the prompt and its reference images ({"mime_type", "data": base64})
+It takes the prompt and its reference images ({"mime_type", "data": base64})
 and returns an ImageResult or a tool error. The usage it reports names the
 model that ran, so the cost is priced as that model (services/costs.py).
 """
 
 from __future__ import annotations
 
-import base64
-import math
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Any
 
-import openai
 from google.genai import errors as genai_errors
 from google.genai import types
 
 from src.agent.gemini_clients import shared_genai_client
 from src.agent.tools.errors import tool_error
-from src.config import Config
-from src.utils.lazy import Lazy
 from src.utils.logging import get_logger
 
 logger = get_logger(__name__)
@@ -31,14 +26,6 @@ _SAFETY_BLOCKED = (
 _UNAVAILABLE = "Image generation service temporarily unavailable. Please try again."
 _NO_IMAGE = "No image generated. The model may have refused the request."
 
-# The sizes OpenAI's image models take, by width / height
-_OPENAI_SIZES = {"1024x1024": 1.0, "1536x1024": 1.5, "1024x1536": 1024 / 1536}
-# No larger outputs on OpenAI: a sharper request asks for its higher quality
-Quality = Literal["medium", "high"]
-_OPENAI_QUALITY: dict[str, Quality] = {"1K": "medium", "2K": "high", "4K": "high"}
-# A generation takes tens of seconds; an edit with references longer
-_OPENAI_TIMEOUT_SECONDS = 180
-
 
 @dataclass
 class ImageResult:
@@ -46,20 +33,6 @@ class ImageResult:
     mime_type: str
     # usage_metadata for calculate_image_generation_cost, with "model"
     usage: dict[str, Any] | None
-
-
-def openai_size(aspect_ratio: str) -> str:
-    """The OpenAI size nearest the requested aspect ratio ("16:9" -> 1536x1024)."""
-    width, height = (int(n) for n in aspect_ratio.split(":"))
-    target = math.log(width / height)
-    return min(_OPENAI_SIZES, key=lambda size: abs(math.log(_OPENAI_SIZES[size]) - target))
-
-
-def openai_quality(image_size: str) -> Quality:
-    return _OPENAI_QUALITY.get(image_size, "medium")
-
-
-# --- Gemini ------------------------------------------------------------------
 
 
 def generate_with_gemini(
@@ -140,88 +113,3 @@ def _gemini_image(response: types.GenerateContentResponse, model: str) -> ImageR
         )
     logger.warning("No image data found in response parts")
     return tool_error("No image data found in response")
-
-
-# --- OpenAI ------------------------------------------------------------------
-
-
-def _new_openai_client() -> openai.OpenAI:
-    return openai.OpenAI(
-        base_url=Config.FOUNDRY_ENDPOINT.rstrip("/") + "/openai/v1/",
-        api_key=Config.FOUNDRY_API_KEY,
-        timeout=_OPENAI_TIMEOUT_SECONDS,
-        max_retries=1,
-    )
-
-
-# per-worker: a stateless API client
-_client = Lazy(_new_openai_client)
-
-
-def _openai_client() -> openai.OpenAI:
-    return _client.get()
-
-
-def generate_with_openai(
-    model: str,
-    prompt: str,
-    *,
-    size: str,
-    quality: Quality,
-    references: list[dict[str, str]],
-) -> ImageResult | str:
-    """One image from OpenAI's image model: a generation, or with reference
-    images an edit (the images edit endpoint)."""
-    if not Config.provider_credentials_ok("openai"):
-        return tool_error("Image generation is not configured.")
-    client = _openai_client()
-    try:
-        if references:
-            images = [
-                (f"reference-{i}.png", base64.b64decode(ref["data"]), ref["mime_type"])
-                for i, ref in enumerate(references)
-            ]
-            answer = client.images.edit(
-                model=model, image=images, prompt=prompt, size=size, quality=quality
-            )
-        else:
-            answer = client.images.generate(
-                model=model, prompt=prompt, size=size, quality=quality, n=1
-            )
-    except openai.BadRequestError as e:
-        logger.warning("Image generation refused", extra={"error": str(e)})
-        if "moderation" in str(e).lower() or "safety" in str(e).lower():
-            return tool_error(_SAFETY_BLOCKED)
-        return tool_error(f"Image generation failed: {e}")
-    except (openai.APIConnectionError, openai.InternalServerError) as e:
-        logger.exception("Image generation server error", extra={"error": str(e)})
-        return tool_error(_UNAVAILABLE)
-    except openai.APIError as e:
-        logger.exception("Image generation API error", extra={"error": str(e)})
-        return tool_error(f"Image generation failed: {e}")
-    encoded = answer.data[0].b64_json if answer.data else None
-    if not encoded:
-        logger.warning("No image data in the OpenAI response")
-        return tool_error(_NO_IMAGE)
-    return ImageResult(base64.b64decode(encoded), "image/png", _openai_usage(answer, model))
-
-
-def _openai_usage(answer: Any, model: str) -> dict[str, Any] | None:
-    """The images API's usage in the shape calculate_image_generation_cost reads:
-    text and image input apart, every output token an image token."""
-    usage = getattr(answer, "usage", None)
-    if usage is None:
-        return None
-    details = getattr(usage, "input_tokens_details", None)
-    image_in = int(getattr(details, "image_tokens", 0) or 0)
-    text_in = int(getattr(details, "text_tokens", 0) or 0) if details else usage.input_tokens
-    output = int(usage.output_tokens or 0)
-    return {
-        "model": model,
-        "prompt_token_count": text_in,
-        "image_input_token_count": image_in,
-        "candidates_token_count": output,
-        "image_output_token_count": output,
-        "thoughts_token_count": 0,
-        "total_token_count": text_in + image_in + output,
-    }

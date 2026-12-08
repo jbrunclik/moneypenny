@@ -25,7 +25,7 @@ Token usage is tracked efficiently during streaming by extracting and accumulati
 
 Image generation costs are calculated from the `usage_metadata` the image backend reports
 ([image_backends.py](../../src/agent/tools/image_backends.py)), which names the model that
-ran (`model`; results saved before Dec 2026 price as `gemini-3-pro-image`).
+ran (`model`; results saved without one price as `gemini-3-pro-image`, the model before Nano Banana 3).
 
 Costs are calculated with separate pricing for:
 - Prompt tokens (input)

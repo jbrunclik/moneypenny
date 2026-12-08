@@ -23,8 +23,9 @@ def test_fallback_is_by_slot() -> None:
 
 def test_provider_of_knows_every_role_model() -> None:
     for provider, roles in Config.MODEL_ROLES.items():
-        for model in roles.values():
-            assert provider_of(model) == provider
+        for role, model in roles.items():
+            # Images run on Gemini's Nano Banana 3 for both providers
+            assert provider_of(model) == ("gemini" if role == "image" else provider)
     with pytest.raises(KeyError):
         provider_of("unknown-model")
 
