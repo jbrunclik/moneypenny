@@ -12,6 +12,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 from langchain_core.messages import AIMessage
 
+from src.agent import side_models
 from src.db.models import use_database
 from src.services import side_costs
 from src.services.costs import calculate_token_cost
@@ -93,7 +94,6 @@ def test_a_failure_to_record_never_raises(database: Database) -> None:
 
 def test_a_title_records_its_cost(database: Database) -> None:
     from src.agent import title as title_mod
-    from src.config import Config
 
     reply = AIMessage(
         content="🚲 Servis kola",
@@ -101,11 +101,11 @@ def test_a_title_records_its_cost(database: Database) -> None:
     )
     factory = MagicMock()
     factory.return_value.invoke.return_value = reply
-    with patch.object(title_mod, "chat_model", factory):
+    with patch.object(side_models, "chat_model", factory):
         title_mod.generate_title("servis", "odpověď")
 
     [row] = _rows(database)
-    assert (row["feature"], row["model"]) == ("title", Config.TITLE_GENERATION_MODEL)
+    assert (row["feature"], row["model"]) == ("title", "gemini-3.5-flash-lite")
 
 
 class TestEmbeddingCost:

@@ -37,7 +37,7 @@ def run_subagent(brief: str, board: ResearchBoard, index: int, request_id: str) 
     try:
         with round_cap_override(Config.DEEP_RESEARCH_SUBAGENT_MAX_ROUNDS):
             agent = ChatAgent(
-                model_name=resolve("standard"),
+                model_name=resolve("fast"),
                 with_tools=True,
                 tools=tools,
                 system_prompt_override=DEEP_RESEARCH_SUBAGENT_PROMPT,

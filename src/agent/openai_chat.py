@@ -122,29 +122,54 @@ def _with_tool_rules(messages: list[BaseMessage]) -> list[BaseMessage]:
     return [first.model_copy(update={"content": content}), *messages[1:]]
 
 
-def to_openai_messages(messages: list[BaseMessage]) -> list[BaseMessage]:
+def to_openai_messages(
+    messages: list[BaseMessage], *, tool_rules: bool = True
+) -> list[BaseMessage]:
     """Gemini-shaped messages (the app's own, or a Gemini turn's history) as
-    the Responses API takes them, with the OpenAI tool rules."""
-    return _with_tool_rules([_message(m) for m in messages])
+    the Responses API takes them, with the OpenAI tool rules unless told not."""
+    converted = [_message(m) for m in messages]
+    return _with_tool_rules(converted) if tool_rules else converted
 
 
 class _FoundryChat(ChatOpenAI):
     """ChatOpenAI that converts the app's messages on every request."""
 
+    # The chat turn's tool rules; side calls (titles, the gate) go without
+    tool_rules: bool = True
+
     def _get_request_payload(
         self, input_: LanguageModelInput, *, stop: list[str] | None = None, **kwargs: object
     ) -> dict[str, object]:
-        messages = to_openai_messages(self._convert_input(input_).to_messages())
-        return super()._get_request_payload(messages, stop=stop, **kwargs)
+        messages = self._convert_input(input_).to_messages()
+        converted = to_openai_messages(messages, tool_rules=self.tool_rules)
+        return super()._get_request_payload(converted, stop=stop, **kwargs)
+
+
+_EFFORTS = frozenset({"minimal", "low", "medium", "high"})
+
+
+def openai_effort(thinking_level: str | None, role: str) -> str:
+    """An explicit thinking level (the freshness gate) where OpenAI has it,
+    else the role's configured effort."""
+    if thinking_level in _EFFORTS:
+        return str(thinking_level)
+    return Config.OPENAI_REASONING_EFFORT.get(role, "medium")
 
 
 def openai_chat_model(
-    model_id: str, *, effort: str, include_thoughts: bool, timeout: float, max_retries: int
+    model_id: str,
+    *,
+    effort: str,
+    include_thoughts: bool,
+    timeout: float,
+    max_retries: int,
+    tool_rules: bool = True,
 ) -> BaseChatModel:
     """An OpenAI model deployed on Foundry (deployment name = model id).
 
     Reasoning models take no temperature; effort is the reasoning depth and a
-    summary of the reasoning streams only when thoughts are shown.
+    summary of the reasoning streams only when thoughts are shown. tool_rules
+    False leaves the system prompt as given (side calls).
     """
     if not Config.provider_credentials_ok("openai"):
         raise ValueError(
@@ -164,4 +189,5 @@ def openai_chat_model(
         stream_usage=True,
         timeout=timeout,
         max_retries=max_retries,
+        tool_rules=tool_rules,
     )

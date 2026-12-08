@@ -206,9 +206,7 @@ def _run_pass(conv_id: str, user_id: str, window: _Window) -> None:
         project = db.project_for_conversation(conv_id, user_id)
         result = review_messages(user_id, conv_id, messages, project)
         target = _note_target(conv_id, window)
-        cost = calculate_token_cost(
-            Config.AI_ASSIST_MODEL, result.input_tokens, result.output_tokens
-        )
+        cost = calculate_token_cost(result.model, result.input_tokens, result.output_tokens)
         if result.service_tier == FLEX:
             cost *= Config.FLEX_PRICE_RATIO
         if target is not None:

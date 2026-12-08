@@ -10,7 +10,7 @@ from langchain_core.messages import AIMessage
 
 from src.config import Config
 
-_MODEL = "src.api.routes.agent_assist.chat_model"
+_MODEL = "src.agent.side_models.chat_model"
 
 
 def _model_saying(text: str) -> MagicMock:

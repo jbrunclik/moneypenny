@@ -11,7 +11,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 from langchain_core.messages import AIMessage
 
-from src.agent import memory_summaries, scheduler
+from src.agent import memory_summaries, scheduler, side_models
 from src.agent.prompt_memory import get_user_memories_list_prompt
 from src.agent.tool_results import set_current_request_id
 from src.agent.tools.memory import search_memory
@@ -111,7 +111,7 @@ def test_pending_memories_get_a_summary_and_its_cost(database: Database, test_us
     factory = MagicMock()
     factory.return_value.invoke.return_value = _reply("Canyon Endurace CF 7, SRAM Rival AXS. " * 10)
     with (
-        patch.object(memory_summaries, "chat_model", factory),
+        patch.object(side_models, "chat_model", factory),
         patch.object(memory_summaries, "record_side_cost") as cost,
     ):
         assert memory_summaries.summarize_pending() == 1
@@ -119,15 +119,15 @@ def test_pending_memories_get_a_summary_and_its_cost(database: Database, test_us
     summary = _summary(database, memory_id, test_user)
     assert summary is not None and summary.startswith("Canyon Endurace")
     assert len(summary) <= Config.MEMORY_SUMMARY_MAX_CHARS
-    assert cost.call_args.args[:2] == ("memory_summary", Config.MEMORY_SUMMARY_MODEL)
-    assert Config.MEMORY_SUMMARY_MODEL == "gemini-3.5-flash-lite"
+    # The light role on Gemini
+    assert cost.call_args.args[:2] == ("memory_summary", "gemini-3.5-flash-lite")
 
 
 def test_a_model_failure_writes_nothing(database: Database, test_user: User) -> None:
     memory_id = _add(database, test_user, _LONG)
     factory = MagicMock()
     factory.return_value.invoke.side_effect = RuntimeError("503")
-    with patch.object(memory_summaries, "chat_model", factory):
+    with patch.object(side_models, "chat_model", factory):
         assert memory_summaries.summarize_pending() == 0
     assert _summary(database, memory_id, test_user) is None
 
@@ -211,7 +211,7 @@ def test_a_slow_model_cannot_stretch_the_pass(
     factory = MagicMock()
     factory.return_value.invoke.side_effect = slow
     with (
-        patch.object(memory_summaries, "chat_model", factory),
+        patch.object(side_models, "chat_model", factory),
         patch.object(memory_summaries, "record_side_cost"),
     ):
         written = memory_summaries.summarize_pending()
@@ -226,7 +226,7 @@ def test_two_failures_in_a_row_end_the_batch(database: Database, test_user: User
         _add(database, test_user, f"{i} " + _LONG)
     factory = MagicMock()
     factory.return_value.invoke.side_effect = TimeoutError("read timed out")
-    with patch.object(memory_summaries, "chat_model", factory):
+    with patch.object(side_models, "chat_model", factory):
         memory_summaries.summarize_pending()
     assert factory.return_value.invoke.call_count == 2
 
@@ -247,7 +247,7 @@ def test_one_failing_memory_does_not_block_the_others(database: Database, test_u
     factory = MagicMock()
     factory.return_value.invoke.side_effect = invoke
     with (
-        patch.object(memory_summaries, "chat_model", factory),
+        patch.object(side_models, "chat_model", factory),
         patch.object(memory_summaries, "record_side_cost"),
     ):
         assert memory_summaries.summarize_pending() == 2
@@ -258,7 +258,7 @@ def test_the_note_is_framed_as_data(database: Database, test_user: User) -> None
     factory = MagicMock()
     factory.return_value.invoke.return_value = _reply("Canyon Endurace CF 7.")
     with (
-        patch.object(memory_summaries, "chat_model", factory),
+        patch.object(side_models, "chat_model", factory),
         patch.object(memory_summaries, "record_side_cost"),
     ):
         memory_summaries.summarize_pending()
@@ -273,7 +273,7 @@ def test_an_empty_reply_is_not_retried_every_pass(database: Database, test_user:
     factory = MagicMock()
     factory.return_value.invoke.return_value = _reply("")
     with (
-        patch.object(memory_summaries, "chat_model", factory),
+        patch.object(side_models, "chat_model", factory),
         patch.object(memory_summaries, "record_side_cost"),
     ):
         memory_summaries.summarize_pending()
@@ -313,7 +313,7 @@ def test_a_note_cannot_close_its_own_block(database: Database, test_user: User) 
     factory = MagicMock()
     factory.return_value.invoke.return_value = _reply("Canyon Endurace CF 7.")
     with (
-        patch.object(memory_summaries, "chat_model", factory),
+        patch.object(side_models, "chat_model", factory),
         patch.object(memory_summaries, "record_side_cost"),
     ):
         memory_summaries.summarize_pending()

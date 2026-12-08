@@ -1202,7 +1202,6 @@ def _memory_review_turn(
     from langchain_core.messages import AIMessage
 
     from src.agent import memory_review
-    from src.config import Config
     from src.db import models
 
     db = models.db
@@ -1220,7 +1219,7 @@ def _memory_review_turn(
     )
     response = f"Memory updated: {saved}" if result.ops else "Memory review: nothing saved."
     usage = {
-        "answer_model": Config.AI_ASSIST_MODEL,
+        "answer_model": result.model,
         "input_tokens": result.input_tokens,
         "output_tokens": result.output_tokens,
     }
@@ -1424,6 +1423,7 @@ def _run_case(case: EvalCase, user: Any, db: Any) -> dict[str, Any]:
     from src.agent.tools.turn_usage import reset_turn_usage
     from src.config import Config
     from src.services.costs import calculate_token_cost
+    from src.services.model_provider import resolve
 
     user = _case_user(case, user, db)
     if case.mode == "agent":
@@ -1487,7 +1487,7 @@ def _run_case(case: EvalCase, user: Any, db: Any) -> dict[str, Any]:
     agent_cost = turn_cost(chat_model(), usage, tool_results)
     # Compaction cases also pay for building the summary (estimated tokens)
     agent_cost += calculate_token_cost(
-        Config.AI_ASSIST_MODEL, int(summarizer_usage["input"]), int(summarizer_usage["output"])
+        resolve("standard"), int(summarizer_usage["input"]), int(summarizer_usage["output"])
     )
 
     passed = judge_pass and not failures

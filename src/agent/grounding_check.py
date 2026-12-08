@@ -18,9 +18,9 @@ from typing import Any, TypedDict
 from langchain_core.messages import BaseMessage, HumanMessage, ToolMessage
 
 from src.agent.content import extract_text_content, strip_echoed_msg_context
-from src.agent.gemini_clients import chat_model
 from src.agent.grounding_annotations import GroundingVerdict, summarize, validate_claims
 from src.agent.prompt_texts.grounding import GROUNDING_CHECK_PROMPT
+from src.agent.side_models import side_chat_model
 from src.agent.source_pages import WEB_TOOL_NAMES, SourcePage, turn_pages, uncited_web_text
 from src.agent.specifics_net import missed_specifics
 from src.agent.tools.delegate import in_delegate_run
@@ -234,8 +234,8 @@ def _run_verifier(
 ) -> tuple[GroundingVerdict | None, dict[str, Any] | None]:
     """One structured call to the checker model. Raises on API errors/timeouts."""
     timeout = timeout_seconds or Config.GROUNDING_CHECK_TIMEOUT_SECONDS
-    model = chat_model(
-        Config.GROUNDING_CHECK_MODEL,
+    model_id, model = side_chat_model(
+        "light",
         temperature=0,
         timeout=max(timeout, GEMINI_MIN_REQUEST_DEADLINE_SECONDS),
         max_retries=0,
@@ -252,7 +252,7 @@ def _run_verifier(
     metadata = getattr(out["raw"], "usage_metadata", None) or {}
     details = metadata.get("input_token_details") or {}
     usage = {
-        "model": Config.GROUNDING_CHECK_MODEL,
+        "model": model_id,
         "input_tokens": int(metadata.get("input_tokens", 0)),
         "output_tokens": int(metadata.get("output_tokens", 0)),
         "cached_input_tokens": int(details.get("cache_read", 0)),

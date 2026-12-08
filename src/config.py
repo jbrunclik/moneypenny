@@ -306,8 +306,8 @@ class Config:
             "cached_input": 0.075,
             "output": 3.75,  # $3.75 per million output tokens (historical)
         },
-        # Grounding check model (GROUNDING_CHECK_MODEL) - priced only, never
-        # user-selectable, so not in MODELS
+        # The light role on Gemini (grounding check, freshness gate, titles,
+        # memory summaries) - priced only, never user-selectable, so not in MODELS
         "gemini-3.5-flash-lite": {
             "input": 0.30,  # $0.30 per million input tokens
             "cached_input": 0.03,
@@ -534,11 +534,10 @@ class Config:
         os.getenv("COST_HISTORY_DEFAULT_LIMIT", "12")
     )  # Default to 12 months
 
-    # Title generation settings
+    # Title generation settings (the light role, src/agent/side_models.py)
     # A new chat's `done` waits for its title: Flash-Lite takes ~0.6 s where
     # Hydrogen at its default thinking took 3-17 s (Nov 15 2026); a failed
     # title is retried on the next message, so no retries here
-    TITLE_GENERATION_MODEL = "gemini-3.5-flash-lite"
     TITLE_GENERATION_TIMEOUT_SECONDS = 10
     TITLE_GENERATION_TEMPERATURE = 0.7
     TITLE_MAX_LENGTH = 62  # Extra 2 chars for emoji + space prefix
@@ -546,9 +545,6 @@ class Config:
     TITLE_CONTEXT_MAX_LENGTH = 500  # Max chars of context to send for title generation
     TITLE_FALLBACK_LENGTH = 50  # Length for fallback title from user message
 
-    # Conversation compaction and the background memory review (despite the
-    # name: AI assist itself runs on DEFAULT_MODEL, below)
-    AI_ASSIST_MODEL = "gemini-4-hydrogen"
     # The agent editor's schedule parsing and prompt enhancement on DEFAULT_MODEL;
     # Hydrogen's API default is high thinking, which these short tasks don't need
     AI_ASSIST_THINKING_LEVEL = "low"
@@ -661,12 +657,10 @@ class Config:
     # that used web tools, a cheap model judges every specific claim against the
     # pages the turn read; the claims are stored as annotations beside the answer.
     GROUNDING_CHECK_ENABLED: bool = os.getenv("GROUNDING_CHECK_ENABLED", "true").lower() == "true"
-    GROUNDING_CHECK_MODEL: str = os.getenv("GROUNDING_CHECK_MODEL") or "gemini-3.5-flash-lite"
     # Freshness gate (src/agent/freshness.py): before a regular chat turn, a
     # small model decides whether the answer needs current facts; if so,
     # research runs first with dated queries. Fails open on errors/timeouts.
     FRESHNESS_GATE_ENABLED: bool = os.getenv("FRESHNESS_GATE_ENABLED", "true").lower() == "true"
-    FRESHNESS_GATE_MODEL: str = os.getenv("FRESHNESS_GATE_MODEL") or "gemini-3.5-flash-lite"
     # It runs before every regular turn: past this the turn goes ahead without it
     FRESHNESS_GATE_TIMEOUT_SECONDS: float = float(os.getenv("FRESHNESS_GATE_TIMEOUT_SECONDS", "3"))
     FRESHNESS_GATE_MAX_QUERIES: int = int(os.getenv("FRESHNESS_GATE_MAX_QUERIES", "3"))
@@ -822,7 +816,6 @@ class Config:
     # than this shows its summary (Flash-Lite, written by the scheduler pass)
     # marked "(condensed from N chars)"; search_memory with its id returns the full text
     MEMORY_SUMMARY_MAX_CHARS = 150
-    MEMORY_SUMMARY_MODEL = "gemini-3.5-flash-lite"
     MEMORY_SUMMARIES_PER_PASS = 20
     # Reminders run in the same oneshot pass: summaries stop starting after this
     # (and at the first failure) so a slow Flash-Lite cannot delay them
@@ -1080,7 +1073,6 @@ class Config:
     SETUP_DECLINED_MAX: int = int(os.getenv("SETUP_DECLINED_MAX", "50"))
     # The Quick actions sheet's Review: one structured call over the setup and
     # the program chat's latest messages (each cut), at most this many suggestions
-    PROGRAM_REVIEW_MODEL: str = os.getenv("PROGRAM_REVIEW_MODEL") or "gemini-4-hydrogen"
     PROGRAM_REVIEW_MESSAGES: int = int(os.getenv("PROGRAM_REVIEW_MESSAGES", "40"))
     PROGRAM_REVIEW_MESSAGE_CHARS: int = int(os.getenv("PROGRAM_REVIEW_MESSAGE_CHARS", "600"))
     PROGRAM_REVIEW_MAX_SUGGESTIONS: int = int(os.getenv("PROGRAM_REVIEW_MAX_SUGGESTIONS", "8"))
@@ -1098,7 +1090,6 @@ class Config:
     # Settings' instructions Review: one structured call over the instructions,
     # the memory bank and the user's latest messages in ordinary chats (each with
     # an excerpt of the reply it answered), at most this many suggestions
-    INSTRUCTIONS_REVIEW_MODEL: str = os.getenv("INSTRUCTIONS_REVIEW_MODEL") or "gemini-4-hydrogen"
     INSTRUCTIONS_REVIEW_THINKING_LEVEL = "high"  # not lower: see PROGRAM_REVIEW_THINKING_LEVEL
     INSTRUCTIONS_REVIEW_MESSAGES: int = int(os.getenv("INSTRUCTIONS_REVIEW_MESSAGES", "60"))
     INSTRUCTIONS_REVIEW_MESSAGE_CHARS: int = int(
@@ -1179,9 +1170,6 @@ class Config:
     MEMORY_DEFRAG_THRESHOLD: int = int(
         os.getenv("MEMORY_DEFRAG_THRESHOLD", "30")
     )  # Only defrag users with >= this many memories
-    MEMORY_DEFRAG_MODEL: str = os.getenv(
-        "MEMORY_DEFRAG_MODEL", "gemini-4-carbon"
-    )  # Use advanced model for quality consolidation
     # The nightly defrag waits on nobody: Gemini's half-price Flex tier
     # (src/agent/flex.py; Carbon on Flex answered in 5-9 s, Nov 17 2026)
     MEMORY_DEFRAG_FLEX = True

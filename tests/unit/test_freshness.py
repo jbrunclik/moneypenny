@@ -76,7 +76,7 @@ class TestDecide:
         assert decision.queries[0] == "Apple Siri AI external models září 2026"
         assert len(decision.queries) <= Config.FRESHNESS_GATE_MAX_QUERIES
         assert decision.usage == {
-            "model": Config.FRESHNESS_GATE_MODEL,
+            "model": "gemini-3.5-flash-lite",  # the light role on Gemini
             "input_tokens": 300,
             "output_tokens": 20,
             "cached_input_tokens": 0,

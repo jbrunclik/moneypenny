@@ -67,7 +67,7 @@ def delegate_task(task: str, expected_output: str = "") -> str:
     if expected_output.strip():
         prompt += f"\n\nExpected output: {expected_output.strip()}"
 
-    model = resolve("standard")
+    model = resolve("fast")
     logger.info("delegate_task starting", extra={"task_preview": task[:120], "model": model})
 
     token = in_delegate.set(True)

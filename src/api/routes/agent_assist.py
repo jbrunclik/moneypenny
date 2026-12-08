@@ -10,7 +10,7 @@ from croniter import croniter
 from langchain_core.messages import HumanMessage
 
 from src.agent.content import extract_text_content
-from src.agent.gemini_clients import chat_model
+from src.agent.side_models import side_chat_model
 from src.agent.tools.google_calendar import is_google_calendar_available
 from src.agent.tools.places import is_places_available
 from src.agent.tools.todoist import is_todoist_available
@@ -177,8 +177,10 @@ def parse_schedule(user: User, data: ParseScheduleRequest) -> dict[str, Any]:
     try:
         # Use direct LLM call without system prompt overhead
         # This is a simple task that doesn't need tools or memory
-        model = chat_model(  # consistent parsing
-            Config.DEFAULT_MODEL, temperature=0.1, thinking_level=Config.AI_ASSIST_THINKING_LEVEL
+        model_id, model = side_chat_model(
+            "standard",
+            temperature=0.1,  # consistent parsing
+            thinking_level=Config.AI_ASSIST_THINKING_LEVEL,
         )
 
         prompt = f"""Convert this natural language schedule description to a cron expression.
@@ -197,7 +199,7 @@ For example:
 Use standard 5-part cron format: minute hour day-of-month month day-of-week"""
 
         response = model.invoke([HumanMessage(content=prompt)])
-        record_side_cost("ai_assist", Config.DEFAULT_MODEL, response, user_id=user.id)
+        record_side_cost("ai_assist", model_id, response, user_id=user.id)
         response_text = extract_text_content(response.content)
 
         # Extract JSON from response (handle potential markdown code blocks)
@@ -248,8 +250,10 @@ def enhance_prompt(user: User, data: EnhancePromptRequest) -> dict[str, Any]:
     try:
         # Use direct LLM call without system prompt overhead
         # This is a simple task that doesn't need tools or memory
-        model = chat_model(  # creative improvement
-            Config.DEFAULT_MODEL, temperature=0.7, thinking_level=Config.AI_ASSIST_THINKING_LEVEL
+        model_id, model = side_chat_model(
+            "standard",
+            temperature=0.7,  # creative improvement
+            thinking_level=Config.AI_ASSIST_THINKING_LEVEL,
         )
 
         tool_section = _format_tool_prompt_section(user, data.tool_permissions)
@@ -282,7 +286,7 @@ If the prompt cannot be improved (too vague, empty, or inappropriate), return:
 {{"enhanced_prompt": null, "error": "<explanation of the issue>"}}"""
 
         response = model.invoke([HumanMessage(content=prompt)])
-        record_side_cost("ai_assist", Config.DEFAULT_MODEL, response, user_id=user.id)
+        record_side_cost("ai_assist", model_id, response, user_id=user.id)
         response_text = extract_text_content(response.content)
 
         # Clean up response - remove markdown code blocks if present

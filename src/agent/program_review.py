@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING, Literal, TypedDict
 
 from pydantic import BaseModel, Field
 
-from src.agent.gemini_clients import chat_model
+from src.agent.side_models import side_chat_model
 from src.config import Config
 from src.db.models import db
 from src.db.models.programs import PROGRAM_FEATURES
@@ -148,23 +148,24 @@ def _prompt(user_id: str, ref: ProgramRef) -> str:
     )
 
 
-def _invoke(prompt: str) -> tuple[ReviewOutput | None, dict[str, int]]:
-    """The one model call: the parsed suggestions (None: unreadable) and the token usage."""
-    model = chat_model(
-        Config.PROGRAM_REVIEW_MODEL,
+def _invoke(prompt: str) -> tuple[ReviewOutput | None, dict[str, int], str]:
+    """The one model call: the parsed suggestions (None: unreadable), the
+    token usage and the model that answered."""
+    model_id, model = side_chat_model(
+        "standard",
         timeout=Config.PROGRAM_REVIEW_TIMEOUT_SECONDS,
         thinking_level=Config.PROGRAM_REVIEW_THINKING_LEVEL,
     )
     out = model.with_structured_output(ReviewOutput, include_raw=True).invoke(prompt)
     parsed = out.get("parsed") if isinstance(out, dict) else None
     raw = out.get("raw") if isinstance(out, dict) else None
-    record_side_cost("program_review", Config.PROGRAM_REVIEW_MODEL, raw)
+    record_side_cost("program_review", model_id, raw)
     metadata = getattr(raw, "usage_metadata", None) or {}
     usage = {
         "input_tokens": int(metadata.get("input_tokens", 0)),
         "output_tokens": int(metadata.get("output_tokens", 0)),
     }
-    return (parsed if isinstance(parsed, ReviewOutput) else None), usage
+    return (parsed if isinstance(parsed, ReviewOutput) else None), usage, model_id
 
 
 def _change(item: ReviewItem) -> dict[str, object] | None:
@@ -254,7 +255,7 @@ def refresh_suggestion(
 def review_setup(user_id: str, ref: ProgramRef) -> list[Suggestion]:
     """Suggested changes to the program's setup, each valid on its own; [] = nothing to change."""
     started = time.monotonic()
-    output, usage = _invoke(_prompt(user_id, ref))
+    output, usage, model_id = _invoke(_prompt(user_id, ref))
     if output is None:
         logger.warning(
             "Setup review unreadable",
@@ -273,9 +274,7 @@ def review_setup(user_id: str, ref: ProgramRef) -> list[Suggestion]:
             seen.add(found["id"])
             suggestions.append(found)
     suggestions = suggestions[: Config.PROGRAM_REVIEW_MAX_SUGGESTIONS]
-    cost = calculate_token_cost(
-        Config.PROGRAM_REVIEW_MODEL, usage["input_tokens"], usage["output_tokens"]
-    )
+    cost = calculate_token_cost(model_id, usage["input_tokens"], usage["output_tokens"])
     logger.info(
         "Setup review",
         extra={

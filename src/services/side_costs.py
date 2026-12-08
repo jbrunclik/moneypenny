@@ -42,6 +42,15 @@ def _tokens(usage: object) -> tuple[int, int, int] | None:
     return None
 
 
+def _cache_writes(usage: object) -> int:
+    """Input tokens written to the prompt cache (OpenAI on Azure bills them)."""
+    metadata = getattr(usage, "usage_metadata", None)
+    if not isinstance(metadata, Mapping):
+        return 0
+    details = metadata.get("input_token_details")
+    return _int(details.get("cache_creation")) if isinstance(details, Mapping) else 0
+
+
 def record_side_cost(feature: str, model: str, usage: object, user_id: str | None = None) -> None:
     """Record one side call's tokens and cost; logged, never raised, on failure."""
     tokens = _tokens(usage)
@@ -49,7 +58,9 @@ def record_side_cost(feature: str, model: str, usage: object, user_id: str | Non
         logger.warning("Side call without usage", extra={"feature": feature, "model": model})
         return
     try:
-        cost = calculate_token_cost(model, tokens[0], tokens[2], tokens[1])
+        cost = calculate_token_cost(
+            model, tokens[0], tokens[2], tokens[1], cache_write_tokens=_cache_writes(usage)
+        )
         tier = served_tier(usage)
         if tier == FLEX:
             cost *= Config.FLEX_PRICE_RATIO

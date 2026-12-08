@@ -42,6 +42,7 @@ def model_suggests(monkeypatch: pytest.MonkeyPatch) -> None:
         lambda prompt: (
             instructions_review.ReviewOutput(suggestions=[item]),
             {"input_tokens": 10, "output_tokens": 5},
+            "gemini-4-hydrogen",
         ),
     )
 
@@ -147,7 +148,7 @@ def test_an_unreadable_answer_says_try_again(
     monkeypatch.setattr(
         instructions_review,
         "_invoke",
-        lambda prompt: (None, {"input_tokens": 1, "output_tokens": 0}),
+        lambda prompt: (None, {"input_tokens": 1, "output_tokens": 0}, "gemini-4-hydrogen"),
     )
 
     resp = client.post(BASE, headers=auth_headers)

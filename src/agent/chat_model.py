@@ -7,7 +7,7 @@ from typing import Any
 from langchain_core.language_models import BaseChatModel
 from langchain_google_genai import ChatGoogleGenerativeAI
 
-from src.agent.openai_chat import openai_chat_model
+from src.agent.openai_chat import openai_chat_model, openai_effort
 from src.agent.tools import get_available_tools
 from src.config import Config
 from src.utils.model_roles import Provider, Role, fallback_slot, provider_of, slot_of_model
@@ -15,7 +15,6 @@ from src.utils.model_roles import Provider, Role, fallback_slot, provider_of, sl
 FallbackModel = Callable[[], tuple[str, BaseChatModel]]
 
 # Gemini thinking levels an OpenAI reasoning effort takes as they are
-_EFFORTS = frozenset({"minimal", "low", "medium", "high"})
 
 
 def _provider(model_id: str) -> Provider:
@@ -57,14 +56,6 @@ def _model_kwargs(
     return kwargs
 
 
-def _openai_effort(thinking_level: str | None, role: Role) -> str:
-    """An explicit thinking level (the freshness gate) where OpenAI has it,
-    else the role's configured effort."""
-    if thinking_level in _EFFORTS:
-        return str(thinking_level)
-    return Config.OPENAI_REASONING_EFFORT.get(role, "medium")
-
-
 def create_chat_model(
     model_name: str,
     with_tools: bool = True,
@@ -92,7 +83,7 @@ def create_chat_model(
     if _provider(model_name) == "openai":
         model = openai_chat_model(
             model_name,
-            effort=_openai_effort(thinking_level, role),
+            effort=openai_effort(thinking_level, role),
             include_thoughts=include_thoughts,
             timeout=Config.GEMINI_REQUEST_TIMEOUT_SECONDS,
             max_retries=Config.AGENT_MODEL_SDK_MAX_RETRIES,

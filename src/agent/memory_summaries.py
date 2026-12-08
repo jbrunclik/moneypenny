@@ -16,7 +16,7 @@ import time
 from langchain_core.messages import HumanMessage
 
 from src.agent.content import extract_text_content
-from src.agent.gemini_clients import chat_model
+from src.agent.side_models import side_chat_model
 from src.config import Config
 from src.db.models import Memory, db
 from src.services.side_costs import record_side_cost
@@ -69,8 +69,8 @@ def summarize_pending() -> int:
 
 
 def _summarize(memory: Memory) -> str | None:
-    model = chat_model(
-        Config.MEMORY_SUMMARY_MODEL,
+    model_id, model = side_chat_model(
+        "light",
         timeout=Config.MEMORY_SUMMARY_TIMEOUT_SECONDS,
         max_retries=0,
     )
@@ -86,7 +86,7 @@ def _summarize(memory: Memory) -> str | None:
     except Exception:  # retried on the next pass; the memory shows whole meanwhile
         logger.warning("Memory summary failed", extra={"memory_id": memory.id}, exc_info=True)
         return None
-    record_side_cost("memory_summary", Config.MEMORY_SUMMARY_MODEL, response, memory.user_id)
+    record_side_cost("memory_summary", model_id, response, memory.user_id)
     text = " ".join(extract_text_content(response.content).split())
     if not text:
         # Empty or blocked: stored as "" so it is not asked again every minute

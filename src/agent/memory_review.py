@@ -16,22 +16,18 @@ import time
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, cast
 
-from google.genai.types import GenerateContentConfig, ThinkingConfig, ThinkingLevel
-
-from src.agent.flex import generate_on_flex
-from src.agent.gemini_clients import shared_genai_client
 from src.agent.prompt_texts.memory_review import (
     MEMORY_REVIEW_PROJECT_BLOCK,
     MEMORY_REVIEW_PROMPT,
     MEMORY_REVIEW_SHARED_RULE,
 )
+from src.agent.side_models import SideText, run_side_text
 from src.agent.tools.memory import MemoryOp, apply_single_op
 from src.config import Config
 from src.db.models import db
-from src.services.side_costs import record_side_cost
 from src.utils.logging import get_logger
 from src.utils.memory_ids import matching_memory_ids
-from src.utils.service_tier import STANDARD, served_tier
+from src.utils.service_tier import STANDARD
 
 if TYPE_CHECKING:
     from src.db.models import Memory, Project
@@ -58,6 +54,8 @@ class ReviewResult:
     # The Gemini tier that served the call (flex bills FLEX_PRICE_RATIO)
     service_tier: str = STANDARD
     model_ms: int = 0
+    # The model that served the call, for pricing the pass
+    model: str = ""
 
 
 def parse_ops(text: str) -> list[MemoryOp]:
@@ -138,27 +136,17 @@ def build_prompt(user_id: str, messages: list[Message], project: Project | None 
     )
 
 
-def _call_model(prompt: str) -> tuple[str, int, int, str]:
-    """(text, input tokens, output tokens, the tier that served it)."""
-    config = GenerateContentConfig(
+def _call_model(prompt: str) -> SideText:
+    """The review's answer, the model that gave it, its tokens (thinking billed
+    as output) and the tier that served it."""
+    return run_side_text(
+        "standard",
+        prompt,
+        feature="memory_review",
         temperature=0.2,
-        thinking_config=ThinkingConfig(thinking_level=ThinkingLevel.LOW),
+        thinking_level="low",
+        flex=Config.MEMORY_REVIEW_FLEX,
     )
-    model = Config.AI_ASSIST_MODEL
-    if Config.MEMORY_REVIEW_FLEX:
-        response = generate_on_flex(model, prompt, config, feature="memory_review")
-    else:
-        response = shared_genai_client().models.generate_content(
-            model=model, contents=prompt, config=config
-        )
-    record_side_cost("memory_review", model, response)
-    usage = getattr(response, "usage_metadata", None)
-    tokens_in = int(getattr(usage, "prompt_token_count", 0) or 0)
-    # Thinking is billed at the output rate
-    tokens_out = int(getattr(usage, "candidates_token_count", 0) or 0) + int(
-        getattr(usage, "thoughts_token_count", 0) or 0
-    )
-    return response.text or "", tokens_in, tokens_out, served_tier(response)
 
 
 def review_messages(
@@ -170,15 +158,16 @@ def review_messages(
     Raises when the model call fails - the caller logs and retries next time.
     """
     started = time.monotonic()
-    text, tokens_in, tokens_out, tier = _call_model(build_prompt(user_id, messages, project))
+    answer = _call_model(build_prompt(user_id, messages, project))
     result = ReviewResult(
-        input_tokens=tokens_in,
-        output_tokens=tokens_out,
-        service_tier=tier,
+        input_tokens=answer.input_tokens,
+        output_tokens=answer.output_tokens,
+        service_tier=answer.tier,
         model_ms=round((time.monotonic() - started) * 1000),
+        model=answer.model,
     )
     project_id = project.id if project else None
-    for op in parse_ops(text):
+    for op in parse_ops(answer.text):
         to_project = _targets_project(op, project_id)
         applied = apply_single_op(user_id, conversation_id, op, project_id)
         if applied is not None:

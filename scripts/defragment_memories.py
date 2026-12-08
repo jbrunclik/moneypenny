@@ -29,15 +29,13 @@ from typing import Any
 # Add parent directory to path so we can import from src
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from google.genai import types
 from pydantic import BaseModel, Field
 
-from src.agent.flex import generate_on_flex
-from src.agent.gemini_clients import shared_genai_client
+from src.agent.side_models import run_side_structured
 from src.agent.tools.memory import VALID_CATEGORIES
 from src.config import Config
 from src.db.models import Memory, User, db, skip_if_migrations_pending
-from src.services.side_costs import record_side_cost
+from src.services.model_provider import active_provider, resolve
 from src.utils.clock import local_today, utc_now
 from src.utils.logging import get_logger, setup_logging
 
@@ -322,24 +320,15 @@ def request_plan(system_prompt: str, user_prompt: str) -> DefragPlan | None:
     The nightly run waits on nobody, so it asks for Gemini's half-price Flex
     tier (src/agent/flex.py), which falls back to standard when Flex refuses.
     """
-    config = types.GenerateContentConfig(
-        system_instruction=system_prompt,
+    return run_side_structured(
+        "writer",
+        system_prompt,
+        user_prompt,
+        DefragPlan,
+        feature="memory_defrag",
         temperature=0.3,  # Lower temperature for more consistent results
-        response_mime_type="application/json",
-        response_schema=DefragPlan,
+        flex=Config.MEMORY_DEFRAG_FLEX,
     )
-    model = Config.MEMORY_DEFRAG_MODEL
-    if Config.MEMORY_DEFRAG_FLEX:
-        response = generate_on_flex(model, user_prompt, config, feature="memory_defrag")
-    else:
-        response = shared_genai_client().models.generate_content(
-            model=model, contents=user_prompt, config=config
-        )
-    record_side_cost("memory_defrag", model, response)
-    parsed = response.parsed
-    if isinstance(parsed, DefragPlan):
-        return parsed
-    return DefragPlan.model_validate_json(response.text) if response.text else None
 
 
 def _log_dry_run(
@@ -558,7 +547,7 @@ def main() -> int:
         extra={
             "dry_run": args.dry_run,
             "threshold": Config.MEMORY_DEFRAG_THRESHOLD,
-            "model": Config.MEMORY_DEFRAG_MODEL,
+            "model": resolve("writer"),
             "user_id": args.user_id,
         },
     )
@@ -582,8 +571,9 @@ def main() -> int:
         sweep_documents()
 
     # Validate API key
-    if not Config.GEMINI_API_KEY:
-        logger.error("GEMINI_API_KEY is required")
+    provider = active_provider()
+    if not Config.provider_credentials_ok(provider):
+        logger.error("The active model provider has no credentials", extra={"provider": provider})
         return 1
 
     # Get users to process

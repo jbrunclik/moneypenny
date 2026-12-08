@@ -386,6 +386,7 @@ class TestDefragmentUserMemories:
         17 2026 the call runs on the half-price Flex tier.
         """
         import scripts.defragment_memories as defrag
+        from src.agent import side_models
 
         plan = DefragPlan(reasoning="Merge", delete=["mem-2"])
         calls = []
@@ -394,13 +395,13 @@ class TestDefragmentUserMemories:
             calls.append((model, contents, config, feature))
             return SimpleNamespace(parsed=plan, text=plan.model_dump_json(), usage_metadata=None)
 
-        monkeypatch.setattr(defrag, "generate_on_flex", flex)
+        monkeypatch.setattr(side_models, "generate_on_flex", flex)
         monkeypatch.setattr(Config, "MEMORY_DEFRAG_FLEX", True)
 
         assert defrag.request_plan("system rules", "the memories") == plan
         [(model, contents, config, feature)] = calls
         assert (model, contents, feature) == (
-            Config.MEMORY_DEFRAG_MODEL,
+            "gemini-4-carbon",  # the writer role on Gemini
             "the memories",
             "memory_defrag",
         )
@@ -409,10 +410,11 @@ class TestDefragmentUserMemories:
 
     def test_a_plan_left_as_text_is_parsed(self, monkeypatch):
         import scripts.defragment_memories as defrag
+        from src.agent import side_models
 
         text = DefragPlan(reasoning="ok", no_changes=True).model_dump_json()
         monkeypatch.setattr(
-            defrag,
+            side_models,
             "generate_on_flex",
             lambda *a, **k: SimpleNamespace(parsed=None, text=text, usage_metadata=None),
         )

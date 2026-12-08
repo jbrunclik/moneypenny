@@ -1,6 +1,6 @@
 """Unit tests for generate_title in src/agent/title.py."""
 
-from src.agent import gemini_clients
+from src.agent import gemini_clients, side_models
 
 
 class TestGenerateTitle:
@@ -76,15 +76,16 @@ class TestTitleSpeed:
 
         factory = MagicMock()
         factory.return_value.invoke.return_value.content = "🚲 Servis kola"
-        monkeypatch.setattr(title_mod, "chat_model", factory)
+        monkeypatch.setattr(side_models, "chat_model", factory)
 
         assert title_mod.generate_title("servis", "odpověď") == "🚲 Servis kola"
-        assert Config.TITLE_GENERATION_MODEL == "gemini-3.5-flash-lite"
+        # The light role on Gemini
         factory.assert_called_once_with(
-            Config.TITLE_GENERATION_MODEL,
+            "gemini-3.5-flash-lite",
             temperature=Config.TITLE_GENERATION_TEMPERATURE,
             timeout=Config.TITLE_GENERATION_TIMEOUT_SECONDS,
             max_retries=0,
+            thinking_level=None,
         )
         assert Config.TITLE_GENERATION_TIMEOUT_SECONDS == 10
 
@@ -98,7 +99,7 @@ class TestTitleSpeed:
             MagicMock(content="🚲 Servis kola"),
             TimeoutError("read timed out"),
         ]
-        monkeypatch.setattr(title_mod, "chat_model", factory)
+        monkeypatch.setattr(side_models, "chat_model", factory)
 
         with patch.object(title_mod.logger, "info") as info:
             title_mod.generate_title("a", "b")

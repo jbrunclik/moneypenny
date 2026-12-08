@@ -283,7 +283,7 @@ class TestRunVerifier:
         )
 
         kwargs = llm_cls.call_args.kwargs
-        assert kwargs["model"] == Config.GROUNDING_CHECK_MODEL
+        assert kwargs["model"] == "gemini-3.5-flash-lite"  # the light role on Gemini
         assert kwargs["temperature"] == 0
         assert kwargs["timeout"] == Config.GROUNDING_CHECK_TIMEOUT_SECONDS
         assert kwargs["max_retries"] == 0
@@ -295,7 +295,7 @@ class TestRunVerifier:
         assert verdict is not None
         assert verdict.unsupported[0].quote == "VeloRama"
         assert usage == {
-            "model": Config.GROUNDING_CHECK_MODEL,
+            "model": "gemini-3.5-flash-lite",
             "input_tokens": 120,
             "output_tokens": 8,
             "cached_input_tokens": 20,

@@ -65,10 +65,11 @@ def _item(**over: Any) -> review.ReviewItem:
 def _returns(
     monkeypatch: pytest.MonkeyPatch, items: list[review.ReviewItem], seen: list[str] | None = None
 ) -> None:
-    def fake(prompt: str) -> tuple[review.ReviewOutput, dict[str, int]]:
+    def fake(prompt: str) -> tuple[review.ReviewOutput, dict[str, int], str]:
         if seen is not None:
             seen.append(prompt)
-        return review.ReviewOutput(suggestions=items), {"input_tokens": 1000, "output_tokens": 200}
+        usage = {"input_tokens": 1000, "output_tokens": 200}
+        return review.ReviewOutput(suggestions=items), usage, "gemini-4-hydrogen"
 
     monkeypatch.setattr(review, "_invoke", fake)
 
@@ -229,7 +230,9 @@ def test_an_answer_that_cannot_be_read_is_an_error_not_nothing_to_change(
     program: Database, test_user: User, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(
-        review, "_invoke", lambda prompt: (None, {"input_tokens": 1, "output_tokens": 0})
+        review,
+        "_invoke",
+        lambda prompt: (None, {"input_tokens": 1, "output_tokens": 0}, "gemini-4-hydrogen"),
     )
 
     with pytest.raises(review.ReviewUnreadableError):

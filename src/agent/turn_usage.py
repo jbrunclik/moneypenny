@@ -33,6 +33,14 @@ def usage_tokens(usage: Mapping[str, Any]) -> tuple[int, int, int]:
     return usage.get("input_tokens", 0), usage.get("output_tokens", 0), cache_read
 
 
+def cache_write_tokens(usage: Mapping[str, object]) -> int:
+    """The subset of input_tokens written to the prompt cache (cache_creation:
+    OpenAI on Azure bills it at 1.25x input; Gemini reports none)."""
+    details = usage.get("input_token_details")
+    written = details.get("cache_creation", 0) if isinstance(details, dict) else 0
+    return written if isinstance(written, int) else 0
+
+
 def tool_telemetry(messages: Iterable[BaseMessage]) -> tuple[int, int]:
     """Count (tool_rounds, tool_call_count) over a turn's messages/chunks.
 
@@ -84,6 +92,7 @@ class TokenTotals:
     input_tokens: int = 0
     output_tokens: int = 0
     cached_tokens: int = 0
+    cache_write_tokens: int = 0
 
     def add_from(self, message: BaseMessage) -> tuple[int, int, int] | None:
         """Add a message's usage_metadata; returns the added counts, or None.
@@ -101,6 +110,7 @@ class TokenTotals:
         self.input_tokens += input_tokens
         self.output_tokens += output_tokens
         self.cached_tokens += cache_read
+        self.cache_write_tokens += cache_write_tokens(usage)
         return input_tokens, output_tokens, cache_read
 
     @property
@@ -244,6 +254,7 @@ def build_usage_info(
         "input_tokens": totals.input_tokens,
         "output_tokens": totals.output_tokens,
         "cached_input_tokens": totals.cached_tokens,
+        "cache_write_tokens": totals.cache_write_tokens,
         "tool_rounds": tool_rounds,
         "tool_call_count": tool_call_count,
         "duration_ms": duration_ms,

@@ -95,13 +95,19 @@ def tool_spend_usd(messages: list[BaseMessage]) -> float:
 
 def call_cost_usd(response: AIMessage, model_name: str) -> float:
     """One model call's cost, priced with the model that answered it."""
-    from src.agent.turn_usage import usage_tokens  # noqa: PLC0415 - cycle: turn_usage -> tool_round_check -> turn_budget
+    from src.agent.turn_usage import cache_write_tokens, usage_tokens  # noqa: PLC0415 - cycle: turn_usage -> tool_round_check -> turn_budget
 
     usage = getattr(response, "usage_metadata", None)
     if not usage:
         return 0.0
     inp, out, cached = usage_tokens(usage)
-    return calculate_token_cost(model_name, inp, out, cached_input_tokens=cached)
+    return calculate_token_cost(
+        model_name,
+        inp,
+        out,
+        cached_input_tokens=cached,
+        cache_write_tokens=cache_write_tokens(usage),
+    )
 
 
 StopReason = Literal["cost", "time", "rounds", "loop"]

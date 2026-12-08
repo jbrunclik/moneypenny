@@ -36,8 +36,8 @@ from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMe
 from pydantic import BaseModel, Field
 
 from src.agent.content import strip_full_result_from_tool_content
-from src.agent.gemini_clients import chat_model
 from src.agent.prompt_texts.freshness import FRESHNESS_GATE_PROMPT
+from src.agent.side_models import side_chat_model
 from src.agent.tool_display import TOOL_METADATA
 from src.agent.tools.research import research
 from src.config import Config
@@ -140,11 +140,11 @@ def _attachments(messages: list[BaseMessage]) -> int:
     return sum(1 for part in user.content if isinstance(part, dict) and part.get("type") != "text")
 
 
-def _usage(raw: Any) -> dict[str, Any]:
+def _usage(raw: Any, model_id: str) -> dict[str, Any]:
     metadata = getattr(raw, "usage_metadata", None) or {}
     details = metadata.get("input_token_details") or {}
     return {
-        "model": Config.FRESHNESS_GATE_MODEL,
+        "model": model_id,
         "input_tokens": int(metadata.get("input_tokens", 0)),
         "output_tokens": int(metadata.get("output_tokens", 0)),
         "cached_input_tokens": int(details.get("cache_read", 0)),
@@ -154,8 +154,8 @@ def _usage(raw: Any) -> dict[str, Any]:
 def _ask_gate(
     user: str, previous: str, attachments: int
 ) -> tuple[GateVerdict | None, dict[str, Any] | None]:
-    model = chat_model(
-        Config.FRESHNESS_GATE_MODEL,
+    model_id, model = side_chat_model(
+        "light",
         temperature=0,
         # The API refuses shorter deadlines; the turn's own cap is the wall-clock
         # wait in decide_freshness
@@ -172,7 +172,7 @@ def _ask_gate(
     if not isinstance(out, dict):
         return None, None
     parsed = out.get("parsed")
-    return (parsed if isinstance(parsed, GateVerdict) else None), _usage(out.get("raw"))
+    return (parsed if isinstance(parsed, GateVerdict) else None), _usage(out.get("raw"), model_id)
 
 
 def _timed_ask(user: str, previous: str, attachments: int) -> _GateAnswer:

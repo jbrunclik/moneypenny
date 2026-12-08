@@ -5,7 +5,7 @@ import time
 from langchain_core.messages import HumanMessage
 
 from src.agent.content import extract_text_content
-from src.agent.gemini_clients import chat_model
+from src.agent.side_models import side_chat_model
 from src.config import Config
 from src.services.side_costs import record_side_cost
 from src.utils.logging import get_logger
@@ -26,8 +26,8 @@ def generate_title(user_message: str, assistant_response: str) -> str | None:
         failed. Callers should leave the existing title untouched on None so
         it can be retried opportunistically on the next user message.
     """
-    model = chat_model(
-        Config.TITLE_GENERATION_MODEL,
+    model_id, model = side_chat_model(
+        "light",
         temperature=Config.TITLE_GENERATION_TEMPERATURE,
         timeout=Config.TITLE_GENERATION_TIMEOUT_SECONDS,
         max_retries=0,
@@ -53,7 +53,7 @@ Title:"""
 
     try:
         response = model.invoke([HumanMessage(content=prompt)])
-        record_side_cost("title", Config.TITLE_GENERATION_MODEL, response)
+        record_side_cost("title", model_id, response)
         title = extract_text_content(response.content).strip()
         # Clean up any quotes or prefixes that slipped through
         title = title.strip("\"'")

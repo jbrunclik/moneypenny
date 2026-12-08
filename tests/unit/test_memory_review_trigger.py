@@ -214,7 +214,9 @@ def test_records_cost_on_the_triggering_reply(
 def test_a_flex_review_costs_the_flex_share(
     reviewer: _Reviewer, test_database: Database, test_conversation: Conversation, tier: str
 ) -> None:
-    reviewer.result = ReviewResult(input_tokens=1_000_000, service_tier=tier)
+    reviewer.result = ReviewResult(
+        input_tokens=1_000_000, service_tier=tier, model="gemini-4-hydrogen"
+    )
     for i in range(5):
         _turn(test_database, test_conversation, i)
     test_database.add_message(test_conversation.id, MessageRole.USER, "q")
@@ -225,7 +227,7 @@ def test_a_flex_review_costs_the_flex_share(
 
     trigger.note_turn(test_conversation.id, test_conversation.user_id, reply.id, [])
 
-    full = calculate_token_cost(Config.AI_ASSIST_MODEL, 1_000_000, 0)
+    full = calculate_token_cost("gemini-4-hydrogen", 1_000_000, 0)
     share = Config.FLEX_PRICE_RATIO if tier == "flex" else 1.0
     cost = test_database.get_message_cost(reply.id)
     assert cost is not None and cost["cost_usd"] == pytest.approx(full * share)

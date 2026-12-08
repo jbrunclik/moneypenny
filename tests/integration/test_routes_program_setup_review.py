@@ -64,6 +64,7 @@ def model_suggests(monkeypatch: pytest.MonkeyPatch) -> None:
         lambda prompt: (
             program_review.ReviewOutput(suggestions=[item]),
             {"input_tokens": 10, "output_tokens": 5},
+            "gemini-4-hydrogen",
         ),
     )
 
@@ -221,6 +222,7 @@ def _suggest_patch(
             lambda prompt: (
                 program_review.ReviewOutput(suggestions=[item]),
                 {"input_tokens": 1, "output_tokens": 1},
+                "gemini-4-hydrogen",
             ),
         )
         return client.post(BASE, headers=headers).get_json()["suggestions"]

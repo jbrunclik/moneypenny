@@ -132,6 +132,7 @@ def calculate_total_cost(
     image_generation_cost: float = 0.0,
     cached_input_tokens: int = 0,
     tool_llm_cost: float = 0.0,
+    cache_write_tokens: int = 0,
 ) -> float:
     """Calculate total cost for a message.
 
@@ -142,12 +143,18 @@ def calculate_total_cost(
         image_generation_cost: Cost for image generation (if any images were generated)
         cached_input_tokens: Subset of input_tokens served from the context cache
         tool_llm_cost: LLM spend made inside tools (delegate_task subagent runs)
+        cache_write_tokens: Subset of input_tokens written to the prompt cache
+            (billed where the model prices it: OpenAI on Azure)
 
     Returns:
         Total cost in USD
     """
     token_cost = calculate_token_cost(
-        model_name, input_tokens, output_tokens, cached_input_tokens=cached_input_tokens
+        model_name,
+        input_tokens,
+        output_tokens,
+        cached_input_tokens=cached_input_tokens,
+        cache_write_tokens=cache_write_tokens,
     )
     total = token_cost + image_generation_cost + tool_llm_cost
     logger.debug(
@@ -282,6 +289,7 @@ def calculate_and_save_message_cost(
         output_tokens,
         image_generation_cost=image_cost,
         cached_input_tokens=cached_input_tokens,
+        cache_write_tokens=int(usage_info.get("cache_write_tokens", 0)),
         tool_llm_cost=delegate_cost
         + calculate_grounding_cost(usage_info)
         + calculate_freshness_cost(usage_info)
