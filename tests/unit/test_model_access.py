@@ -1,11 +1,11 @@
-"""Admin-only models (Config.ADMIN_ONLY_MODELS, src/utils/model_access.py)."""
+"""Admin-only slots (Config.ADMIN_ONLY_SLOTS, src/utils/model_access.py)."""
 
 from unittest.mock import patch
 
 import pytest
 
 from src.config import Config
-from src.utils.model_access import model_allowed, model_for, models_for
+from src.utils.model_access import slot_allowed, slots_for, turn_slot
 
 _ADMIN = "admin@example.com"
 _FAMILY = "kid@example.com"
@@ -17,43 +17,33 @@ def _one_admin():
         yield
 
 
-def test_admins_may_use_every_model() -> None:
-    assert models_for(_ADMIN) == list(Config.MODELS)
-    assert model_allowed(_ADMIN, "gemini-4-carbon")
+def test_admins_may_use_every_slot() -> None:
+    assert slots_for(_ADMIN) == ["fast", "balanced", "advanced"]
+    assert slot_allowed(_ADMIN, "advanced")
 
 
-def test_the_family_gets_the_rest() -> None:
-    assert "gemini-4-carbon" not in models_for(_FAMILY)
-    assert Config.DEFAULT_MODEL in models_for(_FAMILY)
-    assert not model_allowed(_FAMILY, "gemini-4-carbon")
+def test_the_family_gets_fast_only() -> None:
+    assert slots_for(_FAMILY) == ["fast"]
+    assert not slot_allowed(_FAMILY, "advanced")
+    assert not slot_allowed(_FAMILY, "balanced")
 
 
-def test_unknown_models_are_never_allowed() -> None:
-    assert not model_allowed(_ADMIN, "gemini-0-nonexistent")
+def test_unknown_slots_are_never_allowed() -> None:
+    assert not slot_allowed(_ADMIN, "gemini-4-carbon")
+    assert not slot_allowed(_ADMIN, "turbo")
 
 
-def test_a_stored_admin_only_model_runs_on_the_default_for_the_family() -> None:
-    assert model_for(_FAMILY, "gemini-4-carbon") == Config.DEFAULT_MODEL
-    assert model_for(_ADMIN, "gemini-4-carbon") == "gemini-4-carbon"
+def test_a_stored_admin_only_slot_runs_on_fast_for_the_family() -> None:
+    assert turn_slot(_FAMILY, "advanced") == "fast"
+    assert turn_slot(_FAMILY, "balanced") == "fast"
+    assert turn_slot(_ADMIN, "advanced") == "advanced"
 
 
-def test_other_stored_models_run_as_stored() -> None:
-    assert model_for(_FAMILY, "gemini-4-hydrogen") == "gemini-4-hydrogen"
-    assert model_for(_FAMILY, None) == Config.DEFAULT_MODEL
-
-
-def test_neon_sits_between_hydrogen_and_carbon() -> None:
-    assert list(Config.MODELS) == ["gemini-4-hydrogen", "gemini-4-neon", "gemini-4-carbon"]
-    assert Config.MODELS["gemini-4-neon"]["short_name"] == "Balanced"
-
-
-def test_neon_is_admin_only() -> None:
-    assert not model_allowed(_FAMILY, "gemini-4-neon")
-    assert model_allowed(_ADMIN, "gemini-4-neon")
-
-
-def test_a_stored_neon_chat_runs_on_the_default_for_the_family() -> None:
-    assert model_for(_FAMILY, "gemini-4-neon") == Config.DEFAULT_MODEL
+def test_stored_values_from_before_slots_map_to_their_slot() -> None:
+    assert turn_slot(_ADMIN, "gemini-4-carbon") == "advanced"
+    assert turn_slot(_ADMIN, "gemini-4-neon") == "balanced"
+    assert turn_slot(_FAMILY, "gemini-4-carbon") == "fast"
+    assert turn_slot(_FAMILY, None) == "fast"
 
 
 def test_neon_thinks_at_medium() -> None:

@@ -28,7 +28,7 @@ def standing_to_response(chat: StandingChat) -> dict[str, Any]:
         "timezone": job.timezone or "UTC",
         "enabled": chat.enabled,
         "grants": chat.grants,
-        "model": job.model or Config.DEFAULT_MODEL,
+        "model": job.model or Config.DEFAULT_SLOT,
         "conversation_id": chat.conversation_id,
         "last_run_at": to_api(chat.last_run_at) if chat.last_run_at else None,
         "next_run_at": to_api(job.next_run_at) if runs_soon else None,

@@ -30,7 +30,8 @@ from src.config import Config
 from src.db.models import db
 from src.enums import MessageRole
 from src.utils.logging import get_logger
-from src.utils.model_access import model_allowed
+from src.utils.model_access import slot_allowed
+from src.utils.model_roles import SLOTS, slot_for
 
 if TYPE_CHECKING:
     from src.agent.run_context import JobContext
@@ -69,9 +70,9 @@ def _invalid(changes: Change, user_id: str) -> str | None:
     if schedule is not None and not croniter.is_valid(schedule):
         return f"'{schedule}' is not a valid cron expression (e.g. '15 7 * * *')."
     model = changes.get("model")
-    if model is not None and model not in Config.MODELS:
-        return f"Unknown model '{model}'. Available: {', '.join(Config.MODELS)}."
-    if model is not None and not _model_allowed_for(user_id, model):
+    if model is not None and model not in SLOTS and model not in Config.LEGACY_MODEL_SLOTS:
+        return f"Unknown model '{model}'. Available: {', '.join(SLOTS)}."
+    if model is not None and not _model_allowed_for(user_id, slot_for(model)):
         return f"The model '{model}' is not available on this account."
     budget = changes.get("budget_usd")
     if budget is not None and budget < 0:
@@ -86,9 +87,9 @@ def _invalid(changes: Change, user_id: str) -> str | None:
     return None
 
 
-def _model_allowed_for(user_id: str, model: str) -> bool:
+def _model_allowed_for(user_id: str, slot: str) -> bool:
     user = db.get_user_by_id(user_id)
-    return user is not None and model_allowed(user.email, model)
+    return user is not None and slot_allowed(user.email, slot)
 
 
 def unknown_grants(grants: list[str]) -> set[str]:
@@ -160,7 +161,7 @@ def apply_standing_changes(job_id: str, user_id: str, changes: Change) -> Standi
         user_id,
         instructions=changes.get("instructions", ...),
         schedule=changes.get("schedule", ...),
-        model=changes.get("model", ...),
+        model=slot_for(changes["model"]) if "model" in changes else ...,
         budget_usd=changes.get("budget_usd", ...),
         fresh_context=changes.get("fresh_context", ...),
         grants=changes.get("grants", ...),
@@ -267,7 +268,7 @@ def edit_standing_chat(
         instructions: The full new standing instructions (not a diff).
         schedule: Cron in the agent's timezone, e.g. "30 6 * * *" (daily 06:30),
             "0 18 * * 5" (Fridays 18:00).
-        model: A model id.
+        model: "fast", "balanced" or "advanced".
         budget_usd: Daily budget for the agent's own runs, in USD.
         fresh_context: true = each run starts fresh; false = runs see this chat.
         grants: The complete list of tools the agent may use (e.g. ["garmin_connect"]).

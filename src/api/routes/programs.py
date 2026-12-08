@@ -237,7 +237,7 @@ def _register_program_conversation_routes(api: APIBlueprint, cfg: ProgramRoutesC
             raise_not_found_error("Program")
 
         conv = db.get_or_create_program_conversation(
-            ns, user.id, program, model=Config.DEFAULT_MODEL
+            ns, user.id, program, model=Config.DEFAULT_SLOT
         )
 
         messages = db.get_messages(conv.id)

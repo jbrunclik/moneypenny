@@ -34,7 +34,9 @@ from src.agent.turn_usage import TurnClock, batch_usage_info, with_model_timing
 from src.config import Config
 from src.db.models import ConversationFact
 from src.services.costs import calculate_freshness_cost
+from src.services.model_provider import resolve_slot
 from src.utils.logging import get_logger
+from src.utils.model_roles import Slot
 
 logger = get_logger(__name__)
 
@@ -104,7 +106,7 @@ class ChatAgent:
 
     def __init__(
         self,
-        model_name: str = Config.DEFAULT_MODEL,
+        model_name: str | None = None,
         with_tools: bool = True,
         include_thoughts: bool = False,
         anonymous_mode: bool = False,
@@ -118,7 +120,12 @@ class ChatAgent:
         include_memories: bool = True,
         user_id: str | None = None,
         project: ProjectContext | None = None,
+        slot: Slot | None = None,
     ) -> None:
+        # A chat or job names a slot; the active provider's model for it is
+        # resolved here, per turn, so a provider switch reaches the next turn.
+        # model_name pins a model (subagents, evals).
+        model_name = model_name or resolve_slot(slot)
         self.model_name = model_name
         # False: the prompt carries the user's context (language, saved
         # places) but not their memories - a standing job without manage_memory

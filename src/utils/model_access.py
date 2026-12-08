@@ -1,12 +1,13 @@
-"""Which chat models an account may use (Config.ADMIN_ONLY_MODELS).
+"""Which slots (fast/balanced/advanced) an account may use (Config.ADMIN_ONLY_SLOTS).
 
-Admin-only models are left out of the model list, refused when a chat or job
-is saved with one, and a chat or job that still stores one runs on
-DEFAULT_MODEL. Background jobs that name a model in config (the deep-research
-writer, memory defrag, the eval judge) are not account-bound and unaffected.
+Admin-only slots are left out of the model list, refused when a chat or job is
+saved with one, and a chat or job that still stores one runs on DEFAULT_SLOT.
+Background work that runs on a role (the deep-research writer, memory defrag,
+the eval judge) is not account-bound and unaffected.
 """
 
 from src.config import Config
+from src.utils.model_roles import SLOTS, Slot, slot_for
 
 
 def is_admin_email(email: str) -> bool:
@@ -14,21 +15,22 @@ def is_admin_email(email: str) -> bool:
     return email.lower() in {admin.lower() for admin in Config.ADMIN_EMAILS}
 
 
-def model_allowed(email: str, model: str) -> bool:
-    """Whether the account may pick the model for a chat or job."""
-    if model not in Config.MODELS:
+def slot_allowed(email: str, slot: str) -> bool:
+    """Whether the account may pick the slot for a chat or job."""
+    if slot not in SLOTS:
         return False
-    return model not in Config.ADMIN_ONLY_MODELS or is_admin_email(email)
+    return slot not in Config.ADMIN_ONLY_SLOTS or is_admin_email(email)
 
 
-def models_for(email: str) -> list[str]:
-    """The MODELS the account may pick, in MODELS order."""
-    return [model for model in Config.MODELS if model_allowed(email, model)]
+def slots_for(email: str) -> list[Slot]:
+    """The slots the account may pick, in SLOTS order."""
+    return [slot for slot in SLOTS if slot_allowed(email, slot)]
 
 
-def model_for(email: str, model: str | None) -> str:
-    """The model a turn or run uses: the stored one, unless it is admin-only
-    and the account is not an admin (then DEFAULT_MODEL)."""
-    if not model or (model in Config.ADMIN_ONLY_MODELS and not is_admin_email(email)):
-        return Config.DEFAULT_MODEL
-    return model
+def turn_slot(email: str, stored: str | None) -> Slot:
+    """The slot a turn or run uses: the stored one (a slot or a model id from
+    before slots), unless it is admin-only and the account is not an admin."""
+    slot = slot_for(stored)
+    if slot in Config.ADMIN_ONLY_SLOTS and not is_admin_email(email):
+        return slot_for(None)
+    return slot

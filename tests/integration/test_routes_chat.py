@@ -76,9 +76,9 @@ class TestChatBatch:
             )
 
         assert response.status_code == 200
-        assert mock_agent_class.call_args.kwargs["model_name"] == Config.DEFAULT_MODEL
+        assert mock_agent_class.call_args.kwargs["model_name"] == "gemini-4-hydrogen"
         stored = test_database.get_conversation(conv.id, test_user.id)
-        assert stored is not None and stored.model == Config.DEFAULT_MODEL
+        assert stored is not None and stored.model == Config.DEFAULT_SLOT
 
     def test_response_carries_the_conversation_message_count(
         self,

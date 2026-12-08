@@ -143,7 +143,7 @@ class WhatsNewMixin:
                 """INSERT INTO conversations
                    (id, user_id, title, model, created_at, updated_at, is_whats_new)
                    VALUES (?, ?, ?, ?, ?, ?, 1)""",
-                (conv_id, user_id, title, Config.DEFAULT_MODEL, now, now),
+                (conv_id, user_id, title, Config.DEFAULT_SLOT, now, now),
             )
             conn.commit()
         return conv_id

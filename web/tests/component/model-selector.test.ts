@@ -21,9 +21,9 @@ import { useStore } from '@/state/store';
 import { initModelSelector, renderModelDropdown } from '@/components/ModelSelector';
 
 const MODELS: Model[] = [
-  { id: 'fast', name: 'Gemini Flash', short_name: 'Flash' },
-  { id: 'smart', name: 'Gemini Pro', short_name: 'Pro' },
-  { id: 'tiny', name: 'Gemini <Lite>', short_name: 'Lite & co' },
+  { id: 'fast', description: 'Gemini Flash', short_name: 'Flash' },
+  { id: 'smart', description: 'Gemini Pro', short_name: 'Pro' },
+  { id: 'tiny', description: 'Gemini <Lite>', short_name: 'Lite & co' },
 ];
 
 function conv(id: string, model = 'fast'): Conversation {

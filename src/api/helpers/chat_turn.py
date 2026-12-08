@@ -74,11 +74,13 @@ from src.services.background_thumbnails import (
     mark_files_for_thumbnail_generation,
     queue_pending_thumbnails,
 )
+from src.services.model_provider import resolve_slot
 from src.services.planner.dashboard import build_planner_dashboard
 from src.services.side_costs import record_side_tokens
 from src.utils.files import UploadedFile, validate_files
 from src.utils.logging import get_logger, log_payload_snippet
-from src.utils.model_access import model_for
+from src.utils.model_access import turn_slot
+from src.utils.model_roles import Slot
 
 logger = get_logger(__name__)
 
@@ -472,7 +474,7 @@ class TurnContext:
     message_text: str
     user_name: str | None = None
     custom_instructions: str | None = None
-    model: str = Config.DEFAULT_MODEL
+    model: str = ""  # the model id the turn's slot resolved to (build_turn_context)
     conversation_title: str | None = None
     files: list[UploadedFile] = field(default_factory=list)
     history: list[dict[str, Any]] = field(default_factory=list)
@@ -568,19 +570,19 @@ class TurnContext:
         }
 
 
-def _turn_model(user: User, conv: Conversation) -> str:
-    """The model this turn runs on. An admin-only model the account may not use
+def _turn_slot(user: User, conv: Conversation) -> Slot:
+    """The slot this turn runs on. An admin-only slot the account may not use
     (a chat from before the gate) moves the chat to the default for good, so
     the picker shows what answered."""
-    model = model_for(user.email, conv.model)
-    if model != conv.model:
-        db.update_conversation(conv.id, user.id, model=model)
+    slot = turn_slot(user.email, conv.model)
+    if slot != conv.model:
+        db.update_conversation(conv.id, user.id, model=slot)
         logger.info(
-            "Chat moved off an admin-only model",
-            extra={"user_id": user.id, "conversation_id": conv.id, "from": conv.model, "to": model},
+            "Chat moved to another slot",
+            extra={"user_id": user.id, "conversation_id": conv.id, "from": conv.model, "to": slot},
         )
-        conv.model = model
-    return model
+        conv.model = slot
+    return slot
 
 
 def _start_freshness_gate(turn: PreparedTurn) -> freshness.PendingGate | None:
@@ -601,7 +603,9 @@ def build_turn_context(user: User, turn: PreparedTurn, request_id: str) -> TurnC
     """Load program/agent context and compact history for this turn."""
     gate = _start_freshness_gate(turn)
     conv = turn.conv
-    model = _turn_model(user, conv)
+    # Resolved once: the agent and the turn's cost records agree on the model
+    # even when the admin switches provider mid-turn
+    model = resolve_slot(_turn_slot(user, conv))
     ctx = TurnContext(
         request_id=request_id,
         conv_id=conv.id,

@@ -501,8 +501,8 @@ describe('Store - Models', () => {
   describe('setModels', () => {
     it('sets models and default model', () => {
       const models: Model[] = [
-        { id: 'model-1', name: 'Model 1', short_name: 'M1' },
-        { id: 'model-2', name: 'Model 2', short_name: 'M2' },
+        { id: 'model-1', description: 'Model 1', short_name: 'M1' },
+        { id: 'model-2', description: 'Model 2', short_name: 'M2' },
       ];
       useStore.getState().setModels(models, 'model-2');
 

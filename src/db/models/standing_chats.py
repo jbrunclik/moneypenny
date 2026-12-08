@@ -173,7 +173,7 @@ class StandingChatMixin:
         """
         if self.get_standing_chat_by_name(user_id, name) is not None:
             raise sqlite3.IntegrityError(f"An agent named {name!r} exists already")
-        chat_model = model or Config.DEFAULT_MODEL
+        chat_model = model or Config.DEFAULT_SLOT
         conv_id = str(uuid.uuid4())
         settings = {
             "enabled": enabled,

@@ -45,6 +45,7 @@ RESERVED_NAMESPACES = frozenset(
         "gemini_files",
         "instructions_tuning",
         "turn_owner",
+        "model_provider",
     }
 )
 # Actions that change data: allowed only in the turn's own namespace

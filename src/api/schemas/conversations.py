@@ -18,12 +18,17 @@ from src.api.schemas.base import (
 from src.api.schemas.chat import MessageResponse
 from src.config import Config
 from src.enums import PaginationDirection
+from src.utils.model_roles import requested_slot
 
 
 class CreateConversationRequest(RequestModel):
     """Schema for POST /api/conversations."""
 
-    model: str | None = None  # Defaults to Config.DEFAULT_MODEL in route
+    model: str | None = Field(
+        default=None,
+        description="Slot (fast/balanced/advanced; a model id from before slots maps to "
+        "its slot). Defaults to Config.DEFAULT_SLOT in the route",
+    )
     project_id: str | None = Field(
         default=None, description="File the new chat under this project (a member's)"
     )
@@ -31,27 +36,21 @@ class CreateConversationRequest(RequestModel):
     @field_validator("model")
     @classmethod
     def validate_model(cls, v: str | None) -> str | None:
-        """Validate model is in available models list."""
-        if v is not None and v not in Config.MODELS:
-            models = list(Config.MODELS.keys())
-            raise ValueError(f"Invalid model. Choose from: {models}")
-        return v
+        """Store the slot the value names."""
+        return requested_slot(v)
 
 
 class UpdateConversationRequest(RequestModel):
     """Schema for PATCH /api/conversations/<conv_id>."""
 
     title: str | None = Field(None, min_length=1, max_length=200)
-    model: str | None = None
+    model: str | None = Field(default=None, description="Slot (fast/balanced/advanced)")
 
     @field_validator("model")
     @classmethod
     def validate_model(cls, v: str | None) -> str | None:
-        """Validate model is in available models list."""
-        if v is not None and v not in Config.MODELS:
-            models = list(Config.MODELS.keys())
-            raise ValueError(f"Invalid model. Choose from: {models}")
-        return v
+        """Store the slot the value names."""
+        return requested_slot(v)
 
 
 class TruncateConversationRequest(RequestModel):

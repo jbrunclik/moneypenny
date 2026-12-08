@@ -8,20 +8,19 @@ from src.api.schemas.base import ResponseModel
 
 
 class ModelResponse(ResponseModel):
-    """Available model info."""
+    """A slot the account may pick. No model name: the admin's provider switch
+    changes what serves it."""
 
-    id: str
-    name: str
-    short_name: str = Field(
-        ..., description="Short display name for compact UI (e.g., 'Fast', 'Advanced')"
-    )
+    id: str = Field(..., description="Slot: fast, balanced or advanced")
+    short_name: str = Field(..., description="Display name (e.g., 'Fast', 'Advanced')")
+    description: str = Field(..., description="One line on what the slot is for")
 
 
 class ModelsListResponse(ResponseModel):
-    """List of available models."""
+    """The slots the account may pick."""
 
     models: list[ModelResponse]
-    default: str = Field(..., description="Default model ID")
+    default: str = Field(..., description="Default slot")
 
 
 class UploadConfigResponse(ResponseModel):

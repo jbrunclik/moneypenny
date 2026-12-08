@@ -11,8 +11,8 @@ from pydantic import Field, field_validator
 from src.api.schemas.base import RequestModel, ResponseModel, Timestamp
 from src.api.schemas.proposals import ProposalResponse
 from src.api.schemas.schedules import ItemKindField
-from src.config import Config
 from src.constants import AGENT_INSTRUCTIONS_MAX_CHARS, AGENT_NAME_MAX_CHARS
+from src.utils.model_roles import requested_slot
 
 JobArea = Literal["agents", "sports", "language", "chat"]
 
@@ -122,9 +122,7 @@ class JobsOverviewResponse(ResponseModel):
 
 
 def _known_model(v: str | None) -> str | None:
-    if v is not None and v not in Config.MODELS:
-        raise ValueError(f"Invalid model. Choose from: {list(Config.MODELS)}")
-    return v
+    return requested_slot(v)
 
 
 class CreateJobRequest(RequestModel):
@@ -139,7 +137,9 @@ class CreateJobRequest(RequestModel):
         None, description='Tools it may use; "<tool>:write" lets it change things; null = all'
     )
     enabled: bool = True
-    model: str | None = Field(None, description="LLM model (defaults to Fast)")
+    model: str | None = Field(
+        None, description="Slot: fast, balanced or advanced (defaults to fast)"
+    )
     budget_usd: float | None = Field(None, ge=0, description="Daily budget in USD (null = none)")
     fresh_context: bool = Field(default=True, description="Each run starts without history")
     replaces_item_id: str | None = Field(
@@ -149,7 +149,7 @@ class CreateJobRequest(RequestModel):
     @field_validator("model")
     @classmethod
     def validate_model(cls, v: str | None) -> str | None:
-        """Only the configured models."""
+        """Store the slot the value names."""
         return _known_model(v)
 
 
@@ -170,7 +170,7 @@ class UpdateJobRequest(RequestModel):
     @field_validator("model")
     @classmethod
     def validate_model(cls, v: str | None) -> str | None:
-        """Only the configured models."""
+        """Store the slot the value names."""
         return _known_model(v)
 
 

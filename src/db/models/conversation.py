@@ -66,7 +66,7 @@ class ConversationMixin:
         if project_id is not None and self.get_project(project_id, user_id) is None:
             raise ProjectWriteError(f"no project {project_id} for this user")
         conv_id = str(uuid.uuid4())
-        model = model or Config.DEFAULT_MODEL
+        model = model or Config.DEFAULT_SLOT
         now = utc_now()
         logger.debug(
             "Creating conversation",

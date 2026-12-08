@@ -33,7 +33,7 @@ from src.api.schemas.conversations import (
 )
 from src.api.utils import serialize_messages_for_response
 from src.api.validation import validate_query, validate_request
-from src.auth.admin import check_model_allowed
+from src.auth.admin import check_slot_allowed
 from src.auth.jwt_auth import require_auth
 from src.config import Config
 from src.db.models import User, db
@@ -131,9 +131,9 @@ def create_conversation(
     user: User, data: CreateConversationRequest
 ) -> tuple[dict[str, str | None], int]:
     """Create a new conversation."""
-    model = data.model or Config.DEFAULT_MODEL
+    model = data.model or Config.DEFAULT_SLOT
     log_payload_snippet(logger, {"model": model})
-    check_model_allowed(user, model)
+    check_slot_allowed(user, model)
 
     logger.debug("Creating conversation", extra={"user_id": user.id, "model": model})
     try:
@@ -263,7 +263,7 @@ def update_conversation(
     model = data.model
     log_payload_snippet(logger, {"title": title, "model": model})
     if model is not None:
-        check_model_allowed(user, model)
+        check_slot_allowed(user, model)
 
     logger.debug(
         "Updating conversation",

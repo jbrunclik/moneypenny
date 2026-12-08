@@ -75,7 +75,7 @@ class PlannerMixin:
 
         Args:
             user_id: The user ID
-            model: Optional model to use when creating (defaults to Config.DEFAULT_MODEL)
+            model: Optional model to use when creating (defaults to Config.DEFAULT_SLOT)
 
         Returns:
             The planner Conversation
@@ -99,7 +99,7 @@ class PlannerMixin:
 
             # Create new planner conversation
             conv_id = str(uuid.uuid4())
-            model = model or Config.DEFAULT_MODEL
+            model = model or Config.DEFAULT_SLOT
             now = utc_now()
 
             # A concurrent first open (another device or tab) may have created
@@ -237,7 +237,7 @@ class PlannerMixin:
 
         Args:
             user: The User object (needed for reset check)
-            model: Optional model to use when creating (defaults to Config.DEFAULT_MODEL)
+            model: Optional model to use when creating (defaults to Config.DEFAULT_SLOT)
 
         Returns:
             Tuple of (Conversation, was_reset: bool)

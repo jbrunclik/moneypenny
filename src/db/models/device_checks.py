@@ -185,7 +185,7 @@ class DeviceChecksMixin:
                 conn,
                 """INSERT INTO conversations (id, user_id, title, model, archived, created_at, updated_at)
                    VALUES (?, ?, ?, ?, 1, ?, ?)""",
-                (conv_id, user_id, title, Config.DEFAULT_MODEL, now, now),
+                (conv_id, user_id, title, Config.DEFAULT_SLOT, now, now),
             )
             for index, (role, content) in enumerate(messages):
                 created = to_db(start + _FIXTURE_MESSAGE_SPACING * index)

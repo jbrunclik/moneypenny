@@ -359,7 +359,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the models this account may pick (admin-only ones for admins). */
+        /**
+         * List the slots this account may pick (admin-only ones for admins). No
+         * @description model names: the admin's provider switch changes what serves each slot.
+         */
         get: {
             parameters: {
                 query?: never;
@@ -9862,7 +9865,7 @@ export interface components {
             enabled?: boolean;
             /**
              * Model
-             * @description LLM model (defaults to Fast)
+             * @description Slot: fast, balanced or advanced (defaults to fast)
              * @default null
              */
             model?: string | null;
@@ -9920,29 +9923,36 @@ export interface components {
         };
         /**
          * ModelResponse
-         * @description Available model info.
+         * @description A slot the account may pick. No model name: the admin's provider switch
+         *     changes what serves it.
          */
         "ModelsListResponse.ModelResponse": {
-            /** Id */
+            /**
+             * Id
+             * @description Slot: fast, balanced or advanced
+             */
             id: string;
-            /** Name */
-            name: string;
             /**
              * Short Name
-             * @description Short display name for compact UI (e.g., 'Fast', 'Advanced')
+             * @description Display name (e.g., 'Fast', 'Advanced')
              */
             short_name: string;
+            /**
+             * Description
+             * @description One line on what the slot is for
+             */
+            description: string;
         };
         /**
          * ModelsListResponse
-         * @description List of available models.
+         * @description The slots the account may pick.
          */
         ModelsListResponse: {
             /** Models */
             models: components["schemas"]["ModelsListResponse.ModelResponse"][];
             /**
              * Default
-             * @description Default model ID
+             * @description Default slot
              */
             default: string;
         };
@@ -11241,6 +11251,7 @@ export interface components {
         CreateConversationRequest: {
             /**
              * Model
+             * @description Slot (fast/balanced/advanced; a model id from before slots maps to its slot). Defaults to Config.DEFAULT_SLOT in the route
              * @default null
              */
             model?: string | null;
@@ -14403,6 +14414,7 @@ export interface components {
             title?: string | null;
             /**
              * Model
+             * @description Slot (fast/balanced/advanced)
              * @default null
              */
             model?: string | null;

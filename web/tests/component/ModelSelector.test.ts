@@ -15,7 +15,7 @@ describe('renderModelDropdown', () => {
   it('keeps a model id with quotes inside its attribute', () => {
     const id = 'm1" data-evil="1';
     useStore.setState({
-      models: [{ id, name: 'Model', short_name: 'M' } as Model],
+      models: [{ id, description: 'Model', short_name: 'M' } as Model],
       currentConversation: null,
       pendingModel: null,
       defaultModel: id,
@@ -37,7 +37,7 @@ describe('renderModelDropdown', () => {
 
     const picker = () => document.querySelector<HTMLElement>('.model-selector');
     const models = (n: number) =>
-      Array.from({ length: n }, (_, i) => ({ id: `m${i}`, name: `Model ${i}`, short_name: `M${i}` }) as Model);
+      Array.from({ length: n }, (_, i) => ({ id: `m${i}`, description: `Model ${i}`, short_name: `M${i}` }) as Model);
 
     it('hides the picker when only one model is offered', () => {
       useStore.setState({ models: models(1), currentConversation: null, pendingModel: null, defaultModel: 'm0' });

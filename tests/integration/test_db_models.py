@@ -163,7 +163,7 @@ class TestConversationOperations:
 
         conv = test_database.create_conversation(user_id=test_user.id)
 
-        assert conv.model == Config.DEFAULT_MODEL
+        assert conv.model == Config.DEFAULT_SLOT
 
     def test_get_conversation(self, test_database: Database, test_user: User) -> None:
         """Should get conversation by ID and user."""

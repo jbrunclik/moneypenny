@@ -96,7 +96,7 @@ class TestCreateConversationRequest:
     def test_valid_model(self) -> None:
         """Should accept valid model."""
         data = CreateConversationRequest(model="gemini-4-hydrogen")
-        assert data.model == "gemini-4-hydrogen"
+        assert data.model == "fast"
 
     def test_invalid_model(self) -> None:
         """Should reject invalid model."""
@@ -145,7 +145,7 @@ class TestUpdateConversationRequest:
     def test_valid_model(self) -> None:
         """Should accept valid model."""
         data = UpdateConversationRequest(model="gemini-4-carbon")
-        assert data.model == "gemini-4-carbon"
+        assert data.model == "advanced"
 
     def test_invalid_model(self) -> None:
         """Should reject invalid model."""
@@ -159,7 +159,7 @@ class TestUpdateConversationRequest:
         """Should accept both title and model."""
         data = UpdateConversationRequest(title="New Title", model="gemini-4-hydrogen")
         assert data.title == "New Title"
-        assert data.model == "gemini-4-hydrogen"
+        assert data.model == "fast"
 
 
 class TestChatRequest:

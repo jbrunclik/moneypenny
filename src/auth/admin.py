@@ -6,7 +6,7 @@ from typing import Any
 
 from src.api.errors import raise_auth_forbidden_error, raise_validation_error
 from src.db.models import User
-from src.utils.model_access import is_admin_email, model_allowed
+from src.utils.model_access import is_admin_email, slot_allowed
 
 
 def is_admin(user: User) -> bool:
@@ -14,10 +14,10 @@ def is_admin(user: User) -> bool:
     return is_admin_email(user.email)
 
 
-def check_model_allowed(user: User, model: str) -> None:
-    """400 when the account may not pick the model (Config.ADMIN_ONLY_MODELS).
-    Unknown model ids are the request schema's to refuse."""
-    if not model_allowed(user.email, model):
+def check_slot_allowed(user: User, slot: str) -> None:
+    """400 when the account may not pick the slot (Config.ADMIN_ONLY_SLOTS).
+    Unknown values are the request schema's to refuse."""
+    if not slot_allowed(user.email, slot):
         raise_validation_error("That model is not available on this account.", field="model")
 
 

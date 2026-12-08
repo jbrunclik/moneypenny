@@ -228,7 +228,7 @@ def get_planner_conversation(user: User) -> dict[str, Any]:
     logger.debug("Getting planner conversation", extra={"user_id": user.id})
 
     # Get or create planner conversation with auto-reset check
-    conv, was_reset = db.get_planner_conversation_with_auto_reset(user, model=Config.DEFAULT_MODEL)
+    conv, was_reset = db.get_planner_conversation_with_auto_reset(user, model=Config.DEFAULT_SLOT)
 
     # Get messages for the conversation
     messages = db.get_messages(conv.id)

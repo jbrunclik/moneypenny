@@ -37,7 +37,7 @@ class TestGetOrCreateLanguageConversation:
         conv = test_database.get_or_create_program_conversation(
             "language", test_user.id, "japanese"
         )
-        assert conv.model == Config.DEFAULT_MODEL
+        assert conv.model == Config.DEFAULT_SLOT
 
     def test_uses_specified_model(self, test_database: Database, test_user: User) -> None:
         """Should use specified model when provided."""

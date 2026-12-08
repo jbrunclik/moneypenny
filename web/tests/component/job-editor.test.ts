@@ -61,8 +61,8 @@ describe('AgentEditor', () => {
     api.settingsGet.mockResolvedValue({ whatsapp_available: false, whatsapp_phone: null });
     useStore.setState({
       models: [
-        { id: 'm1', name: 'Model One', short_name: 'One' },
-        { id: 'm2', name: 'Model Two', short_name: 'Two' },
+        { id: 'm1', description: 'Model One', short_name: 'One' },
+        { id: 'm2', description: 'Model Two', short_name: 'Two' },
       ] as never,
       defaultModel: 'm1',
     });
@@ -107,7 +107,7 @@ describe('AgentEditor', () => {
   });
 
   it('leaves out the model field when only one model is offered', async () => {
-    useStore.setState({ models: [{ id: 'm1', name: 'Model One', short_name: 'One' }] as never });
+    useStore.setState({ models: [{ id: 'm1', description: 'Model One', short_name: 'One' }] as never });
     const { result } = await open();
     expect(modal().querySelector('#agent-model')).toBeNull();
     field<HTMLInputElement>('#agent-name').value = 'Solo';

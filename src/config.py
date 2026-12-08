@@ -57,11 +57,6 @@ class Config:
         },
     }
     DEFAULT_MODEL = "gemini-4-hydrogen"
-    # Models only ADMIN_EMAILS accounts may pick for chats and jobs; everyone
-    # else runs them on DEFAULT_MODEL (src/utils/model_access.py). Carbon costs
-    # $4/$20 per 1M tokens from Dec 1 2026 and Neon $3/$15, against Hydrogen's
-    # $1.50/$7.50. Neon is admin-only until its cost is measured (TODO.md).
-    ADMIN_ONLY_MODELS: frozenset[str] = frozenset({"gemini-4-neon", "gemini-4-carbon"})
 
     # Image generation model
     IMAGE_GENERATION_MODEL = "gemini-3-pro-image"
@@ -105,6 +100,12 @@ class Config:
         "advanced": "fast",
     }
     DEFAULT_SLOT = "fast"
+    # Slots only ADMIN_EMAILS accounts may pick for chats and jobs; everyone
+    # else runs them on DEFAULT_SLOT (src/utils/model_access.py). On Gemini,
+    # Carbon costs $4/$20 per 1M tokens from Dec 1 2026 and Neon $3/$15,
+    # against Hydrogen's $1.50/$7.50. Balanced is admin-only until its cost is
+    # measured (TODO.md).
+    ADMIN_ONLY_SLOTS: frozenset[str] = frozenset({"balanced", "advanced"})
     # Model ids stored before slots (migration 0108 and stale clients)
     LEGACY_MODEL_SLOTS: ClassVar[dict[str, str]] = {
         "gemini-4-hydrogen": "fast",

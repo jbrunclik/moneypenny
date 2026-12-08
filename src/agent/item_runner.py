@@ -57,7 +57,8 @@ from src.enums import MessageRole
 from src.services.costs import calculate_and_save_message_cost
 from src.services.push import send_push_to_user
 from src.utils.logging import get_logger
-from src.utils.model_access import model_for
+from src.utils.model_access import turn_slot
+from src.utils.model_roles import Slot
 from src.utils.threat_patterns import find_injection
 
 if TYPE_CHECKING:
@@ -138,7 +139,7 @@ class _RunSetup:
 
     name: str
     goals: str
-    model: str
+    slot: Slot
     timezone: str
     fresh_context: bool
 
@@ -152,7 +153,7 @@ def _run_setup(item: ScheduledItem, user: User) -> _RunSetup:
     return _RunSetup(
         name=name,
         goals=_standing_goals(item, standing),
-        model=model_for(user.email, item.model),
+        slot=turn_slot(user.email, item.model),
         timezone=item.timezone or Config.APP_TIMEZONE,
         fresh_context=item.fresh_context if item.standing else True,
     )
@@ -194,7 +195,7 @@ def _chat(
     trigger, message = run
     tools = _tools(item)
     chat_agent = ChatAgent(
-        model_name=setup.model,
+        slot=setup.slot,
         anonymous_mode=False,
         is_planning=False,
         is_autonomous=True,
@@ -242,7 +243,7 @@ def _chat(
             message_id,
             item.conversation_id,
             item.user_id,
-            setup.model,
+            chat_agent.model_name,
             usage,
             tool_results,
             len(raw),

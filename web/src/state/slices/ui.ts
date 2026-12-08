@@ -247,7 +247,7 @@ function conversationFlagActions(set: UiSet, get: UiGet) {
 export const createUiSlice: AppSlice<UiSlice> = (set, get) => ({
   ...initialUiSessionData(),
   models: [],
-  defaultModel: 'gemini-4-hydrogen',
+  defaultModel: 'fast',
   isSidebarOpen: false,
   streamingEnabled: true,
   uploadConfig: DEFAULT_UPLOAD_CONFIG,

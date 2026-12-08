@@ -32,6 +32,16 @@ def slot_for(value: str | None) -> Slot:
     return cast(Slot, Config.LEGACY_MODEL_SLOTS.get(value or "", Config.DEFAULT_SLOT))
 
 
+def requested_slot(value: str | None) -> Slot | None:
+    """A request's model as the slot to store: a slot, or a model id from a
+    client older than slots. ValueError for anything else."""
+    if value is None:
+        return None
+    if value not in SLOTS and value not in Config.LEGACY_MODEL_SLOTS:
+        raise ValueError(f"Invalid model. Choose from: {list(SLOTS)}")
+    return slot_for(value)
+
+
 def fallback_slot(slot: Slot) -> Slot:
     """The slot a turn retries on when its model is down."""
     return cast(Slot, Config.SLOT_FALLBACK[slot])

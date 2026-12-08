@@ -18,6 +18,7 @@ NAMESPACE = "model_provider"
 KEY = "active"
 DEFAULT_PROVIDER: Provider = "gemini"
 # Stored providers already warned about as unavailable (once per process)
+# per-worker: only dedupes a warning; each worker warning once is fine
 _warned_fallback: set[str] = set()
 
 

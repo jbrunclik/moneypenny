@@ -41,6 +41,7 @@ class FakeChatAgent:
 
     def __init__(self, **kwargs: Any) -> None:
         self.init_kwargs = kwargs
+        self.model_name = "gemini-4-hydrogen"
         self.chat_kwargs: dict[str, Any] = {}
         self.context_during_call: JobContext | None = None
         FakeChatAgent.instances.append(self)
@@ -139,6 +140,23 @@ def test_a_cost_failure_does_not_fail_the_run(
         assert outcome.status == "report"
         assert outcome.record_cost is not None
         outcome.record_cost("m1")  # must not raise
+
+
+@pytest.mark.parametrize(("stored", "slot"), [(None, "fast"), ("advanced", "fast")])
+def test_a_run_uses_its_slot_or_fast_for_the_family(
+    db: Database,
+    test_user: User,
+    test_conversation: Conversation,
+    fake_llm: type[FakeChatAgent],
+    stored: str | None,
+    slot: str,
+) -> None:
+    item = _watcher(test_user, test_conversation)
+    item.model = stored
+    with patch("src.config.Config.ADMIN_EMAILS", []):
+        run_model_item(item, test_user)
+
+    assert fake_llm.instances[0].init_kwargs["slot"] == slot
 
 
 def test_a_marker_quoted_mid_sentence_is_a_report() -> None:
@@ -418,26 +436,26 @@ def test_a_light_items_cost_rows_carry_its_id_too(
     assert db.job_spend_today(light.id) > 0
 
 
-def test_standing_job_runs_the_chat_model_of_its_choice(
+def test_standing_job_runs_the_slot_of_its_choice(
     db: Database, test_user: User, test_conversation: Conversation, fake_llm: type[FakeChatAgent]
 ) -> None:
     from src.config import Config
 
     with patch.object(Config, "ADMIN_EMAILS", [test_user.email]):
-        run_model_item(_job(test_user, test_conversation, model="gemini-4-carbon"), test_user)
+        run_model_item(_job(test_user, test_conversation, model="advanced"), test_user)
 
-    assert fake_llm.instances[0].init_kwargs["model_name"] == "gemini-4-carbon"
+    assert fake_llm.instances[0].init_kwargs["slot"] == "advanced"
 
 
-def test_a_family_job_on_an_admin_only_model_runs_on_the_default(
+def test_a_family_job_on_an_admin_only_slot_runs_on_the_default(
     db: Database, test_user: User, test_conversation: Conversation, fake_llm: type[FakeChatAgent]
 ) -> None:
     from src.config import Config
 
     with patch.object(Config, "ADMIN_EMAILS", ["someone-else@example.com"]):
-        run_model_item(_job(test_user, test_conversation, model="gemini-4-carbon"), test_user)
+        run_model_item(_job(test_user, test_conversation, model="advanced"), test_user)
 
-    assert fake_llm.instances[0].init_kwargs["model_name"] == Config.DEFAULT_MODEL
+    assert fake_llm.instances[0].init_kwargs["slot"] == Config.DEFAULT_SLOT
 
 
 def test_standing_job_approval_request_is_recorded_and_pushed(

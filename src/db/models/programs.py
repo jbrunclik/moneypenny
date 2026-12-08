@@ -88,7 +88,7 @@ class ProgramConversationMixin:
                 return self._row_to_conversation(row)
 
             conv_id = str(uuid.uuid4())
-            model = model or Config.DEFAULT_MODEL
+            model = model or Config.DEFAULT_SLOT
             now = utc_now()
             title = f"{f.title_prefix}: {program}"
 

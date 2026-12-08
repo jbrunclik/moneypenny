@@ -524,7 +524,7 @@ def main() -> None:
             "app_name": Config.APP_NAME,
             "port": Config.PORT,
             "environment": Config.FLASK_ENV,
-            "models": list(Config.MODELS.keys()),
+            "model_slots": list(Config.SLOT_INFO),
             "log_level": Config.LOG_LEVEL,
         },
     )

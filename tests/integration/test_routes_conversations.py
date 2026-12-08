@@ -94,7 +94,7 @@ class TestCreateConversation:
         assert response.status_code == 201
         data = json.loads(response.data)
         assert "id" in data
-        assert data["model"] == "gemini-4-hydrogen"
+        assert data["model"] == "fast"
         assert "title" in data
 
     def test_creates_in_a_project(
@@ -162,7 +162,7 @@ class TestCreateConversation:
 
         assert response.status_code == 201
         data = json.loads(response.data)
-        assert data["model"] == Config.DEFAULT_MODEL
+        assert data["model"] == Config.DEFAULT_SLOT
 
     def test_creates_with_default_title(
         self, client: FlaskClient, auth_headers: dict[str, str]

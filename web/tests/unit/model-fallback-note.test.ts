@@ -14,8 +14,8 @@ import {
 function setConversationModel(model: string): void {
   useStore.setState({
     models: [
-      { id: 'gemini-4-hydrogen', name: 'Gemini 4 Hydrogen', short_name: 'Fast' },
-      { id: 'gemini-4-carbon', name: 'Gemini 4 Carbon', short_name: 'Advanced' },
+      { id: 'gemini-4-hydrogen', short_name: 'Fast', description: 'Quick everyday answers' },
+      { id: 'gemini-4-carbon', short_name: 'Advanced', description: 'The most thorough answers' },
     ],
     currentConversation: { id: 'c1', title: 't', model, created_at: '', updated_at: '' },
   } as never);
