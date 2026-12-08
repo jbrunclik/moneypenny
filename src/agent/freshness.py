@@ -40,6 +40,7 @@ from src.agent.prompt_texts.freshness import FRESHNESS_GATE_PROMPT
 from src.agent.side_models import side_chat_model
 from src.agent.tool_display import TOOL_METADATA
 from src.agent.tools.research import research
+from src.agent.turn_usage import cache_write_tokens
 from src.config import Config
 from src.constants import GEMINI_MIN_REQUEST_DEADLINE_SECONDS
 from src.utils.clock import local_today
@@ -148,6 +149,7 @@ def _usage(raw: Any, model_id: str) -> dict[str, Any]:
         "input_tokens": int(metadata.get("input_tokens", 0)),
         "output_tokens": int(metadata.get("output_tokens", 0)),
         "cached_input_tokens": int(details.get("cache_read", 0)),
+        "cache_write_tokens": cache_write_tokens(metadata),
     }
 
 

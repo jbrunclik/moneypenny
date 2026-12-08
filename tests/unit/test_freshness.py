@@ -80,6 +80,7 @@ class TestDecide:
             "input_tokens": 300,
             "output_tokens": 20,
             "cached_input_tokens": 0,
+            "cache_write_tokens": 0,
         }
 
     def test_the_prompt_is_dated_and_carries_the_exchange(self) -> None:

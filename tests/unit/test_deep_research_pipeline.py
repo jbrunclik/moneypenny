@@ -8,7 +8,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from src.agent.cancellation import TurnCancelled, register_token, token_for, unregister_token
-from src.agent.deep_research import pipeline
+from src.agent.deep_research import pipeline, subagent
 from src.agent.deep_research.board import ResearchBoard
 from src.agent.deep_research.plan import DeepResearchPlan
 from src.agent.deep_research.subagent import ItemResult
@@ -191,6 +191,17 @@ def test_spend_is_recorded_on_every_ending(fakes: dict[str, MagicMock]) -> None:
         FakeOrchestrator.outcome = outcome
         usage = _events()[-1]["usage_info"]
         assert usage["deep_research_usage"][0]["input_tokens"] == 70, outcome
+
+
+def test_subagent_spend_is_priced_at_the_model_they_run(
+    fakes: dict[str, MagicMock], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Each role a distinct "model", so pricing at the wrong role shows
+    monkeypatch.setattr(pipeline, "resolve", lambda role: f"model-of-{role}")
+    monkeypatch.setattr(subagent, "resolve", lambda role: f"model-of-{role}")
+    usage = _events()[-1]["usage_info"]
+    assert usage["deep_research_usage"][0]["model"] == subagent.subagent_model()
+    assert subagent.subagent_model() != "model-of-standard"
 
 
 def test_a_quiet_research_phase_sends_liveness_ticks(

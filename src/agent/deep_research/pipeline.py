@@ -18,7 +18,7 @@ from src.agent.chat_model import fallback_model_id
 from src.agent.deep_research.offer import build_offer
 from src.agent.deep_research.orchestrator import Orchestrator, merge_pages
 from src.agent.deep_research.plan import DeepResearchPlan
-from src.agent.deep_research.subagent import ItemResult
+from src.agent.deep_research.subagent import ItemResult, subagent_model
 from src.agent.deep_research.writer import (
     extract_followups,
     report_messages,
@@ -248,11 +248,12 @@ def _usage(
         "input_tokens": totals.input_tokens,
         "output_tokens": totals.output_tokens,
         "cached_input_tokens": totals.cached_tokens,
+        "cache_write_tokens": totals.cache_write_tokens,
         "tool_rounds": 0,
         "tool_call_count": 0,
         # Every started subagent, done or cut (orchestrator.spent)
         "deep_research_usage": [
-            {"model": resolve("standard"), **u}
+            {"model": subagent_model(), **u}
             for u in orchestrator.spent()
             if u.get("input_tokens") or u.get("output_tokens")
         ],

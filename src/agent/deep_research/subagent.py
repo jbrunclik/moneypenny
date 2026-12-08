@@ -26,6 +26,11 @@ class ItemResult:
     usage: dict[str, int] = field(default_factory=dict)
 
 
+def subagent_model() -> str:
+    """The model subagents run on; their spend is priced at it (pipeline.py)."""
+    return resolve("fast")
+
+
 def run_subagent(brief: str, board: ResearchBoard, index: int, request_id: str) -> ItemResult:
     """Research one sub-question. Raises TurnCancelled when its token is cancelled."""
     tools: list[Any] = [
@@ -37,7 +42,7 @@ def run_subagent(brief: str, board: ResearchBoard, index: int, request_id: str) 
     try:
         with round_cap_override(Config.DEEP_RESEARCH_SUBAGENT_MAX_ROUNDS):
             agent = ChatAgent(
-                model_name=resolve("fast"),
+                model_name=subagent_model(),
                 with_tools=True,
                 tools=tools,
                 system_prompt_override=DEEP_RESEARCH_SUBAGENT_PROMPT,

@@ -109,6 +109,7 @@ def delegate_task(task: str, expected_output: str = "") -> str:
             "input_tokens": usage_info.get("input_tokens", 0),
             "output_tokens": usage_info.get("output_tokens", 0),
             "cached_input_tokens": usage_info.get("cached_input_tokens", 0),
+            "cache_write_tokens": usage_info.get("cache_write_tokens", 0),
             "tool_rounds": usage_info.get("tool_rounds", 0),
         },
     }

@@ -433,3 +433,43 @@ class TestImageCostFromToolResults:
         with patch.object(costs.logger, "warning") as warning:
             assert calculate_image_generation_cost_from_tool_results([self._result(image)]) == 0.0
         warning.assert_called_once()
+
+
+class TestCacheWritesInSidePaths:
+    """Azure bills cache writes at 1.25x input: every path that prices OpenAI
+    tokens must pass them on, or it undercounts."""
+
+    _MODEL = "gpt-6.1-terra"
+    _USAGE: ClassVar[dict[str, int]] = {
+        "input_tokens": 1_000_000,
+        "output_tokens": 0,
+        "cached_input_tokens": 0,
+        "cache_write_tokens": 1_000_000,
+    }
+
+    def _expected(self) -> float:
+        return calculate_token_cost(
+            self._MODEL, 1_000_000, 0, cached_input_tokens=0, cache_write_tokens=1_000_000
+        )
+
+    def test_deep_research_subagents(self) -> None:
+        from src.services.costs import calculate_deep_research_cost
+
+        usage = {"deep_research_usage": [{"model": self._MODEL, **self._USAGE}]}
+
+        assert calculate_deep_research_cost(usage) == pytest.approx(self._expected())
+
+    def test_delegated_subagents(self) -> None:
+        from src.services.costs import calculate_delegate_cost_from_tool_results
+
+        content = json.dumps({"_delegate_usage": {"model": self._MODEL, **self._USAGE}})
+        cost = calculate_delegate_cost_from_tool_results([{"type": "tool", "content": content}])
+
+        assert cost == pytest.approx(self._expected())
+
+    def test_the_freshness_gate(self) -> None:
+        from src.services.costs import calculate_freshness_cost
+
+        usage = {"freshness_usage": {"model": self._MODEL, **self._USAGE}}
+
+        assert calculate_freshness_cost(usage) == pytest.approx(self._expected())

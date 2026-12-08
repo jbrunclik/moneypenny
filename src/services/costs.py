@@ -235,6 +235,7 @@ def calculate_deep_research_cost(usage_info: dict[str, Any]) -> float:
                 int(u.get("input_tokens", 0)),
                 int(u.get("output_tokens", 0)),
                 cached_input_tokens=int(u.get("cached_input_tokens", 0)),
+                cache_write_tokens=int(u.get("cache_write_tokens", 0)),
             )
             for u in usage_info.get("deep_research_usage") or []
         )
@@ -420,6 +421,7 @@ def calculate_delegate_cost_from_tool_results(
             int(usage.get("input_tokens", 0)),
             int(usage.get("output_tokens", 0)),
             cached_input_tokens=int(usage.get("cached_input_tokens", 0)),
+            cache_write_tokens=int(usage.get("cache_write_tokens", 0)),
         )
 
     return total_cost
@@ -435,6 +437,7 @@ def calculate_freshness_cost(usage_info: dict[str, Any]) -> float:
         int(usage.get("input_tokens", 0)),
         int(usage.get("output_tokens", 0)),
         cached_input_tokens=int(usage.get("cached_input_tokens", 0)),
+        cache_write_tokens=int(usage.get("cache_write_tokens", 0)),
     )
 
 

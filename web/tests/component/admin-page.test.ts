@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AdminOverview } from '@/types/api';
 import { renderAdminOverview, openAdminPage, closeAdminPage } from '@/components/AdminPage';
 import { admin } from '@/api/admin';
+import { ApiError } from '@/api/http';
 
 function at<T>(items: ArrayLike<T>, i: number): T {
   const item = items[i];
@@ -326,5 +327,15 @@ describe('model provider section', () => {
       expect(section?.querySelector('.admin-error')?.textContent).toContain('could not be switched');
     });
     expect(option(section, 'gemini').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it("shows the server's reason when it refuses the switch", async () => {
+    const section = await openWith({ active: 'gemini', available: ['gemini', 'openai'] });
+    const reason = 'The openai provider has no credentials: set FOUNDRY_ENDPOINT and FOUNDRY_API_KEY.';
+    vi.spyOn(admin, 'setModelProvider').mockRejectedValue(new ApiError(reason, 400));
+    option(section, 'openai').click();
+    await vi.waitFor(() => {
+      expect(section?.querySelector('.admin-error')?.textContent).toBe(reason);
+    });
   });
 });

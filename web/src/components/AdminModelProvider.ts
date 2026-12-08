@@ -5,6 +5,7 @@
  * (docs/features/model-providers.md).
  */
 import { admin } from '../api/admin';
+import { ApiError } from '../api/http';
 import type { ModelProvider, ModelProviderState } from '../types/api';
 import { createElement } from '../utils/dom';
 import { createLogger } from '../utils/logger';
@@ -71,9 +72,12 @@ export function createModelProviderSection(): HTMLElement {
       .then(render)
       .catch((error: unknown) => {
         log.error('Failed to switch the model provider', { error });
-        status.replaceChildren(
-          createElement('p', { class: 'admin-error' }, ['The provider could not be switched.']),
-        );
+        // A refusal (400) says why, e.g. which credentials are missing
+        const reason =
+          error instanceof ApiError && error.status === 400 && error.message
+            ? error.message
+            : 'The provider could not be switched.';
+        status.replaceChildren(createElement('p', { class: 'admin-error' }, [reason]));
         return admin.getModelProvider().then(render);
       })
       .catch((error: unknown) => log.error('Failed to reload the model provider', { error }));

@@ -348,6 +348,7 @@ def usage_of(totals: TokenTotals) -> dict[str, int]:
         "input_tokens": totals.input_tokens,
         "output_tokens": totals.output_tokens,
         "cached_input_tokens": totals.cached_tokens,
+        "cache_write_tokens": totals.cache_write_tokens,
     }
 
 

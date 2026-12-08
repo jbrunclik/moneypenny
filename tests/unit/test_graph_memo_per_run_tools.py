@@ -54,3 +54,23 @@ def test_deep_research_subagents_opt_out_of_memoization() -> None:
         subagent.run_subagent("brief", ResearchBoard(), 0, "req-1")
 
     assert captured["memoize_graph"] is False
+
+
+def test_tools_with_one_name_but_another_schema_get_their_own_graph() -> None:
+    # A graph built with one schema must not serve a turn bound to another
+    from langchain_core.tools import tool
+
+    @tool("lookup")
+    def lookup_narrow(query: str) -> str:
+        """Look something up."""
+        return query
+
+    @tool("lookup")
+    def lookup_wide(query: str, fresh: bool = False) -> str:
+        """Look something up."""
+        return query
+
+    clear_graph_cache()
+    narrow = get_compiled_graph("gemini-4-hydrogen", tools=[lookup_narrow])
+    wide = get_compiled_graph("gemini-4-hydrogen", tools=[lookup_wide])
+    assert narrow is not wide

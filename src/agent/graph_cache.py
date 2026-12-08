@@ -29,9 +29,11 @@ def _graph_signature(
     is_autonomous: bool,
     thinking_level: str | None,
 ) -> tuple[Any, ...]:
-    """Everything the compiled graph depends on. Tool names are sorted so the
-    key is order-independent (the tool set, not its ordering, matters)."""
-    tool_sig = tuple(sorted(t.name for t in tools)) if tools else ()
+    """Everything the compiled graph depends on. Tools are sorted so the key is
+    order-independent (the tool set, not its ordering, matters), and keyed by
+    their arguments too: the image tool has a variant per provider under one
+    name, with and without use_search."""
+    tool_sig = tuple(sorted((t.name, tuple(sorted(t.args))) for t in tools)) if tools else ()
     return (
         model_name,
         with_tools,
