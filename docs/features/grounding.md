@@ -50,8 +50,8 @@ and stores the verdicts as annotations beside the unchanged text. Design:
   water-filling: short pages keep all their text and leave the rest to long
   ones (an equal split cut long `fetch_url` pages the model had read). Claims
   earlier replies verified come before the snippets in the unnumbered text.
-- **Verifier**: one structured call (`GroundingVerdict`, temperature 0) to
-  `GROUNDING_CHECK_MODEL`, prompt in
+- **Verifier**: one structured call (`GroundingVerdict`, temperature 0 on Gemini) to
+  the `light` role ([model-providers.md](model-providers.md)), prompt in
   [grounding.py](../../src/agent/prompt_texts/grounding.py). Inputs: the
   numbered sources, the answer, and known facts (`known_facts()`: today's
   date, the user's message, the images and PDFs attached to it
@@ -184,7 +184,6 @@ and stores the verdicts as annotations beside the unchanged text. Design:
 | Config (`src/config.py`) | Default | Purpose |
 |---|---|---|
 | `GROUNDING_CHECK_ENABLED` | `true` | Kill switch |
-| `GROUNDING_CHECK_MODEL` | `gemini-3.5-flash-lite` | Verifier model (priced only, not user-selectable) |
 | `GROUNDING_CHECK_MAX_SOURCE_CHARS` | `120000` | Source text cap, shared across pages (60000 until Nov 19 2026: capped checks flagged 71% vs 39%; the log line carries `source_chars_available` and `capped`) |
 | `GROUNDING_CHECK_MAX_CLAIMS` | `20` | Max annotations per answer |
 | `GROUNDING_CHECK_MAX_QUOTE_CHARS` | `60` | Longer quotes are dropped (claims are short phrases; 120 let whole sentences through) |

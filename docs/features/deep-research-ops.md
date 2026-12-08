@@ -17,7 +17,7 @@ Cost, configuration, telemetry, evals and pitfalls of
   Stop, failed or abandoned ones are priced too - also when Stop ends the run.
 - **Check**: `grounding_usage`, as for any [grounding check](grounding.md).
 - **Follow-ups**: the extraction call's usage joins `deep_research_usage` at
-  `DEEP_RESEARCH_SUBAGENT_MODEL`.
+  the `standard` role's model.
 - **Estimate** (`estimate()`, never stated by the model): `minutes =
   ceil(BASE_MINUTES + waves * PER_WAVE_MINUTES)` with `waves = ceil(items /
   PARALLELISM)`; `cost_czk = BASE_USD + items * PER_ITEM_USD`, each converted
@@ -34,8 +34,6 @@ could not finish"; never after Stop. See [Push Notifications](push-notifications
 | Config (`src/config.py`) | Default | Purpose |
 |---|---|---|
 | `DEEP_RESEARCH_ENABLED` | `true` | Binds `propose_deep_research`; when off, starting an existing offer is refused (400 "Deep research is turned off"), though its card still shows |
-| `DEEP_RESEARCH_WRITER_MODEL` | `gemini-4-carbon` | Report writer |
-| `DEEP_RESEARCH_SUBAGENT_MODEL` | `DEFAULT_MODEL` | Subagents and follow-up extraction |
 | `DEEP_RESEARCH_PARALLELISM` | `4` | Subagents at once per run; also the estimate's wave size |
 | `DEEP_RESEARCH_MAX_SUB_QUESTIONS` | `8` | Plan size limit |
 | `DEEP_RESEARCH_MAX_ITEM_CHARS` | `300` | Per sub-question |

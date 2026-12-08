@@ -14,6 +14,7 @@ from src.config import Config
 from src.db.models import db
 from src.services.costs import calculate_token_cost
 from src.utils.logging import get_logger
+from src.utils.model_roles import provider_or_none
 from src.utils.service_tier import FLEX, served_tier
 
 logger = get_logger(__name__)
@@ -55,7 +56,10 @@ def record_side_cost(feature: str, model: str, usage: object, user_id: str | Non
     """Record one side call's tokens and cost; logged, never raised, on failure."""
     tokens = _tokens(usage)
     if tokens is None or not any(tokens):
-        logger.warning("Side call without usage", extra={"feature": feature, "model": model})
+        logger.warning(
+            "Side call without usage",
+            extra={"feature": feature, "model": model, "provider": provider_or_none(model)},
+        )
         return
     try:
         cost = calculate_token_cost(

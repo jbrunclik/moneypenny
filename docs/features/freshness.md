@@ -31,7 +31,7 @@ So every measure below rides on code or on tool results.
 [prompt_texts/freshness.py](../../src/agent/prompt_texts/freshness.py).
 
 1. Before a regular chat turn, `ChatAgent` (`chat_batch` and
-   `stream_chat_events`) asks `FRESHNESS_GATE_MODEL` with the user's latest
+   `stream_chat_events`) asks the `light` role ([model-providers.md](model-providers.md)) with the user's latest
    message, the reply before it (MSG_CONTEXT stripped) and TODAY: does the
    answer need current facts? Yes for recent or upcoming events, who holds a
    role now, current products/prices/rules/schedules, follow-ups about such an
@@ -319,7 +319,6 @@ older than 12 months stay out of scope (the Oct 3 noise lesson).
 | Config (`src/config.py`) | Default | Purpose |
 |---|---|---|
 | `FRESHNESS_GATE_ENABLED` | `true` | Kill switch (tests and the E2E server set it to `false`) |
-| `FRESHNESS_GATE_MODEL` | `gemini-3.5-flash-lite` | The gate's model (priced only) |
 | `FRESHNESS_GATE_TIMEOUT_SECONDS` | `3` | Wall-clock cap; past it the turn goes on without the gate |
 | `FRESHNESS_GATE_MAX_QUERIES` | `3` | Queries the prefetched research runs |
 | `FRESHNESS_GATE_LIGHT_THINKING_LEVEL` | `low` | Thinking level for turns the gate judges low; empty = those at the model's own |

@@ -11,6 +11,7 @@ the fact.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any, TypedDict
 
 from src.agent.artifact_refs import extract_artifact_refs
@@ -44,6 +45,7 @@ from src.utils.images import (
     extract_generated_images_from_tool_results,
 )
 from src.utils.logging import get_logger
+from src.utils.model_roles import provider_or_none
 
 logger = get_logger(__name__)
 
@@ -258,6 +260,12 @@ def _visible_content(
     return content
 
 
+def _answering_model(usage: Mapping[str, object], model: str) -> str:
+    """The model that wrote the answer: the other tier when the turn's model
+    was down, the deep-research writer for a report."""
+    return str(usage.get("model_fallback") or usage.get("answer_model") or model)
+
+
 def _price_reply(
     message_id: str,
     conv_id: str,
@@ -275,9 +283,7 @@ def _price_reply(
         message_id,
         conv_id,
         user_id,
-        # The model that wrote the answer: the other tier when the
-        # turn's model was down, the deep-research writer for a report
-        usage.get("model_fallback") or usage.get("answer_model") or model,
+        _answering_model(usage, model),
         usage,
         full_tool_results,
         len(content),
@@ -397,6 +403,9 @@ def save_message_to_db(
                 # The freshness gate's level (low/medium/high; absent = the
                 # model's own): joins the turn's message_costs row for review
                 "thinking": usage.get("thinking"),
+                # Per-provider review (docs/regular-review.md)
+                "model": _answering_model(usage, model),
+                "provider": provider_or_none(_answering_model(usage, model)),
             },
         )
 

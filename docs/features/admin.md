@@ -9,23 +9,23 @@ banner for anyone whose spend passes a daily threshold (rule S12 in
 - **Admins** (`ADMIN_EMAILS`, comma-separated; empty = nobody) get an **Admin**
   entry in the user menu. `/auth/me` and the sign-in response carry
   `is_admin`; the API checks it again (`require_admin`, 403 otherwise).
-- **Admin-only models** (`Config.ADMIN_ONLY_MODELS`, Nov 12 2026: Gemini 4
-  Carbon, the "Advanced" model; Nov 19 2026: Gemini 4 Neon, "Balanced") are
-  offered to admins only, for cost: Carbon bills $4/$20 per 1M tokens from
-  Dec 1 2026, Neon $3/$15, Hydrogen $1.50/$7.50. Neon stays admin-only
-  (decided Dec 5 2026): over Nov 26 - Dec 5 (88 turns) it cost 2.3-2.5x
-  Hydrogen per turn at every gate level (`medium` $0.199 vs $0.085, `high`
-  $0.291 vs $0.117) and took about twice as long (median `medium` 42 s vs
-  19 s, p90 148 s vs 45 s); for the family that would roughly double chat
-  spend and halve reply speed. For
-  everyone else `/api/models` leaves them out, creating or changing a chat or
-  job with one is a 400, `edit_standing_chat` refuses it, and a chat or job
-  that still stores one runs on `DEFAULT_MODEL`. The chat is then moved to
-  that model (a "Chat moved off an admin-only model" log line), so the picker
-  shows what answered ([src/utils/model_access.py](../../src/utils/model_access.py)).
-  Config-named background models (deep-research writer, memory defrag, eval
-  judge) and the outage fallback (each MODELS entry's `"fallback"`: Hydrogen to
-  Carbon, Neon and Carbon to Hydrogen) are not account-bound.
+- **Admin-only slots** (`Config.ADMIN_ONLY_SLOTS`: Balanced and Advanced; slots,
+  not models, since Dec 2026 - [model-providers.md](model-providers.md)) are
+  offered to admins only, for cost. On Gemini, Advanced (Gemini 4 Carbon) bills
+  $4/$20 per 1M tokens from Dec 1 2026, Balanced (Neon) $3/$15, Fast (Hydrogen)
+  $1.50/$7.50. Balanced stays admin-only (decided Dec 5 2026): over Nov 26 -
+  Dec 5 (88 turns) Neon cost 2.3-2.5x Hydrogen per turn at every gate level
+  (`medium` $0.199 vs $0.085, `high` $0.291 vs $0.117) and took about twice as
+  long (median `medium` 42 s vs 19 s, p90 148 s vs 45 s); for the family that
+  would roughly double chat spend and halve reply speed. For everyone else
+  `/api/models` leaves them out, creating or changing a chat or job with one is
+  a 400, `edit_standing_chat` refuses it, and a chat or job that still stores
+  one runs on `DEFAULT_SLOT` (Fast). The chat is then moved to that slot (a
+  "Chat moved to another slot" log line), so the picker shows what answered
+  ([src/utils/model_access.py](../../src/utils/model_access.py)). Role-based
+  background models (deep-research writer, memory defrag, eval judge) and the
+  outage fallback (by slot on the same provider: Fast to Balanced, Balanced and
+  Advanced to Fast) are not account-bound.
 - **Everyone** whose spend today passes `SPEND_WARNING_DAILY_USD` (default 10)
   sees: "Unusually high usage today ({amount}). If this is unexpected, let the
   admin know." Dismissed, it stays away for that calendar day (localStorage).
@@ -40,6 +40,7 @@ not a routed view - so there is no `#/admin` link. Sections:
 
 | Section | Shows | Source |
 |---|---|---|
+| Model provider | Gemini or OpenAI for every model call, the active one pressed; a provider without credentials is disabled ("credentials missing"). A click switches everyone from the next model call ([model-providers.md](model-providers.md)) | kv_store `model_provider`, `GET`/`PUT /api/admin/model-provider` |
 | Spend | today and this month (family and per person, highlighted past the threshold; per person also this month's chats - conversations with an answer, any feature - and turns, to judge usage), 30-day bars, split by feature and by model, and side calls per feature with their count (Nov 16 2026). The family totals, the bars and the model split include side calls (titles, reviews, AI assist, compaction, memory review, defrag, summaries); the per-person rows are chat turns only, since most side calls have no user | `message_costs`, `side_costs` |
 | Agents | runs and failures over 7 days, the latest 5 failures (local time; only the error's first line, cut to 120 characters - an error can quote content), pending approvals | `job_runs`, `job_approvals` |
 | Web search | each provider's use against its monthly quota this billing period, whether it's usable now, whether search fell back to the free provider today | `search_provider.quota_status()` |

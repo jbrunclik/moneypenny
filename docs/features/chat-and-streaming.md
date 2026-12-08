@@ -2,12 +2,13 @@
 
 How a chat turn runs end to end: request setup shared by batch and streaming, the SSE pipeline and its recovery paths (placeholder, resume, outbox), and the frontend send / re-run flows. The agent loop itself is in [Agent Graph](../architecture/agent-graph.md), what it sees of the past in [Conversation Context](../architecture/conversation-context.md), and the thinking trace and source chips in [Thinking Indicator and Source Chips](thinking-and-sources.md).
 
-## Gemini API Integration
+## Model API Integration
 
 ### Models
-Defined in `Config.MODELS` in [config.py](../../src/config.py) (a fast default and an
-advanced reasoning model; `DEFAULT_MODEL` picks the default). Each entry may set
-`thinking_level` for Gemini native reasoning; the freshness gate lowers it per
+A chat runs on a slot (Fast, Balanced, Advanced; `DEFAULT_SLOT` picks the default)
+that the active provider serves with one of its models ([model-providers.md](model-providers.md)).
+`Config.MODELS` sets per-model options: `thinking_level` for native reasoning (on
+OpenAI it maps to `reasoning.effort`); the freshness gate lowers it per
 turn for easy regular-chat turns ([Current Facts](freshness.md#thinking-level-per-turn)).
 
 ### Response Format

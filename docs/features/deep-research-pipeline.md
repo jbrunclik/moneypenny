@@ -35,8 +35,8 @@ agent loop:
    its own sub-question.
 4. **Research** ([orchestrator.py](../../src/agent/deep_research/orchestrator.py),
    [subagent.py](../../src/agent/deep_research/subagent.py)): one thread per
-   item; each subagent is a `ChatAgent` on `DEEP_RESEARCH_SUBAGENT_MODEL`
-   (Flash) with `DEEP_RESEARCH_SUBAGENT_PROMPT`, the wrapped `research`,
+   item; each subagent is a `ChatAgent` on the `fast` role
+   ([model-providers.md](model-providers.md)) with `DEEP_RESEARCH_SUBAGENT_PROMPT`, the wrapped `research`,
    `web_search` and `fetch_url` plus `share_finding`, its own system prompt, and
    `round_cap_override(DEEP_RESEARCH_SUBAGENT_MAX_ROUNDS)`
    ([round_cap.py](../../src/agent/round_cap.py), read by the graph through
@@ -98,8 +98,8 @@ agent loop:
    claims, 2/2 with 2-4 after the round-robin. Measured with a probe that dumped
    the verifier's sources and the writer's input (`sitecustomize.py` on
    PYTHONPATH reaches the spawned eval workers).
-7. **Write** ([writer.py](../../src/agent/deep_research/writer.py)): Pro
-   (`DEEP_RESEARCH_WRITER_MODEL`) streams the report from `REPORT_PROMPT`: the
+7. **Write** ([writer.py](../../src/agent/deep_research/writer.py)): the
+   `writer` role streams the report from `REPORT_PROMPT`: the
    question, context, an earlier report, every item's digest with its status,
    the board, and the numbered pages wrapped as untrusted. A sub-question that
    read no pages has its digest withheld ("digest withheld: this agent read

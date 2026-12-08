@@ -1,6 +1,14 @@
 # Image Generation
 
-The app can generate images using Gemini's image generation model (`gemini-3-pro-image`).
+The app generates images with the active provider's `image` role ([model-providers.md](model-providers.md)):
+Gemini's `gemini-3-pro-image` or OpenAI's `gpt-image-2` on Azure AI Foundry. The
+backends live in [tools/image_backends.py](../../src/agent/tools/image_backends.py).
+
+On OpenAI the tool offers no `use_search` (its schema has no such argument; the
+agent can `research` first and put the findings in the prompt). `aspect_ratio`
+maps to the nearest of 1024x1024 / 1536x1024 / 1024x1536 (16:9 -> 1536x1024),
+`image_size` to quality (1K medium, 2K/4K high), and edits with reference or
+earlier images go to the images edit endpoint.
 
 ## How it works
 

@@ -116,7 +116,7 @@ instructions (sports `goals`, `preferences`, `routine`; language `profile`,
   ([proposals.md](proposals.md)). What the user asks for in their own words still
   changes directly (`kv_store`, the editor).
 - **Review**: the editor's Review button runs `POST /api/{ns}/programs/<id>/setup-review`
-  (`src/agent/program_review.py`: one structured `PROGRAM_REVIEW_MODEL` call over the
+  (`src/agent/program_review.py`: one structured call on the `standard` role over the
   setup, the declined list and the program chat's latest `PROGRAM_REVIEW_MESSAGES`
   messages). Every suggestion is validated on its own and at most
   `PROGRAM_REVIEW_MAX_SUGGESTIONS` are shown; `/apply` and `/reject` act on one. The

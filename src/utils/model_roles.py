@@ -24,6 +24,14 @@ def provider_of(model_id: str) -> Provider:
     raise KeyError(model_id)
 
 
+def provider_or_none(model_id: str) -> Provider | None:
+    """provider_of for logs: None for a model in no role (an old row)."""
+    try:
+        return provider_of(model_id)
+    except KeyError:
+        return None
+
+
 def slot_of_model(model_id: str) -> Slot | None:
     """The slot a chat model serves on its provider (or served before slots),
     or None for a model that is no slot's."""

@@ -225,6 +225,27 @@ The review itself changes nothing in production and edits nothing but
   stopped reply that still ends in "I stopped before finishing" means the retry
   came back empty too - look at which job or chat it was.
 
+- Model providers (from Dec 2026; [model-providers.md](features/model-providers.md)):
+  compare Gemini and OpenAI over the same kind of window (the switch flips
+  everyone, so compare periods; note the flip time from the `Model provider
+  switched` line). `message_costs.model` is the model that ran, so the
+  provider is `CASE WHEN model LIKE 'gpt-%' THEN 'openai' ELSE 'gemini' END`:
+  - cost per turn and turns: `SELECT <provider>, COUNT(*), AVG(cost_usd),
+    SUM(cost_usd) FROM message_costs WHERE created_at >= ? GROUP BY 1`
+    (side calls: the same on `side_costs`, by `feature`);
+  - p50 / p90 `duration_ms` and `json_extract(turn_timing, '$.first_token_ms')`;
+  - cached-input share `SUM(cached_input_tokens) * 1.0 / SUM(input_tokens)`;
+  - stops (`stopped_by`), tool errors (`tool_errors` non-empty), and
+    fallbacks (`messages.model_fallback` set) as shares of turns;
+  - retries: `Transient error, retrying` journal lines per day;
+    regenerations: `Conversation truncated` lines with `inclusive` false per
+    turn;
+  - grounding: the share of `Grounding check` lines with unsupported claims.
+  The `Chat turn completed and saved` journal lines carry `model` and
+  `provider` for joining journal-only numbers. A provider clearly dearer or
+  slower for no better answers (and no complaints when the family is asked) is
+  the finding; the re-measure dates are in TODO.md.
+
 - Thinking levels (from Nov 13 2026): the "Chat turn completed and saved"
   journal lines' `thinking` (low / medium / high; absent = the model's own, a
   failed gate or no gate) - the split per day, and cost and `duration_ms` per

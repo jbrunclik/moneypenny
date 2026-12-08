@@ -3,7 +3,7 @@
 [![CI](https://github.com/jbrunclik/moneypenny/actions/workflows/test.yml/badge.svg)](https://github.com/jbrunclik/moneypenny/actions/workflows/test.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-A self-hosted AI assistant for a household, built on Google Gemini. It chats,
+A self-hosted AI assistant for a household, running on Google Gemini or OpenAI. It chats,
 researches, plans your week from your tasks and calendar, coaches training
 programs, teaches languages, and runs agents on a schedule - on a single box,
 for a few people who trust it with their data.
@@ -39,9 +39,9 @@ for a few people who trust it with their data.
 ## Features
 
 **Chat and research**
-- Three Gemini models per conversation: **Gemini 4 Hydrogen** ("Fast", the default), **Gemini 4 Neon** ("Balanced") and **Gemini 4 Carbon** ("Advanced")
+- Three tiers per conversation: "Fast" (the default), "Balanced" and "Advanced", served by the active provider - Gemini (`gemini-4-hydrogen`, `gemini-4-neon`, `gemini-4-carbon`) or OpenAI on Azure AI Foundry (`gpt-6.1-terra`, `gpt-6.2-sol`, `gpt-6.2-astra`); the admin switches providers for everyone from the admin page
 - Streaming with a live thinking trace; stop, regenerate, continue, edit and resend; **steer a reply while it is still being written**
-- **Deep research**: for questions that need several options compared, it offers a plan you can edit; parallel sub-agents research it and a Pro model writes a report whose claims are checked against the pages behind them
+- **Deep research**: for questions that need several options compared, it offers a plan you can edit; parallel sub-agents research it and a stronger model writes a report whose claims are checked against the pages behind them
 - **Current facts**: looks things up before answering when the question is about now, with quota-aware web search across several providers and a free fallback
 - **Inline artifacts**: answers can be small working pages (a recipe with a checklist, a tracker, a chart, a game) rendered safely under the reply
 - Files and images in (photos, PDFs, video, text), images out (generate or edit), sandboxed Python for analysis and charts, and a headless browser for pages that need one
@@ -87,25 +87,26 @@ The full list, with how each piece works, is in **[docs/features](docs/README.md
 ## Who it is for
 
 A household or a small team that wants one assistant with real integrations
-and is happy to run it: one Linux box, one SQLite database, Google Gemini.
-It is not a hosted multi-tenant service, and it does not switch between LLM
-providers.
+and is happy to run it: one Linux box, one SQLite database, and Google Gemini
+or OpenAI models (one switch, no mixing). It is not a hosted multi-tenant
+service.
 
 ## Quick start
 
 You need Python 3.14+ ([uv](https://docs.astral.sh/uv/) recommended), Node.js 24+,
 Git LFS (for the test screenshots), and a
-[Gemini API key](https://aistudio.google.com/apikey).
+[Gemini API key](https://aistudio.google.com/apikey) or an Azure AI Foundry
+resource with the OpenAI models deployed.
 
 ```bash
 git clone https://github.com/jbrunclik/moneypenny.git
 cd moneypenny
 make setup                 # virtualenv + Python and Node dependencies
-cp .env.example .env       # then set GEMINI_API_KEY
+cp .env.example .env       # then set GEMINI_API_KEY (or FOUNDRY_ENDPOINT + FOUNDRY_API_KEY)
 make dev                   # Flask + Vite with hot reload: http://localhost:5173
 ```
 
-Local development needs only `GEMINI_API_KEY` (it runs without sign-in).
+Local development needs only one provider's credentials (it runs without sign-in).
 [`.env.example`](.env.example) lists every setting with a comment; every
 integration is optional and stays hidden until it is configured.
 

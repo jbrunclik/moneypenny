@@ -7,7 +7,8 @@ This directory contains detailed documentation for the Moneypenny project, organ
 ### Features (`features/`)
 Feature-specific documentation covering user-facing functionality:
 
-- **[admin.md](features/admin.md)** - Admin page (ADMIN_EMAILS: spend, agent health, web-search quotas, response quality, browser errors, system facts, device check runs), browser error reporting, the in-app device check runner, and the daily spend warning banner
+- **[admin.md](features/admin.md)** - Admin page (ADMIN_EMAILS: spend, agent health, web-search quotas, response quality, browser errors, system facts, device check runs, the model provider switch), browser error reporting, the in-app device check runner, and the daily spend warning banner
+- **[model-providers.md](features/model-providers.md)** - Gemini or OpenAI (Azure AI Foundry) behind one admin switch: roles and `resolve()`, slots in stored data, the switch, credentials, OpenAI specifics (attachments, images, embeddings per model, cost), measuring
 - **[agents.md](features/agents.md)** - Standing chats and jobs: data (`job_runs`, `job_approvals`, standing chat columns), job endpoints (`/api/jobs`, `/api/approvals`), run flow and `JobContext`, grants and write levels, approvals, budgets, scheduling, talking to and creating a standing chat, Command Center, job editor
 - **[whats-new.md](features/whats-new.md)** - The read-only What's new chat: announcement files (`announcements/`, rule A7), posting once per user at startup, the read-only guards
 - **[proposals.md](features/proposals.md)** - The one way to ask for a yes: proposal cards (`proposals` table, `src/agent/proposals.py`), typed answers, the server applying the chosen option, `/api/proposals/<id>/approve|decline`

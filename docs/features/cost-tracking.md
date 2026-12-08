@@ -23,7 +23,9 @@ Token usage is tracked efficiently during streaming by extracting and accumulati
 
 ### 2. Image Generation Costs
 
-Image generation costs are calculated from `usage_metadata` returned by the Gemini image generation API.
+Image generation costs are calculated from the `usage_metadata` the image backend reports
+([image_backends.py](../../src/agent/tools/image_backends.py)), which names the model that
+ran (`model`; results saved before Dec 2026 price as `gemini-3-pro-image`).
 
 Costs are calculated with separate pricing for:
 - Prompt tokens (input)
@@ -97,6 +99,16 @@ out after completed model calls recorded nothing although Google billed them
 `lost_turn` row at the turn model's standard rates (a fallback model's calls
 included), with a "Turn lost its usage; recorded as a side cost" warning. The
 failed call itself is not billed (Google: 4xx/5xx errors cost no tokens).
+
+### Providers (Dec 2026)
+
+`message_costs.model` and `side_costs.model` record the model that actually ran,
+so costs compare per provider ([model-providers.md](model-providers.md)). OpenAI prices come from
+the Azure Retail Prices API (Global Standard, dated next to the `MODEL_PRICING`
+entries); Azure bills automatic prompt-cache writes at 1.25x input
+(`cache_write`, `calculate_token_cost(cache_write_tokens=)`). Flex exists on
+Foundry for Sol, Astra and Luna but not Terra, so OpenAI's `standard`-role side
+calls run at the full price.
 
 ### Flex tier (Nov 17 2026)
 
@@ -183,7 +195,7 @@ total_token_cost = input_cost + output_cost
 
 ### Image Generation Costs
 
-Calculated from `usage_metadata` with three rates: prompt tokens at the input rate, image output tokens (`image_output_token_count`, from the IMAGE entry of `candidates_tokens_details`) at `image_output` ($120/M, ~$0.134 per 1K image), and remaining text + thinking output at `output` ($12/M). Without a modality breakdown, all candidate tokens are billed as image output. Stored separately in `image_generation_cost_usd` column.
+Calculated from `usage_metadata` with three rates: prompt tokens at the input rate, image output tokens (`image_output_token_count`, from the IMAGE entry of `candidates_tokens_details`) at `image_output` ($120/M, ~$0.134 per 1K image), and remaining text + thinking output at `output` ($12/M). Without a modality breakdown, all candidate tokens are billed as image output. OpenAI's reference images (an edit) bill as `image_input_token_count` at the model's `image_input` rate. Stored separately in `image_generation_cost_usd` column.
 
 ### Other Tools
 

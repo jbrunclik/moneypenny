@@ -150,7 +150,7 @@ longer than `MEMORY_SUMMARY_MAX_CHARS` (150) shows its `summary` there, with
 `(condensed from N chars)`; `search_memory` with the entry's id returns the full text
 (counted as a `memory_fetch`, `turn_timing.memory_fetches`), and the guidance
 says to fetch it when a detail matters and always before patching such an
-entry. Summaries are written by Flash-Lite (`MEMORY_SUMMARY_MODEL`) in the
+entry. Summaries are written by the `light` role ([model-providers.md](model-providers.md)) in the
 every-minute scheduler pass ([memory_summaries.py](../../src/agent/memory_summaries.py),
 `MEMORY_SUMMARIES_PER_PASS` a pass, a `memory_summary` side cost); a trigger
 (migration 0094) clears a summary whenever the text changes, by any path, so
@@ -245,13 +245,18 @@ Both are withheld in anonymous mode. Bounds: `CONVERSATION_SEARCH_MAX_RESULTS`,
 Memories and messages are embedded at write time (`db.add_message` /
 `update_message_content` hook and `manage_memory`) via fire-and-forget daemon
 threads into the `embeddings` table (packed float32 blobs; brute-force cosine -
-family scale needs no vector index). Config: `EMBEDDINGS_ENABLED` (true),
-`EMBEDDING_MODEL` (`gemini-embedding-001`), `EMBEDDING_DIM` (768),
+family scale needs no vector index). One vector per text **per embedding
+model** (unique on kind, ref_id, model; migration 0109, Dec 2026): every provider
+with credentials gets its vector written (`embedding_models_to_write`), and
+search reads only the active provider's `embedding` role (gemini-embedding-001
+or text-embedding-3-small, [model-providers.md](model-providers.md)), since
+vectors from different models aren't comparable. Config: `EMBEDDINGS_ENABLED` (true), `EMBEDDING_DIM` (768),
 `EMBEDDING_TIMEOUT_SECONDS` (10; the SDK default is no deadline, and one hung
 call stalled a chat turn ~165 s inside `search_conversations`, Oct 2026 - past
 it the search is keyword-only). Tests and the
 E2E server run with `EMBEDDINGS_ENABLED=false` so no live API calls happen
-outside production. Backfill for pre-existing rows:
+outside production. Backfill for pre-existing rows, one model at a time
+(`--model text-embedding-3-small` before switching to OpenAI; idempotent):
 [scripts/backfill_embeddings.py](../../scripts/backfill_embeddings.py). See
 [src/utils/embeddings.py](../../src/utils/embeddings.py) and
 [src/db/models/embeddings.py](../../src/db/models/embeddings.py).
@@ -290,8 +295,8 @@ outside production. Backfill for pre-existing rows:
 
 The agent saves a memory only when it decides to call `manage_memory` mid-turn,
 which misses facts mentioned in passing. Every `MEMORY_REVIEW_EVERY_TURNS` (6)
-user turns of a chat, a cheap pass (`AI_ASSIST_MODEL`, low thinking, on Gemini's
-half-price Flex tier since Nov 17 2026 - [cost-tracking.md](cost-tracking.md#flex-tier-nov-17-2026))
+user turns of a chat, a cheap pass (the `standard` role, low thinking; on Gemini the
+half-price Flex tier since Nov 17 2026, full price on OpenAI - [cost-tracking.md](cost-tracking.md#flex-tier-nov-17-2026))
 rereads the turns since its last review and may add or patch up to `MEMORY_REVIEW_MAX_OPS`
 (3) memories. Design: [spec](../superpowers/specs/2026-11-08-background-memory-review-design.md).
 
@@ -355,7 +360,7 @@ A nightly systemd timer consolidates and cleans up user memories using an LLM.
 **When it runs:**
 - Nightly at 3:30 AM (with up to 30 min random delay)
 - Only processes users with >= `MEMORY_DEFRAG_THRESHOLD` memories (default: 30)
-- Uses `MEMORY_DEFRAG_MODEL` for quality consolidation
+- Uses the `writer` role for quality consolidation
 
 **What it does:**
 1. Purges soft-deleted memories past the retention window
@@ -639,7 +644,7 @@ It follows [program self-tuning](ui-composer.md#self-tuning) for the coaches.
   another chat counts as ignored (a card expires only when its own chat goes
   on), and offering it again expires that one.
 - **Review.** Settings → AI Instructions → **Review**: one structured call
-  (`INSTRUCTIONS_REVIEW_MODEL`) over the instructions, the memory bank, the
+  (the `standard` role) over the instructions, the memory bank, the
   declined list and the last `INSTRUCTIONS_REVIEW_MESSAGES` user messages in
   ordinary chats, each next to the reply it answered. At most
   `INSTRUCTIONS_REVIEW_MAX_SUGGESTIONS`, shown with the Quick actions Review's
@@ -689,7 +694,7 @@ It follows [program self-tuning](ui-composer.md#self-tuning) for the coaches.
   and the card renders them like the Review, with Why under the title,
   "Based on" as dated quotes and "Applies to" as a closing note. Cards filed
   before keep their text rows.
-- **Configuration**: `CUSTOM_INSTRUCTIONS_MAX_CHARS` (8000), `INSTRUCTIONS_REVIEW_MODEL`,
+- **Configuration**: `CUSTOM_INSTRUCTIONS_MAX_CHARS` (8000),
   `INSTRUCTIONS_REVIEW_MESSAGES` (60), `INSTRUCTIONS_REVIEW_MESSAGE_CHARS` (600),
   `INSTRUCTIONS_REVIEW_REPLY_CHARS` (300), `INSTRUCTIONS_REVIEW_MAX_SUGGESTIONS` (8);
   the timeout is `PROGRAM_REVIEW_TIMEOUT_SECONDS`, the re-offer gap and declined

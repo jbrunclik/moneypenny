@@ -701,7 +701,8 @@ class Config:
 
     # Deep research (src/agent/deep_research/): the agent offers a run with an
     # editable plan; parallel subagents share a board, the "writer" role writes
-    # the report (subagents run on "standard"; MODEL_ROLES).
+    # the report (subagents run on "fast", follow-up extraction on "standard";
+    # MODEL_ROLES).
     DEEP_RESEARCH_ENABLED: bool = os.getenv("DEEP_RESEARCH_ENABLED", "true").lower() == "true"
     # The 2-4 follow-up questions read off a finished report (not the API's high)
     DEEP_RESEARCH_FOLLOWUP_THINKING_LEVEL = "low"

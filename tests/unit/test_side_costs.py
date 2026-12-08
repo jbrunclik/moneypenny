@@ -82,6 +82,7 @@ def test_no_usage_records_nothing(database: Database) -> None:
         record_side_cost("title", "gemini-3.5-flash-lite", AIMessage(content="ok"))
     assert _rows(database) == []
     warning.assert_called_once()
+    assert warning.call_args.kwargs["extra"]["provider"] == "gemini"
 
 
 def test_a_failure_to_record_never_raises(database: Database) -> None:

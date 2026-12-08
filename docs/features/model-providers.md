@@ -1,0 +1,112 @@
+# Model Providers (Gemini / OpenAI)
+
+Every model call runs on one of two providers: **Gemini** (Google AI Studio)
+or **OpenAI** (models deployed on Azure AI Foundry). One admin switch picks
+the provider for everyone; nothing else changes. The app runs entirely on
+either one, and never falls back from one provider to the other, so access
+to one can be cut without touching the code. Shipped Dec 2026
+([design](../superpowers/specs/2026-12-08-model-providers-design.md)).
+
+## Roles
+
+Code asks for a **role**, never a model id. `Config.MODEL_ROLES[provider][role]`
+maps it ([src/config.py](../../src/config.py)):
+
+| Role | Used by | Gemini | OpenAI |
+|---|---|---|---|
+| `fast` | the Fast slot, jobs, `delegate_task`, deep-research subagents | gemini-4-hydrogen | gpt-6.1-terra |
+| `balanced` | the Balanced slot (admin-only) | gemini-4-neon | gpt-6.2-sol |
+| `advanced` | the Advanced slot (admin-only) | gemini-4-carbon | gpt-6.2-astra |
+| `light` | freshness gate, grounding check, titles, memory summaries | gemini-3.5-flash-lite | gpt-6-luna |
+| `standard` | compaction, memory review, program and instructions reviews, AI assist, deep-research follow-up extraction | gemini-4-hydrogen | gpt-6.1-terra |
+| `writer` | deep-research report, memory defrag | gemini-4-carbon | gpt-6.2-sol |
+| `embedding` | semantic recall | gemini-embedding-001 | text-embedding-3-small |
+| `image` | `generate_image` | gemini-3-pro-image | gpt-image-2 |
+
+- `resolve(role)` ([src/services/model_provider.py](../../src/services/model_provider.py))
+  returns the active provider's model. Side calls use `side_chat_model` /
+  `run_side_text` / `run_side_structured` ([src/agent/side_models.py](../../src/agent/side_models.py)).
+  A source scan (`tests/unit/test_side_models.py`) checks which role each
+  call site asks for, and that no other file names a model.
+- The per-feature `*_MODEL` env knobs (`TITLE_GENERATION_MODEL`,
+  `GROUNDING_CHECK_MODEL`, `EMBEDDING_MODEL`, `IMAGE_GENERATION_MODEL`,
+  `DEEP_RESEARCH_WRITER_MODEL`, ...) are gone: the role table decides.
+
+## Slots, not model ids
+
+Conversations and jobs store a **slot** (`fast` / `balanced` / `advanced`,
+migration `0108_model_slots`), not a model id. The picker and the agent editor
+show only the slot's name and a neutral description ("Quick everyday
+answers"), so the UI stays the same whichever provider serves the slot.
+`message_costs.model` and `side_costs.model` keep the **actual** model that
+ran, so the cost views and the per-provider review stay exact.
+
+Outage fallback goes **by slot** on the same provider: Fast -> Balanced,
+Balanced -> Fast, Advanced -> Fast (Gemini: Hydrogen -> Neon). The note on the
+reply names the slot ("Advanced wasn't responding, so Fast answered
+instead."), never a model id.
+
+## The switch
+
+- Stored in kv_store (`_system` user, namespace `model_provider`, key
+  `active`); absent = `gemini`. Read **uncached** on every resolution: one
+  primary-key read, so both gunicorn workers follow a flip on their next
+  model call.
+- The admin page's **Model provider** section (`GET`/`PUT
+  /api/admin/model-provider`, `require_admin`) shows both providers. One
+  without credentials is disabled ("credentials missing"), and the API
+  refuses to switch to it with a 400.
+- A flip logs `Model provider switched` (from, to, admin user id). A stored
+  provider whose credentials were removed yields to an available one (one
+  warning per worker).
+- A turn resolves its model once when it starts (`build_turn_context`), so a
+  flip mid-turn never mixes providers in one answer.
+
+## Credentials
+
+`GEMINI_API_KEY` for Gemini; `FOUNDRY_ENDPOINT` (an `https://` resource URL)
+and `FOUNDRY_API_KEY` for OpenAI. Startup needs at least one complete set.
+An empty key is never passed to an SDK, which could otherwise fall back to
+ambient credentials. The OpenAI clients call `<endpoint>/openai/v1/`, and the
+deployment name equals the model id. Real values go only in the local and
+production `.env`, never in the repo.
+
+## OpenAI specifics
+
+- **Chat**: a `ChatOpenAI` subclass on the Responses API
+  ([src/agent/openai_chat.py](../../src/agent/openai_chat.py)). It is stateless
+  (`store=false`), maps `thinking_level` to `reasoning.effort` and uses
+  `reasoning.summary="auto"`, so the thinking view works on both providers.
+  It sends no temperature.
+- **Attachments**: images and PDFs go inline. Video and audio are not sent;
+  the turn gets "[Video '...' could not be attached: this assistant cannot
+  watch videos. Tell the user.]", so the agent says so. The Gemini Files
+  upload is skipped while OpenAI is active
+  ([file-handling.md](file-handling.md)).
+- **Images**: `generate_image` has no `use_search` on OpenAI. Aspect ratios
+  map to the nearest of 1024x1024 / 1536x1024 / 1024x1536, `image_size` maps
+  to quality (1K medium, 2K/4K high), and edits use the images edit endpoint
+  ([image-generation.md](image-generation.md)).
+- **Embeddings**: vectors from different models aren't comparable. The
+  embeddings table keeps one row per model (`0109_embeddings_per_model`).
+  Every provider with credentials gets its vector written, and search reads
+  the active provider's model ([memory-and-context.md](memory-and-context.md#embeddings-aug-2026)).
+  Fill a provider's vectors for older rows with
+  `scripts/backfill_embeddings.py --model text-embedding-3-small` before
+  switching to it.
+- **Cost**: prices from the Azure Retail Prices API (Global Standard, dated in
+  `MODEL_PRICING`). Cache writes bill at 1.25x input. Flex exists for
+  Sol/Astra/Luna but not Terra, so standard-role side calls run at full
+  price on OpenAI.
+
+## Measuring (A8)
+
+- The turn line `Chat turn completed and saved` carries `model` (the model
+  that answered: the fallback or deep-research writer when one did) and
+  `provider`. `Side call without usage` carries `provider`. Side-call rows
+  carry their model, so their provider comes from the role table.
+- The per-provider check is in
+  [regular-review.md](../regular-review.md#3-cost-and-speed) ("Model providers"); its re-measures
+  are in TODO.md.
+- Evals run one provider end to end with `evals/run.py --provider openai`
+  ([docs/testing/evals.md](../testing/evals.md)).
