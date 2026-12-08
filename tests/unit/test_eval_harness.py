@@ -1127,26 +1127,34 @@ class TestModelAndGate:
     ) -> None:
         from evals.run import apply_provider
         from src.config import Config
+        from src.db.models import use_database
         from src.services.model_provider import resolve
 
         judge_before = Config.EVAL_JUDGE_MODEL
         monkeypatch.setattr(Config, "FOUNDRY_ENDPOINT", "https://example.test/")
         monkeypatch.setattr(Config, "FOUNDRY_API_KEY", "key")
         monkeypatch.setenv("EVAL_PROVIDER", "openai")
-        apply_provider()
-        assert resolve("light") == "gpt-6-luna"
-        assert resolve("writer") == "gpt-6.2-sol"
+        with use_database(test_database):
+            apply_provider()
+            assert resolve("light") == "gpt-6-luna"
+            assert resolve("writer") == "gpt-6.2-sol"
         assert judge_before == Config.EVAL_JUDGE_MODEL
 
     def test_no_provider_leaves_the_switch_alone(
         self, monkeypatch: pytest.MonkeyPatch, test_database: Any
     ) -> None:
         from evals.run import apply_provider
+        from src.config import Config
+        from src.db.models import use_database
         from src.services.model_provider import resolve
 
+        # Both available: only a stored switch could move the roles
+        monkeypatch.setattr(Config, "FOUNDRY_ENDPOINT", "https://example.test/")
+        monkeypatch.setattr(Config, "FOUNDRY_API_KEY", "key")
         monkeypatch.delenv("EVAL_PROVIDER", raising=False)
-        apply_provider()
-        assert resolve("light") == "gemini-3.5-flash-lite"
+        with use_database(test_database):
+            apply_provider()
+            assert resolve("light") == "gemini-3.5-flash-lite"
 
     def test_a_provider_without_credentials_is_refused(
         self, monkeypatch: pytest.MonkeyPatch

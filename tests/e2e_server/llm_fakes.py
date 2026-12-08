@@ -343,7 +343,12 @@ def mock_program_review_invoke(prompt: str) -> Any:
         summary="Add a weekly plan action",
         evidence=[f"{local_today().isoformat()}: 'plan my week please'"],
     )
-    return ReviewOutput(suggestions=[item]), {"input_tokens": 100, "output_tokens": 20}
+    # (output, tokens, the model that ran), as _invoke returns them
+    return (
+        ReviewOutput(suggestions=[item]),
+        {"input_tokens": 100, "output_tokens": 20},
+        "gemini-4-hydrogen",
+    )
 
 
 def mock_instructions_review_invoke(prompt: str) -> Any:
@@ -358,4 +363,9 @@ def mock_instructions_review_invoke(prompt: str) -> Any:
         summary="No bullet points",
         evidence=[f"{local_today().isoformat()}: 'stop using bullet points please'"],
     )
-    return ReviewOutput(suggestions=[item]), {"input_tokens": 100, "output_tokens": 20}
+    # (output, tokens, the model that ran), as _invoke returns them
+    return (
+        ReviewOutput(suggestions=[item]),
+        {"input_tokens": 100, "output_tokens": 20},
+        "gemini-4-hydrogen",
+    )

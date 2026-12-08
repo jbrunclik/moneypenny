@@ -45,6 +45,10 @@ os.environ["RATE_LIMIT_STORAGE_URI"] = "memory://"
 # loads the real .env); evals blank the same keys (evals/run.py)
 for _key in ("BRAVE_SEARCH_API_KEY", "TAVILY_API_KEY", "EXA_API_KEY", "LINKUP_API_KEY"):
     os.environ[_key] = ""
+# Nor the OpenAI provider (a local .env may hold Foundry credentials): tests
+# that need it patch fake ones on Config
+for _key in ("FOUNDRY_ENDPOINT", "FOUNDRY_API_KEY"):
+    os.environ[_key] = ""
 # The household's zone, whatever this machine's /etc/localtime (UTC on CI);
 # the suite also runs under other TZ values to prove nothing reads the
 # process timezone (make test-tz)

@@ -440,9 +440,9 @@ test.describe('Planner - UI State Management', () => {
     // Create a conversation with non-default model
     await page.click('#new-chat-btn');
 
-    // Change to Advanced model (gemini-4-carbon)
+    // Change to the Advanced slot
     await page.click('#model-selector-btn');
-    await page.click('[data-model-id="gemini-4-carbon"]');
+    await page.click('[data-model-id="advanced"]');
 
     // Verify model changed
     const modelSelector = page.locator('#current-model-name');
