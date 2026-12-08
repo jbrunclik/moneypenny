@@ -99,6 +99,18 @@ production `.env`, never in the repo.
   Sol/Astra/Luna but not Terra, so standard-role side calls run at full
   price on OpenAI.
 
+## Other backends
+
+The roles, slots, switch, per-model embeddings and cost-by-model don't care
+what serves a provider. The `openai` provider itself assumes OpenAI's models
+on Foundry: the `<endpoint>/openai/v1/` URL (`https://` only), the Responses
+API with reasoning summaries, the images generate/edit endpoints, an
+embedding model that takes `dimensions`, and fixed model ids and prices. Another
+OpenAI-compatible backend (say Sonnet behind LiteLLM) would likely chat once
+the URL rule is relaxed, but the thinking view, images and embeddings each need
+a check or another model in that role. Making the provider generic is in
+TODO.md.
+
 ## Measuring (A8)
 
 - The turn line `Chat turn completed and saved` carries `model` (the model
