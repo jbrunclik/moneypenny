@@ -24,8 +24,11 @@ AGED_TRUNCATION_MARKER = (
 
 # Reads the agent edits from, kept whole for the turn: a Todoist task with a
 # long description was aged to 2,000 chars while the agent rewrote it, and it
-# concluded it could not read it (Nov 15 2026). (tool, action) pairs.
-_KEPT_WHOLE = frozenset({("todoist", "get_task")})
+# concluded it could not read it (Nov 15 2026). A day's calendar listing is
+# what a briefing answers from: aged after a memory round to its first three
+# events, it was reported as "only partially loaded" (Dec 9 2026).
+# (tool, action) pairs.
+_KEPT_WHOLE = frozenset({("todoist", "get_task"), ("google_calendar", "list_events")})
 
 
 def _aged_copy(msg: ToolMessage, max_chars: int, log: Callable[..., Any]) -> ToolMessage | None:
