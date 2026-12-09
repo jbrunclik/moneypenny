@@ -59,12 +59,16 @@ def google_auth(data: GoogleAuthRequest) -> tuple[dict[str, Any], int]:
         email = user_info.get("email", "")
         logger.debug("Google token verified")
     except GoogleAuthError as e:
-        logger.warning("Google token verification failed", extra={"error": str(e)})
+        # One line per failed sign-in, counted by the regular review (never the email)
+        logger.warning("Sign-in failed", extra={"reason": "token_invalid", "error": str(e)[:120]})
         raise_auth_invalid_error(str(e))
 
     if not is_email_allowed(email):
         # The domain shows whether it was a stranger or a family address typo
-        logger.warning("Email not in whitelist", extra={"email_domain": email.rpartition("@")[2]})
+        logger.warning(
+            "Sign-in failed",
+            extra={"reason": "not_allowed", "email_domain": email.rpartition("@")[2]},
+        )
         raise_auth_forbidden_error("Email not authorized")
 
     # Create or get user

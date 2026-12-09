@@ -5,10 +5,14 @@ command (add -A, commit -a, stash, checkout .) takes or discards another
 session's work. It also holds commits to Conventional Commits.
 """
 
+import importlib.util
 import json
+import os
 import subprocess
 import sys
+from datetime import date
 from pathlib import Path
+from types import ModuleType
 
 import pytest
 
@@ -128,3 +132,138 @@ def test_non_bash_payloads_pass() -> None:
         [sys.executable, str(_HOOK)], input=payload, capture_output=True, text=True, check=False
     )
     assert result.returncode == 0
+
+
+# review-due.py: the session-start line saying the regular review is due
+# (docs/superpowers/specs/2026-12-09-regular-review-prompt-design.md)
+
+_REVIEW_HOOK = Path(__file__).parents[2] / ".claude" / "hooks" / "review-due.py"
+TODAY = date(2026, 12, 9)
+
+
+def _review_hook() -> ModuleType:
+    spec = importlib.util.spec_from_file_location("review_due", _REVIEW_HOOK)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _due(folder: Path, *names: str) -> str | None:
+    folder.mkdir(exist_ok=True)
+    for name in names:
+        (folder / name).touch()
+    message: str | None = _review_hook().due_message(folder, TODAY)
+    return message
+
+
+def test_silent_without_the_folder(tmp_path: Path) -> None:
+    assert _review_hook().due_message(tmp_path / "missing", TODAY) is None
+
+
+def test_no_report_yet(tmp_path: Path) -> None:
+    message = _due(tmp_path / "r")
+    assert message is not None
+    assert "no regular review recorded yet" in message
+    assert "/product-review" in message
+
+
+def test_nothing_due(tmp_path: Path) -> None:
+    assert _due(tmp_path / "r", "2026-12-05-weekly.md", "2026-11-20-monthly.md") is None
+
+
+def test_weekly_due_after_seven_days(tmp_path: Path) -> None:
+    message = _due(tmp_path / "r", "2026-12-02-weekly.md", "2026-11-20-monthly.md")
+    assert message is not None
+    assert "weekly" in message and "Dec 2" in message and "7 days ago" in message
+    assert "monthly is due" not in message
+
+
+def test_a_monthly_counts_as_a_weekly(tmp_path: Path) -> None:
+    assert _due(tmp_path / "r", "2026-12-05-monthly.md") is None
+
+
+def test_monthly_due_after_thirty_days(tmp_path: Path) -> None:
+    message = _due(tmp_path / "r", "2026-12-06-weekly.md", "2026-11-09-monthly.md")
+    assert message is not None
+    assert "monthly" in message and "/product-review monthly" in message
+
+
+def test_partial_reports_do_not_count(tmp_path: Path) -> None:
+    message = _due(
+        tmp_path / "r",
+        "2026-12-08-weekly-partial.md",
+        "2026-12-01-weekly.md",
+        "2026-11-20-monthly.md",
+    )
+    assert message is not None
+    assert "weekly" in message and "Dec 1" in message and "Dec 8" in message
+
+
+def test_only_partial_reports(tmp_path: Path) -> None:
+    message = _due(tmp_path / "r", "2026-12-08-weekly-partial.md")
+    assert message is not None
+    assert "no full regular review recorded yet" in message
+
+
+def test_stray_and_future_files_are_ignored(tmp_path: Path) -> None:
+    clean = _due(tmp_path / "a", "2026-12-02-weekly.md", "2026-11-20-monthly.md")
+    noisy = _due(
+        tmp_path / "b",
+        "notes.md",
+        ".DS_Store",
+        "2026-13-01-weekly.md",
+        "2027-01-01-weekly.md",
+        "2026-12-02-weekly.md",
+        "2026-11-20-monthly.md",
+    )
+    assert noisy is not None and noisy == clean
+
+
+def test_main_never_fails(tmp_path: Path) -> None:
+    not_a_folder = tmp_path / "file"
+    not_a_folder.write_text("x")
+    result = subprocess.run(  # fixed interpreter and hook path
+        [sys.executable, str(_REVIEW_HOOK)],
+        capture_output=True,
+        text=True,
+        check=False,
+        env={**os.environ, "MONEYPENNY_REVIEWS_DIR": str(not_a_folder)},
+    )
+    assert (result.returncode, result.stdout) == (0, "")
+
+
+@pytest.mark.skipif(not Path("/usr/bin/python3").exists(), reason="no system Python here")
+def test_runs_on_the_system_python(tmp_path: Path) -> None:
+    """Claude Code may start the hook with macOS's own python3 (3.9), not Homebrew's."""
+    result = subprocess.run(  # fixed interpreter and hook path
+        ["/usr/bin/python3", str(_REVIEW_HOOK)],
+        capture_output=True,
+        text=True,
+        check=False,
+        env={**os.environ, "MONEYPENNY_REVIEWS_DIR": str(tmp_path)},
+    )
+    assert result.returncode == 0, result.stderr
+    assert "no regular review recorded yet" in result.stdout
+
+
+def test_main_survives_an_unreadable_folder(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    hook = _review_hook()
+
+    def refuse(_self: Path) -> None:
+        raise PermissionError("denied")
+
+    monkeypatch.setenv("MONEYPENNY_REVIEWS_DIR", str(tmp_path))
+    monkeypatch.setattr(Path, "iterdir", refuse)
+    with pytest.raises(SystemExit) as stopped:
+        hook.main()
+    assert (stopped.value.code, capsys.readouterr().out) == (0, "")
+
+
+def test_the_review_line_comes_only_at_startup() -> None:
+    """Not again on resume or after a compaction - it is mentioned once a session."""
+    settings = json.loads((_REVIEW_HOOK.parents[1] / "settings.json").read_text())
+    [entry] = settings["hooks"]["SessionStart"]
+    assert entry["matcher"] == "startup"

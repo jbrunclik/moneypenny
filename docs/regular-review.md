@@ -7,10 +7,30 @@ again. The regular review is that look: a fixed checklist, run by an agent
 (`/product-review`) and read by the maintainer.
 
 **Cadence:** weekly (the quick pass, sections 1-4), monthly (all of it).
+A Claude Code session in this repo says at its start when one is due (the
+`SessionStart` hook `.claude/hooks/review-due.py`, from the reports below).
 **Output:** a short dated report, most important finding first, each with a
 proposed action: a fix to make now, a TODO entry, or "no action, here's why".
 The review itself changes nothing in production and edits nothing but
 `TODO.md`; fixes follow as their own work, after the maintainer agrees.
+
+## Reports
+
+Each review saves its report (the template at the end) as one file in
+`$MONEYPENNY_REVIEWS_DIR`, else `~/.local/share/moneypenny/reviews/` - outside
+every checkout, so all worktrees share it and it never goes in git (reports
+hold per-person numbers; the repo is public).
+
+- Names: `YYYY-MM-DD-weekly.md`, `YYYY-MM-DD-monthly.md`; a review that could
+  not read production that session (no consent) adds `-partial`
+  (`YYYY-MM-DD-weekly-partial.md`).
+- The next review compares against the newest report there.
+- Due: the weekly 7 days after the newest full report of either kind, the
+  monthly 30 days after the newest full monthly. A partial report does not
+  reset the clock - the journal keeps only a few days, so the prompt stays on
+  until a full review runs.
+- The folder exists only on the maintainer's machine; without it the hook is
+  silent.
 
 ## Rules for the reviewer
 
@@ -22,7 +42,7 @@ The review itself changes nothing in production and edits nothing but
 - **Privacy.** Report names and numbers, never a conversation's content.
   Error messages and log excerpts can quote content: cut them to a line.
 - **Compare with last time.** A number means little alone; the previous
-  report (or the last 7 vs. the previous 30 days) gives the trend.
+  report (the newest in [Reports](#reports)) (or the last 7 vs. the previous 30 days) gives the trend.
 - **Public repo.** The report and any TODO entry say "the production host",
   never its name or address.
 
@@ -44,6 +64,20 @@ The review itself changes nothing in production and edits nothing but
 - **Layout checks** - the admin page's "Layout checks" section: a check the
   deployed build fails and the build before it didn't is an iOS layout
   regression. See [Layout checks](ui/mobile-and-pwa.md#layout-checks-field-telemetry).
+- **Sign-in** (from Dec 9 2026) - `Sign-in failed` lines per day by `reason`
+  (`token_invalid`, `not_allowed`); `not_allowed` repeats by `email_domain`
+  across days. The person is never known at this step and the email is never
+  logged. Expired tokens on ordinary requests are session expiry, not counted
+  here.
+- **Push** - "Push send failed unexpectedly" and "Push subscription deleted"
+  (a gone phone) per user, and people with something to push but no phone
+  subscribed - a reminder that silently stopped reaching them:
+  `SELECT user_id, COUNT(*) FROM scheduled_items WHERE status IN ('active', 'running')
+  AND user_id NOT IN (SELECT user_id FROM push_subscriptions)
+  AND conversation_id IN (SELECT id FROM conversations WHERE deleted_at IS NULL
+  AND COALESCE(archived, 0) = 0) GROUP BY user_id` (standing jobs included; items
+  in a deleted or archived chat never run, so they don't count).
+  Anyone listed is a finding (they may have turned notifications off - ask).
 - **Server errors** - `ERROR` lines in the app's journal over the window,
   grouped by logger and message. The journal keeps only a few days, so the
   weekly cadence matters; anything recurring goes in the report.
@@ -160,6 +194,9 @@ The review itself changes nothing in production and edits nothing but
 
 ## 3. Cost and speed
 
+- **Eval spend** (from Dec 9 2026), against the app's own spend (~$200 a
+  month): `cost_usd` summed over the window from `evals/history.jsonl` (`at`
+  is the run time), with the three biggest runs and what they ran.
 - Spend per day and per feature against the previous period (admin page
   "Spend"); any day past `SPEND_WARNING_DAILY_USD`; the share of spend in
   deleted chats.
@@ -367,6 +404,22 @@ against fix commits), and CI - run time and any reruns
 ## 6. Dependencies and parked work (monthly)
 
 - `make audit`; open Dependabot PRs older than a week and why they're stuck.
+- **Security** (weekly for open alerts): open Dependabot security alerts and
+  their age (`gh api "repos/{owner}/{repo}/dependabot/alerts?state=open"`) -
+  any older than a week is a finding with its fix; security PRs open over a
+  week.
+- **Provider changes** (monthly; weekly while a provider trial runs):
+  - the models each configured provider offers now against `Config.MODELS`
+    and the OpenAI slots - Gemini's `shared_genai_client().models.list()`, and
+    the Foundry deployment's `OpenAI(base_url=<endpoint>/openai/v1/).models.list()`
+    (a catalog of ~500: look at the families we use). New models in those
+    families, and ones a provider marks deprecated;
+  - the providers' price and deprecation pages by web search, against the
+    pricing table and `MODEL_PRICING_CHANGES`;
+  - a finding is a model we use with a shutdown date, a price change missing
+    from the table, or a new model worth comparing - propose the
+    `make eval-ab` run with its estimated cost; don't run it. Print model
+    names only, never a key or the endpoint.
 - The **Parked** section of `TODO.md`: has any trigger fired (a price change,
   a new model, a library release)? A fired trigger moves the item up.
 - `TODO.md` items with a "re-measure" or "review" date that has passed.

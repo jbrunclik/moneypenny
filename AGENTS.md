@@ -90,7 +90,14 @@ against), `/product-review` (the regular review in
 Hooks: `PostToolUse` formats edited files (ruff format + fixes, keeping unused
 imports; eslint --fix; Prettier for CSS/YAML/JSON). `PreToolUse` blocks hand-edits to generated files
 (`web/src/types/generated-api.ts`, `static/openapi.json`) and sweeping or
-non-conventional git commands (`guard-git.py`).
+non-conventional git commands (`guard-git.py`). `SessionStart` says when the
+regular review is due (`review-due.py`, from the report folder in
+[docs/regular-review.md](docs/regular-review.md#reports)).
+
+**A due review:** when the session's context says the regular review is due,
+mention it in one line at the start of your first reply to the maintainer,
+then do what was asked. If they put it off, don't raise it again that
+session. Autonomous and scheduled runs ignore it.
 
 ## Layout
 

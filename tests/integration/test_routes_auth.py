@@ -1,6 +1,7 @@
 """Integration tests for authentication routes."""
 
 import json
+import logging
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
@@ -140,6 +141,42 @@ class TestGoogleAuthRoute:
         error = data["error"]
         error_message = error["message"] if isinstance(error, dict) else error
         assert "not authorized" in error_message.lower()
+
+    def test_invalid_token_logs_a_sign_in_failure(
+        self, client: FlaskClient, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """Each failed sign-in logs one structured line, never an email."""
+        caplog.set_level(logging.INFO)
+        with patch("src.auth.google_auth.httpx.get") as mock_get:
+            mock_get.return_value = MagicMock(status_code=400)
+            for _ in range(2):
+                client.post("/auth/google", json={"credential": "invalid-token"})
+
+        lines = [r for r in caplog.records if r.getMessage() == "Sign-in failed"]
+        assert [getattr(r, "reason", None) for r in lines] == ["token_invalid", "token_invalid"]
+        assert all("@" not in str(vars(r)) for r in caplog.records)
+
+    def test_refused_account_logs_its_domain_only(
+        self, client: FlaskClient, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        caplog.set_level(logging.INFO)
+        with patch("src.auth.google_auth.httpx.get") as mock_get:
+            mock_response = MagicMock(status_code=200)
+            mock_response.json.return_value = {
+                "aud": "test-client-id",
+                "email": "unauthorized@example.com",
+                "name": "Unauthorized User",
+                "email_verified": "true",
+            }
+            mock_get.return_value = mock_response
+            client.post("/auth/google", json={"credential": "valid-token"})
+
+        [line] = [r for r in caplog.records if r.getMessage() == "Sign-in failed"]
+        assert (getattr(line, "reason", None), getattr(line, "email_domain", None)) == (
+            "not_allowed",
+            "example.com",
+        )
+        assert all("unauthorized" not in str(vars(r)) for r in caplog.records)
 
 
 class TestAuthMeRoute:

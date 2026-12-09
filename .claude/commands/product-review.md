@@ -16,10 +16,14 @@ content in the report, no infrastructure names in anything tracked.
 2. **Collect.** Work through the sections for the cadence (weekly: 1-4,
    monthly: 1-6). Gather the numbers first, then look for causes; run
    independent queries in parallel.
-3. **Compare.** Find the previous report (ask if it isn't in the
-   conversation) and state each number's trend.
+3. **Compare.** Read the newest report in the report folder
+   ([Reports](../../docs/regular-review.md#reports)) and state each number's
+   trend; with none there, say so and use the baselines in the doc.
 4. **Report** in the template from the doc, most important finding first,
    each with a proposed action. Propose; don't fix - fixes are separate work
    the maintainer agrees to.
 5. **TODO.** Offer the findings that need follow-up as `TODO.md` entries
    (dated, with the measurement); add them once the maintainer agrees.
+6. **Save** the report in the report folder as `YYYY-MM-DD-weekly.md` or
+   `-monthly.md` (`-partial` before `.md` when production was not read this
+   session). It never goes in git - it holds per-person numbers.
