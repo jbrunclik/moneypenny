@@ -2,8 +2,9 @@
 
 import uuid
 from collections.abc import Callable, Mapping
-from datetime import datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
+from urllib.parse import quote
 
 import httpx
 from langchain_core.tools import tool
@@ -18,10 +19,13 @@ from src.auth.google_calendar import (
 )
 from src.config import Config
 from src.db.models import db
-from src.utils.clock import to_api, utc_now
+from src.utils.clock import local_date_start, to_api, utc_now
 from src.utils.logging import get_logger
 
 logger = get_logger(__name__)
+
+# A calendar API object or a tool result
+_Json = dict[str, Any]
 
 
 def _is_google_calendar_configured() -> bool:
@@ -220,15 +224,19 @@ def _format_calendar_event(event: dict[str, Any]) -> dict[str, Any]:
     return formatted
 
 
-def _google_calendar_list_calendars(token: str) -> dict[str, Any]:
-    """List calendars - filtered to only show user's selected calendars."""
-    # Get user's selected calendar IDs
+def _selected_calendar_ids() -> list[str]:
+    """The calendars the user selected in Settings ("primary" when none)."""
     _, user_id = get_conversation_context()
-    selected_calendar_ids = ["primary"]  # Default
     if user_id:
         user = db.get_user_by_id(user_id)
         if user and user.google_calendar_selected_ids:
-            selected_calendar_ids = user.google_calendar_selected_ids
+            return list(user.google_calendar_selected_ids)
+    return ["primary"]
+
+
+def _google_calendar_list_calendars(token: str) -> dict[str, Any]:
+    """List calendars - filtered to only show user's selected calendars."""
+    selected_calendar_ids = _selected_calendar_ids()
 
     calendars = _google_calendar_api_request("GET", "/users/me/calendarList", token)
     if not isinstance(calendars, dict):
@@ -262,7 +270,7 @@ def _google_calendar_list_events(
     time_max: str | None,
     max_results: int | None,
     query: str | None,
-) -> dict[str, Any]:
+) -> _Json:
     time_min_val, time_max_val = _calendar_time_range(time_min, time_max)
     params: dict[str, Any] = {
         "timeMin": time_min_val,
@@ -276,7 +284,7 @@ def _google_calendar_list_events(
         params["maxResults"] = max(1, min(max_results, 100))
 
     events = _google_calendar_api_request(
-        "GET", f"/calendars/{calendar_id}/events", token, params=params
+        "GET", f"/calendars/{quote(calendar_id, safe='')}/events", token, params=params
     )
     if not isinstance(events, dict):
         raise Exception("Unexpected response from Google Calendar")
@@ -562,7 +570,9 @@ def google_calendar(
 
     Actions:
     - "list_calendars": List calendars available to the user.
-    - "list_events": List events in a calendar within a time range.
+    - "list_events": List events within a time range. Without calendar_id (or
+      with "primary") it covers every calendar the user selected, merged;
+      name another calendar_id to list that one alone.
     - "get_event": Fetch a single event by ID.
     - "create_event": Create a new event (requires summary, start_time, end_time or all_day date).
     - "update_event": Update an existing event (requires event_id and at least one field to change).
@@ -588,6 +598,7 @@ def google_calendar(
         return held
 
     token, calendar_email = token_info
+    every_selected = calendar_id in (None, "primary")
     calendar_id = calendar_id or "primary"
 
     missing = _missing_event_args(action, event_id, response_status)
@@ -613,8 +624,12 @@ def google_calendar(
     )
     handlers: dict[str, Callable[[], Any]] = {
         "list_calendars": lambda: _google_calendar_list_calendars(token),
-        "list_events": lambda: _google_calendar_list_events(
-            token, calendar_id, time_min, time_max, max_results, query
+        "list_events": lambda: (
+            _google_calendar_list_selected_events(token, time_min, time_max, max_results, query)
+            if every_selected
+            else _google_calendar_list_events(
+                token, calendar_id, time_min, time_max, max_results, query
+            )
         ),
         "get_event": lambda: _google_calendar_get_event(token, calendar_id, eid),
         "create_event": lambda: _google_calendar_create_event(token, calendar_id, *fields),
@@ -645,6 +660,91 @@ def _run_calendar_action(action: str, handler: Callable[[], Any] | None) -> str:
             extra={"action": action, "error": str(exc)},
         )
         return tool_error(str(exc), action=action)
+
+
+def _start_key(event: _Json) -> datetime:
+    """When an event starts, for ordering events merged from several calendars
+    (an all-day event sorts at local midnight of its date)."""
+    try:
+        if event.get("start"):
+            # tz-naive: a timed event's dateTime carries its offset
+            return datetime.fromisoformat(event["start"]).astimezone(UTC)
+        if event.get("start_date"):
+            return local_date_start(date.fromisoformat(event["start_date"]))
+    except ValueError:
+        pass
+    return datetime.max.replace(tzinfo=UTC)
+
+
+def _merged_events(listings: dict[str, _Json]) -> list[_Json]:
+    """The calendars' events in start order, each tagged with its calendar, and
+    one meeting on two selected calendars (or "primary" and its own id) once."""
+    events: list[_Json] = []
+    seen: set[str] = set()
+    for calendar_id, listing in listings.items():
+        for event in listing["events"]:
+            if event.get("id") in seen:
+                continue
+            seen.add(event.get("id") or "")
+            events.append({**event, "calendar_id": calendar_id})
+    return sorted(events, key=_start_key)
+
+
+def _google_calendar_list_selected_events(
+    token: str,
+    time_min: str | None,
+    time_max: str | None,
+    max_results: int | None,
+    query: str | None,
+) -> _Json:
+    """list_events over every calendar the user selected, merged in start order.
+
+    Dec 9 2026: the briefing listed "primary" while its user had a personal
+    calendar selected too, so every briefing missed that calendar's events.
+    """
+    calendar_ids = _selected_calendar_ids()
+    if len(calendar_ids) == 1:
+        return _google_calendar_list_events(
+            token, calendar_ids[0], time_min, time_max, max_results, query
+        )
+    time_min_val, time_max_val = _calendar_time_range(time_min, time_max)
+    listings: dict[str, _Json] = {}
+    unavailable: list[str] = []
+    last_error: Exception | None = None
+    for calendar_id in calendar_ids:
+        try:
+            listings[calendar_id] = _google_calendar_list_events(
+                token, calendar_id, time_min_val, time_max_val, max_results, query
+            )
+        except CalendarDisconnectedError:
+            raise
+        except Exception as error:  # noqa: BLE001 - one calendar failing must not hide the rest
+            logger.warning(
+                "Listing one calendar failed",
+                extra={"calendar_id": calendar_id, "error": str(error)[:200]},
+            )
+            unavailable.append(calendar_id)
+            last_error = error
+    if last_error is not None and not listings:
+        raise last_error
+    events = _merged_events(listings)
+    incomplete = [cid for cid, listing in listings.items() if listing.get("incomplete")]
+    result: _Json = {
+        "action": "list_events",
+        "calendars": calendar_ids,
+        "time_min": time_min_val,
+        "time_max": time_max_val,
+        "count": len(events),
+        "events": events,
+    }
+    if unavailable:
+        result["unavailable_calendars"] = unavailable
+    if incomplete:
+        result["incomplete"] = (
+            f"More events exist in this range in {', '.join(incomplete)}. "
+            "Narrow time_min/time_max or raise max_results before saying that's everything."
+        )
+    return result
 
 
 def _missing_event_args(

@@ -71,7 +71,7 @@ shared "disconnected - reconnect in Settings" result
 | Action | Parameters | Description |
 |--------|------------|-------------|
 | `list_calendars` | – | Show calendars accessible to the user |
-| `list_events` | `calendar_id`, optional `time_min`, `time_max`, `max_results`, `query` | List upcoming events (defaults to next 7 days) |
+| `list_events` | optional `calendar_id`, `time_min`, `time_max`, `max_results`, `query` | List upcoming events (defaults to next 7 days); without `calendar_id` or with `primary`, every selected calendar, merged |
 | `get_event` | `calendar_id`, `event_id` | Fetch a single event |
 | `create_event` | `calendar_id`, `summary`, `start_time`, `end_time` (or `all_day`), optional `timezone`, `attendees`, `location`, `reminders`, `recurrence`, `conference`, `send_updates` | Schedule new events or focus blocks |
 | `update_event` | `calendar_id`, `event_id`, any editable fields | Reschedule/rename/update attendees/reminders |
@@ -84,6 +84,15 @@ A `create_event` or `update_event` with `attendees` waits on an approval card, i
 `nextPageToken` (more events than `max_results`, or 250), the result carries an
 `incomplete` note telling the model to narrow the range or raise `max_results` before
 saying that's everything - a cut list was read as the whole day.
+
+**Every selected calendar (Dec 2026):** `list_events` without a `calendar_id`, or with
+`primary`, lists every calendar selected in Settings and merges them in start order
+(each event tagged with its `calendar_id`, one meeting on two calendars once); a calendar
+that fails is named in `unavailable_calendars` while the rest still list. Another
+`calendar_id` lists that calendar alone. The daily briefing had listed `primary` only and
+missed a selected personal calendar every morning. Within a turn the listing is never
+aged ([agent-graph.md](../architecture/agent-graph.md)): cut to 2,000 chars after a memory
+round, the briefing called the day "only partially loaded" (Dec 9 2026).
 
 ## Strategic Guidance
 
