@@ -280,6 +280,37 @@ class TestSafeApiCall:
         mock_persist.assert_called_once_with(garmin)
 
 
+class TestConcurrentReadsSaveRefreshedTokens:
+    """Dec 9 2026: Garmin sessions died every 2-3 days for both users. The
+    readiness snapshot and the morning summary - all the scheduled jobs run -
+    fetch their sections in a thread pool, and each section copied the pool
+    thread's empty context instead of the caller's, so a token refresh during
+    them was never saved (no user id): the stored refresh token went stale."""
+
+    def test_a_snapshot_section_saves_refreshed_tokens_for_the_user(self) -> None:
+        from contextvars import copy_context
+
+        from src.agent.tools.context import set_conversation_context
+
+        garmin = MagicMock()
+        garmin.get_activities_by_date.return_value = []
+
+        def run() -> None:
+            set_conversation_context("conv-1", "user-1")
+            with (
+                patch("src.agent.tools.garmin.get_garmin_client", return_value=garmin),
+                patch("src.agent.tools.garmin.persist_tokens_if_changed") as persist,
+            ):
+                garmin_connect.invoke(
+                    {"action": "get_readiness_snapshot", "date_str": "2026-12-09"}
+                )
+            users = {c.args[0] for c in persist.call_args_list}
+            assert users == {"user-1"}
+            assert persist.call_count == 6  # every section, none skipped for a missing user
+
+        copy_context().run(run)
+
+
 class TestStripBulkyFields:
     def test_long_lists_are_summarized(self) -> None:
         data = {"waypoints": list(range(500)), "name": "Run"}

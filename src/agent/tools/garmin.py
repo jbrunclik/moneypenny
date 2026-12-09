@@ -7,7 +7,7 @@ from Garmin Connect. No write operations.
 import json
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from contextvars import copy_context
+from contextvars import Context, copy_context
 from datetime import timedelta
 from typing import Any
 
@@ -83,23 +83,27 @@ _MAX_LAPS = 40
 def _gather(tasks: dict[str, Any]) -> None:
     """Run best-effort Garmin sub-fetches concurrently, swallowing failures.
 
-    Each task runs in a copy of the calling context: the Garmin helpers read
-    the conversation/user contextvars, and a bare thread pool would not carry
-    them across, silently losing the user id.
+    Each task runs in its own copy of the calling context, taken here in the
+    caller's thread: the Garmin helpers read the conversation/user contextvars
+    (safe_api_call saves refreshed tokens for that user), and a pool thread has
+    none of its own. Copying inside the pool thread lost the user id, so no
+    token refresh during a snapshot was ever saved (Dec 9 2026: sessions died
+    every 2-3 days).
     """
     if not tasks:
         return
 
-    def _run(label: str, fn: Any) -> None:
+    def _run(label: str, fn: Any, context: Context) -> None:
         try:
-            copy_context().run(fn)
+            context.run(fn)
         except Exception as e:  # best-effort sub-fetch; the others still run
             logger.debug(
                 "Garmin sub-fetch failed", extra={"fetch": label, "error": str(e)}, exc_info=True
             )
 
-    with ThreadPoolExecutor(max_workers=len(tasks)) as pool:
-        list(pool.map(lambda item: _run(item[0], item[1]), tasks.items()))
+    jobs = [(label, fn, copy_context()) for label, fn in tasks.items()]
+    with ThreadPoolExecutor(max_workers=len(jobs)) as pool:
+        list(pool.map(lambda job: _run(*job), jobs))
 
 
 def _attach_activity_breakdowns(garmin: Any, activity_id: str, payload: dict[str, Any]) -> None:

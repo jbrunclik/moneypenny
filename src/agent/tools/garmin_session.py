@@ -117,6 +117,9 @@ def persist_tokens_if_changed(user_id: str, client: Any) -> None:
         if entry:
             entry[1] = _fingerprint(current)
             entry[3] = current
+    # update_user_garmin_token logs "User Garmin connected" for this too; this
+    # line tells a saved refresh from a reconnect (Dec 9 2026 review)
+    logger.info("Garmin refreshed tokens saved", extra={"user_id": user_id})
 
 
 def clear_sessions() -> None:

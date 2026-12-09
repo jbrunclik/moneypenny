@@ -5,7 +5,7 @@ The assistant can query the user's health, fitness, and training data from Garmi
 ## Overview
 
 1. **Auth Method**: Email/password login via `garminconnect`/`garth` library (not OAuth)
-2. **Password Never Stored**: Only serialized garth session tokens (OAuth1 + OAuth2) are persisted; tokens are valid ~1 year
+2. **Password Never Stored**: Only the library's serialized session tokens are persisted (encrypted): a DI access token that lives ~20-26 h and its refresh token. The library refreshes the access token in memory 15 min before it expires (or on a 401) and gets a new refresh token back, so **every refresh must be saved** - `safe_api_call` does it through `persist_tokens_if_changed` for the user in the tool's context (logged as `Garmin refreshed tokens saved`). Until Dec 9 2026 the readiness snapshot and morning summary (all the scheduled jobs run) fetched their sections in pool threads without the user's context, so their refreshes were never saved and sessions died every 2-3 days; `_gather` now copies the caller's context per task
 3. **MFA Support**: If the account has MFA enabled, a two-step flow is used (connect → mfa)
 4. **Tool Availability**: Both `garmin_connect` and `garmin_workout` are bound whenever the `garminconnect` package is installed (`is_garmin_available()`); for a user without a working connection they return the shared not-connected / disconnected result (see [Integrations](integrations.md#not-connected-results))
 5. **Session Cache**: Building a client costs two extra Garmin round trips, so [garmin_session.py](../../src/agent/tools/garmin_session.py) caches it per user for `GARMIN_SESSION_TTL_SECONDS` (default 900), keyed by a fingerprint of the stored token so a reconnect invalidates every worker's copy

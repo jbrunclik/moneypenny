@@ -9,6 +9,7 @@ kv_store merge, and the cached Garmin session.
 """
 
 import json
+import logging
 from typing import ClassVar
 from unittest.mock import MagicMock, patch
 
@@ -275,6 +276,28 @@ class TestGarminSessionCache:
             garmin_session.persist_tokens_if_changed("u1", client)
 
         mock_update.assert_called_once_with("u1", "tok-rotated")
+
+    def test_a_saved_refresh_is_logged_apart_from_a_reconnect(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """ "User Garmin connected" is written on a reconnect and on a saved
+        refresh alike; the review counts reconnects (Dec 9 2026)."""
+        caplog.set_level(logging.INFO)
+        client = MagicMock()
+        with (
+            patch("src.db.models.db.get_user_by_id", return_value=self._user("tok-a")),
+            patch("src.agent.tools.garmin_session.create_client_from_tokens", return_value=client),
+        ):
+            garmin_session.get_client("u1")
+        with (
+            patch(
+                "src.agent.tools.garmin_session.refresh_and_serialize", return_value="tok-rotated"
+            ),
+            patch("src.db.models.db.update_user_garmin_token"),
+        ):
+            garmin_session.persist_tokens_if_changed("u1", client)
+        [line] = [r for r in caplog.records if r.getMessage() == "Garmin refreshed tokens saved"]
+        assert line.user_id == "u1"  # type: ignore[attr-defined]
 
 
 class TestReadinessSnapshot:
