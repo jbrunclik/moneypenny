@@ -200,3 +200,22 @@ def test_only_replies_a_model_wrote_are_ratable(
         reply_id: True,
         delivery.id: False,
     }
+
+
+@pytest.mark.parametrize(("note", "stored"), [("   ", None), ("  Mixed up  ", "Mixed up")])
+def test_a_note_is_trimmed_and_a_blank_one_is_none(
+    app: object,
+    client: FlaskClient,
+    auth_headers: dict[str, str],
+    test_database: Database,
+    test_user: User,
+    note: str,
+    stored: str | None,
+) -> None:
+    _, _, reply_id = _reply(test_database, test_user)
+    response = client.put(
+        f"/api/messages/{reply_id}/feedback",
+        json={"reason": "other", "note": note},
+        headers=auth_headers,
+    )
+    assert response.get_json() == {"reason": "other", "note": stored}

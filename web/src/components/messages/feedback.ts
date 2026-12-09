@@ -29,6 +29,10 @@ const FEEDBACK_REASON_LABELS: Record<FeedbackReason, string> = {
   other: 'Other...',
 };
 
+/** What each thumb shows: kept on the button, as the planner and sports pages
+ *  render replies they keep no store copy of. */
+const shown = new WeakMap<HTMLButtonElement, MessageFeedback | null>();
+
 /** The current chat takes feedback: not anonymous, not the What's new posts. */
 function ratableChat(): string | null {
   const state = useStore.getState();
@@ -38,6 +42,7 @@ function ratableChat(): string | null {
 }
 
 function paint(button: HTMLButtonElement, given: MessageFeedback | null): void {
+  shown.set(button, given);
   setIcon(button, given ? THUMBS_DOWN_FILLED_ICON : THUMBS_DOWN_ICON);
   button.setAttribute('aria-pressed', String(Boolean(given)));
   const label = given ? `Feedback given: ${FEEDBACK_REASON_LABELS[given.reason].replace('...', '')}` : 'Bad answer';
@@ -63,6 +68,20 @@ async function save(button: HTMLButtonElement, convId: string, messageId: string
   }
 }
 
+function askNote(button: HTMLButtonElement, convId: string, messageId: string): void {
+  const before = shown.get(button);
+  void showPrompt({
+    title: 'What was wrong?',
+    message: 'In a few words (optional)',
+    confirmLabel: 'Send',
+    defaultValue: before?.reason === 'other' ? (before.note ?? '') : '',
+    maxLength: FEEDBACK_NOTE_MAX_CHARS,
+  }).then((note) => {
+    if (note === null) return; // cancelled
+    void save(button, convId, messageId, { reason: 'other', note: note.trim() || null });
+  });
+}
+
 function askReason(button: HTMLButtonElement, convId: string, messageId: string): void {
   const reasons = Object.entries(FEEDBACK_REASON_LABELS) as [FeedbackReason, string][];
   showActionSheet(
@@ -71,35 +90,22 @@ function askReason(button: HTMLButtonElement, convId: string, messageId: string)
       label,
       icon: THUMBS_DOWN_ICON,
       onSelect: () => {
-        if (reason !== 'other') {
-          void save(button, convId, messageId, { reason, note: null });
-          return;
-        }
-        void showPrompt({ title: 'What was wrong?', message: 'In a few words (optional)', confirmLabel: 'Send' }).then(
-          (note) => {
-            if (note === null) return; // cancelled
-            const trimmed = note.trim().slice(0, FEEDBACK_NOTE_MAX_CHARS);
-            void save(button, convId, messageId, { reason, note: trimmed || null });
-          }
-        );
+        if (reason === 'other') askNote(button, convId, messageId);
+        else void save(button, convId, messageId, { reason, note: null });
       },
     }))
   );
 }
 
-function currentFeedback(convId: string, messageId: string): MessageFeedback | null {
-  return useStore.getState().getMessages(convId).find((m) => m.id === messageId)?.feedback ?? null;
-}
-
 /** Add the thumb after Copy in a reply's action row (none where it can't be given). */
 export function renderFeedbackButton(actions: HTMLElement, messageId: string, given: MessageFeedback | null): void {
-  if (!ratableChat() || actions.querySelector(`.${BUTTON_CLASS}`)) return;
-  const button = createIconButton({ class: BUTTON_CLASS, title: 'Bad answer' }, THUMBS_DOWN_ICON);
+  if (!messageId || !ratableChat() || actions.querySelector(`.${BUTTON_CLASS}`)) return;
+  const button = createIconButton({ class: BUTTON_CLASS, 'aria-haspopup': 'menu' }, THUMBS_DOWN_ICON);
   paint(button, given);
   button.addEventListener('click', () => {
     const convId = ratableChat();
     if (!convId) return;
-    if (!currentFeedback(convId, messageId) && button.getAttribute('aria-pressed') !== 'true') {
+    if (!shown.get(button)) {
       askReason(button, convId, messageId);
       return;
     }
@@ -125,4 +131,27 @@ export function decorateFeedback(actions: HTMLElement, message: Message): void {
 export function repaintFeedback(messageEl: HTMLElement, given: MessageFeedback | null): void {
   const button = messageEl.querySelector<HTMLButtonElement>(`.${BUTTON_CLASS}`);
   if (button) paint(button, given);
+}
+
+/** The open chat turned anonymous or back: hide or show its thumbs, and give
+ *  replies rendered while it was anonymous theirs. */
+function refreshFeedbackButtons(): void {
+  const convId = ratableChat();
+  for (const button of document.querySelectorAll<HTMLButtonElement>(`.${BUTTON_CLASS}`)) button.hidden = !convId;
+  if (!convId) return;
+  for (const message of useStore.getState().getMessages(convId)) {
+    const actions = document.querySelector<HTMLElement>(`[data-message-id="${message.id}"] .message-actions`);
+    if (actions) decorateFeedback(actions, message);
+  }
+}
+
+let unsubscribe: (() => void) | null = null;
+
+/** Follow the open chat's anonymous flag (toolbar, another device, a send). */
+export function initAnswerFeedback(): void {
+  unsubscribe?.();
+  unsubscribe = useStore.subscribe(
+    (state) => (state.currentConversation ? state.anonymousModeByConversation.get(state.currentConversation.id) : undefined),
+    () => refreshFeedbackButtons()
+  );
 }

@@ -78,6 +78,7 @@ vi.mock('@/components/MessageCostPopup', () => ({ initMessageCostPopup: vi.fn() 
 vi.mock('@/components/QuizBlock', () => ({ renderQuizBlock: vi.fn() }));
 vi.mock('@/components/SourcesPopup', () => ({ initSourcesPopup: vi.fn() }));
 vi.mock('@/components/messages/action-row', () => ({ initActionRows: vi.fn() }));
+vi.mock('@/components/messages/feedback', () => ({ initAnswerFeedback: vi.fn() }));
 vi.mock('@/components/messages/research-offer', () => ({ initResearchOffers: vi.fn() }));
 vi.mock('@/components/messages/research-progress', () => ({ initResearchProgress: vi.fn() }));
 vi.mock('@/components/messages/artifact-host', () => ({ setArtifactSender: vi.fn() }));

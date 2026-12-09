@@ -596,7 +596,7 @@
     background-color: var(--bg-tertiary);
 }
 
-/* A given thumb stays visible and tinted (answer feedback) */
+/* A given thumb is tinted (answer feedback); on desktop it shows on hover with the row */
 .message-feedback-btn.given {
     color: var(--accent);
 }

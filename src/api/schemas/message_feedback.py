@@ -18,6 +18,8 @@ class FeedbackRequest(RequestModel):
 
     @model_validator(mode="after")
     def _note_needs_other(self) -> Self:
+        # A blank note is no note (the log's has_note stays honest)
+        self.note = (self.note or "").strip() or None
         if self.note is not None and self.reason != "other":
             raise ValueError('A note goes only with the reason "other".')
         return self

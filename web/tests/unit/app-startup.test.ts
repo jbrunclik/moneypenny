@@ -68,6 +68,7 @@ vi.mock('@/components/messages/research-progress', () => ({
   initResearchProgress: h.rec('initResearchProgress'),
 }));
 vi.mock('@/components/messages/action-row', () => ({ initActionRows: h.rec('initActionRows') }));
+vi.mock('@/components/messages/feedback', () => ({ initAnswerFeedback: h.rec('initAnswerFeedback') }));
 vi.mock('@/components/ImageGenPopup', () => ({ initImageGenPopup: h.rec('initImageGenPopup') }));
 vi.mock('@/components/MessageCostPopup', () => ({
   initMessageCostPopup: h.rec('initMessageCostPopup'),
@@ -302,6 +303,7 @@ const COMPONENT_STEPS = [
   'initVoiceInput',
   'setQuizRenderer',
   'initLightbox',
+  'initAnswerFeedback',
   'initSourcesPopup',
   'initClaimCard',
   'initClaimsSheet',

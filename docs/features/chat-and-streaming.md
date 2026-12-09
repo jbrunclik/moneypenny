@@ -408,7 +408,6 @@ it ([regular-review.md](../regular-review.md#4-answer-quality)). Design:
   (set / changed / removed), `reason`, `model`, `job_run`, `has_note` - never
   the note text (it is read in the database).
 
-
 ### Conversation Titles
 
 Titles are set two ways, both resolved by `resolve_title_update()` in

@@ -264,6 +264,19 @@ describe('Modal - showPrompt', () => {
     expect(input).not.toBeNull();
   });
 
+  it('caps the input at maxLength, and leaves it uncapped without one', async () => {
+    const { initModal, showPrompt } = await import('@/components/Modal');
+    initModal();
+
+    showPrompt({ message: 'What was wrong?', maxLength: 300 });
+    vi.runAllTimers();
+    expect((document.querySelector('.modal-input') as HTMLInputElement).maxLength).toBe(300);
+
+    showPrompt({ message: 'Enter name:' });
+    vi.runAllTimers();
+    expect((document.querySelector('.modal-input') as HTMLInputElement).hasAttribute('maxlength')).toBe(false);
+  });
+
   it('sets default value', async () => {
     const { initModal, showPrompt } = await import('@/components/Modal');
     initModal();

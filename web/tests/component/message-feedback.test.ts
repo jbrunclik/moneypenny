@@ -15,7 +15,7 @@ vi.mock('@/api/feedback', () => ({ feedback: { give: api.give, clear: api.clear 
 vi.mock('@/components/Modal', () => ({ showPrompt: api.prompt }));
 vi.mock('@/components/Toast', () => ({ toast: { success: api.toastSuccess, error: api.toastError } }));
 
-import { decorateFeedback, renderFeedbackButton } from '@/components/messages/feedback';
+import { decorateFeedback, initAnswerFeedback, renderFeedbackButton } from '@/components/messages/feedback';
 import { useStore } from '@/state/store';
 import type { Message, MessageFeedback } from '@/types/api';
 import { destroyPopupEscapeListener, initPopupEscapeListener } from '@/utils/popupEscapeHandler';
@@ -66,6 +66,68 @@ describe('answer feedback', () => {
     expect(button(rowFor({ ratable: true }))).not.toBeNull();
     expect(button(rowFor({ ratable: false }))).toBeNull(); // a reminder delivery
     expect(button(rowFor({ role: 'user', ratable: true }))).toBeNull();
+  });
+
+  it('says it opens a menu, and gives no thumb to a reply without an id', () => {
+    expect(button(actionsFor())?.getAttribute('aria-haspopup')).toBe('menu');
+    document.body.replaceChildren();
+    expect(button(actionsFor(''))).toBeNull();
+  });
+
+  it('turning the chat anonymous takes the thumbs away, turning it back restores them', () => {
+    initAnswerFeedback();
+    useStore.getState().updateMessage('c1', 'r1', { ratable: true, feedback: { reason: 'wrong', note: null } });
+    const messageEl = document.createElement('div');
+    messageEl.className = 'message assistant';
+    messageEl.dataset.messageId = 'r1';
+    const actions = document.createElement('div');
+    actions.className = 'message-actions';
+    messageEl.appendChild(actions);
+    document.body.appendChild(messageEl);
+    renderFeedbackButton(actions, 'r1', { reason: 'wrong', note: null });
+
+    useStore.getState().setAnonymousMode('c1', true);
+    expect(button(messageEl)?.hidden).toBe(true);
+    useStore.getState().setAnonymousMode('c1', false);
+    expect(button(messageEl)?.hidden).toBe(false);
+    expect(button(messageEl)?.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('a reply rendered while anonymous gets its thumb once the chat is not', () => {
+    initAnswerFeedback();
+    useStore.getState().setAnonymousMode('c1', true);
+    useStore.getState().updateMessage('c1', 'r1', { ratable: true });
+    const messageEl = document.createElement('div');
+    messageEl.className = 'message assistant';
+    messageEl.dataset.messageId = 'r1';
+    const actions = document.createElement('div');
+    actions.className = 'message-actions';
+    messageEl.appendChild(actions);
+    document.body.appendChild(messageEl);
+    decorateFeedback(actions, useStore.getState().getMessages('c1')[0]!);
+    expect(button(messageEl)).toBeNull();
+    useStore.getState().setAnonymousMode('c1', false);
+    expect(button(messageEl)?.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('keeps its own state where the page keeps no store copy (planner, sports)', () => {
+    useStore.getState().setMessages('c1', [], { older_cursor: null, has_older: false } as never);
+    const actions = actionsFor('r1', { reason: 'wrong', note: null });
+    button(actions)!.click();
+    expect(sheetLabels()).toEqual(['Change reason', 'Remove feedback']);
+  });
+
+  it('Other... offers the note given before, capped at the server limit', async () => {
+    api.prompt.mockResolvedValue(null);
+    const actions = actionsFor('r1', { reason: 'other', note: 'Mixed up the days' });
+    button(actions)!.click();
+    choose('Change reason');
+    choose('Other...');
+    await flush();
+    expect(api.prompt).toHaveBeenCalledWith(
+      expect.objectContaining({ defaultValue: 'Mixed up the days', maxLength: 300 })
+    );
+    expect(api.give).not.toHaveBeenCalled();
   });
 
   it('sits right after Copy, not yet given', () => {

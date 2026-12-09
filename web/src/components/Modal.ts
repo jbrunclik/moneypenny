@@ -115,6 +115,8 @@ export function showPrompt(options: {
   message: string;
   defaultValue?: string;
   placeholder?: string;
+  /** Longest text the input takes, chars */
+  maxLength?: number;
   confirmLabel?: string;
   cancelLabel?: string;
 }): Promise<string | null> {
@@ -266,6 +268,7 @@ function renderModal(options: {
   showInput?: boolean;
   defaultValue?: string;
   placeholder?: string;
+  maxLength?: number;
 }): void {
   if (!modalContainer) return;
 
@@ -284,6 +287,7 @@ function renderModal(options: {
           class: 'modal-input',
           value: options.defaultValue || '',
           placeholder: options.placeholder || '',
+          ...(options.maxLength ? { maxlength: String(options.maxLength) } : {}),
         }),
       createElement('div', { class: 'modal-actions' }, [
         options.showCancel && createElement('button', { class: 'modal-cancel' }, [options.cancelLabel || 'Cancel']),

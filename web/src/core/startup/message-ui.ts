@@ -15,6 +15,7 @@ import { initMessageCostPopup } from '../../components/MessageCostPopup';
 import { renderQuizBlock } from '../../components/QuizBlock';
 import { initSourcesPopup } from '../../components/SourcesPopup';
 import { initActionRows } from '../../components/messages/action-row';
+import { initAnswerFeedback } from '../../components/messages/feedback';
 import { initResearchOffers } from '../../components/messages/research-offer';
 import { initProposalCards } from '../../components/messages/proposal-card';
 import { proposals } from '../../api/proposals';
@@ -32,6 +33,7 @@ export function initMessageUi(): void {
   // Before any message renders: quiz blocks in markdown become quizzes
   setQuizRenderer(renderQuizBlock);
   initLightbox();
+  initAnswerFeedback();
   initSourcesPopup();
   initClaimCard({ send: sendAppMessage });
   initClaimsSheet();
