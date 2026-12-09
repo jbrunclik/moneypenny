@@ -110,6 +110,12 @@ entries); Azure bills automatic prompt-cache writes at 1.25x input
 Foundry for Sol, Astra and Luna but not Terra, so OpenAI's `standard`-role side
 calls run at the full price.
 
+A conversation stores a slot (`fast`, `balanced`, `advanced`); the save resolves it to the
+active provider's model before pricing (`save_message_to_db`). From the slot change until
+Dec 9 2026 the slot itself was priced and recorded: `message_costs.model` read `fast` and
+`get_model_pricing` priced the unknown name as Hydrogen (8 rows, Dec 9). An unknown name
+still prices as Hydrogen but logs `Unknown model priced as Hydrogen`.
+
 ### Flex tier (Nov 17 2026)
 
 Gemini's Flex tier bills `FLEX_PRICE_RATIO` (0.5) of the standard price for

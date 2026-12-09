@@ -110,6 +110,17 @@ class TestGetModelPricing:
         flash_pricing = get_model_pricing("gemini-4-hydrogen")
         assert pricing == flash_pricing
 
+    def test_an_unknown_model_is_logged_not_priced_silently(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """Dec 9 2026: slot names ("fast") were priced as Hydrogen for a day unseen."""
+        with caplog.at_level("WARNING"):
+            get_model_pricing("fast")
+        line = next(
+            r for r in caplog.records if r.getMessage() == "Unknown model priced as Hydrogen"
+        )
+        assert line.model == "fast"
+
 
 class TestCalculateTokenCost:
     """Tests for calculate_token_cost function."""

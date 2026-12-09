@@ -40,6 +40,8 @@ def get_model_pricing(model_name: str, at: datetime | None = None) -> dict[str, 
         MODEL_PRICING_CHANGES entry in force at ``at`` applied
     """
     if model_name not in Config.MODEL_PRICING:
+        # Dec 9 2026: slot names ("fast") reached here for a day, priced unseen
+        logger.warning("Unknown model priced as Hydrogen", extra={"model": model_name})
         model_name = "gemini-4-hydrogen"
     when = at or utc_now()
     pricing = dict(Config.MODEL_PRICING[model_name])

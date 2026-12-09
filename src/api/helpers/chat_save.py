@@ -39,13 +39,14 @@ from src.db.models import Message, db
 from src.db.models.dataclasses import ArtifactShown, ClaimAnnotation, GroundingSummary
 from src.enums import MessageRole
 from src.services.costs import calculate_and_save_message_cost, convert_currency
+from src.services.model_provider import resolve
 from src.utils.files import UploadedFile
 from src.utils.images import (
     extract_code_output_files_from_tool_results,
     extract_generated_images_from_tool_results,
 )
 from src.utils.logging import get_logger
-from src.utils.model_roles import provider_or_none
+from src.utils.model_roles import SLOTS, provider_or_none
 
 logger = get_logger(__name__)
 
@@ -336,6 +337,11 @@ def save_message_to_db(
     Returns:
         SaveResult with extracted data for building done event, or None on error.
     """
+    # A conversation stores a slot ("fast"): price and log the model it ran on
+    # (a model id given as such stays). Dec 9 2026: the slot itself was
+    # priced - an unknown name, so as Hydrogen
+    if model in SLOTS:
+        model = resolve(model)
     try:
         sources, generated_images_meta, language = _extract_stream_metadata(
             content, result_messages, tools, user_id, conv_id
