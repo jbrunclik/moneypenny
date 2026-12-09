@@ -83,6 +83,18 @@ def test_two_files_compared_across_rounds_both_stay() -> None:
     assert messages[2].content == file_a
 
 
+def test_each_file_or_image_in_one_result_counts_against_the_budget() -> None:
+    """Four screenshots in one result cost four images, not one."""
+    shots = [{"type": "image", "base64": "x" * 1000, "mime_type": "image/png"} for _ in range(4)]
+    messages: list[BaseMessage] = [
+        HumanMessage(content="Look at these pages"),
+        *_round("b1", "browser", shots),
+        *_round("w1", "web_search", "fresh"),
+    ]
+    age_consumed_tool_messages(messages)
+    assert messages[2].content == AGED_MULTIMODAL_STUB
+
+
 def test_a_consumed_file_is_stubbed_once_the_turn_is_over_budget() -> None:
     file_a = [{"type": "image", "base64": "x" * 1000, "mime_type": "application/pdf"}]
     messages: list[BaseMessage] = [

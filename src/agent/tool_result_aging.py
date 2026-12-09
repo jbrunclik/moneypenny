@@ -38,7 +38,15 @@ _MULTIMODAL_CHARS = 20_000
 def _size(msg: ToolMessage) -> int:
     """What a result costs against AGENT_TOOL_RESULTS_BUDGET_CHARS."""
     if isinstance(msg.content, list):
-        return _MULTIMODAL_CHARS
+        # Each file or image part costs its own tokens; text parts by length
+        return (
+            sum(
+                len(str(part.get("text", ""))) if part.get("type") == "text" else _MULTIMODAL_CHARS
+                for part in msg.content
+                if isinstance(part, dict)
+            )
+            or _MULTIMODAL_CHARS
+        )
     return len(msg.content) if isinstance(msg.content, str) else 0
 
 
