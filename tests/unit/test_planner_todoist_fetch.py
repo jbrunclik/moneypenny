@@ -41,6 +41,8 @@ class FakeHttp:
         self.params.append(kwargs.get("params"))
         endpoint = "/" + url.rsplit("/", 1)[-1]
         answer = self.routes[endpoint]
+        if isinstance(answer, list):  # successive pages
+            answer = answer.pop(0)
         if isinstance(answer, Exception):
             raise answer
         return answer
@@ -59,7 +61,7 @@ def _task(task_id: str, **extra: Any) -> dict[str, Any]:
 
 class TestFetchTodoistDashboardData:
     def test_splits_overdue_from_upcoming_and_enriches_names(self, http: FakeHttp) -> None:
-        http.routes["/tasks"] = _response(
+        http.routes["/filter"] = _response(
             body={
                 "results": [
                     _task("late", due={"date": YESTERDAY}, project_id="p1"),
@@ -91,10 +93,11 @@ class TestFetchTodoistDashboardData:
         assert soon.priority == 4
         assert soon.labels == ["focus"]
         assert overdue[0].project_name == "Work"
-        assert http.params[0] == {"filter": "7 days | overdue"}
+        assert http.urls[0].endswith("/tasks/filter")
+        assert http.params[0] == {"query": "7 days | overdue"}
 
     def test_plain_list_response_without_enrichment_requests(self, http: FakeHttp) -> None:
-        http.routes["/tasks"] = _response(body=[_task("a", due={"date": TOMORROW})])
+        http.routes["/filter"] = _response(body=[_task("a", due={"date": TOMORROW})])
 
         upcoming, overdue, error = fetch_todoist_dashboard_data("tok")
 
@@ -104,12 +107,12 @@ class TestFetchTodoistDashboardData:
         assert len(http.urls) == 1
 
     def test_unexpected_payload_means_no_tasks(self, http: FakeHttp) -> None:
-        http.routes["/tasks"] = _response(body={"unexpected": True})
+        http.routes["/filter"] = _response(body={"unexpected": True})
 
         assert fetch_todoist_dashboard_data("tok") == ([], [], None)
 
     def test_failed_enrichment_still_returns_tasks(self, http: FakeHttp) -> None:
-        http.routes["/tasks"] = _response(body=[_task("a", project_id="p1", section_id="s1")])
+        http.routes["/filter"] = _response(body=[_task("a", project_id="p1", section_id="s1")])
         http.routes["/sections"] = httpx.ConnectError("sections down")
         http.routes["/projects"] = _response(status=500)
 
@@ -121,7 +124,7 @@ class TestFetchTodoistDashboardData:
 
     @pytest.mark.parametrize("status", [401, 403, 410])
     def test_revoked_access_asks_to_reconnect(self, http: FakeHttp, status: int) -> None:
-        http.routes["/tasks"] = _response(status=status)
+        http.routes["/filter"] = _response(status=status)
 
         assert fetch_todoist_dashboard_data("tok") == (
             [],
@@ -130,12 +133,12 @@ class TestFetchTodoistDashboardData:
         )
 
     def test_other_api_errors_report_the_status(self, http: FakeHttp) -> None:
-        http.routes["/tasks"] = _response(status=503)
+        http.routes["/filter"] = _response(status=503)
 
         assert fetch_todoist_dashboard_data("tok") == ([], [], "Todoist API error (503)")
 
     def test_connection_failure_is_reported(self, http: FakeHttp) -> None:
-        http.routes["/tasks"] = httpx.ConnectError("no route")
+        http.routes["/filter"] = httpx.ConnectError("no route")
 
         tasks, overdue, error = fetch_todoist_dashboard_data("tok")
 
@@ -143,9 +146,29 @@ class TestFetchTodoistDashboardData:
         assert error == "Failed to connect to Todoist: no route"
 
     def test_malformed_task_is_reported_not_raised(self, http: FakeHttp) -> None:
-        http.routes["/tasks"] = _response(body=[{"id": "no-content"}])
+        http.routes["/filter"] = _response(body=[{"id": "no-content"}])
 
         tasks, _, error = fetch_todoist_dashboard_data("tok")
 
         assert tasks == []
         assert error is not None and error.startswith("Error fetching Todoist data:")
+
+
+class TestEveryPageIsRead:
+    """Dec 9 2026: the dashboard read /tasks?filter=..., which API v1 ignores, and
+    only its first page - a user with 51+ active tasks got an arbitrary 50, and
+    overdue tasks past them never showed."""
+
+    def test_the_cursor_is_followed_to_the_last_page(self, http: FakeHttp) -> None:
+        first = [_task(str(i), due={"date": TOMORROW}) for i in range(50)]
+        http.routes["/filter"] = [
+            _response(body={"results": first, "next_cursor": "c2"}),
+            _response(body={"results": [_task("late", due={"date": YESTERDAY})]}),
+        ]
+
+        upcoming, overdue, error = fetch_todoist_dashboard_data("tok")
+
+        assert error is None
+        assert len(upcoming) == 50
+        assert [t.id for t in overdue] == ["late"]
+        assert http.params[1] == {"query": "7 days | overdue", "cursor": "c2"}

@@ -41,6 +41,14 @@ In planner mode, the LLM has access to an additional tool that ensures it always
 
 The dashboard data is injected into the system prompt as JSON with this structure:
 
+**Whole week, every page (Dec 2026)**: Todoist tasks come from `/tasks/filter` with
+`query="7 days | overdue"`, following `next_cursor` (up to 10 pages of 50); API v1 ignores
+`filter` on `/tasks`, and the dashboard had read that endpoint's first page, so a user with
+51+ active tasks got an arbitrary 50 and overdue tasks past them never showed. Calendar
+events start at local midnight today (not "now", which dropped today's earlier meetings),
+250 per page, following `nextPageToken` up to 4 pages per calendar (it had read 30 events
+per calendar, one page, so a busy week lost its later events).
+
 **Multi-day event handling**: All-day events spanning multiple days (e.g., Monday-Wednesday conference) appear on every day they occur. Google Calendar's `end_date` is exclusive, so an event with `start_date: 2024-12-23` and `end_date: 2024-12-26` spans Dec 23-25 (3 days). This ensures the LLM and user have complete context about ongoing multi-day events.
 
 ```json

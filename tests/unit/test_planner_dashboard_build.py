@@ -142,7 +142,7 @@ def _todoist_routes() -> dict[str, Any]:
         {"id": "t-later", "content": "Far away", "due": {"date": D[10]}},
     ]
     return {
-        "/tasks": _response(body={"results": tasks}),
+        "/tasks/filter": _response(body={"results": tasks}),
         "/sections": _response(body={"results": [{"id": "s1", "name": "Work"}]}),
         "/projects": _response(body=[{"id": "p1", "name": "Inbox"}]),
     }

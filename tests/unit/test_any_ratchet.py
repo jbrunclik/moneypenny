@@ -12,7 +12,7 @@ from pathlib import Path
 
 _SRC = Path(__file__).parents[2] / "src"
 
-ANY_BASELINE = 978  # Dec 8 2026 (image backends typed)
+ANY_BASELINE = 977  # Dec 9 2026 (planner calendar typed)
 
 
 def _any_uses(path: Path) -> int:

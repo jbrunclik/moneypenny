@@ -105,6 +105,36 @@ def _fetch_name_map(endpoint: str, headers: dict[str, str], failure: str) -> dic
     return {}
 
 
+# The filter that fills the dashboard, and how many 50-task pages of it are read
+_DASHBOARD_QUERY = "7 days | overdue"
+_MAX_TASK_PAGES = 10
+
+
+def _fetch_dashboard_tasks(headers: dict[str, str]) -> tuple[list[Any], str | None]:
+    """(every task the dashboard filter matches, error message or None).
+
+    API v1 evaluates the filter only on /tasks/filter (on /tasks it is ignored
+    and every active task comes back) and pages 50 at a time: the dashboard
+    read the first page of /tasks, so a user with 51+ tasks got an arbitrary
+    50 and overdue tasks past them never showed (Dec 9 2026).
+    """
+    params: dict[str, str] = {"query": _DASHBOARD_QUERY}
+    tasks: list[Any] = []
+    for _ in range(_MAX_TASK_PAGES):
+        response = _get("tasks/filter", headers, params=params)
+        error = _response_error(response)
+        if error:
+            return [], error
+        payload = response.json()
+        tasks.extend(_tasks_from_payload(payload))
+        cursor = payload.get("next_cursor") if isinstance(payload, dict) else None
+        if not cursor:
+            return tasks, None
+        params = {"query": _DASHBOARD_QUERY, "cursor": cursor}
+    logger.warning("Dashboard tasks cut at the page bound", extra={"tasks": len(tasks)})
+    return tasks, None
+
+
 def _enrichment_maps(
     tasks: list[dict[str, Any]], headers: dict[str, str]
 ) -> tuple[dict[str, str], dict[str, str]]:
@@ -154,13 +184,10 @@ def fetch_todoist_dashboard_data(
     logger.debug("Fetching Todoist dashboard data")
     try:
         headers = {"Authorization": f"Bearer {access_token}"}
-        # One request gets both the next 7 days and overdue
-        response = _get("tasks", headers, params={"filter": "7 days | overdue"})
-        error = _response_error(response)
+        tasks, error = _fetch_dashboard_tasks(headers)
         if error:
             return [], [], error
 
-        tasks = _tasks_from_payload(response.json())
         section_map, project_map = _enrichment_maps(tasks, headers)
         upcoming, overdue = _split_overdue(tasks, section_map, project_map)
         logger.debug(

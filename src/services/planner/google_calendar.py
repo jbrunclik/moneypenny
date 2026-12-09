@@ -10,16 +10,18 @@ import httpx
 
 from src.config import Config
 from src.services.planner.models import PlannerEvent
-from src.utils.clock import to_api, utc_now
+from src.utils.clock import local_day_start, to_api, utc_now
 from src.utils.logging import get_logger
 
 logger = get_logger(__name__)
 
 # (calendar_id, events, calendar_name, error_message, is_primary)
-_CalendarResult = tuple[str, list[dict[str, Any]] | None, str | None, str | None, bool]
+# A Google Calendar API object or query
+_Json = dict[str, Any]
+_CalendarResult = tuple[str, list[_Json] | None, str | None, str | None, bool]
 
 
-def format_event(event: dict[str, Any]) -> PlannerEvent:
+def format_event(event: _Json) -> PlannerEvent:
     """Convert a raw Google Calendar event to a PlannerEvent."""
     start = event.get("start", {})
     end = event.get("end", {})
@@ -88,15 +90,23 @@ def _fetch_calendar_names(headers: dict[str, str]) -> dict[str, str]:
     return calendar_names
 
 
-def _event_window_params() -> dict[str, Any]:
-    """Query parameters for the next 7 days of events."""
-    now = utc_now()
+# Pages of events read per calendar (Google's page is maxResults, up to 250)
+_MAX_EVENT_PAGES = 4
+
+
+def _event_window_params() -> _Json:
+    """Query parameters for the week's events, from local midnight today.
+
+    Dec 9 2026: 30 events per calendar from "now", one page - a busy week lost
+    its later events and today lost its earlier meetings.
+    """
+    start = local_day_start(utc_now())
     return {
-        "timeMin": to_api(now),
-        "timeMax": to_api(now + timedelta(days=7)),
+        "timeMin": to_api(start),
+        "timeMax": to_api(start + timedelta(days=7)),
         "singleEvents": True,
         "orderBy": "startTime",
-        "maxResults": 30,  # whole dashboard JSON lands in the LLM prompt each turn
+        "maxResults": 250,
     }
 
 
@@ -120,25 +130,31 @@ def _status_error(calendar_id: str, status_code: int) -> str | None:
 def _fetch_single_calendar(
     calendar_id: str,
     headers: dict[str, str],
-    params: dict[str, Any],
+    params: _Json,
     calendar_names: dict[str, str],
 ) -> _CalendarResult:
     """Fetch events from a single calendar."""
     try:
         # URL-encode the calendar ID to handle special characters like # in holiday calendars
         encoded_calendar_id = quote(calendar_id, safe="")
-        response = httpx.get(
-            f"{Config.GOOGLE_CALENDAR_API_BASE_URL}/calendars/{encoded_calendar_id}/events",
-            headers=headers,
-            params=params,
-            timeout=Config.GOOGLE_CALENDAR_API_TIMEOUT_SECONDS,
-            follow_redirects=True,
-        )
-        error = _status_error(calendar_id, response.status_code)
-        if error:
-            return calendar_id, None, None, error, False
-
-        events = response.json().get("items", [])
+        events: list[_Json] = []
+        page_params = params
+        for _ in range(_MAX_EVENT_PAGES):
+            response = httpx.get(
+                f"{Config.GOOGLE_CALENDAR_API_BASE_URL}/calendars/{encoded_calendar_id}/events",
+                headers=headers,
+                params=page_params,
+                timeout=Config.GOOGLE_CALENDAR_API_TIMEOUT_SECONDS,
+                follow_redirects=True,
+            )
+            error = _status_error(calendar_id, response.status_code)
+            if error:
+                return calendar_id, None, None, error, False
+            page = response.json()
+            events.extend(page.get("items", []))
+            if not page.get("nextPageToken"):
+                break
+            page_params = {**params, "pageToken": page["nextPageToken"]}
         calendar_name = calendar_names.get(calendar_id, calendar_id)
         return calendar_id, events, calendar_name, None, calendar_id == "primary"
 
