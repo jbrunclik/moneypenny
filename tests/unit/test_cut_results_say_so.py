@@ -47,6 +47,32 @@ class TestGarminActivities:
         assert result["count"] == 4
         assert "incomplete" not in result
 
+    def test_a_raised_limit_returns_every_activity_as_a_summary(self) -> None:
+        """Dec 9 2026 review: limit past 50 turned the list into the string
+        "[N items omitted ...]" - following the note above gave nothing to count."""
+        activities = [
+            {
+                "activityId": i,
+                "activityName": f"Run {i}",
+                "activityType": {"typeKey": "running"},
+                "startTimeLocal": "2026-11-01 07:00:00",
+                "distance": 10_000.0,
+                "duration": 3000.0,
+                "splitSummaries": [{"x": 1}] * 30,
+            }
+            for i in range(120)
+        ]
+        with (
+            patch("src.agent.tools.garmin.get_garmin_client", return_value=MagicMock()),
+            patch("src.agent.tools.garmin.safe_api_call", return_value=activities),
+        ):
+            result = json.loads(garmin_connect.invoke({"action": "get_activities", "limit": 120}))
+        assert result["count"] == 120
+        assert isinstance(result["activities"], list) and len(result["activities"]) == 120
+        first = result["activities"][0]
+        assert (first["id"], first["distance_km"], first["type"]) == (0, 10.0, "running")
+        assert "splitSummaries" not in first
+
 
 @pytest.fixture
 def memory_context(

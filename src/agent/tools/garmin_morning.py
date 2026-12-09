@@ -114,7 +114,8 @@ def _readiness(records: object, target_date: str) -> dict[str, object] | None:
     return fields or None
 
 
-def _activity(activity: object) -> dict[str, object]:
+def activity_summary(activity: object) -> dict[str, object]:
+    """An activity's headline numbers (name, type, start, duration, distance, HR, load)."""
     duration = _num(_at(activity, "duration"))
     distance = _num(_at(activity, "distance"))
     load = _num(_at(activity, "activityTrainingLoad"))
@@ -152,7 +153,7 @@ def morning_summary(snapshot: Mapping[str, object], target_date: str) -> dict[st
         "training_readiness": _readiness(section("training_readiness"), target_date),
         "training_status": _find(section("training_status"), "trainingStatusFeedbackPhrase"),
         "recent_activities": [
-            _activity(a) for a in (activities if isinstance(activities, list) else [])
+            activity_summary(a) for a in (activities if isinstance(activities, list) else [])
         ][:MORNING_ACTIVITIES],
         **({"errors": errors} if errors else {}),
         "note": NOTE,

@@ -16,7 +16,7 @@ from langchain_core.tools import tool
 from src.agent.tools.context import get_conversation_context
 from src.agent.tools.errors import tool_error
 from src.agent.tools.garmin_courses import slim_course_detail, slim_course_summary
-from src.agent.tools.garmin_morning import MORNING_ACTIVITIES, morning_summary
+from src.agent.tools.garmin_morning import MORNING_ACTIVITIES, activity_summary, morning_summary
 from src.agent.tools.garmin_payloads import (
     slim_exercise_set,
     slim_hr_zones,
@@ -330,6 +330,14 @@ _DAILY_ACTIONS = {
 }
 
 
+# get_activities returns this many activities in full, more as summaries
+_FULL_ACTIVITIES = 10
+
+
+def _activity_id(activity: object) -> object:
+    return activity.get("activityId") if isinstance(activity, dict) else None
+
+
 def _activities_result(
     garmin: Any,
     limit: int | None,
@@ -345,10 +353,17 @@ def _activities_result(
     if isinstance(result, list):
         result = result[: limit or 10]
     shown = len(result) if isinstance(result, list) else 0
+    # Up to 10 in full; a longer list as headline numbers, all of them (Dec 9
+    # 2026 review: past 50 the list became "[N items omitted]", nothing to count)
+    activities: object
+    if isinstance(result, list) and shown > _FULL_ACTIVITIES:
+        activities = [{"id": _activity_id(a), **activity_summary(a)} for a in result]
+    else:
+        activities = strip_bulky_fields(result, max_list_items=50)
     payload: dict[str, object] = {
         "action": "get_activities",
         "count": shown,
-        "activities": strip_bulky_fields(result, max_list_items=50),
+        "activities": activities,
     }
     # Dec 9 2026: the newest 10 came back as count 10, read as every activity
     # in the range ("how many runs this month?")
