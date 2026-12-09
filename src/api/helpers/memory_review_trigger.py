@@ -22,7 +22,8 @@ from dataclasses import dataclass
 
 from langchain_core.messages import AIMessage, BaseMessage
 
-from src.agent.memory_review import review_messages, review_note
+from src.agent.memory_review import ReviewResult, review_messages, review_note
+from src.agent.open_loops import already_offered, file_reminder_card
 from src.config import Config
 from src.db.models import db
 from src.db.models.dataclasses import Message
@@ -209,6 +210,7 @@ def _run_pass(conv_id: str, user_id: str, window: _Window) -> None:
         cost = calculate_token_cost(result.model, result.input_tokens, result.output_tokens)
         if result.service_tier == FLEX:
             cost *= Config.FLEX_PRICE_RATIO
+        _offer_reminder(user_id, conv_id, target, result)
         if target is not None:
             if result.applied:
                 db.set_memory_note(
@@ -241,6 +243,30 @@ def _run_pass(conv_id: str, user_id: str, window: _Window) -> None:
     finally:
         with _running_lock:
             _running.discard(conv_id)
+
+
+def _offer_reminder(user_id: str, conv_id: str, target: str | None, result: ReviewResult) -> None:
+    """File the review's reminder card on the reply it notes - only while that
+    reply is the chat's latest: a card on an older one would appear after the
+    user moved on (it expires at their next message anyway). Never fails the pass."""
+    reason = result.dropped_reminder
+    try:
+        if result.reminder is not None:
+            latest = db.get_messages(conv_id)[-1:] if target else []
+            if target is None or not latest or latest[0].id != target:
+                reason = "user wrote on"
+            elif already_offered(user_id, conv_id, target, result.reminder.text):
+                reason = "already offered"
+            else:
+                file_reminder_card(user_id, conv_id, target, result.reminder)
+    except Exception:
+        logger.warning("Open loop not filed", extra={"user_id": user_id}, exc_info=True)
+        return
+    if reason:
+        logger.info(
+            "Open loop dropped",
+            extra={"user_id": user_id, "conversation_id": conv_id, "reason": reason},
+        )
 
 
 def _record_cost(message_id: str, cost: float) -> None:

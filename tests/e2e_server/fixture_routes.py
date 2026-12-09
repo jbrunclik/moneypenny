@@ -197,6 +197,27 @@ def seed_proposal() -> tuple[dict[str, Any], int]:
     return {"status": "seeded", "conversation_id": conv.id}, 200
 
 
+@fixtures_bp.route("/test/file-late-proposal", methods=["POST"])
+def file_late_proposal() -> tuple[dict[str, Any], int]:
+    """File a reminder card on the conversation's latest reply after it was
+    shown, the way the background memory review does (src/agent/open_loops.py)."""
+    from datetime import UTC, datetime
+
+    from flask import request
+
+    from src.agent.open_loops import ReminderOffer, file_reminder_card
+
+    conv_id = str((request.get_json(silent=True) or {}).get("conversation_id") or "")
+    user = g.db.get_or_create_user(email="local@localhost", name="Local User")
+    conv = g.db.get_conversation(conv_id, user.id)
+    messages = g.db.get_messages(conv_id) if conv else []
+    if conv is None or not messages:
+        return {"error": "no such conversation"}, 404
+    offer = ReminderOffer("Call the plumber", datetime(2099, 11, 13, 7, 0, tzinfo=UTC))
+    card = file_reminder_card(user.id, conv_id, messages[-1].id, offer)
+    return {"status": "filed", "proposal_id": card.id}, 200
+
+
 @fixtures_bp.route("/test/seed-agent", methods=["POST"])
 def seed_agent() -> tuple[dict[str, Any], int]:
     """Seed a real agent (a standing chat + its standing job) for job list tests."""

@@ -307,7 +307,9 @@ def answer_typed(
     answers = [
         (
             p,
-            typed_answer(
+            NO_ANSWER
+            if p.request_id == REVIEW_REQUEST_ID
+            else typed_answer(
                 text,
                 p.options,
                 yes_is_first=p.kind in _YES_FIRST,
@@ -393,6 +395,11 @@ def answers_only_runs(answered: list[Proposal]) -> bool:
     reply, so the turn runs no agent of its own."""
     return bool(answered) and all(p.origin == "run" for p in answered)
 
+
+# The request_id of the cards the background memory review files after a reply
+# (src/agent/open_loops.py): answered by a tap only - a typed "ano" answers the
+# reply's own question - and never reported to the agent, which did not offer them
+REVIEW_REQUEST_ID = "memory-review"
 
 _OUTCOME = {
     "approved": "The user approved: {summary} - {result}",

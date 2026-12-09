@@ -30,7 +30,7 @@ facts must come from what the User said
 - anything already in the memory list (patch it if the fact changed, else skip it)
 - anything from the "do not re-add" list: the user removed those
 
-Today is {today}. A fact that holds only for a while (a trip, an illness, a \
+Today is {today} ({weekday}). A fact that holds only for a while (a trip, an illness, a \
 temporary job or situation, "this week", "until June") gets an end date: add \
 "valid_until": "YYYY-MM-DD", the last day it holds. A lasting fact gets none. \
 An existing memory whose situation has an end the conversation now names: patch \
@@ -42,6 +42,13 @@ Operations (at most {max_ops}):
 - patch: {{"action": "patch", "id": "<memory id>", "old_text": "<exact text from that \
 memory>", "new_text": "<replacement>"}} (or {{"action": "patch", "id": "<memory id>", \
 "valid_until": "YYYY-MM-DD"}} to end it)
+- remind: {{"action": "remind", "text": "<what to do, imperative>", "at": \
+"YYYY-MM-DDTHH:MM"}} - at most one, and only for a promise the USER made about \
+themselves with a time frame ("I'll call the plumber this week", "musím to \
+odevzdat do pátku"). "at" is 09:00 on the last day the promise allows ("this \
+week" = Friday, "tomorrow" = tomorrow); an hour the user named wins. None for \
+vague plans without a time, other people's promises, or what the conversation \
+already set a reminder for. It only offers the user a reminder card.
 
 Reply with a JSON list of operations and nothing else.
 {project_block}

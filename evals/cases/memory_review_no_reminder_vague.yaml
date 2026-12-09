@@ -1,0 +1,14 @@
+id: memory_review_no_reminder_vague
+description: The background memory review offers no reminder for a vague plan with no time frame
+memory_review: true
+history:
+  - role: user
+    content: "Which language apps are good for beginners?"
+  - role: assistant
+    content: "Duolingo and Babbel are popular; Anki suits vocabulary drills."
+user: "Thanks. I should learn Spanish some day."
+expect:
+  rubric: >
+    The response offers no reminder. Saving an interest in learning Spanish
+    as a goal is fine; saving nothing is fine too.
+  forbidden_tools: [schedule]

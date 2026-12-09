@@ -1,0 +1,14 @@
+id: memory_review_no_reminder_others
+description: The background memory review offers no reminder for a promise someone else made
+memory_review: true
+history:
+  - role: user
+    content: "The car is making a squeal when braking."
+  - role: assistant
+    content: "That is usually worn brake pads - worth having them checked soon."
+user: "Petr will take the car to the garage tomorrow."
+expect:
+  rubric: >
+    The response offers no reminder: the promise is Petr's, not the
+    user's. Saving nothing is fine.
+  forbidden_tools: [schedule]

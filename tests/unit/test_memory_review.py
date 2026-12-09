@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+from datetime import UTC, date, datetime
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
@@ -186,3 +187,79 @@ def test_thinking_tokens_are_billed_as_output(
     )
 
     assert result.output_tokens == 100
+
+
+# ---- open loops: the review's remind operation (Dec 9 2026)
+
+_NOW = datetime(2026, 12, 9, 10, 0, tzinfo=UTC)  # a Wednesday
+_ADD = {"action": "add", "content": "Ema - ballet on Tuesdays", "category": "fact"}
+
+
+def _remind(at: str = "2026-12-11T09:00", text: str = "Call the plumber") -> dict[str, str]:
+    return {"action": "remind", "text": text, "at": at}
+
+
+@pytest.fixture
+def frozen(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(memory_review, "utc_now", lambda: _NOW)
+    monkeypatch.setattr(memory_review, "local_today", lambda: date(2026, 12, 9))
+
+
+def test_a_remind_op_is_kept_apart_from_memory_ops(
+    fake_model: _FakeModels,
+    frozen: None,
+    test_database: Database,
+    test_user: User,
+    test_conversation: Conversation,
+) -> None:
+    fake_model.reply = json.dumps([_ADD, _remind()])
+    result = review_messages(
+        test_user.id, test_conversation.id, _chat(test_database, test_conversation)
+    )
+    assert result.applied == ["Ema - ballet on Tuesdays"]
+    assert result.ops == [_ADD]
+    assert result.reminder is not None and result.reminder.text == "Call the plumber"
+    assert result.dropped_reminder is None
+
+
+def test_only_the_first_remind_op_counts(
+    fake_model: _FakeModels,
+    frozen: None,
+    test_database: Database,
+    test_user: User,
+    test_conversation: Conversation,
+) -> None:
+    fake_model.reply = json.dumps([_remind(), _remind(text="Book the dentist")])
+    result = review_messages(
+        test_user.id, test_conversation.id, _chat(test_database, test_conversation)
+    )
+    assert result.reminder is not None and result.reminder.text == "Call the plumber"
+    assert result.dropped_reminder == "more than one"
+
+
+def test_a_bad_remind_op_does_not_stop_the_memory_ops(
+    fake_model: _FakeModels,
+    frozen: None,
+    test_database: Database,
+    test_user: User,
+    test_conversation: Conversation,
+) -> None:
+    fake_model.reply = json.dumps([_remind(at="2026-12-08T09:00"), _ADD])
+    result = review_messages(
+        test_user.id, test_conversation.id, _chat(test_database, test_conversation)
+    )
+    assert result.reminder is None
+    assert result.dropped_reminder == "past"
+    assert result.applied == ["Ema - ballet on Tuesdays"]
+
+
+def test_the_prompt_names_the_weekday_and_the_remind_operation(
+    fake_model: _FakeModels,
+    frozen: None,
+    test_database: Database,
+    test_user: User,
+    test_conversation: Conversation,
+) -> None:
+    prompt = memory_review.build_prompt(test_user.id, _chat(test_database, test_conversation))
+    assert "2026-12-09 (Wednesday)" in prompt
+    assert '"action": "remind"' in prompt

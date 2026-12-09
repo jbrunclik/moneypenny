@@ -3,13 +3,17 @@
 from __future__ import annotations
 
 import json
+import logging
 from collections.abc import Callable
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 import pytest
 from langchain_core.messages import AIMessage
 
+from src.agent import open_loops
 from src.agent.memory_review import ReviewResult
+from src.agent.open_loops import ReminderOffer
 from src.api.helpers import memory_review_trigger as trigger
 from src.config import Config
 from src.enums import MessageRole
@@ -385,3 +389,68 @@ def test_passes_at_the_cap_are_skipped_and_reviewed_later(
         _turn(test_database, test_conversation, i)
     [reviewed] = reviewer.calls
     assert next(m.content for m in reviewed if m.role == "user") == "question 0"
+
+
+# ---- open loops: the pass files the review's reminder card (Dec 9 2026)
+
+
+@pytest.fixture
+def offering(
+    reviewer: _Reviewer, monkeypatch: pytest.MonkeyPatch, test_database: Database
+) -> _Reviewer:
+    monkeypatch.setattr(open_loops, "db", test_database)
+    reviewer.result = ReviewResult(
+        applied=[],
+        reminder=ReminderOffer("Call the plumber", datetime(2099, 12, 11, 8, tzinfo=UTC)),
+    )
+    return reviewer
+
+
+def _cards(db: Database, message_id: str) -> list[Any]:
+    return db.proposals_for_messages([message_id]).get(message_id, [])
+
+
+def test_a_pass_files_the_card_on_the_latest_reply(
+    offering: _Reviewer, test_database: Database, test_conversation: Conversation
+) -> None:
+    last = [_turn(test_database, test_conversation, i) for i in range(6)][-1]
+    [card] = _cards(test_database, last)
+    assert (card.kind, card.state, card.request_id) == ("schedule_item", "pending", "memory-review")
+
+
+def test_no_card_when_the_user_wrote_on(
+    offering: _Reviewer,
+    monkeypatch: pytest.MonkeyPatch,
+    test_database: Database,
+    test_conversation: Conversation,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    review = offering.__call__
+
+    def wrote_on(*args: Any, **kwargs: Any) -> ReviewResult:
+        # The user's next message lands while the pass runs
+        test_database.add_message(test_conversation.id, MessageRole.USER, "and another thing")
+        return review(*args, **kwargs)
+
+    monkeypatch.setattr(trigger, "review_messages", wrote_on)
+    caplog.set_level(logging.INFO)
+    last = [_turn(test_database, test_conversation, i) for i in range(6)][-1]
+    assert _cards(test_database, last) == []
+    assert any(
+        r.getMessage() == "Open loop dropped" and getattr(r, "reason", "") == "user wrote on"
+        for r in caplog.records
+    )
+
+
+def test_no_card_when_already_offered(
+    offering: _Reviewer,
+    monkeypatch: pytest.MonkeyPatch,
+    test_database: Database,
+    test_conversation: Conversation,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    monkeypatch.setattr(trigger, "already_offered", lambda *_: True)
+    caplog.set_level(logging.INFO)
+    last = [_turn(test_database, test_conversation, i) for i in range(6)][-1]
+    assert _cards(test_database, last) == []
+    assert any(getattr(r, "reason", "") == "already offered" for r in caplog.records)

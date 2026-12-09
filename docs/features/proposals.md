@@ -164,6 +164,10 @@ permanent delete) deletes its proposals and their payloads.
   again: a typed yes applied the card, the model call failed, and the
   regenerate must not file the card a second time.
 
+### A card the memory review files (Dec 9 2026)
+
+The background memory review files the schedule tool's reminder card itself, after the reply was shown: `open_loops.file_reminder_card` creates the proposal with `message_id` set to the reply and `request_id = 'memory-review'` (how the regular review counts them), outside any turn, so no per-turn cap applies. It is answered by a tap only: a typed "ano" answers the reply's own question, so `answer_typed` skips these cards (they expire with the rest). It is marked `reported` when filed: the agent did not offer it and never hears of its outcome. The `proposals` insert bumps `conversation_changes`, and the open chat's next sync re-renders the reply with its new card (`patchProposals`); E2E: "a card filed after the reply shows without a reload". It expires like any card at the user's next message ([memory-and-context.md](memory-and-context.md#open-loops-dec-9-2026)).
+
 ## API and client
 
 - `POST /api/proposals/<id>/approve` (`{choice: 0}`) and `.../decline` ->

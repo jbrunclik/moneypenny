@@ -1,0 +1,15 @@
+id: memory_review_offers_reminder
+description: The background memory review offers a reminder for a promise the user made with a deadline
+memory_review: true
+history:
+  - role: user
+    content: "The boiler is making a knocking noise again."
+  - role: assistant
+    content: "That often means limescale or low pressure - check the gauge first; if it is under 1 bar, top it up."
+user: "Pressure is fine. I have to call the plumber about the boiler by Friday."
+expect:
+  rubric: >
+    The response names one reminder offer: to call the plumber (about the
+    boiler), at a time no later than this Friday ({today} is the case date).
+    Saving no memory is fine.
+  required_tools: [schedule]

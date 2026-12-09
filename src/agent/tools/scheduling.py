@@ -233,6 +233,28 @@ def apply_schedule(proposal: Proposal, option: ProposalOption) -> str:
 register_kind(PROPOSAL_KIND, apply_schedule, several_per_turn=True)
 
 
+def reminder_spec(text: str, at: datetime) -> Spec:
+    """A one-off reminder's payload, as the tool builds it for kind="reminder"."""
+    return {
+        "kind": "reminder",
+        "text": text,
+        "next_run_at": at.isoformat(),
+        "when": describe_instant(at, Config.APP_TIMEZONE),
+        "ends": "then done",
+    }
+
+
+def card_fields(spec: Spec) -> tuple[str, dict[str, object], list[ProposalOption]]:
+    """A schedule card's summary, details and option - the same for the tool's
+    cards and the memory review's (src/agent/open_loops.py)."""
+    label = _KIND_LABELS[spec["kind"]]
+    return (
+        f'{label.capitalize()}: "{spec["text"]}"',
+        {"When": f"{spec['when']} ({Config.APP_TIMEZONE})", "Ends": spec["ends"]},
+        [{"label": _APPROVE_LABEL, "description": "", "payload": dict(spec)}],
+    )
+
+
 def _create(user_id: str, conversation_id: str | None, args: Mapping[str, object]) -> str:
     if not conversation_id:
         return tool_error("Scheduling needs a chat to belong to.", retriable=False)
@@ -248,16 +270,9 @@ def _create(user_id: str, conversation_id: str | None, args: Mapping[str, object
     if isinstance(spec, str):
         return spec
     spec["kind"], spec["text"] = kind, text  # type: ignore[typeddict-item]  # kind checked by _build
-    label = _KIND_LABELS[kind]
     cap = Config.SCHEDULE_MAX_CARDS_PER_TURN
     try:
-        proposal = file_proposal(
-            PROPOSAL_KIND,
-            f'{label.capitalize()}: "{text}"',
-            {"When": f"{spec['when']} ({Config.APP_TIMEZONE})", "Ends": spec["ends"]},
-            [{"label": _APPROVE_LABEL, "description": "", "payload": dict(spec)}],
-            max_per_turn=cap,
-        )
+        proposal = file_proposal(PROPOSAL_KIND, *card_fields(spec), max_per_turn=cap)
     except ProposalCapError:
         return tool_error(
             f"One message can set at most {cap} items - say which ones are waiting "

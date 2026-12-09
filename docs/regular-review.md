@@ -223,6 +223,11 @@ The review itself changes nothing in production and edits nothing but
   set (near 0 freshness: the model ignores the parameter).
 - Memory end dates (from Dec 9 2026): the share of memories added that period
   with a `valid_until` (`user_memories`, `Memory review applied` lines) - it was 0.
+- Open loops (from Dec 9 2026; [memory-and-context.md](features/memory-and-context.md#open-loops-dec-9-2026)):
+  the memory review's reminder cards per week by state (`SELECT state, COUNT(*)
+  FROM proposals WHERE request_id = 'memory-review' GROUP BY state`), and the
+  `Open loop dropped` lines by `reason`. Mostly expired: the card comes too late
+  or goes unseen; mostly declined: the prompt offers too much.
 - Turn budgets (from Nov 2026): the `Turn budget stop` journal lines and
   `message_costs.stopped_by` - the share of turns stopped and by which limit
   (cost, time, rounds, loop), and p90 turn cost and time. A limit that stops
