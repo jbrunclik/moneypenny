@@ -18,6 +18,7 @@ matters because the operation list can be influenced by fetched web content.
 """
 
 import json
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date
@@ -49,6 +50,32 @@ from src.utils.threat_patterns import find_injection
 logger = get_logger(__name__)
 
 _SEARCH_MEMORY_MAX_RESULTS = 10
+
+# A text that names a time (a date, a month, "this week", "until") is often a
+# temporary situation. Dec 9 2026: 0 of 130 live memories carried a valid_until,
+# so "in Rome this week" never expired; the add's result now asks for one
+_TIME_WORDS = re.compile(
+    r"\d{4}-\d{2}-\d{2}|\b\d{1,2}\.\s?\d{1,2}\.|\b\d{1,2}/\d{1,2}\b"
+    r"|\b(until|till|this (week|month|year|weekend)|next (week|month|year)|tomorrow|tonight"
+    r"|for now|temporarily|currently|january|february|march|april|june|july|august"
+    r"|september|october|november|december"
+    r"|až do|tento (týden|měsíc|rok|víkend)|tenhle (týden|měsíc)|příští (týden|měsíc|rok)"
+    r"|zítra|momentálně|dočasně|ledn[aue]|leden|únor[aue]?|břez(en|na|nu)|dub(en|na|nu)"
+    r"|květ(en|na|nu)|červ(en|na|nu|enec|ence|enci)|srp(en|na|nu)|září|říj(en|na|nu)"
+    r"|listopad[ua]?|prosin(ec|ce|ci))\b",
+    re.IGNORECASE,
+)
+_END_DATE_HINT = (
+    " - it names a time: if this stops being true then, set valid_until (YYYY-MM-DD, "
+    "the last day it holds) with a patch of this id"
+)
+
+
+def names_a_time(text: str) -> bool:
+    """Whether a memory's text names a date, a month or a span (it may be temporary)."""
+    return bool(_TIME_WORDS.search(text))
+
+
 # kv namespace: a turn's writes to its project's memory, until the reply notes them
 PROJECT_WRITES_NAMESPACE = "project_writes"
 
@@ -469,6 +496,7 @@ def _applied_line(user_id: str, planned: _Planned, new_id: str | None, count: in
         )
         _best_effort(db.embed_and_store_async, user_id, "memory", str(new_id), str(write.content))
         until = f", until {write.valid_until}" if write.valid_until else ""
+        hint = "" if write.valid_until or not names_a_time(str(write.content)) else _END_DATE_HINT
         if write.project_id:
             logger.info(
                 "Project memory write",
@@ -479,8 +507,8 @@ def _applied_line(user_id: str, planned: _Planned, new_id: str | None, count: in
                     "source": "tool",
                 },
             )
-            return f"added id={new_id}{until} to the project memory"
-        return f"added id={new_id}{until} ({count}/{Config.MEMORY_MAX_ENTRIES} used)"
+            return f"added id={new_id}{until} to the project memory{hint}"
+        return f"added id={new_id}{until} ({count}/{Config.MEMORY_MAX_ENTRIES} used){hint}"
     if write.action == "patch":
         content = str(write.content)
         # The old length shows in the log whether edits shrink memories (lose details)
@@ -648,6 +676,7 @@ def apply_single_op(
             "action": action,
             "memory_id": new_id or planned.write.memory_id,
             "chars": len(content),
+            "valid_until": planned.write.valid_until,
         },
     )
     return content

@@ -624,8 +624,12 @@ class Config:
     # recover a rare transient multi-hour outage of a provider that still has
     # quota, without burning a failed call every few minutes for a whole month.
     SEARCH_BREAKER_PROBE_SECONDS = int(os.getenv("SEARCH_BREAKER_PROBE_SECONDS", "86400"))
-    WEB_SEARCH_DEFAULT_RESULTS = 3
+    # 3 until Dec 9 2026 (Nov 15 audit: too few to compare options); ~+200 tokens a search
+    WEB_SEARCH_DEFAULT_RESULTS = 5
     WEB_SEARCH_MAX_RESULTS = 10
+    # The last metered search provider left pushes the operator once a period
+    # past this share of its quota (Dec 9 2026; the degraded alert came too late)
+    SEARCH_QUOTA_WARN_SHARE = float(os.getenv("SEARCH_QUOTA_WARN_SHARE", "0.8"))
     # A web_search whose dated results are all older than this gets a note to
     # search again with the month and year (stale news shown as current)
     WEB_SEARCH_RECENT_DAYS: int = int(os.getenv("WEB_SEARCH_RECENT_DAYS", "365"))

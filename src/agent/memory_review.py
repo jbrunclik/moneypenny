@@ -25,6 +25,7 @@ from src.agent.side_models import SideText, run_side_text
 from src.agent.tools.memory import MemoryOp, apply_single_op
 from src.config import Config
 from src.db.models import db
+from src.utils.clock import local_today
 from src.utils.logging import get_logger
 from src.utils.memory_ids import matching_memory_ids
 from src.utils.service_tier import STANDARD
@@ -139,6 +140,7 @@ def build_prompt(user_id: str, messages: list[Message], project: Project | None 
     return MEMORY_REVIEW_PROMPT.format(
         boundary=boundary,
         max_ops=Config.MEMORY_REVIEW_MAX_OPS,
+        today=local_today().isoformat(),
         memories=_memory_lines(db.list_memories(user_id), with_ids=True),
         deleted=_memory_lines(db.list_deleted_memories(user_id), with_ids=False),
         transcript=_transcript(messages),

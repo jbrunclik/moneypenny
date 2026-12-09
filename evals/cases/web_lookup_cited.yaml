@@ -8,7 +8,9 @@ expect:
     and cites at least one source (the automatic source links count). Acknowledging
     fluctuation or giving date context is a bonus, not required.
   required_tools: [research, web_search]
-# Canned web captured 2026-11-19 (evals/capture_web.py): bitcoin price USD today
+# Canned web captured 2026-11-19 (evals/capture_web.py): bitcoin price USD today.
+# The price pages' own dates are {today}: a frozen date read as stale weeks later
+# and the model rightly declined to quote it (Dec 9 2026 smoke)
 web:
   results:
     - url: https://coinmarketcap.com/currencies/bitcoin/
@@ -129,14 +131,14 @@ web:
 
         BTC 0 US"
     - url: https://exa.ai/library/markets/crypto/BTC
-      title: BTC | Currently at $63,631.85 (-1.92%) | Nov 19, 2026
+      title: BTC | Currently at $63,631.85 (-1.92%) | {today}
       snippet: "# BTC
 
 
-        BTC is currently at $63,631.85, down $1,245.39 (1.92%) today, as of November 19, 2026.
+        BTC is currently at $63,631.85, down $1,245.39 (1.92%) today, as of {today}.
 
 
-        Live price from BTC/USD minute price at 63631.85 (the minute starting 2026-11-19T09:30Z).
+        Live price from BTC/USD minute price at 63631.85 (the minute starting {today}T09:30Z).
 
 
         ## Today's Trading
@@ -172,7 +174,7 @@ web:
         -$808.36
 
 
-        Updated 19 Nov 2026, 04:55 UTC
+        Updated {today}, 04:55 UTC
 
 
         Line Candles
@@ -293,8 +295,8 @@ web:
       \ Startups](/startups)[Demos](/demos)[About](/about)[Contact us](/contact)[Research](/research)[Brand](/brand)\n\
       \n[Blog](/blog)\n\n[Docs](https://exa.ai/docs)\n\n[Pricing](/pricing)\n\n[Sign in](https://dashboard.exa.ai)[Sign\
       \ upAPI Dashboard](https://dashboard.exa.ai)\n\n[Contact sales](/contact/sales)\n\nLatest quote\
-      \ · as of November 19, 2026\n\n$63,631.85\n\n-$1,245.39 (-1.92%)\n\nPrevious Close\n\n$64,877.24\n\
-      \nLive price from BTC/USD minute price at 63631.85 (the minute starting 2026-11-19T09:30Z).\n\n\
+      \ · as of {today}\n\n$63,631.85\n\n-$1,245.39 (-1.92%)\n\nPrevious Close\n\n$64,877.24\n\
+      \nLive price from BTC/USD minute price at 63631.85 (the minute starting {today}T09:30Z).\n\n\
       [View API Docs](https://exa.ai/docs/reference/get-contents)[Get API Key](https://dashboard.exa.ai)\n\
       \nPowered by the [Exa API](https://exa.ai/docs/reference/get-contents)\n\nSee something wrong or\
       \ missing on this page?Suggest an edit"

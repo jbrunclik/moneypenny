@@ -4,15 +4,18 @@ published?}], or SearchProviderError, whose `exhausted` flag marks a plan
 out of credits.
 """
 
-from datetime import datetime
+import re
+from dataclasses import dataclass
+from datetime import datetime, timedelta
 from email.utils import parsedate_to_datetime
-from typing import Any
+from typing import Any, Literal, get_args
 
 import httpx
 from ddgs import DDGS
 from ddgs.exceptions import DDGSException, RatelimitException, TimeoutException
 
 from src.config import Config
+from src.utils.clock import local_today
 from src.utils.tls import shared_ssl_context
 
 _BRAVE_ENDPOINT = "https://api.search.brave.com/res/v1/web/search"
@@ -20,6 +23,37 @@ _TAVILY_ENDPOINT = "https://api.tavily.com/search"
 _EXA_ENDPOINT = "https://api.exa.ai/search"
 _LINKUP_ENDPOINT = "https://api.linkup.so/v1/search"
 _HTTP_TIMEOUT_SECONDS = 15
+
+Freshness = Literal["day", "week", "month", "year"]
+_FRESHNESS_DAYS = {"day": 1, "week": 7, "month": 31, "year": 366}
+# Czech diacritics: keyword queries are too short for language detection
+_CZECH_LETTERS = re.compile(r"[áčďéěíňóřšťúůýž]", re.IGNORECASE)
+
+
+@dataclass(frozen=True)
+class SearchOptions:
+    """What narrows a search beyond its words: only results published within
+    `freshness`, and a Czech locale for a Czech query. Each provider's own
+    names were checked live on Dec 9 2026 (Brave has no Czech country)."""
+
+    freshness: Freshness | None = None
+    czech: bool = False
+
+    def __bool__(self) -> bool:
+        """Whether these narrow anything: a search without is the plain call."""
+        return self.freshness is not None or self.czech
+
+
+def options_for(query: str, freshness: str | None) -> SearchOptions:
+    """The options for a query: its freshness when valid, Czech when it reads Czech."""
+    valid = freshness if freshness in get_args(Freshness) else None
+    return SearchOptions(freshness=valid, czech=bool(_CZECH_LETTERS.search(query)))  # type: ignore[arg-type]
+
+
+def _start_date(options: SearchOptions | None) -> str | None:
+    if options is None or options.freshness is None:
+        return None
+    return (local_today() - timedelta(days=_FRESHNESS_DAYS[options.freshness])).isoformat()
 
 
 class SearchProviderError(Exception):
@@ -54,11 +88,41 @@ def _decoded_json(response: httpx.Response, provider: str) -> dict[str, Any]:
     return decoded
 
 
-def search_brave(query: str, num_results: int) -> list[dict[str, str]]:
+def _brave_params(
+    query: str, num_results: int, options: SearchOptions | None
+) -> dict[str, str | int]:
+    params: dict[str, str | int] = {"q": query, "count": num_results}
+    if options and options.freshness:
+        params["freshness"] = "p" + options.freshness[0]  # pd / pw / pm / py
+    if options and options.czech:
+        params["search_lang"] = "cs"  # no country: Brave's list has no CZ (422)
+    return params
+
+
+def _brave_quota_spent(response: httpx.Response) -> bool:
+    """Whether a Brave 429 is the monthly quota, not a burst: Brave answers
+    both with "RATE_LIMITED", and only the body's meta tells them apart."""
+    try:
+        body = response.json()
+    except ValueError:
+        return False
+    error = body.get("error") if isinstance(body, dict) else None
+    meta = error.get("meta") if isinstance(error, dict) else None
+    if not isinstance(meta, dict):
+        return False
+    used, limit = meta.get("quota_current"), meta.get("quota_limit")
+    if not isinstance(used, int) or not isinstance(limit, int):
+        return False
+    return limit > 0 and used >= limit
+
+
+def search_brave(
+    query: str, num_results: int, options: SearchOptions | None = None
+) -> list[dict[str, str]]:
     try:
         response = httpx.get(
             _BRAVE_ENDPOINT,
-            params={"q": query, "count": num_results},
+            params=_brave_params(query, num_results, options),
             headers={
                 "X-Subscription-Token": Config.BRAVE_SEARCH_API_KEY,
                 "Accept": "application/json",
@@ -73,6 +137,10 @@ def search_brave(query: str, num_results: int) -> list[dict[str, str]]:
                 exhausted=True,
             )
         if response.status_code == 429:
+            if _brave_quota_spent(response):
+                raise SearchProviderError(
+                    "Brave Search monthly quota used up", retriable=True, exhausted=True
+                )
             raise SearchProviderError("Brave Search rate limited", retriable=True)
         response.raise_for_status()
         items = _decoded_json(response, "Brave Search").get("web", {}).get("results", [])
@@ -115,11 +183,22 @@ def _dated(result: dict[str, str], published: Any) -> dict[str, str]:
     return {**result, "published": day} if day else result
 
 
-def search_tavily(query: str, num_results: int) -> list[dict[str, str]]:
+def _tavily_body(query: str, num_results: int, options: SearchOptions | None) -> dict[str, object]:
+    body: dict[str, object] = {"query": query, "max_results": num_results}
+    if options and options.freshness:
+        body["time_range"] = options.freshness
+    if options and options.czech:
+        body["country"] = "czech republic"
+    return body
+
+
+def search_tavily(
+    query: str, num_results: int, options: SearchOptions | None = None
+) -> list[dict[str, str]]:
     try:
         response = httpx.post(
             _TAVILY_ENDPOINT,
-            json={"query": query, "max_results": num_results},
+            json=_tavily_body(query, num_results, options),
             headers={
                 "Authorization": f"Bearer {Config.TAVILY_API_KEY}",
                 "Content-Type": "application/json",
@@ -154,17 +233,28 @@ def search_tavily(query: str, num_results: int) -> list[dict[str, str]]:
         raise SearchProviderError(f"Tavily search failed: {e}") from e
 
 
-def search_exa(query: str, num_results: int) -> list[dict[str, str]]:
+def _exa_body(query: str, num_results: int, options: SearchOptions | None) -> dict[str, object]:
+    body: dict[str, object] = {
+        "query": query,
+        "type": Config.EXA_SEARCH_TYPE,
+        "numResults": num_results,
+        # Short text excerpts double as snippets
+        "contents": {"text": {"maxCharacters": 500}},
+    }
+    if start := _start_date(options):
+        body["startPublishedDate"] = start
+    if options and options.czech:
+        body["userLocation"] = "CZ"
+    return body
+
+
+def search_exa(
+    query: str, num_results: int, options: SearchOptions | None = None
+) -> list[dict[str, str]]:
     try:
         response = httpx.post(
             _EXA_ENDPOINT,
-            json={
-                "query": query,
-                "type": Config.EXA_SEARCH_TYPE,
-                "numResults": num_results,
-                # Short text excerpts double as snippets
-                "contents": {"text": {"maxCharacters": 500}},
-            },
+            json=_exa_body(query, num_results, options),
             headers={
                 "x-api-key": Config.EXA_API_KEY,
                 "Content-Type": "application/json",
@@ -197,16 +287,25 @@ def search_exa(query: str, num_results: int) -> list[dict[str, str]]:
         raise SearchProviderError(f"Exa search failed: {e}") from e
 
 
-def search_linkup(query: str, num_results: int) -> list[dict[str, str]]:
+def _linkup_body(query: str, num_results: int, options: SearchOptions | None) -> dict[str, object]:
+    body: dict[str, object] = {
+        "q": query,
+        "depth": Config.LINKUP_SEARCH_DEPTH,
+        "outputType": "searchResults",
+        "maxResults": num_results,
+    }
+    if start := _start_date(options):
+        body["fromDate"] = start
+    return body
+
+
+def search_linkup(
+    query: str, num_results: int, options: SearchOptions | None = None
+) -> list[dict[str, str]]:
     try:
         response = httpx.post(
             _LINKUP_ENDPOINT,
-            json={
-                "q": query,
-                "depth": Config.LINKUP_SEARCH_DEPTH,
-                "outputType": "searchResults",
-                "maxResults": num_results,
-            },
+            json=_linkup_body(query, num_results, options),
             headers={
                 "Authorization": f"Bearer {Config.LINKUP_API_KEY}",
                 "Content-Type": "application/json",
@@ -237,10 +336,17 @@ def search_linkup(query: str, num_results: int) -> list[dict[str, str]]:
         raise SearchProviderError(f"Linkup search failed: {e}") from e
 
 
-def search_ddgs(query: str, num_results: int) -> list[dict[str, str]]:
+def search_ddgs(
+    query: str, num_results: int, options: SearchOptions | None = None
+) -> list[dict[str, str]]:
+    extra: dict[str, str] = {}
+    if options and options.czech:
+        extra["region"] = "cz-cs"
+    if options and options.freshness:
+        extra["timelimit"] = options.freshness[0]  # d / w / m / y
     try:
         with DDGS() as ddgs:
-            results = list(ddgs.text(query, max_results=num_results))
+            results = list(ddgs.text(query, max_results=num_results, **extra))
         return [
             {
                 "title": r.get("title", "No title"),

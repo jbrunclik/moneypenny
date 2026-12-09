@@ -183,3 +183,72 @@ class TestWhatTheModelSees:
         result = str(search_memory.invoke({"query": memory.id}))
 
         assert 'previous text: "Has a dog named Max"' in result
+
+
+class TestEndDatesGetSet:
+    """Dec 9 2026 re-measure: 0 of 43 tool writes and 0 of 130 live memories
+    carried a valid_until, so "in Rome this week" never expired. The add result
+    now asks for an end date when the text names a time, and the background
+    review is told how to set one."""
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "Is in Rome until Friday",
+            "Has the flu this week",
+            "Je nemocná tento týden",
+            "Trip to Crete 12.-19. 6.",
+            "Starts the new job on 2027-01-04",
+            "Away in March",
+            "V červenci jede na tábor",
+        ],
+    )
+    def test_a_text_naming_a_time_is_spotted(self, text: str) -> None:
+        from src.agent.tools.memory import names_a_time
+
+        assert names_a_time(text)
+
+    @pytest.mark.parametrize(
+        "text", ["Has a beagle named Max", "Prefers short answers", "Lives in Brno"]
+    )
+    def test_a_lasting_fact_is_not(self, text: str) -> None:
+        from src.agent.tools.memory import names_a_time
+
+        assert not names_a_time(text)
+
+    def test_an_add_naming_a_time_asks_for_an_end_date(self, tool_db: Database) -> None:
+        result = _invoke(
+            [{"action": "add", "content": "Is in Rome until Friday", "category": "context"}]
+        )
+        assert "added id=" in result
+        assert "valid_until" in result
+
+    def test_an_add_with_an_end_date_gets_no_hint(self, tool_db: Database) -> None:
+        result = _invoke(
+            [
+                {
+                    "action": "add",
+                    "content": "Is in Rome until Friday",
+                    "category": "context",
+                    "valid_until": TOMORROW,
+                }
+            ]
+        )
+        assert "added id=" in result
+        assert "set valid_until" not in result
+
+    def test_a_lasting_fact_gets_no_hint(self, tool_db: Database) -> None:
+        result = _invoke(
+            [{"action": "add", "content": "Has a beagle named Max", "category": "fact"}]
+        )
+        assert "valid_until" not in result
+
+    def test_the_review_is_told_today_and_how_to_end_a_memory(
+        self, test_database: Database, test_user: User, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        import src.agent.memory_review as review
+
+        monkeypatch.setattr(review, "db", test_database)
+        prompt = review.build_prompt(test_user.id, [])
+        assert TODAY.isoformat() in prompt
+        assert '"valid_until": "YYYY-MM-DD"' in prompt

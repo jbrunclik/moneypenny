@@ -72,7 +72,9 @@ with the same tools - and stays on it for the
 rest of the turn (`AgentState.model_fallback`). The reply's `response_metadata` carries
 `model_fallback`, so `usage_info["model_fallback"]` prices the turn at the model that
 answered; the stream emits a `model_fallback` event and the batch response a
-`model_fallback` field.
+`model_fallback` field. A scheduled run (a briefing, a watcher, a standing job) stores it
+on the turn it delivers too (`RunOutcome.model_fallback`, Dec 9 2026; before, those
+fallbacks never reached `messages.model_fallback`).
 
 **A model that is not answering falls back too** (Nov 26 2026). Carbon answered every
 call for 20+ minutes with `504 DEADLINE_EXCEEDED` or nothing within

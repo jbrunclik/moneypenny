@@ -21,7 +21,7 @@ from src.agent.tools.errors import tool_error
 from src.agent.tools.web import GROUNDING_DIRECTIVE, NO_RESULTS_NOTE, fetch_page_text
 from src.agent.tools.web_content import wrap_untrusted_content
 from src.config import Config
-from src.services.search_adapters import SearchProviderError
+from src.services.search_adapters import SearchProviderError, options_for
 from src.services.search_provider import is_degraded, search_web
 from src.utils.logging import get_logger
 
@@ -66,8 +66,9 @@ def _ranked_unique_urls(queries: list[str], per_query: int) -> tuple[list[dict[s
 
 def _search_one(query: str, per_query: int) -> list[dict[str, str]] | None:
     """One query's results; None when its search failed."""
+    options = options_for(query, None)  # a Czech query gets the Czech locale
     try:
-        return search_web(query, per_query)
+        return search_web(query, per_query, options) if options else search_web(query, per_query)
     except SearchProviderError as e:
         logger.warning("research: search failed", extra={"query": query, "error": str(e)})
         return None

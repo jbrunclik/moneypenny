@@ -207,6 +207,8 @@ background review's prompt does not mention end dates at all (TODO.md). No
 "Memory previous text restored" yet; 20 of the 31 memories changed since Nov 17
 carry a previous text.
 
+**Getting end dates set (Dec 9 2026).** None were: 0 of 130 live memories carried one on Nov 30. The background review's prompt now gives today's date and asks for `valid_until` on a temporary fact (a trip, an illness, "this week"), or a patch with only `valid_until` to end an existing one; its `Memory review applied` log line carries `valid_until`. A `manage_memory` add whose text names a time (`names_a_time`: a date, a month, "until", "this week", Czech too) and has no end date gets a hint in its result to patch one in. Recount the share of memories with an end date.
+
 ### Episodic Recall (Conversation Search)
 
 Memory holds a small set of curated facts. Everything else that was ever discussed is

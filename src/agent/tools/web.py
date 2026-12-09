@@ -25,7 +25,7 @@ from src.agent.tools.web_content import (
 )
 from src.config import Config
 from src.services.page_extract import extract_available, extract_page
-from src.services.search_adapters import SearchProviderError
+from src.services.search_adapters import SearchProviderError, options_for
 from src.services.search_provider import (
     active_provider,
     has_metered_providers,
@@ -537,15 +537,27 @@ NO_RESULTS_NOTE = (
 )
 
 
-def _search_one(query: str, num_results: int) -> dict[str, Any]:
+def _search_one(query: str, num_results: int, freshness: str | None = None) -> dict[str, Any]:
     """Run a single web search via the configured provider, as a result dict."""
+    options = options_for(query, freshness)
     logger.info(
         "web_search called",
-        extra={"query": query, "num_results": num_results, "provider": active_provider()},
+        extra={
+            "query": query,
+            "num_results": num_results,
+            "provider": active_provider(),
+            "freshness": options.freshness,
+            "czech": options.czech,
+        },
     )
 
     try:
-        search_results, served_by = search_web_detailed(query, num_results)
+        # Narrowed only when the options say something: else the plain call
+        search_results, served_by = (
+            search_web_detailed(query, num_results, options)
+            if options
+            else search_web_detailed(query, num_results)
+        )
     except SearchProviderError as e:
         logger.warning("Search failed", extra={"query": query, "error": str(e)})
         return {"query": query, "results": [], "error": str(e), "retriable": e.retriable}
@@ -572,16 +584,22 @@ def _take_served_by(results: list[dict[str, Any]]) -> list[str]:
     return [provider for r in results if (provider := r.pop(_SERVED_BY, None))]
 
 
-def _search_many(all_queries: list[str], num_results: int) -> list[dict[str, Any]]:
+def _search_many(
+    all_queries: list[str], num_results: int, freshness: str | None = None
+) -> list[dict[str, Any]]:
     """Run a batch of searches concurrently, preserving the requested order."""
     if len(all_queries) == 1:
-        return [_search_one(all_queries[0], num_results)]
+        return [_search_one(all_queries[0], num_results, freshness)]
     # Each task runs in a copy of this turn's context: logs keep the request
     # id (quota attribution) and per-turn bookkeeping stays per turn
     contexts = [contextvars.copy_context() for _ in all_queries]
     with ThreadPoolExecutor(max_workers=len(all_queries)) as pool:
         return list(
-            pool.map(lambda ctx, q: ctx.run(_search_one, q, num_results), contexts, all_queries)
+            pool.map(
+                lambda ctx, q: ctx.run(_search_one, q, num_results, freshness),
+                contexts,
+                all_queries,
+            )
         )
 
 
@@ -590,6 +608,7 @@ def web_search(
     query: str = "",
     queries: list[str] | None = None,
     num_results: int | None = None,
+    freshness: str | None = None,
 ) -> str:
     """Quick web lookup for answers that SNIPPETS alone can settle - a price,
     a date, an address, one specific fact, or finding a site's URL.
@@ -613,6 +632,8 @@ def web_search(
         queries: Multiple search queries to run together (preferred for
             independent searches; capped at a configured maximum)
         num_results: Number of results per query (default from config, max from config)
+        freshness: "day", "week", "month" or "year" - only results published
+            within that span (news, prices, events, anything that changes)
 
     Returns:
         JSON string with results. Single query: {query, results}. Multiple
@@ -640,7 +661,7 @@ def web_search(
 
     if len(all_queries) == 1:
         single: dict[str, Any] = {
-            **_search_one(all_queries[0], num_results),
+            **_search_one(all_queries[0], num_results, freshness),
             "_warning": _SEARCH_WARNING,
             "_grounding": GROUNDING_DIRECTIVE,
         }
@@ -654,7 +675,7 @@ def web_search(
 
     # Batched queries run concurrently - a batch that fanned out serially would
     # just trade LLM round-trips for provider round-trips.
-    searches = _search_many(all_queries, num_results)
+    searches = _search_many(all_queries, num_results, freshness)
     degraded = _degraded_notice(_take_served_by(searches))
     response: dict[str, Any] = {
         "searches": searches,

@@ -269,7 +269,7 @@ def test_parallel_searches_keep_the_request_id() -> None:
 
     seen: list[str | None] = []
 
-    def fake_search_one(query: str, num_results: int) -> dict[str, object]:
+    def fake_search_one(query: str, num_results: int, *_: object) -> dict[str, object]:
         seen.append(get_request_id())
         return {"query": query, "results": []}
 

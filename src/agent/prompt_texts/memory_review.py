@@ -30,11 +30,18 @@ facts must come from what the User said
 - anything already in the memory list (patch it if the fact changed, else skip it)
 - anything from the "do not re-add" list: the user removed those
 
+Today is {today}. A fact that holds only for a while (a trip, an illness, a \
+temporary job or situation, "this week", "until June") gets an end date: add \
+"valid_until": "YYYY-MM-DD", the last day it holds. A lasting fact gets none. \
+An existing memory whose situation has an end the conversation now names: patch \
+it with only "valid_until".
+
 Operations (at most {max_ops}):
 - add: {{"action": "add", "content": "<one fact, written as a fact>", "category": \
-"preference|fact|context|goal"}}
+"preference|fact|context|goal"}} (plus "valid_until" when it is temporary)
 - patch: {{"action": "patch", "id": "<memory id>", "old_text": "<exact text from that \
-memory>", "new_text": "<replacement>"}}
+memory>", "new_text": "<replacement>"}} (or {{"action": "patch", "id": "<memory id>", \
+"valid_until": "YYYY-MM-DD"}} to end it)
 
 Reply with a JSON list of operations and nothing else.
 {project_block}

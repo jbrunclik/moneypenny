@@ -1394,7 +1394,7 @@
     }
   },
   {
-    "description": "Quick web lookup for answers that SNIPPETS alone can settle - a price,\na date, an address, one specific fact, or finding a site's URL.\n\nNOT for reading pages: if answering requires opening any result, or\ncomparing options, or corroborating across sources, use the `research`\ntool instead - it searches AND reads the top pages in one round.\nDo NOT chain web_search -> fetch_url or run web_search across multiple\nrounds; every extra round re-sends the whole conversation.\n\nIMPORTANT: When you need several independent angles (different places,\nproducts, phrasings), pass them ALL in `queries` in a single call\ninstead of searching one-by-one across rounds.\n\nWrite PLAIN KEYWORD queries: search operators (quoted phrases, site:,\nAND/OR) often return ZERO results here - \"MacBook Air\" \"watt-hour\" finds\nnothing while macbook air watt hour battery works.\n\nArgs:\n    query: A single search query\n    queries: Multiple search queries to run together (preferred for\n        independent searches; capped at a configured maximum)\n    num_results: Number of results per query (default from config, max from config)\n\nReturns:\n    JSON string with results. Single query: {query, results}. Multiple\n    queries: {searches: [{query, results}, ...]}.",
+    "description": "Quick web lookup for answers that SNIPPETS alone can settle - a price,\na date, an address, one specific fact, or finding a site's URL.\n\nNOT for reading pages: if answering requires opening any result, or\ncomparing options, or corroborating across sources, use the `research`\ntool instead - it searches AND reads the top pages in one round.\nDo NOT chain web_search -> fetch_url or run web_search across multiple\nrounds; every extra round re-sends the whole conversation.\n\nIMPORTANT: When you need several independent angles (different places,\nproducts, phrasings), pass them ALL in `queries` in a single call\ninstead of searching one-by-one across rounds.\n\nWrite PLAIN KEYWORD queries: search operators (quoted phrases, site:,\nAND/OR) often return ZERO results here - \"MacBook Air\" \"watt-hour\" finds\nnothing while macbook air watt hour battery works.\n\nArgs:\n    query: A single search query\n    queries: Multiple search queries to run together (preferred for\n        independent searches; capped at a configured maximum)\n    num_results: Number of results per query (default from config, max from config)\n    freshness: \"day\", \"week\", \"month\" or \"year\" - only results published\n        within that span (news, prices, events, anything that changes)\n\nReturns:\n    JSON string with results. Single query: {query, results}. Multiple\n    queries: {searches: [{query, results}, ...]}.",
     "name": "web_search",
     "parameters": {
       "properties": {
@@ -1411,6 +1411,10 @@
         "num_results": {
           "nullable": true,
           "type": "INTEGER"
+        },
+        "freshness": {
+          "nullable": true,
+          "type": "STRING"
         }
       },
       "required": [],

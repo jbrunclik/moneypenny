@@ -108,6 +108,9 @@ class RunOutcome:
     # The run's tool calls, saved with the delivered turn: later questions in
     # the chat, and a Continue after a stopped run, reuse them (tool_outputs.py)
     tool_outputs: list[dict[str, str]] | None = None
+    # The model that wrote the report when the run's own was down (the chat
+    # path stores the same on messages.model_fallback)
+    model_fallback: str | None = None
 
 
 def parse_reply(raw: str) -> RunOutcome:
@@ -194,7 +197,7 @@ def _chat(
     item: ScheduledItem,
     request_id: str,
     run: tuple[RunTrigger, str | None],
-) -> tuple[str, Callable[[str], None], list[dict[str, str]] | None]:
+) -> tuple[str, Callable[[str], None], list[dict[str, str]] | None, str | None]:
     trigger, message = run
     tools = _tools(item)
     chat_agent = ChatAgent(
@@ -263,7 +266,7 @@ def _chat(
             job_id=item.id,
         )
 
-    return raw, record_cost, tool_outputs
+    return raw, record_cost, tool_outputs, usage.get("model_fallback")
 
 
 def run_model_item(
@@ -289,7 +292,9 @@ def run_model_item(
     )
     set_job_context(context)
     try:
-        raw, record_cost, tool_outputs = _chat(setup, user, item, request_id, (trigger, message))
+        raw, record_cost, tool_outputs, fallback = _chat(
+            setup, user, item, request_id, (trigger, message)
+        )
     except ApprovalRequestedException as e:
         if execution_id is None:  # a light item has no request_approval tool
             return RunOutcome("failed", "", error=str(e))
@@ -313,6 +318,7 @@ def run_model_item(
     outcome = parse_reply(raw)
     outcome.record_cost = record_cost
     outcome.tool_outputs = tool_outputs
+    outcome.model_fallback = fallback
     if outcome.status == "silent":
         record_cost(f"silent:{uuid.uuid4()}")
     return outcome
@@ -365,6 +371,7 @@ def deliver(
         text,
         delivery={"kind": item.kind, "label": label},
         tool_outputs=outcome.tool_outputs if outcome is not None else None,
+        model_fallback=outcome.model_fallback if outcome is not None else None,
     )
     if outcome is not None and outcome.record_cost is not None:
         outcome.record_cost(message.id)

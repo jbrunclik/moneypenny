@@ -49,7 +49,9 @@ class FakeWeb:
         self.queries: list[str] = []
         self.fetched: list[str] = []
 
-    def search_web_detailed(self, query: str, num_results: int) -> tuple[list[dict[str, str]], str]:
+    def search_web_detailed(
+        self, query: str, num_results: int, options: object = None
+    ) -> tuple[list[dict[str, str]], str]:
         """The canned results, best matches for this query first (stable: ties
         keep the canned order) - real search answers each query with its own
         pages, which a question about several places depends on."""

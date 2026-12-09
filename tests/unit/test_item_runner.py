@@ -679,6 +679,43 @@ def test_deliver_saves_the_runs_tool_digest(
     assert stored.tool_outputs == digest
 
 
+def test_a_run_that_fell_back_records_it_on_the_delivered_turn(
+    db: Database,
+    test_user: User,
+    test_conversation: Conversation,
+    push: MagicMock,
+    fake_llm: type[FakeChatAgent],
+) -> None:
+    """Dec 9 2026 re-measure: a briefing or agent run that fell back to another
+    model was invisible in the data (chat replies carry messages.model_fallback)."""
+    fake_llm.response = "Morning report"
+    fake_llm.usage_extra = {"model_fallback": "gemini-4-carbon"}
+    job = _job(test_user, test_conversation)
+
+    outcome = run_model_item(job, test_user)
+    deliver(job, outcome.text, "Recurring · Wed 07:15", outcome=outcome)
+
+    [stored] = db.get_messages(test_conversation.id)
+    assert stored.model_fallback == "gemini-4-carbon"
+
+
+def test_a_run_on_its_own_model_records_no_fallback(
+    db: Database,
+    test_user: User,
+    test_conversation: Conversation,
+    push: MagicMock,
+    fake_llm: type[FakeChatAgent],
+) -> None:
+    fake_llm.response = "Morning report"
+    job = _job(test_user, test_conversation)
+
+    outcome = run_model_item(job, test_user)
+    deliver(job, outcome.text, "Recurring · Wed 07:15", outcome=outcome)
+
+    [stored] = db.get_messages(test_conversation.id)
+    assert stored.model_fallback is None
+
+
 def test_the_briefing_gets_its_sources_fetched_up_front(
     db: Database, test_user: User, fake_llm: type[FakeChatAgent]
 ) -> None:

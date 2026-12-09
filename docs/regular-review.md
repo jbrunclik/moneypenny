@@ -217,7 +217,12 @@ The review itself changes nothing in production and edits nothing but
   than usage, is a finding; a `Backup compression failed` line means that
   night's copy stayed uncompressed. At most 3 copies per database, within 24 h.
 - Web-search quotas (admin page "Web search"): a provider exhausted early in
-  the period, or search falling back to the free provider.
+  the period, or search falling back to the free provider. From Dec 9 2026: a
+  `Last search provider running low` line should come before any `Web search
+  degraded`; the share of `web_search called` lines with `freshness` or `czech`
+  set (near 0 freshness: the model ignores the parameter).
+- Memory end dates (from Dec 9 2026): the share of memories added that period
+  with a `valid_until` (`user_memories`, `Memory review applied` lines) - it was 0.
 - Turn budgets (from Nov 2026): the `Turn budget stop` journal lines and
   `message_costs.stopped_by` - the share of turns stopped and by which limit
   (cost, time, rounds, loop), and p90 turn cost and time. A limit that stops

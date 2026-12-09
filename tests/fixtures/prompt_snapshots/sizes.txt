@@ -10,7 +10,7 @@ dynamic context (example user, 5 memories)    2676
   + a solo project (2 memories)      3254
   + a shared project (2 memories)    3460
 
-tool declarations (45 tools, 65515 chars)
+tool declarations (45 tools, 65720 chars)
   ask_choice                     768
   browser                       2736
   create_artifact               2499
@@ -54,5 +54,5 @@ tool declarations (45 tools, 65515 chars)
   todoist                       4410
   trigger_agent                  602
   update_artifact               1266
-  web_search                    1553
+  web_search                    1758
   whatsapp                      2080

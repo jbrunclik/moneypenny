@@ -26,7 +26,7 @@ from src.config import Config
 from src.db.models import db
 from src.services import search_adapters
 from src.services.push import send_push_to_user
-from src.services.search_adapters import SearchProviderError
+from src.services.search_adapters import SearchOptions, SearchProviderError
 from src.utils.clock import local_today
 from src.utils.logging import get_logger
 
@@ -90,9 +90,10 @@ def get_monthly_usage(provider: str) -> int:
     return int(value) if value else 0
 
 
-def _record_use(provider: str) -> None:
-    used = db.kv_increment(_SYSTEM_USER_ID, USAGE_NAMESPACE, usage_key(provider))
+def _record_use(provider: str) -> int:
+    used = int(db.kv_increment(_SYSTEM_USER_ID, USAGE_NAMESPACE, usage_key(provider)))
     logger.debug("Search billed", extra={"provider": provider, "monthly_usage": used})
+    return used
 
 
 # ============ Circuit breaker ============
@@ -207,7 +208,7 @@ class _Provider:
     name: str
     api_key: Callable[[], str]
     monthly_quota: Callable[[], int | None]  # None = unmetered
-    search: Callable[[str, int], list[dict[str, str]]]
+    search: Callable[[str, int, SearchOptions | None], list[dict[str, str]]]
 
 
 def _provider_available(provider: _Provider, share: float = 1.0) -> bool:
@@ -257,16 +258,32 @@ def is_degraded() -> bool:
     return bool(_configured_metered()) and active_provider() == "ddgs"
 
 
-def search_web(query: str, num_results: int) -> list[dict[str, str]]:
+def _call(
+    adapter: Callable[..., list[dict[str, str]]],
+    query: str,
+    num_results: int,
+    options: SearchOptions | None,
+) -> list[dict[str, str]]:
+    """The adapter's results; options only when there are some (fakes take two args)."""
+    return adapter(query, num_results, options) if options else adapter(query, num_results)
+
+
+def search_web(
+    query: str, num_results: int, options: SearchOptions | None = None
+) -> list[dict[str, str]]:
     """Run one web search; returns [{title, url, snippet}].
 
     Thin wrapper over search_web_detailed for callers that don't care which
     provider served.
     """
+    if options:
+        return search_web_detailed(query, num_results, options)[0]
     return search_web_detailed(query, num_results)[0]
 
 
-def search_web_detailed(query: str, num_results: int) -> tuple[list[dict[str, str]], str]:
+def search_web_detailed(
+    query: str, num_results: int, options: SearchOptions | None = None
+) -> tuple[list[dict[str, str]], str]:
     """Run one web search; returns ([{title, url, snippet}], served_by).
 
     Routing: first configured provider with quota remaining; a provider
@@ -290,7 +307,7 @@ def search_web_detailed(query: str, num_results: int) -> tuple[list[dict[str, st
             continue
         metered = provider.monthly_quota() is not None
         try:
-            results = _search_with_quote_retry(provider, query, num_results)
+            results = _search_with_quote_retry(provider, query, num_results, options)
         except SearchProviderError as error:
             logger.warning(
                 "Search provider failed, trying next",
@@ -350,13 +367,7 @@ def _notify_if_degraded(served_by: str) -> None:
             extra={"reason": reason, "metered_providers": [p.name for p in metered]},
         )
 
-        if not Config.ALLOWED_EMAILS:
-            return
-        operator = db.get_user_by_email(Config.ALLOWED_EMAILS[0])
-        if operator is None:
-            return
-        send_push_to_user(
-            operator.id,
+        _push_operator(
             "Web search degraded",
             f"Searches are falling back to DuckDuckGo ({reason}). "
             "Results will be weaker until quotas reset.",
@@ -367,21 +378,63 @@ def _notify_if_degraded(served_by: str) -> None:
 
 
 def _search_with_quote_retry(
-    provider: _Provider, query: str, num_results: int
+    provider: _Provider, query: str, num_results: int, options: SearchOptions | None = None
 ) -> list[dict[str, str]]:
-    results = _billed_search(provider, query, num_results)
+    results = _billed_search(provider, query, num_results, options)
     if not results and '"' in query:
         unquoted = query.replace('"', " ").strip()
         logger.info("Zero results for quoted query, retrying unquoted", extra={"query": query})
-        results = _billed_search(provider, unquoted, num_results)
+        results = _billed_search(provider, unquoted, num_results, options)
     return results
 
 
-def _billed_search(provider: _Provider, query: str, num_results: int) -> list[dict[str, str]]:
-    results = provider.search(query, num_results)
+def _billed_search(
+    provider: _Provider, query: str, num_results: int, options: SearchOptions | None = None
+) -> list[dict[str, str]]:
+    results = provider.search(query, num_results, options)
     if provider.monthly_quota() is not None:
-        _record_use(provider.name)
+        _warn_if_last_running_low(provider, _record_use(provider.name))
     return results
+
+
+def _warn_if_last_running_low(provider: _Provider, used: int) -> None:
+    """Push the operator once a period when the last metered provider left
+    passes SEARCH_QUOTA_WARN_SHARE of its quota - the degraded alert fires
+    only once all are gone, too late to top one up. Never breaks the search."""
+    quota = provider.monthly_quota() or 0
+    if not quota or used < quota * Config.SEARCH_QUOTA_WARN_SHARE:
+        return
+    try:
+        others = [p for p in _configured_metered() if p.name != provider.name]
+        if any(_provider_available(p) for p in others):
+            return
+        dedupe_key = f"low-quota-alert:{usage_key(provider.name)}"
+        if db.kv_get(_SYSTEM_USER_ID, USAGE_NAMESPACE, dedupe_key):
+            return
+        db.kv_set(_SYSTEM_USER_ID, USAGE_NAMESPACE, dedupe_key, "1")
+        share = round(Config.SEARCH_QUOTA_WARN_SHARE * 100)
+        logger.warning(
+            "Last search provider running low",
+            extra={"provider": provider.name, "used": used, "quota": quota},
+        )
+        _push_operator(
+            "Web search running low",
+            f"{provider.name.capitalize()} is the last paid search left and has used "
+            f"{used} of {quota} ({share}%+) this period. Top it up or searches fall "
+            "back to DuckDuckGo.",
+            tag="search-low",
+        )
+    except Exception:
+        logger.exception("Failed to send the low search quota warning")
+
+
+def _push_operator(title: str, body: str, tag: str) -> None:
+    """A push to the operator (the first allowed email), if there is one."""
+    if not Config.ALLOWED_EMAILS:
+        return
+    operator = db.get_user_by_email(Config.ALLOWED_EMAILS[0])
+    if operator is not None:
+        send_push_to_user(operator.id, title, body, tag=tag)
 
 
 # Priority order: quality-per-free-search first, unmetered fallback last.
@@ -392,27 +445,32 @@ _PROVIDERS: tuple[_Provider, ...] = (
         "brave",
         lambda: Config.BRAVE_SEARCH_API_KEY,
         lambda: Config.SEARCH_QUOTA_BRAVE_MONTHLY,
-        lambda q, n: search_adapters.search_brave(q, n),
+        lambda q, n, o: _call(search_adapters.search_brave, q, n, o),
     ),
     _Provider(
         "tavily",
         lambda: Config.TAVILY_API_KEY,
         lambda: Config.SEARCH_QUOTA_TAVILY_MONTHLY,
-        lambda q, n: search_adapters.search_tavily(q, n),
+        lambda q, n, o: _call(search_adapters.search_tavily, q, n, o),
     ),
     _Provider(
         "exa",
         lambda: Config.EXA_API_KEY,
         lambda: Config.SEARCH_QUOTA_EXA_MONTHLY,
-        lambda q, n: search_adapters.search_exa(q, n),
+        lambda q, n, o: _call(search_adapters.search_exa, q, n, o),
     ),
     _Provider(
         "linkup",
         lambda: Config.LINKUP_API_KEY,
         lambda: Config.SEARCH_QUOTA_LINKUP_MONTHLY,
-        lambda q, n: search_adapters.search_linkup(q, n),
+        lambda q, n, o: _call(search_adapters.search_linkup, q, n, o),
     ),
-    _Provider("ddgs", lambda: "", lambda: None, lambda q, n: search_adapters.search_ddgs(q, n)),
+    _Provider(
+        "ddgs",
+        lambda: "",
+        lambda: None,
+        lambda q, n, o: _call(search_adapters.search_ddgs, q, n, o),
+    ),
 )
 
 

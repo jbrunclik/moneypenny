@@ -72,7 +72,7 @@ class TestBatchingNudge:
         """A five-query call is the desired behaviour, so it must not self-nudge."""
         with patch(
             "src.agent.tools.web._search_one",
-            side_effect=lambda q, n: {"query": q, "results": []},
+            side_effect=lambda q, n, *_: {"query": q, "results": []},
         ):
             from src.agent.tools.web import web_search
 
