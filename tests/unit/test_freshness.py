@@ -8,6 +8,7 @@ the turn whether the answer needs fresh facts, and the lookup runs first.
 """
 
 import json
+import logging
 from datetime import date
 from typing import Any
 from unittest.mock import MagicMock, patch
@@ -334,7 +335,8 @@ class TestStartedEarly:
         with patch.object(freshness, "_ask_gate", return_value=(verdict, None)) as ask:
             pending = freshness.start_gate("Jaký externí modely maj?", "Siri AI…", 0)
             decision = freshness.decide_freshness(_TURN, pending=pending)
-        ask.assert_called_once_with("Jaký externí modely maj?", "Siri AI…", 0)
+        ask.assert_called_once()
+        assert ask.call_args.args[:3] == ("Jaký externí modely maj?", "Siri AI…", 0)
         assert decision.thinking == "low"
 
     def test_the_cap_counts_from_the_start(self, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -377,3 +379,64 @@ class TestStartedEarly:
         with patch.object(freshness, "_ask_gate") as ask:
             assert freshness.start_gate("  ", "", 0) is None
         ask.assert_not_called()
+
+
+class TestCallTimingLine:
+    """Dec 9 2026: on OpenAI the gate timed out on ~half the turns at 5 s, while
+    the same call measured alone took ~2 s (laptop and the production host). The
+    line splits a call's time so the slow part can be found, late calls included."""
+
+    @staticmethod
+    def _line(caplog: pytest.LogCaptureFixture) -> logging.LogRecord:
+        [line] = [r for r in caplog.records if r.getMessage() == "Freshness gate call finished"]
+        return line
+
+    def test_a_call_logs_where_its_time_went(self, caplog: pytest.LogCaptureFixture) -> None:
+        caplog.set_level(logging.INFO)
+        model = _verdict_model(freshness.GateVerdict(lookup=False))
+        with patch.object(gemini_clients, "ChatGoogleGenerativeAI", return_value=model):
+            freshness.decide_freshness(_TURN)
+        line = self._line(caplog)
+        assert line.provider == "gemini"  # type: ignore[attr-defined]
+        for field in ("queue_ms", "setup_ms", "http_ms"):
+            assert isinstance(getattr(line, field), int)
+        assert line.late is False  # type: ignore[attr-defined]
+        assert line.spilled_over is None  # type: ignore[attr-defined]  # Gemini sends no such header
+
+    def test_a_call_that_ends_after_the_turn_gave_up_is_logged_late(
+        self, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        import time
+
+        caplog.set_level(logging.INFO)
+        monkeypatch.setattr(Config, "FRESHNESS_GATE_TIMEOUT_SECONDS", 0.1)
+        model = _verdict_model(freshness.GateVerdict(lookup=False))
+        answer = model.with_structured_output.return_value.invoke.return_value
+
+        def slow(_prompt: str) -> Any:
+            time.sleep(0.4)  # slower than the cap; nothing to poll
+            return answer
+
+        model.with_structured_output.return_value.invoke.side_effect = slow
+        with patch.object(gemini_clients, "ChatGoogleGenerativeAI", return_value=model):
+            pending = freshness.start_gate("Jaký externí modely maj?", "", 0)
+            assert pending is not None
+            assert freshness.decide_freshness(_TURN, pending).failed is True
+            pending.future.result(timeout=5)  # the dropped call still finishes
+        line = self._line(caplog)
+        assert line.late is True  # type: ignore[attr-defined]
+        assert line.http_ms >= 400  # type: ignore[attr-defined]
+
+    @pytest.mark.parametrize(
+        ("headers", "expected"),
+        [
+            ({"x-ms-is-spilled-over": "true"}, True),
+            ({"x-ms-is-spilled-over": "false"}, False),
+            ({}, None),
+        ],
+    )
+    def test_foundry_spillover_is_read_from_the_headers(
+        self, headers: dict[str, str], expected: bool | None
+    ) -> None:
+        raw = AIMessage(content="", response_metadata={"headers": headers})
+        assert freshness._spilled_over(raw) is expected

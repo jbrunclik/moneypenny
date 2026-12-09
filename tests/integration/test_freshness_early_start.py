@@ -50,7 +50,7 @@ def test_the_gate_runs_while_the_turn_is_prepared(
     asked = threading.Event()
     seen: list[tuple[str, str, int]] = []
 
-    def ask(user: str, previous: str, attachments: int) -> Any:
+    def ask(user: str, previous: str, attachments: int, _submitted: float) -> Any:
         seen.append((user, previous, attachments))
         asked.set()
         return _GATE, None
@@ -78,7 +78,7 @@ def test_attachments_are_counted(
 ) -> None:
     seen: list[int] = []
 
-    def ask(_user: str, _previous: str, attachments: int) -> Any:
+    def ask(_user: str, _previous: str, attachments: int, _submitted: float) -> Any:
         seen.append(attachments)
         return _GATE, None
 

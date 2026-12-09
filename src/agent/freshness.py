@@ -165,9 +165,19 @@ def _gate_timeout_seconds() -> float:
     return Config.FRESHNESS_GATE_TIMEOUT_SECONDS
 
 
+def _spilled_over(raw: object) -> bool | None:
+    """Whether Foundry served the call from spillover capacity (None: no such
+    header, as on Gemini)."""
+    metadata = getattr(raw, "response_metadata", None)
+    headers = metadata.get("headers") if isinstance(metadata, dict) else None
+    value = headers.get("x-ms-is-spilled-over") if isinstance(headers, dict) else None
+    return None if value is None else str(value).lower() == "true"
+
+
 def _ask_gate(
-    user: str, previous: str, attachments: int
+    user: str, previous: str, attachments: int, submitted: float | None = None
 ) -> tuple[GateVerdict | None, dict[str, Any] | None]:
+    picked = time.monotonic()
     model_id, model = side_chat_model(
         "light",
         temperature=0,
@@ -182,16 +192,39 @@ def _ask_gate(
         user=user[:_USER_MAX_CHARS],
         attachments=f"{attachments} image or file" if attachments else "none",
     )
+    built = time.monotonic()
     out = model.with_structured_output(GateVerdict, include_raw=True).invoke(prompt)
+    _log_call_timing(model_id, out, submitted if submitted is not None else picked, picked, built)
     if not isinstance(out, dict):
         return None, None
     parsed = out.get("parsed")
     return (parsed if isinstance(parsed, GateVerdict) else None), _usage(out.get("raw"), model_id)
 
 
-def _timed_ask(user: str, previous: str, attachments: int) -> _GateAnswer:
+def _log_call_timing(
+    model_id: str, out: object, submitted: float, picked: float, built: float
+) -> None:
+    """Where a gate call's time went, logged when it ends - also when the turn
+    already went on without it (Dec 9 2026: half the OpenAI turns timed out at
+    5 s while the same call alone took ~2 s)."""
+    done = time.monotonic()
+    logger.info(
+        "Freshness gate call finished",
+        extra={
+            "model": model_id,
+            "provider": provider_of(model_id),
+            "queue_ms": round((picked - submitted) * 1000),
+            "setup_ms": round((built - picked) * 1000),
+            "http_ms": round((done - built) * 1000),
+            "late": done - submitted > _gate_timeout_seconds(),
+            "spilled_over": _spilled_over(out.get("raw") if isinstance(out, dict) else None),
+        },
+    )
+
+
+def _timed_ask(user: str, previous: str, attachments: int, submitted: float) -> _GateAnswer:
     started = time.monotonic()
-    verdict, usage = _ask_gate(user, previous, attachments)
+    verdict, usage = _ask_gate(user, previous, attachments, submitted)
     return verdict, usage, round((time.monotonic() - started) * 1000)
 
 
@@ -202,8 +235,9 @@ def start_gate(user: str, previous: str, attachments: int) -> PendingGate | None
     if not Config.FRESHNESS_GATE_ENABLED or not user:
         return None
     context = contextvars.copy_context()
-    future = _GATE_POOL.submit(context.run, _timed_ask, user, previous, attachments)
-    return PendingGate(future=future, started=time.monotonic())
+    submitted = time.monotonic()
+    future = _GATE_POOL.submit(context.run, _timed_ask, user, previous, attachments, submitted)
+    return PendingGate(future=future, started=submitted)
 
 
 def decide_freshness(

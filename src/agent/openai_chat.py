@@ -179,12 +179,14 @@ def openai_chat_model(
     timeout: float,
     max_retries: int,
     tool_rules: bool = True,
+    include_response_headers: bool = False,
 ) -> BaseChatModel:
     """An OpenAI model deployed on Foundry (deployment name = model id).
 
     Reasoning models take no temperature; effort is the reasoning depth and a
     summary of the reasoning streams only when thoughts are shown. tool_rules
-    False leaves the system prompt as given (side calls).
+    False leaves the system prompt as given (side calls); include_response_headers
+    puts the HTTP headers in response_metadata.
     """
     if not Config.provider_credentials_ok("openai"):
         raise ValueError(
@@ -208,4 +210,5 @@ def openai_chat_model(
         timeout=timeout,
         max_retries=max_retries,
         tool_rules=tool_rules,
+        include_response_headers=include_response_headers,
     )

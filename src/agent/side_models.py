@@ -58,6 +58,8 @@ def _openai_side_model(
         timeout=timeout or Config.GEMINI_REQUEST_TIMEOUT_SECONDS,
         max_retries=Config.AGENT_MODEL_SDK_MAX_RETRIES if max_retries is None else max_retries,
         tool_rules=False,
+        # Foundry's spillover header, for the freshness gate's timing line
+        include_response_headers=True,
     )
 
 
