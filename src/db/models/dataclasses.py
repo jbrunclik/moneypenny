@@ -542,3 +542,23 @@ class StandingChat:
         if not self.enabled or self.job.next_run_at.year == _NEVER_YEAR:
             return None
         return self.job.next_run_at
+
+
+FeedbackReason = Literal["wrong", "not_asked", "too_long", "other"]
+
+
+@dataclass(frozen=True)
+class MessageFeedback:
+    """A person's thumbs-down on a reply (message_feedback, migration 0110)."""
+
+    message_id: str
+    user_id: str
+    conversation_id: str
+    reason: FeedbackReason
+    note: str | None
+    # The reply's answering model, copied from message_costs when rated
+    model: str | None
+    # An unattended job run wrote the reply (message_costs.job_id set)
+    job_run: bool
+    created_at: datetime
+    updated_at: datetime

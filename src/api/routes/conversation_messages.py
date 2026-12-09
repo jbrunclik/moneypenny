@@ -261,7 +261,7 @@ def get_messages(user: User, query: MessagesPageQuery, conv_id: str) -> tuple[di
     )
 
     # Optimize file data
-    optimized_messages = serialize_messages_for_response(messages)
+    optimized_messages = serialize_messages_for_response(messages, user.id)
 
     return {
         "messages": optimized_messages,

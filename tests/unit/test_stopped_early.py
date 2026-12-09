@@ -37,7 +37,7 @@ class TestSerializedMessages:
             )
 
         serialized = serialize_messages_for_response(
-            test_database.get_messages(test_conversation.id)
+            test_database.get_messages(test_conversation.id), test_user.id
         )
 
         by_id = {m["id"]: m for m in serialized}
@@ -55,7 +55,7 @@ class TestSerializedMessages:
             content="",
             created_at=datetime.now(UTC),
         )
-        assert serialize_messages_for_response([placeholder]) == []
+        assert serialize_messages_for_response([placeholder], "u1") == []
 
 
 class TestDoneEvent:

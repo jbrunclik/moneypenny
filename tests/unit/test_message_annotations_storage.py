@@ -53,7 +53,7 @@ def test_serializer_includes_them_only_when_present(
     )
     plain = test_database.add_message(test_conversation.id, MessageRole.ASSISTANT, "b")
 
-    out = {m["id"]: m for m in serialize_messages_for_response([with_anns, plain])}
+    out = {m["id"]: m for m in serialize_messages_for_response([with_anns, plain], "u1")}
 
     assert out[with_anns.id]["annotations"] == _ANNS
     assert out[with_anns.id]["grounding"] == _SUMMARY

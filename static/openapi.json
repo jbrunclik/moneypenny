@@ -5802,6 +5802,126 @@
         "description": "The whole conversation as a text/markdown attachment: title, who wrote what and when, content as written, attachments, sources and artifacts by name."
       }
     },
+    "/api/messages/{message_id}/feedback": {
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "message_id",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackResponse"
+                }
+              }
+            },
+            "description": "Successful response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "tags": [
+          "Conversations"
+        ],
+        "summary": "Give or change the user's thumbs-down on a reply.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackRequest"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "message_id",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "tags": [
+          "Conversations"
+        ],
+        "summary": "Clear the user's thumbs-down on a reply (idempotent)."
+      }
+    },
     "/api/proposals/{proposal_id}/reopen": {
       "post": {
         "parameters": [
@@ -15108,6 +15228,40 @@
         "title": "DeliveryResponse",
         "type": "object"
       },
+      "PlannerConversationResponse.FeedbackResponse": {
+        "description": "The viewer's own feedback on a reply.",
+        "properties": {
+          "reason": {
+            "enum": [
+              "wrong",
+              "not_asked",
+              "too_long",
+              "other"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The \"other\" note, if any",
+            "title": "Note"
+          }
+        },
+        "required": [
+          "reason",
+          "note"
+        ],
+        "title": "FeedbackResponse",
+        "type": "object"
+      },
       "PlannerConversationResponse.FileMetadataResponse": {
         "description": "File metadata in message responses (excludes full data for performance).",
         "properties": {
@@ -15433,6 +15587,31 @@
             "description": "What the background memory review saved after this reply",
             "title": "Memory Note"
           },
+          "feedback": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlannerConversationResponse.FeedbackResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The viewer's own thumbs-down on this reply"
+          },
+          "ratable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "A reply a model wrote, which answer feedback may rate",
+            "title": "Ratable"
+          },
           "model_fallback": {
             "anyOf": [
               {
@@ -15485,6 +15664,8 @@
           "action",
           "delivery",
           "memory_note",
+          "feedback",
+          "ratable",
           "model_fallback",
           "proposals",
           "created_at"
@@ -16512,6 +16693,40 @@
         "title": "DeliveryResponse",
         "type": "object"
       },
+      "MessageResponse.FeedbackResponse": {
+        "description": "The viewer's own feedback on a reply.",
+        "properties": {
+          "reason": {
+            "enum": [
+              "wrong",
+              "not_asked",
+              "too_long",
+              "other"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The \"other\" note, if any",
+            "title": "Note"
+          }
+        },
+        "required": [
+          "reason",
+          "note"
+        ],
+        "title": "FeedbackResponse",
+        "type": "object"
+      },
       "MessageResponse.FileMetadataResponse": {
         "description": "File metadata in message responses (excludes full data for performance).",
         "properties": {
@@ -17160,6 +17375,31 @@
             "description": "What the background memory review saved after this reply",
             "title": "Memory Note"
           },
+          "feedback": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MessageResponse.FeedbackResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The viewer's own thumbs-down on this reply"
+          },
+          "ratable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "A reply a model wrote, which answer feedback may rate",
+            "title": "Ratable"
+          },
           "model_fallback": {
             "anyOf": [
               {
@@ -17212,6 +17452,8 @@
           "action",
           "delivery",
           "memory_note",
+          "feedback",
+          "ratable",
           "model_fallback",
           "proposals",
           "created_at"
@@ -17634,6 +17876,40 @@
         "title": "DeliveryResponse",
         "type": "object"
       },
+      "ConversationDetailPaginatedResponse.FeedbackResponse": {
+        "description": "The viewer's own feedback on a reply.",
+        "properties": {
+          "reason": {
+            "enum": [
+              "wrong",
+              "not_asked",
+              "too_long",
+              "other"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The \"other\" note, if any",
+            "title": "Note"
+          }
+        },
+        "required": [
+          "reason",
+          "note"
+        ],
+        "title": "FeedbackResponse",
+        "type": "object"
+      },
       "ConversationDetailPaginatedResponse.FileMetadataResponse": {
         "description": "File metadata in message responses (excludes full data for performance).",
         "properties": {
@@ -17959,6 +18235,31 @@
             "description": "What the background memory review saved after this reply",
             "title": "Memory Note"
           },
+          "feedback": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConversationDetailPaginatedResponse.FeedbackResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The viewer's own thumbs-down on this reply"
+          },
+          "ratable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "A reply a model wrote, which answer feedback may rate",
+            "title": "Ratable"
+          },
           "model_fallback": {
             "anyOf": [
               {
@@ -18011,6 +18312,8 @@
           "action",
           "delivery",
           "memory_note",
+          "feedback",
+          "ratable",
           "model_fallback",
           "proposals",
           "created_at"
@@ -19998,6 +20301,73 @@
         "title": "SportsConversationResponse",
         "type": "object"
       },
+      "FeedbackResponse": {
+        "description": "The viewer's own feedback on a reply.",
+        "properties": {
+          "reason": {
+            "enum": [
+              "wrong",
+              "not_asked",
+              "too_long",
+              "other"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The \"other\" note, if any",
+            "title": "Note"
+          }
+        },
+        "required": [
+          "reason",
+          "note"
+        ],
+        "title": "FeedbackResponse",
+        "type": "object"
+      },
+      "FeedbackRequest": {
+        "description": "What was wrong with the reply; a note only with \"other\".",
+        "properties": {
+          "reason": {
+            "enum": [
+              "wrong",
+              "not_asked",
+              "too_long",
+              "other"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Note"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "FeedbackRequest",
+        "type": "object"
+      },
       "ProposalResponse.ProposalDetailResponse": {
         "description": "One label/value row on a card (a list: JSON objects lose their order).",
         "properties": {
@@ -20691,6 +21061,40 @@
         "title": "DeliveryResponse",
         "type": "object"
       },
+      "MessagesListResponse.FeedbackResponse": {
+        "description": "The viewer's own feedback on a reply.",
+        "properties": {
+          "reason": {
+            "enum": [
+              "wrong",
+              "not_asked",
+              "too_long",
+              "other"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The \"other\" note, if any",
+            "title": "Note"
+          }
+        },
+        "required": [
+          "reason",
+          "note"
+        ],
+        "title": "FeedbackResponse",
+        "type": "object"
+      },
       "MessagesListResponse.FileMetadataResponse": {
         "description": "File metadata in message responses (excludes full data for performance).",
         "properties": {
@@ -21016,6 +21420,31 @@
             "description": "What the background memory review saved after this reply",
             "title": "Memory Note"
           },
+          "feedback": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MessagesListResponse.FeedbackResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The viewer's own thumbs-down on this reply"
+          },
+          "ratable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "A reply a model wrote, which answer feedback may rate",
+            "title": "Ratable"
+          },
           "model_fallback": {
             "anyOf": [
               {
@@ -21068,6 +21497,8 @@
           "action",
           "delivery",
           "memory_note",
+          "feedback",
+          "ratable",
           "model_fallback",
           "proposals",
           "created_at"

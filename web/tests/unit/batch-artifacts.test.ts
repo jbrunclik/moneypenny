@@ -14,6 +14,12 @@ describe('batch reply mapping', () => {
     expect(toAssistantMessage(response).artifacts).toEqual([{ id: 'a', version: 1, title: 'Tips' }]);
   });
 
+  it('a saved reply (it has an id) takes answer feedback; an answer-only turn does not', () => {
+    const saved = { id: 'm1', role: 'assistant', content: 'Hi', created_at: '' } as ChatResponse;
+    expect(toAssistantMessage(saved).ratable).toBe(true);
+    expect(toAssistantMessage({ ...saved, id: null } as ChatResponse).ratable).toBe(false);
+  });
+
   it('keeps the fallback model, so the reply shows its note', () => {
     const response = {
       id: 'm1',

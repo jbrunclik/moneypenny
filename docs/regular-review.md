@@ -274,6 +274,14 @@ The review itself changes nothing in production and edits nothing but
 
 ## 4. Answer quality
 
+- Answer feedback (from Dec 9 2026; [chat-and-streaming.md](features/chat-and-streaming.md#answer-feedback-dec-9-2026)):
+  `message_feedback` rows (or `Answer feedback` lines with `action` set) per
+  answered chat turn over the window (rows in chats now anonymous left out -
+  join `conversations`, `anonymous_mode = 0`), by `model` (so provider) and `reason`,
+  interactive turns and `job_run` apart, next to Regenerate per turn
+  (`Conversation truncated` lines). Read the `other` notes in the database
+  for causes; quote at most a line of any in the report. Near zero downs
+  means unused, not perfect - ask the family before reading it as quality.
 - Grounding verdict mix: the `Grounding check` journal lines
   (`verdict_counts`) or the `grounding` column on messages - the share of
   answers with unsupported claims, against the last review.

@@ -37,7 +37,7 @@ def test_serializer_includes_research_only_when_set(
     )
     plain = test_database.add_message(test_conversation.id, MessageRole.ASSISTANT, "b")
 
-    out = {m["id"]: m for m in serialize_messages_for_response([with_r, plain])}
+    out = {m["id"]: m for m in serialize_messages_for_response([with_r, plain], "u1")}
 
     assert out[with_r.id]["research"] == _OFFER
     assert "research" not in out[plain.id]

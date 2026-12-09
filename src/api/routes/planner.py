@@ -234,7 +234,7 @@ def get_planner_conversation(user: User) -> dict[str, Any]:
     messages = db.get_messages(conv.id)
 
     # Optimize file data
-    optimized_messages = serialize_messages_for_response(messages)
+    optimized_messages = serialize_messages_for_response(messages, user.id)
 
     logger.info(
         "Planner conversation retrieved",

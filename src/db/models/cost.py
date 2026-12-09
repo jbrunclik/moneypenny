@@ -202,6 +202,20 @@ class CostMixin:
             ).fetchall()
         return {row["message_id"] for row in rows}
 
+    def priced_message_ids(self, message_ids: list[str]) -> set[str]:
+        """Ids among ``message_ids`` a model wrote (they have a cost row) - the
+        replies answer feedback may rate; one query per page of messages."""
+        if not message_ids:
+            return set()
+        placeholders = ",".join("?" * len(message_ids))
+        with self._pool.get_connection() as conn:
+            rows = self._execute_with_timing(
+                conn,
+                f"SELECT message_id FROM message_costs WHERE message_id IN ({placeholders})",  # placeholders only
+                tuple(message_ids),
+            ).fetchall()
+        return {row["message_id"] for row in rows}
+
     def get_conversation_cost(self, conversation_id: str) -> float:
         """Get total cost for a conversation.
 

@@ -11,6 +11,7 @@
  * changed fall back to a full re-render - rare, and correctness first.
  */
 
+import { repaintFeedback } from '../components/messages/feedback';
 import { conversations } from '../api/conversations';
 import {
   addMessageToUI,
@@ -163,6 +164,7 @@ async function mergeOnce(convId: string): Promise<void> {
   reconcileUnfinished(convId, container, local, server);
   patchMemoryNotes(convId, container, local, server);
   patchProposals(convId, container, local, server);
+  patchFeedback(convId, container, local, server);
 
   const localById = new Map(local.map((m) => [m.id, m]));
   const rendered = new Set(
@@ -231,6 +233,23 @@ function patchProposals(
     const el = container.querySelector<HTMLElement>(`:scope > [data-message-id="${message.id}"]`);
     if (el) decorateProposals(el, message);
     useStore.getState().updateMessage(convId, message.id, { proposals: message.proposals ?? null });
+  }
+}
+
+/** Repaint a thumb another device gave, changed or removed. */
+function patchFeedback(
+  convId: string,
+  container: HTMLElement,
+  local: readonly Message[],
+  server: readonly Message[]
+): void {
+  const localById = new Map(local.map((m) => [m.id, m]));
+  for (const message of server) {
+    const known = localById.get(message.id);
+    if (!known || JSON.stringify(known.feedback ?? null) === JSON.stringify(message.feedback ?? null)) continue;
+    const el = container.querySelector<HTMLElement>(`:scope > [data-message-id="${message.id}"]`);
+    if (el) repaintFeedback(el, message.feedback ?? null);
+    useStore.getState().updateMessage(convId, message.id, { feedback: message.feedback ?? null });
   }
 }
 

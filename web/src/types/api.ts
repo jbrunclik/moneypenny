@@ -168,6 +168,10 @@ interface MessageResearch {
 /** What re-ran a deep-research run's turn, when its card is re-offered (telemetry) */
 export type ReopenReason = NonNullable<Schemas['ReopenProposalRequest']['reason']>;
 
+/** The viewer's own thumbs-down on a reply (answer feedback) */
+export type MessageFeedback = Schemas['FeedbackResponse'];
+export type FeedbackReason = MessageFeedback['reason'];
+
 /** The chat request's deep_research field: start an offer with the edited plan */
 export type DeepResearchStart = Schemas['ChatRequest.DeepResearchStart'];
 

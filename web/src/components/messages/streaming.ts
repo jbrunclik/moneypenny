@@ -2,6 +2,7 @@
  * Streaming message state management and updates.
  */
 
+import { renderFeedbackButton } from './feedback';
 import { createElement, getElementById, isScrolledToBottom, scrollDebug, setSanitizedHtml } from '../../utils/dom';
 import { updateLatestAssistantMarker } from './render';
 import { renderMarkdown, highlightAllCodeBlocks } from '../../utils/markdown';
@@ -349,6 +350,7 @@ export function finalizeStreamingMessage(
       language
     );
     contentWrapper.appendChild(actions);
+    if (role === 'assistant') renderFeedbackButton(actions, messageId, null);
   }
 
   // The finalized message is now the latest assistant turn - reveal

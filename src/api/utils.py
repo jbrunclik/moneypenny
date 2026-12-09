@@ -311,7 +311,7 @@ def streaming_message_id(conversation_id: str) -> str | None:
     return db.get_streaming_placeholder_id(conversation_id, cutoff)
 
 
-def serialize_messages_for_response(messages: list[Any]) -> list[dict[str, Any]]:
+def serialize_messages_for_response(messages: list[Any], user_id: str) -> list[dict[str, Any]]:
     """Convert Message objects to optimized response format.
 
     Only includes file metadata (name, type, messageId, fileIndex), not full data.
@@ -326,6 +326,9 @@ def serialize_messages_for_response(messages: list[Any]) -> list[dict[str, Any]]
     reply_ids = [m.id for m in messages if m.role == MessageRole.ASSISTANT]
     capped_ids = db.get_stopped_early_message_ids(reply_ids)
     proposals = db.proposals_for_messages(reply_ids)
+    # The viewer's own thumbs-down only (answer feedback)
+    feedback = db.feedback_for_messages(reply_ids, user_id)
+    priced = db.priced_message_ids(reply_ids)
 
     optimized_messages = []
     for m in messages:
@@ -367,6 +370,9 @@ def serialize_messages_for_response(messages: list[Any]) -> list[dict[str, Any]]
         add_memory_note(msg_data, m)
         add_model_fallback(msg_data, m)
         add_proposals(msg_data, m, proposals)
+        msg_data["ratable"] = m.id in priced
+        if given := feedback.get(m.id):
+            msg_data["feedback"] = {"reason": given.reason, "note": given.note}
 
         optimized_messages.append(msg_data)
     return optimized_messages

@@ -33,7 +33,7 @@ def test_serializer_includes_artifacts_only_when_set(
     )
     plain = test_database.add_message(test_conversation.id, MessageRole.ASSISTANT, "b")
 
-    out = {m["id"]: m for m in serialize_messages_for_response([with_a, plain])}
+    out = {m["id"]: m for m in serialize_messages_for_response([with_a, plain], "u1")}
 
     assert out[with_a.id]["artifacts"] == _REFS
     assert "artifacts" not in out[plain.id]

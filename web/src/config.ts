@@ -61,6 +61,9 @@ export const QUICK_ACTION_REVIEW_TIMEOUT_MS = 90 * MS_PER_SECOND;
 /** Longest custom instructions text, chars (server: CUSTOM_INSTRUCTIONS_MAX_CHARS) */
 export const CUSTOM_INSTRUCTIONS_MAX_CHARS = 8000;
 
+/** Longest answer-feedback "Other" note, chars (server: FEEDBACK_NOTE_MAX_CHARS) */
+export const FEEDBACK_NOTE_MAX_CHARS = 300;
+
 /**
  * The steps the Review shows while it waits, in the work's real order (read
  * the setup, read the chat, the model call, the checks), advanced on a timer:

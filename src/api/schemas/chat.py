@@ -14,6 +14,7 @@ from src.api.schemas.files import (
     GeneratedImageResponse,
     SourceResponse,
 )
+from src.api.schemas.message_feedback import FeedbackResponse
 from src.api.schemas.proposals import ProposalResponse
 from src.api.schemas.schedules import DeliveryResponse
 from src.config import Config
@@ -291,6 +292,12 @@ class MessageResponse(ResponseModel):
     )
     memory_note: str | None = Field(
         default=None, description="What the background memory review saved after this reply"
+    )
+    feedback: FeedbackResponse | None = Field(
+        default=None, description="The viewer's own thumbs-down on this reply"
+    )
+    ratable: bool | None = Field(
+        default=None, description="A reply a model wrote, which answer feedback may rate"
     )
     model_fallback: str | None = Field(
         default=None,

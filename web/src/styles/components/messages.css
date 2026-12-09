@@ -518,6 +518,7 @@
     }
 
     .message-copy-btn,
+    .message-feedback-btn,
     .message-actions-overflow {
         display: inline-flex;
         align-items: center;
@@ -554,6 +555,7 @@
 
 /* Action buttons in message */
 .message-copy-btn,
+.message-feedback-btn,
 .message-regenerate-btn,
 .message-continue-btn,
 .message-edit-btn,
@@ -576,6 +578,7 @@
 }
 
 .message-copy-btn:hover,
+.message-feedback-btn:hover,
 .message-regenerate-btn:hover,
 .message-continue-btn:hover,
 .message-edit-btn:hover,
@@ -591,6 +594,11 @@
 .message-delete-btn:hover {
     color: var(--color-error-400);
     background-color: var(--bg-tertiary);
+}
+
+/* A given thumb stays visible and tinted (answer feedback) */
+.message-feedback-btn.given {
+    color: var(--accent);
 }
 
 /* "Save as quick action" only makes sense inside a program conversation */
@@ -629,6 +637,7 @@ body.has-quick-actions .message-save-quick-action-btn {
 }
 
 .message-copy-btn svg,
+.message-feedback-btn svg,
 .message-regenerate-btn svg,
 .message-continue-btn svg,
 .message-edit-btn svg,

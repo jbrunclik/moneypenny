@@ -383,6 +383,32 @@ The `forceTools` state in Zustand allows forcing specific tools to be used. Curr
 
 ## Conversation and Message Patterns
 
+### Answer feedback (Dec 9 2026)
+
+A thumbs-down next to Copy on a reply a model wrote; the reason is picked in
+the action sheet ("Wrong or made up", "Didn't do what I asked", "Too long",
+"Other..." with an optional note of up to `FEEDBACK_NOTE_MAX_CHARS` = 300
+characters). A given thumb is filled and offers "Change reason" / "Remove
+feedback". Recording only: the agent never sees it; the regular review reads
+it ([regular-review.md](../regular-review.md#4-answer-quality)). Design:
+[the spec](../superpowers/specs/2026-12-09-answer-feedback-design.md).
+
+- Storage: `message_feedback` (migration 0110), one row per (message, user) so
+  shared chats can add more raters later; `model` and `job_run` are copied
+  from the reply's `message_costs` row. No foreign key: the row outlives a
+  deleted or regenerated reply (its signal is the point) and goes with the
+  conversation (a trigger). Insert/update/delete bump the sync change log, so
+  another device repaints the thumb (`patchFeedback` in `remote-merge.ts`).
+- Ratable: an assistant reply with a cost row, in the user's own conversation,
+  not anonymous - anything else is a 404 (`PUT` / `DELETE
+  /api/messages/<id>/feedback`). The What's new chat and anonymous chats show
+  no thumb.
+- Payloads carry `feedback: {reason, note} | null`, the viewer's own only.
+- Log line `Answer feedback`: `user_id`, `message_id`, `action`
+  (set / changed / removed), `reason`, `model`, `job_run`, `has_note` - never
+  the note text (it is read in the database).
+
+
 ### Conversation Titles
 
 Titles are set two ways, both resolved by `resolve_title_update()` in

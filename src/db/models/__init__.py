@@ -37,6 +37,7 @@ from src.db.models.dataclasses import (
     JobRun,
     Memory,
     Message,
+    MessageFeedback,
     MessagePagination,
     Project,
     ProjectSummary,
@@ -68,6 +69,7 @@ from src.db.models.job_runs import JobRunMixin
 from src.db.models.kv_store import KVStoreMixin
 from src.db.models.memory import MemoryMixin
 from src.db.models.message import MessageMixin
+from src.db.models.message_feedback import MessageFeedbackMixin
 from src.db.models.message_files import MessageFileMixin
 from src.db.models.message_pagination import MessagePaginationMixin
 from src.db.models.planner import PlannerMixin
@@ -100,6 +102,7 @@ class Database(
     ConversationTrashMixin,
     ConversationFactsMixin,
     MessageMixin,
+    MessageFeedbackMixin,
     MessagePaginationMixin,
     MessageFileMixin,
     MemoryMixin,
@@ -235,6 +238,7 @@ __all__ = [  # noqa: RUF022 - grouped by kind, not alphabetically
     "Project",
     "ProjectSummary",
     "Proposal",
+    "MessageFeedback",
     "ProposalOption",
     # Helper functions
     "make_blob_key",

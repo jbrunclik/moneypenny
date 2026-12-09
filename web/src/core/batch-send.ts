@@ -88,6 +88,8 @@ export function toAssistantMessage(response: ChatResponse): Message {
     artifacts: response.artifacts,
     proposals: response.proposals,
     model_fallback: response.model_fallback,
+    // A saved reply was priced, so answer feedback may rate it
+    ratable: Boolean(response.id),
   };
 }
 

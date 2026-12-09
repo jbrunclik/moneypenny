@@ -298,6 +298,34 @@ test.describe('Visual: Chat States', () => {
   });
 });
 
+test.describe('Visual: Answer feedback', () => {
+  for (const given of [false, true]) {
+    test(`reply actions with feedback ${given ? 'given' : 'not given'}`, async ({ page }) => {
+      await page.goto('/');
+      await appReady(page);
+      if (await page.locator('#menu-btn').isVisible()) await page.click('#menu-btn');
+      await page.click('#new-chat-btn');
+      await page.fill('#message-input', 'When is ballet?');
+      await page.click('#send-btn');
+      const reply = page.locator('.message.assistant:not(.streaming)').last();
+      await reply.waitFor({ timeout: 10000 });
+      await reply.hover();
+      const thumb = reply.locator('.message-feedback-btn');
+      if (given) {
+        await thumb.click();
+        await page.locator('.action-sheet-item', { hasText: 'Too long' }).click();
+        await expect(thumb).toHaveAttribute('aria-pressed', 'true');
+        await page.locator('.toast').waitFor({ state: 'detached', timeout: 10000 });
+      }
+      await reply.hover();
+      await pageSettled(page);
+      await expect(reply.locator('.message-actions')).toHaveScreenshot(
+        `reply-actions-feedback-${given ? 'given' : 'none'}.png`
+      );
+    });
+  }
+});
+
 test.describe('Visual: Thinking Indicator', () => {
   // Note: Visual tests for thinking indicator are run via E2E tests instead.
   // The thinking indicator only appears during streaming and is difficult to capture

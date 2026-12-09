@@ -2,6 +2,7 @@
  * Message rendering - HTML generation for individual messages and message lists.
  */
 
+import { decorateFeedback } from './feedback';
 import { renderDeliveryLabel } from './delivery-label';
 import { renderMemoryNote } from './memory-note';
 import { asReleaseCard } from './release-card';
@@ -285,6 +286,7 @@ export function addMessageToUI(
   );
 
   contentWrapper.appendChild(actions);
+  decorateFeedback(actions, message);
 
   if (message.role === 'user') {
     applySendState(messageEl, contentWrapper, message.id, message.status);

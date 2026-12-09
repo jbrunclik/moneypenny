@@ -214,7 +214,7 @@ def get_conversation(
 
     # Optimize file data: only include metadata, not thumbnails or full file data
     # Thumbnails are fetched on-demand via /api/messages/<message_id>/files/<file_index>/thumbnail
-    optimized_messages = serialize_messages_for_response(messages)
+    optimized_messages = serialize_messages_for_response(messages, user.id)
 
     # Check if this is an agent conversation with pending approval
     has_pending_approval = False

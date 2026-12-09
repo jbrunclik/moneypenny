@@ -241,7 +241,7 @@ def _register_program_conversation_routes(api: APIBlueprint, cfg: ProgramRoutesC
         )
 
         messages = db.get_messages(conv.id)
-        optimized_messages = serialize_messages_for_response(messages)
+        optimized_messages = serialize_messages_for_response(messages, user.id)
 
         return {
             "id": conv.id,

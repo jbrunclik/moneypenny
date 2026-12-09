@@ -6562,6 +6562,122 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/messages/{message_id}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Give or change the user's thumbs-down on a reply. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    message_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["FeedbackRequest"];
+                };
+            };
+            responses: {
+                /** @description Successful response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FeedbackResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HTTPError"];
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HTTPError"];
+                    };
+                };
+                /** @description Validation error */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ValidationError"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HTTPError"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Clear the user's thumbs-down on a reply (idempotent). */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    message_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HTTPError"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HTTPError"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/proposals/{proposal_id}/reopen": {
         parameters: {
             query?: never;
@@ -12882,6 +12998,23 @@ export interface components {
             label: string;
         };
         /**
+         * FeedbackResponse
+         * @description The viewer's own feedback on a reply.
+         */
+        "PlannerConversationResponse.FeedbackResponse": {
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "wrong" | "not_asked" | "too_long" | "other";
+            /**
+             * Note
+             * @description The "other" note, if any
+             * @default null
+             */
+            note: string | null;
+        };
+        /**
          * FileMetadataResponse
          * @description File metadata in message responses (excludes full data for performance).
          */
@@ -13018,6 +13151,17 @@ export interface components {
              * @default null
              */
             memory_note: string | null;
+            /**
+             * @description The viewer's own thumbs-down on this reply
+             * @default null
+             */
+            feedback: components["schemas"]["PlannerConversationResponse.FeedbackResponse"] | null;
+            /**
+             * Ratable
+             * @description A reply a model wrote, which answer feedback may rate
+             * @default null
+             */
+            ratable: boolean | null;
             /**
              * Model Fallback
              * @description The model that wrote the reply when the conversation's own model was down
@@ -13574,6 +13718,23 @@ export interface components {
             label: string;
         };
         /**
+         * FeedbackResponse
+         * @description The viewer's own feedback on a reply.
+         */
+        "MessageResponse.FeedbackResponse": {
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "wrong" | "not_asked" | "too_long" | "other";
+            /**
+             * Note
+             * @description The "other" note, if any
+             * @default null
+             */
+            note: string | null;
+        };
+        /**
          * FileMetadataResponse
          * @description File metadata in message responses (excludes full data for performance).
          */
@@ -13872,6 +14033,17 @@ export interface components {
              */
             memory_note: string | null;
             /**
+             * @description The viewer's own thumbs-down on this reply
+             * @default null
+             */
+            feedback: components["schemas"]["MessageResponse.FeedbackResponse"] | null;
+            /**
+             * Ratable
+             * @description A reply a model wrote, which answer feedback may rate
+             * @default null
+             */
+            ratable: boolean | null;
+            /**
              * Model Fallback
              * @description The model that wrote the reply when the conversation's own model was down
              * @default null
@@ -14119,6 +14291,23 @@ export interface components {
             label: string;
         };
         /**
+         * FeedbackResponse
+         * @description The viewer's own feedback on a reply.
+         */
+        "ConversationDetailPaginatedResponse.FeedbackResponse": {
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "wrong" | "not_asked" | "too_long" | "other";
+            /**
+             * Note
+             * @description The "other" note, if any
+             * @default null
+             */
+            note: string | null;
+        };
+        /**
          * FileMetadataResponse
          * @description File metadata in message responses (excludes full data for performance).
          */
@@ -14255,6 +14444,17 @@ export interface components {
              * @default null
              */
             memory_note: string | null;
+            /**
+             * @description The viewer's own thumbs-down on this reply
+             * @default null
+             */
+            feedback: components["schemas"]["ConversationDetailPaginatedResponse.FeedbackResponse"] | null;
+            /**
+             * Ratable
+             * @description A reply a model wrote, which answer feedback may rate
+             * @default null
+             */
+            ratable: boolean | null;
             /**
              * Model Fallback
              * @description The model that wrote the reply when the conversation's own model was down
@@ -15268,6 +15468,39 @@ export interface components {
             }[];
         };
         /**
+         * FeedbackResponse
+         * @description The viewer's own feedback on a reply.
+         */
+        FeedbackResponse: {
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "wrong" | "not_asked" | "too_long" | "other";
+            /**
+             * Note
+             * @description The "other" note, if any
+             * @default null
+             */
+            note: string | null;
+        };
+        /**
+         * FeedbackRequest
+         * @description What was wrong with the reply; a note only with "other".
+         */
+        FeedbackRequest: {
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "wrong" | "not_asked" | "too_long" | "other";
+            /**
+             * Note
+             * @default null
+             */
+            note?: string | null;
+        };
+        /**
          * ProposalDetailResponse
          * @description One label/value row on a card (a list: JSON objects lose their order).
          */
@@ -15659,6 +15892,23 @@ export interface components {
             label: string;
         };
         /**
+         * FeedbackResponse
+         * @description The viewer's own feedback on a reply.
+         */
+        "MessagesListResponse.FeedbackResponse": {
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "wrong" | "not_asked" | "too_long" | "other";
+            /**
+             * Note
+             * @description The "other" note, if any
+             * @default null
+             */
+            note: string | null;
+        };
+        /**
          * FileMetadataResponse
          * @description File metadata in message responses (excludes full data for performance).
          */
@@ -15795,6 +16045,17 @@ export interface components {
              * @default null
              */
             memory_note: string | null;
+            /**
+             * @description The viewer's own thumbs-down on this reply
+             * @default null
+             */
+            feedback: components["schemas"]["MessagesListResponse.FeedbackResponse"] | null;
+            /**
+             * Ratable
+             * @description A reply a model wrote, which answer feedback may rate
+             * @default null
+             */
+            ratable: boolean | null;
             /**
              * Model Fallback
              * @description The model that wrote the reply when the conversation's own model was down
