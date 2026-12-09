@@ -252,15 +252,23 @@ def _offer_reminder(user_id: str, conv_id: str, target: str | None, result: Revi
     reason = result.dropped_reminder
     try:
         if result.reminder is not None:
-            latest = db.get_messages(conv_id)[-1:] if target else []
-            if target is None or not latest or latest[0].id != target:
-                reason = "user wrote on"
+            if target is None:
+                reason = "no reply"
             elif already_offered(user_id, conv_id, target, result.reminder.text):
                 reason = "already offered"
-            else:
-                file_reminder_card(user_id, conv_id, target, result.reminder)
+            elif (
+                file_reminder_card(
+                    user_id, conv_id, target, result.reminder, result.extra_reminders
+                )
+                is None
+            ):
+                reason = "user wrote on"
     except Exception:
-        logger.warning("Open loop not filed", extra={"user_id": user_id}, exc_info=True)
+        logger.warning(
+            "Open loop not filed",
+            extra={"user_id": user_id, "conversation_id": conv_id},
+            exc_info=True,
+        )
         return
     if reason:
         logger.info(

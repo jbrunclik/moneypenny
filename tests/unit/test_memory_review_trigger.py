@@ -454,3 +454,34 @@ def test_no_card_when_already_offered(
     last = [_turn(test_database, test_conversation, i) for i in range(6)][-1]
     assert _cards(test_database, last) == []
     assert any(getattr(r, "reason", "") == "already offered" for r in caplog.records)
+
+
+def test_no_reply_to_carry_the_card_has_its_own_reason(
+    offering: _Reviewer,
+    monkeypatch: pytest.MonkeyPatch,
+    test_database: Database,
+    test_conversation: Conversation,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    monkeypatch.setattr(trigger, "_note_target", lambda *_: None)
+    caplog.set_level(logging.INFO)
+    for i in range(6):
+        _turn(test_database, test_conversation, i)
+    assert any(getattr(r, "reason", "") == "no reply" for r in caplog.records)
+
+
+def test_a_card_that_fails_to_file_names_its_chat(
+    offering: _Reviewer,
+    monkeypatch: pytest.MonkeyPatch,
+    test_database: Database,
+    test_conversation: Conversation,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    def broken(*_: object, **__: object) -> None:
+        raise RuntimeError("database is locked")
+
+    monkeypatch.setattr(trigger, "file_reminder_card", broken)
+    for i in range(6):
+        _turn(test_database, test_conversation, i)
+    [line] = [r for r in caplog.records if r.getMessage() == "Open loop not filed"]
+    assert getattr(line, "conversation_id", None) == test_conversation.id

@@ -273,6 +273,7 @@ def log_resolved(proposal: Proposal, state: ProposalState, by: str) -> None:
     logger.info(
         "Proposal resolved",
         extra={
+            "proposal_id": proposal.id,
             "kind": proposal.kind,
             "state": state,
             "resolved_by": by,
@@ -398,7 +399,9 @@ def answers_only_runs(answered: list[Proposal]) -> bool:
 
 # The request_id of the cards the background memory review files after a reply
 # (src/agent/open_loops.py): answered by a tap only - a typed "ano" answers the
-# reply's own question - and never reported to the agent, which did not offer them
+# reply's own question - and never reported to the agent, which did not offer them.
+# One sentinel shared by every user's review cards: never file them through
+# file_proposal/_store, whose caps and supersede treat request_id as one turn
 REVIEW_REQUEST_ID = "memory-review"
 
 _OUTCOME = {

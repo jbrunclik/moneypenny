@@ -30,6 +30,8 @@ logger = get_logger(__name__)
 _MAX_AHEAD = timedelta(days=60)
 _MAX_TEXT_CHARS = 200
 _NOT_WORDS = re.compile(r"[^\w]+")
+# A day and a time ("2026-12-11T09:00"): a bare date would mean midnight
+_AT_FORMAT = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?([+-]\d{2}:\d{2}|Z)?")
 
 
 @dataclass(frozen=True)
@@ -49,7 +51,9 @@ def parse_reminder(op: Mapping[str, object], now: datetime) -> ReminderOffer | s
         return "too long"
     if find_injection(text):
         return "injection"
-    at_text = str(op.get("at") or "")
+    at_text = str(op.get("at") or "").strip()
+    if not _AT_FORMAT.fullmatch(at_text):
+        return "bad time"
     try:
         local = datetime.fromisoformat(at_text)  # tz-naive: local wall time, zoned below
         if local.tzinfo is None:
@@ -92,35 +96,45 @@ def already_offered(user_id: str, conversation_id: str, message_id: str, text: s
 
 
 def file_reminder_card(
-    user_id: str, conversation_id: str, message_id: str, offer: ReminderOffer
-) -> Proposal:
-    """The schedule tool's reminder card, on `message_id` (an already saved reply)."""
+    user_id: str,
+    conversation_id: str,
+    message_id: str,
+    offer: ReminderOffer,
+    extra_reminders: int = 0,
+) -> Proposal | None:
+    """The schedule tool's reminder card, on `message_id` (an already saved
+    reply) - None when that reply is no longer the chat's latest message."""
     summary, details, options = scheduling.card_fields(
         scheduling.reminder_spec(offer.text, offer.at)
     )
-    card = db.create_proposal(
-        Proposal(
-            id=str(uuid.uuid4()),
-            user_id=user_id,
-            conversation_id=conversation_id,
-            message_id=message_id,
-            request_id=REVIEW_REQUEST_ID,
-            kind=scheduling.PROPOSAL_KIND,
-            summary=summary,
-            details=details,
-            options=options,
-            state="pending",
-            chosen=None,
-            result=None,
-            resolved_by=None,
-            reported=False,
-            created_at=utc_now(),
-            resolved_at=None,
-        )
+    card = Proposal(
+        id=str(uuid.uuid4()),
+        user_id=user_id,
+        conversation_id=conversation_id,
+        message_id=message_id,
+        request_id=REVIEW_REQUEST_ID,
+        kind=scheduling.PROPOSAL_KIND,
+        summary=summary,
+        details=details,
+        options=options,
+        state="pending",
+        chosen=None,
+        result=None,
+        resolved_by=None,
+        reported=False,
+        created_at=utc_now(),
+        resolved_at=None,
     )
+    if not db.create_proposal_on_latest(card):
+        return None
     db.mark_reported([card.id])  # the agent did not offer it, so it never hears of it
     logger.info(
         "Open loop offered",
-        extra={"user_id": user_id, "conversation_id": conversation_id, "proposal_id": card.id},
+        extra={
+            "user_id": user_id,
+            "conversation_id": conversation_id,
+            "proposal_id": card.id,
+            "extra_reminders": extra_reminders,
+        },
     )
     return card

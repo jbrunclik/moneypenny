@@ -131,7 +131,7 @@ permanent delete) deletes its proposals and their payloads.
 - `resolve(proposal, choice, by)` - claims the pending proposal (one winner:
   two taps or devices apply once, the other gets `ProposalNotPendingError` ->
   409) as `applying`, applies the chosen option, records `approved` or
-  `failed`, logs **"Proposal resolved"** (`kind`, `state`, `resolved_by`,
+  `failed`, logs **"Proposal resolved"** (`proposal_id`, `kind`, `state`, `resolved_by`,
   `seconds_open`). A claim the worker never finished (it died mid-apply) is
   failed as "Interrupted..." at the next turn start once older than
   `APPLY_STALE_AFTER` (2 min, `fail_stale_applying`) - never a false "done".

@@ -234,7 +234,9 @@ def test_only_the_first_remind_op_counts(
         test_user.id, test_conversation.id, _chat(test_database, test_conversation)
     )
     assert result.reminder is not None and result.reminder.text == "Call the plumber"
-    assert result.dropped_reminder == "more than one"
+    # Counted on the offered line, not logged as a drop beside it
+    assert result.dropped_reminder is None
+    assert result.extra_reminders == 1
 
 
 def test_a_bad_remind_op_does_not_stop_the_memory_ops(

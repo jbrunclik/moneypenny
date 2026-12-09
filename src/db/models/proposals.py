@@ -119,6 +119,17 @@ class ProposalsMixin:
         )
         return inserted == 1
 
+    def create_proposal_on_latest(self, proposal: Proposal) -> bool:
+        """Store it only while its message is still the conversation's latest
+        (any role) - one statement, so a message saved meanwhile wins."""
+        inserted = self._write(
+            f"""INSERT INTO proposals ({_INSERT_COLUMNS}) SELECT {_INSERT_MARKS}
+                WHERE ? = (SELECT id FROM messages WHERE conversation_id = ?
+                           ORDER BY created_at DESC, rowid DESC LIMIT 1)""",
+            (*_insert_params(proposal), proposal.message_id, proposal.conversation_id),
+        )
+        return inserted == 1
+
     def get_proposal(self, proposal_id: str, user_id: str) -> Proposal | None:
         """The user's proposal, or None (unknown, or another user's)."""
         found = self._select(

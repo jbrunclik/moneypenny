@@ -215,6 +215,8 @@ def file_late_proposal() -> tuple[dict[str, Any], int]:
         return {"error": "no such conversation"}, 404
     offer = ReminderOffer("Call the plumber", datetime(2099, 11, 13, 7, 0, tzinfo=UTC))
     card = file_reminder_card(user.id, conv_id, messages[-1].id, offer)
+    if card is None:
+        return {"error": "the reply is no longer the latest message"}, 409
     return {"status": "filed", "proposal_id": card.id}, 200
 
 

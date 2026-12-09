@@ -62,6 +62,8 @@ class ReviewResult:
     reminder: ReminderOffer | None = None
     # Why a remind op the model returned was not kept
     dropped_reminder: str | None = None
+    # Remind ops past the first (at most one is offered)
+    extra_reminders: int = 0
 
 
 class UnreadableReviewError(ValueError):
@@ -102,15 +104,16 @@ def parse_reminder_ops(text: str) -> list[dict[str, object]]:
     ]
 
 
-def _reminder(text: str) -> tuple[ReminderOffer | None, str | None]:
-    """The first remind op as an offer, and why one was dropped (or None)."""
+def _reminder(text: str) -> tuple[ReminderOffer | None, str | None, int]:
+    """The first remind op as an offer, why it was dropped (or None), and how
+    many more the model returned."""
     ops = parse_reminder_ops(text)
     if not ops:
-        return None, None
+        return None, None, 0
     parsed = parse_reminder(ops[0], utc_now())
     if isinstance(parsed, str):
-        return None, parsed
-    return parsed, "more than one" if len(ops) > 1 else None
+        return None, parsed, len(ops) - 1
+    return parsed, None, len(ops) - 1
 
 
 def format_note(applied: list[str], project_name: str | None = None) -> str:
@@ -208,7 +211,7 @@ def review_messages(
         model=answer.model,
     )
     try:
-        result.reminder, result.dropped_reminder = _reminder(answer.text)
+        result.reminder, result.dropped_reminder, result.extra_reminders = _reminder(answer.text)
     except Exception:  # a reminder problem never costs the memory ops
         logger.warning("Open loop not parsed", extra={"user_id": user_id}, exc_info=True)
         result.dropped_reminder = "error"
