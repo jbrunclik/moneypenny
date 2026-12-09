@@ -138,7 +138,7 @@ to lose them, so an old, never-updated fact must not age out. (Letting the model
 which would let injected web content plant sticky memories.) The prompt states how many are hidden and instructs the
 model to call the **`search_memory`** tool before claiming it doesn't know
 something about the user. `search_memory` matches by substring AND by embedding
-cosine similarity (`MEMORY_SEARCH_MIN_SIMILARITY` on Gemini's vectors; each embedding model has its own cut-off in `MIN_SIMILARITY_BY_EMBEDDING_MODEL`, 0.2 for OpenAI's, whose scores run lower - Dec 9 2026; `search_conversations` uses the same), returning ids so
+cosine similarity (`MEMORY_SEARCH_MIN_SIMILARITY` on Gemini's vectors; each embedding model has its own cut-off in `MIN_SIMILARITY_BY_EMBEDDING_MODEL`, 0.3 for OpenAI's, whose scores run lower - Dec 9 2026; `search_conversations` uses the same), returning ids so
 patch/delete work on unlisted entries. It shows at most 10; more matches open with
 "Found 10 of N matching memories (search with a narrower query for the rest)" (Dec 9
 2026: 10 hits had read as every match). This bounds the per-turn token cost of
@@ -306,6 +306,10 @@ rereads the turns since its last review and may add or patch up to `MEMORY_REVIE
   runs at most `MEMORY_REVIEW_MAX_RUNNING` (4) at once; a pass over the cap is
   skipped ("Memory review skipped: passes at the cap") and its turns are read
   by the chat's next pass, since the cursor did not move.
+- **An unreadable reply fails the pass**: a reply that is not a JSON list
+  raises `UnreadableReviewError` ("Memory review pass failed"), so the cursor
+  stays and the next turn's pass reads the same messages (before Dec 9 2026 it
+  read as "nothing to remember" and the cursor moved past them).
 - **When**: `save_message_to_db` calls `note_turn`
   (`src/api/helpers/memory_review_trigger.py`). Per chat, kv namespace
   `memory_review` (reserved: the model cannot write it) keeps a turn counter

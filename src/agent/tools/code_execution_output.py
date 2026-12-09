@@ -89,6 +89,14 @@ def parse_output_files_from_stdout(stdout: str) -> tuple[list[str], str]:
 _DISK_FULL = "No space left on device"
 
 
+def _cut_note(stream: str, shown: int, total: int) -> str:
+    """How much of a capped stream was shown, and how to get at the rest."""
+    return (
+        f"\n[{stream} cut: the first {shown} of {total} characters shown. Write large "
+        "output to a file under /work and print only the part you need.]"
+    )
+
+
 def build_execution_response(
     result: Any,
     clean_stdout: str,
@@ -121,9 +129,9 @@ def build_execution_response(
     # large DataFrame would otherwise be unbounded)
     max_chars = Config.CODE_EXECUTION_MAX_STDOUT_CHARS
     if len(clean_stdout) > max_chars:
-        clean_stdout = clean_stdout[:max_chars] + "\n[...stdout truncated]"
+        clean_stdout = clean_stdout[:max_chars] + _cut_note("stdout", max_chars, len(clean_stdout))
     if len(stderr) > max_chars:
-        stderr = stderr[:max_chars] + "\n[...stderr truncated]"
+        stderr = stderr[:max_chars] + _cut_note("stderr", max_chars, len(stderr))
 
     response: dict[str, Any] = {
         "success": result.exit_code == 0,

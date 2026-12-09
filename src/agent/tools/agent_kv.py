@@ -37,6 +37,7 @@ RESERVED_NAMESPACES = frozenset(
         "deep_research_items",
         "conv_compaction",
         "interject",
+        "filtered_messages",
         "lost_actions",
         "memory_review",
         "project_writes",

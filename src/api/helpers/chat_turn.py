@@ -51,6 +51,7 @@ from src.agent.tools import (
 from src.agent.turn_usage import TokenTotals, collecting_model_usage
 from src.api.errors import raise_conflict_error, raise_not_found_error, raise_validation_error
 from src.api.helpers.conversation_facts import load_turn_facts
+from src.api.helpers.filtered_messages import hide_filtered
 from src.api.helpers.lost_actions import pop_lost_actions_note
 from src.api.helpers.turn_steering import discard_dead_placeholders, running_turn_id
 from src.api.schemas.chat import ChatRequest, DeepResearchStart
@@ -189,7 +190,8 @@ def prepare_turn(
         user_msg=user_msg,
         message_text=message_text,
         files=files,
-        history=enrich_history(history_messages),
+        # A message the provider's filter blocked would block every later turn
+        history=enrich_history(hide_filtered(user.id, conv_id, history_messages)),
         force_tools=data.force_tools,
         anonymous_mode=anonymous_mode,
         client_location=data.client_location.model_dump() if data.client_location else None,

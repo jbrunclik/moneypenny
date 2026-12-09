@@ -13,6 +13,7 @@ from collections.abc import Generator
 from datetime import UTC, datetime
 from typing import Any, ClassVar
 from unittest.mock import MagicMock, patch
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -676,3 +677,41 @@ def test_deliver_saves_the_runs_tool_digest(
 
     [stored] = db.get_messages(test_conversation.id)
     assert stored.tool_outputs == digest
+
+
+def test_the_briefing_gets_its_sources_fetched_up_front(
+    db: Database, test_user: User, fake_llm: type[FakeChatAgent]
+) -> None:
+    """Dec 9 2026: on OpenAI the briefing's ~8 lookups ran one per round and the
+    run hit its wrap-up notice part-way; the fixed sources are now fetched
+    before the model starts, for the day in the job's timezone."""
+    briefing = db.create_standing_chat(
+        test_user.id,
+        "Daily Briefing",
+        schedule="15 7 * * *",
+        timezone="Pacific/Kiritimati",  # UTC+14: a day ahead of UTC most of the time
+        standing_type="daily_briefing",
+    )
+    fetched = [MagicMock(name="round")]
+    with patch("src.agent.item_runner.briefing_prefetch", return_value=fetched) as prefetch:
+        run_model_item(briefing.job, test_user)
+
+    tools, day = prefetch.call_args.args
+    agent = fake_llm.instances[-1]
+    assert tools == agent.init_kwargs["tools"]  # only the job's own tools
+    assert day == datetime.now(ZoneInfo("Pacific/Kiritimati")).date().isoformat()
+    assert agent.chat_kwargs["prefetched"] == fetched
+
+
+def test_other_standing_jobs_fetch_nothing_up_front(
+    db: Database, test_user: User, fake_llm: type[FakeChatAgent]
+) -> None:
+    conv = _agent_chat(db, test_user, "Watch VWCE")
+    item = db.get_item(conv.job_id, test_user.id)
+    assert item is not None
+
+    with patch("src.agent.item_runner.briefing_prefetch") as prefetch:
+        run_model_item(item, test_user)
+
+    prefetch.assert_not_called()
+    assert fake_llm.instances[-1].chat_kwargs.get("prefetched") is None

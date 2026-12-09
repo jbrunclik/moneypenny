@@ -484,8 +484,9 @@ def read_conversation(
     for message in messages:
         date = to_local(message.created_at).strftime("%Y-%m-%d %H:%M")
         content = message.content or ""
-        if len(content) > Config.CONVERSATION_READ_MAX_CHARS_PER_MESSAGE:
-            content = content[: Config.CONVERSATION_READ_MAX_CHARS_PER_MESSAGE] + "... (truncated)"
+        cap = Config.CONVERSATION_READ_MAX_CHARS_PER_MESSAGE
+        if len(content) > cap:
+            content = f"{content[:cap]}... (cut: {cap} of {len(content)} characters shown)"
         lines.append(f"\n[{date}] {message.role}: {content}")
 
     lines.append(

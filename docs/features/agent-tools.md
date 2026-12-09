@@ -403,7 +403,7 @@ All Playwright operations run on a dedicated daemon thread (`BrowserWorker` in [
 | `click` | `selector` | Click an element by CSS selector |
 | `type` | `selector`, `text` | Fill a form field |
 | `screenshot` | — | Take a JPEG screenshot (returns multimodal image content) |
-| `extract` | — | Extract all visible text from the current page |
+| `extract` | — | Extract all visible text from the current page (cut at `HTML_TEXT_MAX_LENGTH`, saying how much and the `fetch_url(url, start=N)` that reads on) |
 | `scroll` | — | Scroll down the page; optional `selector` to scroll to an element |
 | `back` | — | Go back in browser history |
 | `close` | — | Close the session for the current conversation and free resources |

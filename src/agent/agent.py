@@ -382,6 +382,7 @@ class ChatAgent:
         conversation_title: str | None = None,
         conversation_facts: list[ConversationFact] | None = None,
         freshness_gate: PendingGate | None = None,
+        prefetched: list[BaseMessage] | None = None,
     ) -> tuple[str, list[dict[str, Any]], dict[str, Any], list[BaseMessage]]:
         """
         Send a message and get a response (non-streaming).
@@ -396,6 +397,8 @@ class ChatAgent:
             custom_instructions: Optional user-provided custom instructions for LLM behavior
             is_planning: If True, use planner-specific system prompt with dashboard context
             dashboard_data: Dashboard data to inject into planner prompt (required if is_planning=True)
+            prefetched: A tool round fetched before the model starts (the Daily
+                Briefing's sources), appended after the user message
 
         Returns:
             Tuple of (response_text, tool_results, usage_info, result_messages)
@@ -415,6 +418,7 @@ class ChatAgent:
             conversation_title=conversation_title,
             conversation_facts=conversation_facts,
         )
+        messages = [*messages, *(prefetched or [])]
         logger.debug(
             "Starting chat_batch",
             extra={
@@ -432,6 +436,7 @@ class ChatAgent:
         turn_started = time.monotonic()
         decision = self._freshness_decision(messages, freshness_gate)
         clock.gate_done(turn_started)
+        messages = freshness.with_failed_gate_note(messages, decision)
         if decision and decision.lookup:
             lookup_started = time.monotonic()
             messages = [*messages, *self._prefetch(decision, messages)]
@@ -523,6 +528,7 @@ class ChatAgent:
         gate_started = time.monotonic()
         decision = self._freshness_decision(messages, freshness_gate)
         clock.gate_done(gate_started)
+        messages = freshness.with_failed_gate_note(messages, decision)
         if decision and decision.lookup:
             # Shown like any tool call while it runs (it takes seconds)
             yield freshness_tool_event("tool_start", decision)

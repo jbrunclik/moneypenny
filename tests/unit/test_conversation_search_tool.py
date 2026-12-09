@@ -212,7 +212,7 @@ class TestReadConversation:
 
         result = str(read_conversation.invoke({"conversation_id": conv.id}))
 
-        assert "(truncated)" in result
+        assert "(cut: 20 of 500 characters shown)" in result
         assert "y" * 500 not in result
 
 

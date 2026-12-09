@@ -94,7 +94,10 @@ standing chats (the user writing in an agent, sports or language chat) too;
 never unattended agent runs, the planner or `delegate_task` subagents
 (`ChatAgent.freshness_gate`). It fails open: an error, or no answer within
 `FRESHNESS_GATE_TIMEOUT_SECONDS` (wall clock; the API deadline itself is floored
-at `GEMINI_MIN_REQUEST_DEADLINE_SECONDS`), means the turn goes ahead without it.
+at `GEMINI_MIN_REQUEST_DEADLINE_SECONDS`), means the turn goes ahead without it -
+and the user's message then carries `GATE_FAILED_NOTE` (the check did not run;
+look up recent facts before answering), so a current-facts question is not
+answered from training data in silence (`FreshnessDecision.failed`).
 Its call is priced at its own model (`usage_info["freshness_usage"]`,
 `calculate_freshness_cost()`). Log line: "Freshness gate" with `lookup`,
 `queries`, `reason`.

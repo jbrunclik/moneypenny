@@ -117,11 +117,14 @@ production `.env`, never in the repo.
   `FRESHNESS_GATE_OPENAI_TIMEOUT_SECONDS` (5 s) instead of 3 s ([freshness.md](freshness.md)).
 - **Semantic recall**: text-embedding-3-small scores lower than Gemini's model
   (3% of prod memory pairs reach 0.5, against 81%), so each model has its own
-  cut-off (`MIN_SIMILARITY_BY_EMBEDDING_MODEL`: 0.5 Gemini, 0.2 OpenAI - the value
-  that passes the same share of pairs; [memory-and-context.md](memory-and-context.md)).
+  cut-off (`MIN_SIMILARITY_BY_EMBEDDING_MODEL`: 0.5 Gemini, 0.3 OpenAI - on query-style
+  probes it kept every right memory and let 24% of unrelated ones through, 0.2 let 58%; [memory-and-context.md](memory-and-context.md)).
 - **Content filter**: Azure refuses a filtered prompt with a 400
   `content_filter`; the user gets a `CONTENT_FILTERED` error (not retryable)
-  saying the safety filter blocked it, not "please try again". A reply the
+  saying the safety filter blocked it, not "please try again". The blocked
+  user message is recorded (kv `filtered_messages`, "Content-filtered message
+  recorded") and later turns send a placeholder in its place, so the chat is
+  not blocked for good (`src/api/helpers/filtered_messages.py`). A reply the
   provider ends early (`normalized_finish_reason` `length`, `content_filter` or
   `refusal`, on both providers) gets "_(The AI provider cut this reply off: ...)_"
   and logs `Reply cut short by the provider`; a Responses `refusal` block counts

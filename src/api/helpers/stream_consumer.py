@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Any
 
 from src.agent.retry import is_content_filter_error
 from src.api.errors import CONTENT_FILTERED_MESSAGE
+from src.api.helpers.filtered_messages import record_filtered
 from src.api.helpers.lost_actions import record_lost_actions
 from src.config import Config
 from src.db.models import db
@@ -109,7 +110,7 @@ def relay_events(context: StreamContext) -> Generator[str]:
             if item is None:
                 break
             elif isinstance(item, Exception):
-                yield from _handle_queue_error(context, item)
+                yield from handle_queue_error(context, item)
                 return
             elif isinstance(item, dict):
                 if item.get("type") == "timeout":
@@ -121,7 +122,7 @@ def relay_events(context: StreamContext) -> Generator[str]:
             yield from _send_keepalive(context)
 
 
-def _handle_queue_error(context: StreamContext, error: Exception) -> Generator[str]:
+def handle_queue_error(context: StreamContext, error: Exception) -> Generator[str]:
     """Handle an error from the event queue.
 
     Persists any partial streamed content first (X1): a crash after most of
@@ -143,6 +144,8 @@ def _handle_queue_error(context: StreamContext, error: Exception) -> Generator[s
         )
 
     context.producer_failed = True
+    if is_content_filter_error(error):
+        record_filtered(context.user_id, context.conv_id, context.user_msg.id)
     error_data = build_error_data(error)
     with contextlib.suppress(BrokenPipeError, ConnectionError, OSError):
         yield f"data: {json.dumps(error_data)}\n\n"

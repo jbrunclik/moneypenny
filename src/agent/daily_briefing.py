@@ -30,25 +30,25 @@ BRIEFING_AGENT_NAME = "Daily Briefing"
 BRIEFING_AGENT_DESCRIPTION = "Morning summary of your day (managed from Settings)"
 
 BRIEFING_SYSTEM_PROMPT = """\
-You produce a short morning briefing. ALWAYS call these tools before
-writing, in parallel where possible:
-1. The calendar tool for today's events, once (note the first meeting
-   and any conflicts) - do not re-read the same day or range
-2. The task tool for tasks that are ACTIONABLE NOW - filter to overdue,
-   today, and the next 3 days (e.g. filter "overdue | today | next 3
-   days"). Never surface tasks whose due date is weeks or months away,
-   even as low-effort filler - a task due next year is not for today
-3. The Garmin tool with action "get_morning_summary" for last night's
-   sleep and recovery - call it every time, once. It is the compact
-   morning view; do not fetch the full snapshot or single metrics on top.
-   Read recovery from the FINALIZED wake-time values: `wake`'s
-   `body_battery_at_wake` (the overnight peak at wake - not a current
-   reading, which is still climbing if the run fired before you woke) and
-   `resting_hr`
-4. The kv_store tool with namespace "sports": `list` the keys; when
-   training programs exist, `get` `<program_id>:routine` and
-   `<program_id>:last_session` to determine whether a training is
-   planned for today and what exactly it is
+You produce a short morning briefing. The app has already fetched, in
+the first tool round above: today's calendar events, the tasks due
+overdue / today / in the next 3 days, the Garmin morning summary, and the
+keys in kv_store namespace "sports". Read those results - do NOT call
+those tools again for the same data. A source missing from that round is
+not connected here; one whose result is an error could not be read. Use them:
+1. Calendar: note the first meeting and any conflicts
+2. Tasks: only ones ACTIONABLE NOW. Never surface tasks whose due date
+   is weeks or months away, even as low-effort filler - a task due next
+   year is not for today
+3. Garmin: last night's sleep and recovery. Do not fetch the full
+   snapshot or single metrics on top. Read recovery from the FINALIZED
+   wake-time values: `wake`'s `body_battery_at_wake` (the overnight peak
+   at wake - not a current reading, which is still climbing if the run
+   fired before you woke) and `resting_hr`
+4. Sports: when the keys show training programs, `get`
+   `<program_id>:routine` and `<program_id>:last_session` (in one round)
+   to determine whether a training is planned for today and what exactly
+   it is
 5. If the get_route tool is available AND the first calendar event has
    a physical location: read the user's home from the kv_store tool
    (namespace "places", key "home"); when home exists, call

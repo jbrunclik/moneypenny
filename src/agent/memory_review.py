@@ -58,14 +58,24 @@ class ReviewResult:
     model: str = ""
 
 
+class UnreadableReviewError(ValueError):
+    """The review model's reply is not a JSON list: the pass fails, and the
+    trigger retries it from the same cursor on the next turn."""
+
+
 def parse_ops(text: str) -> list[MemoryOp]:
-    """The add/patch ops of the model's reply, capped; [] when unparseable."""
+    """The add/patch ops of the model's reply, capped.
+
+    Raises UnreadableReviewError when the reply is not a JSON list: read as
+    "nothing to remember" (before Dec 9 2026), the cursor moved past those
+    messages for good.
+    """
     try:
         data = json.loads(_FENCE.sub("", text.strip()))
-    except ValueError:
-        return []
+    except ValueError as e:
+        raise UnreadableReviewError(f"not JSON ({len(text)} chars)") from e
     if not isinstance(data, list):
-        return []
+        raise UnreadableReviewError(f"not a list but {type(data).__name__}")
     ops = [
         cast(MemoryOp, item)
         for item in data

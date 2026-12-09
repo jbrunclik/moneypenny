@@ -29,6 +29,7 @@ from typing import TYPE_CHECKING, Literal
 from zoneinfo import ZoneInfo
 
 from src.agent.agent import ChatAgent
+from src.agent.briefing_prefetch import briefing_prefetch
 from src.agent.daily_briefing import SYSTEM_TYPE_DAILY_BRIEFING
 from src.agent.prompt_texts.scheduled_items import (
     NO_PREVIOUS_RESULT,
@@ -142,6 +143,7 @@ class _RunSetup:
     slot: Slot
     timezone: str
     fresh_context: bool
+    briefing: bool = False  # the Daily Briefing: its sources are fetched up front
 
 
 def _run_setup(item: ScheduledItem, user: User) -> _RunSetup:
@@ -156,6 +158,7 @@ def _run_setup(item: ScheduledItem, user: User) -> _RunSetup:
         slot=turn_slot(user.email, item.model),
         timezone=item.timezone or Config.APP_TIMEZONE,
         fresh_context=item.fresh_context if item.standing else True,
+        briefing=bool(item.standing and conv and conv.standing_type == SYSTEM_TYPE_DAILY_BRIEFING),
     )
 
 
@@ -215,6 +218,13 @@ def _chat(
         include_memories=_remembers(item),
     )
     history = [] if setup.fresh_context else run_history(item, item.conversation_id)
+    # One parallel round before the model starts: on OpenAI the briefing's
+    # lookups ran one per round and the run hit its wrap-up notice part-way
+    prefetched = (
+        briefing_prefetch(tools, datetime.now(ZoneInfo(setup.timezone)).date().isoformat())
+        if setup.briefing
+        else None
+    )
     raw, _, usage, result_messages = chat_agent.chat_batch(
         text=_run_message(item, trigger, message),
         files=None,
@@ -226,6 +236,7 @@ def _chat(
         custom_instructions=user.custom_instructions,
         is_planning=False,
         conversation_id=item.conversation_id,
+        prefetched=prefetched,
     )
     tool_results = get_full_tool_results(request_id)  # pops: read once, now
     tool_outputs = build_tool_outputs(result_messages, stopped=bool(usage.get("stopped_by")))

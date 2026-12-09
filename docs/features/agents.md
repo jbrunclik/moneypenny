@@ -107,6 +107,7 @@ still rebuilds the agents from the chats and jobs.
 | `src/agent/run_context.py` | `JobContext` (contextvar), trigger message, run history, approval recording, `[SILENT]` |
 | `src/agent/permissions.py` | Grants -> permissions, write levels, permission checks |
 | `src/agent/daily_briefing.py` | The built-in Daily Briefing: stock prompt, `effective_instructions`, Settings toggle |
+| `src/agent/briefing_prefetch.py` | The briefing's calendar, tasks, Garmin morning summary and sports keys, fetched in parallel before the model starts (one tool round; log line "Briefing prefetched" with `tools`, `errors`, `elapsed_ms`) |
 | `src/agent/standing_context.py` | The chat's standing context when the user writes in it |
 | `src/agent/retry.py` | Transient failure retry logic (used per model call by the graph) |
 | `src/agent/dev_scheduler.py` | Development mode scheduler |

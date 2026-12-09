@@ -38,6 +38,7 @@ from src.api.helpers.chat_turn import (
     recording_lost_usage,
     refuse_if_read_only,
 )
+from src.api.helpers.filtered_messages import record_filtered
 from src.api.helpers.stream_resume import stream_resume_events
 from src.api.helpers.turn_steering import (
     can_steer,
@@ -176,6 +177,8 @@ def _run_batch_turn(user: User, conv_id: str, turn: PreparedTurn) -> _BatchTurn:
             "Error in chat_batch",
             extra={"user_id": user.id, "conversation_id": conv_id, "error": str(e)},
         )
+        if is_content_filter_error(e):
+            record_filtered(user.id, conv_id, turn.user_msg.id)
         raise_chat_error(e)
     finally:
         ctx.clear()

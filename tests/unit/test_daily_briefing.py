@@ -178,10 +178,12 @@ def test_create_agent_makes_chat_and_job(test_database, test_user) -> None:
 
 
 def test_the_briefing_reads_the_compact_garmin_view_once():
-    """The full snapshot (~39k chars) pushed the Nov 11 2026 briefing past its budget."""
+    """The full snapshot (~39k chars) pushed the Nov 11 2026 briefing past its
+    budget. The compact view is fetched up front (test_briefing_prefetch.py);
+    the prompt keeps the model from fetching the full one on top."""
     from src.agent.daily_briefing import BRIEFING_SYSTEM_PROMPT
 
-    assert '"get_morning_summary"' in BRIEFING_SYSTEM_PROMPT
+    assert "Do not fetch the full" in BRIEFING_SYSTEM_PROMPT
     assert "body_battery_at_wake" in BRIEFING_SYSTEM_PROMPT
     assert "bodyBatteryAtWakeTime" not in BRIEFING_SYSTEM_PROMPT
 

@@ -230,7 +230,20 @@ class TestDeadlines:
         with patch.object(freshness, "_ask_gate", side_effect=slow):
             decision = freshness.decide_freshness(_TURN)
         assert decision.lookup is False
+        assert decision.failed is True  # the model is told the check did not run
         assert time.monotonic() - started < 1.0
+
+    def test_a_gate_error_is_a_failed_check(self) -> None:
+        with patch.object(freshness, "_ask_gate", side_effect=RuntimeError("boom")):
+            decision = freshness.decide_freshness(_TURN)
+        assert (decision.lookup, decision.failed) == (False, True)
+
+    def test_a_gate_that_answers_no_lookup_did_not_fail(self) -> None:
+        with patch.object(
+            freshness, "_ask_gate", return_value=(freshness.GateVerdict(lookup=False), None)
+        ):
+            decision = freshness.decide_freshness(_TURN)
+        assert (decision.lookup, decision.failed) == (False, False)
 
     def test_openai_waits_its_own_longer_cap(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """Dec 9 2026: Luna at medium effort answered in 2.5 s p50 and missed the

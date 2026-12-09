@@ -36,6 +36,7 @@ from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMe
 from pydantic import BaseModel, Field
 
 from src.agent.content import strip_full_result_from_tool_content
+from src.agent.guidance import with_guidance
 from src.agent.prompt_texts.freshness import FRESHNESS_GATE_PROMPT
 from src.agent.side_models import side_chat_model
 from src.agent.tool_display import TOOL_METADATA
@@ -89,6 +90,8 @@ class FreshnessDecision:
     # The gate call's own duration; the turn waited less when it was started
     # early (turn_timing gate_call_ms against gate_ms)
     call_ms: int | None = None
+    # The gate timed out or errored: the model is told the check did not run
+    failed: bool = False
 
 
 _GateAnswer = tuple[GateVerdict | None, dict[str, object] | None, int]
@@ -227,10 +230,10 @@ def decide_freshness(
             "Freshness gate timed out",
             extra={"timeout_seconds": cap},
         )
-        return FreshnessDecision(lookup=False)
+        return FreshnessDecision(lookup=False, failed=True)
     except Exception:
         logger.warning("Freshness gate failed", exc_info=True)
-        return FreshnessDecision(lookup=False)
+        return FreshnessDecision(lookup=False, failed=True)
     queries = [q.strip() for q in (verdict.queries if verdict else []) if q.strip()]
     queries = queries[: Config.FRESHNESS_GATE_MAX_QUERIES]
     disputed = bool(verdict and verdict.disputed)
@@ -313,6 +316,34 @@ def _with_dispute_note(content: str) -> str:
 def _run_research(args: dict[str, Any]) -> str:
     """Seam for tests (a tool object's invoke cannot be patched)."""
     return str(research.invoke(args))
+
+
+# Dec 9 2026 review: a timed-out gate skipped the lookup in silence, so a
+# question about current facts was answered from training data
+GATE_FAILED_NOTE = (
+    "The app's check for whether this needs current information did not run. "
+    "If the answer depends on recent facts (news, prices, releases, schedules, "
+    "anything after your training), look it up before answering."
+)
+
+
+def with_failed_gate_note(
+    messages: list[BaseMessage], decision: FreshnessDecision | None
+) -> list[BaseMessage]:
+    """`messages` with GATE_FAILED_NOTE on the user's message when the gate failed."""
+    if decision is None or not decision.failed or not messages:
+        return messages
+    last = messages[-1]
+    if not isinstance(last, HumanMessage):
+        return messages
+    content = last.content
+    note = with_guidance("", [GATE_FAILED_NOTE])
+    noted = (
+        with_guidance(content, [GATE_FAILED_NOTE])
+        if isinstance(content, str)
+        else [*content, {"type": "text", "text": note}]
+    )
+    return [*messages[:-1], last.model_copy(update={"content": noted})]
 
 
 def prefetch_messages(decision: FreshnessDecision, user_text: str) -> list[BaseMessage]:

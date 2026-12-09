@@ -114,6 +114,39 @@ class TestBatch:
         assert text == "Answer"
         assert usage["freshness_usage"] == _USAGE
 
+    def test_a_failed_gate_tells_the_model_the_check_did_not_run(self) -> None:
+        """Dec 9 2026 review: a timed-out gate skipped the lookup in silence, so a
+        question about current facts was answered from training data."""
+        agent = _agent()
+        agent.graph.invoke.return_value = {"messages": [*_BUILT, AIMessage(content="A")]}
+        failed = freshness.FreshnessDecision(lookup=False, failed=True)
+        with (
+            patch.object(freshness, "decide_freshness", return_value=failed),
+            patch("src.agent.agent.grounding_check.should_check", return_value=False),
+        ):
+            agent.chat_batch(text="Jaký externí modely maj?")
+        sent = agent.graph.invoke.call_args.args[0]["messages"]
+        assert sent[-1].content.startswith("Jaký externí modely maj?")
+        assert freshness.GATE_FAILED_NOTE in sent[-1].content
+        assert _BUILT[-1].content == "Jaký externí modely maj?"  # the built list is untouched
+
+    def test_a_gate_that_said_no_lookup_adds_no_note(self) -> None:
+        agent = _agent()
+        agent.graph.invoke.return_value = {"messages": [*_BUILT, AIMessage(content="A")]}
+        decide, prefetch, should, apply = _patched(lookup=False)
+        with decide, prefetch, should, apply:
+            agent.chat_batch(text="Díky")
+        sent = agent.graph.invoke.call_args.args[0]["messages"]
+        assert sent == _BUILT
+
+    def test_a_round_fetched_before_the_turn_follows_the_user_message(self) -> None:
+        """The Daily Briefing's sources (src/agent/briefing_prefetch.py)."""
+        agent = _agent(gate=False)
+        agent.graph.invoke.return_value = {"messages": [*_BUILT, AIMessage(content="Brief")]}
+        text, *_ = agent.chat_batch(text="Run", prefetched=list(_PREFETCHED))
+        assert agent.graph.invoke.call_args.args[0]["messages"] == [*_BUILT, *_PREFETCHED]
+        assert text == "Brief"
+
 
 class TestThinkingLevel:
     """low runs the light graph, high the deep one; medium, or a failed gate

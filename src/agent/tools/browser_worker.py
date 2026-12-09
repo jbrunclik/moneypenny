@@ -18,7 +18,7 @@ from urllib.parse import urlparse
 from src.agent.tools.browser_actions import download_file, press_key, select_option
 from src.agent.tools.browser_steps import PAGE_STATE_JS
 from src.agent.tools.url_safety import check_host
-from src.agent.tools.web_content import extract_text_from_html
+from src.agent.tools.web_content import page_text
 from src.config import Config
 from src.utils.logging import get_logger
 
@@ -116,6 +116,20 @@ def blocked_frame_reason(page: Any) -> str | None:
             if reason:
                 return reason
     return None
+
+
+def cut_page_text(text: str, url: str, limit: int) -> str:
+    """The page text up to `limit`, saying how much was cut and how to read on.
+
+    Dec 9 2026 review: a bare "[Content truncated...]" left the model no way to
+    the rest of a long page; fetch_url reads a public page on from an offset.
+    """
+    if len(text) <= limit:
+        return text
+    return (
+        f"{text[:limit]}\n\n[Cut: the first {limit} of {len(text)} characters shown. "
+        f'For a public page, fetch_url(url="{url}", start={limit}) reads on.]'
+    )
 
 
 @dataclass
@@ -418,7 +432,7 @@ class BrowserWorker:
         session = self._get_or_create_session(conversation_id)
         page = session.page
         html = page.content()
-        text = extract_text_from_html(html)
+        text = cut_page_text(page_text(html), page.url, Config.HTML_TEXT_MAX_LENGTH)
         return {"success": True, "title": page.title(), "url": page.url, "content": text}
 
     def _do_scroll(self, conversation_id: str, selector: str | None) -> dict[str, Any]:

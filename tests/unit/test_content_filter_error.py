@@ -43,3 +43,23 @@ def test_the_batch_route_says_it_was_blocked_and_not_to_retry() -> None:
         raise_chat_error(_filtered())
     assert caught.value.code == "CONTENT_FILTERED"
     assert caught.value.status_code == 422
+
+
+def test_a_blocked_streamed_turn_marks_its_user_message() -> None:
+    """So later turns send a placeholder, not the blocked text (filtered_messages.py)."""
+    from types import SimpleNamespace
+    from unittest.mock import patch
+
+    from src.api.helpers.stream_consumer import handle_queue_error
+
+    context = SimpleNamespace(
+        partial_content="",
+        user_id="u1",
+        conv_id="c1",
+        user_msg=SimpleNamespace(id="m1"),
+        producer_failed=False,
+    )
+    with patch("src.api.helpers.stream_consumer.record_filtered") as record:
+        list(handle_queue_error(context, _filtered()))  # type: ignore[arg-type]
+        list(handle_queue_error(context, ValueError("boom")))  # type: ignore[arg-type]
+    record.assert_called_once_with("u1", "c1", "m1")

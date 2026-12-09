@@ -886,10 +886,11 @@ class Config:
     # Each embedding model scores on its own scale: the cut-off for semantic
     # recall (memories and past conversations) per model; the Gemini value is
     # the one above. Dec 9 2026: 3% of prod memory pairs reach 0.5 on
-    # text-embedding-3-small (81% on Gemini); 0.15-0.21 passes the same share
+    # text-embedding-3-small (81% on Gemini). On query-style probes 0.3 kept every
+    # right memory and let 24% of unrelated ones through (0.2: 58%, Gemini 0.5: 61%)
     MIN_SIMILARITY_BY_EMBEDDING_MODEL: ClassVar[dict[str, float]] = {
         "gemini-embedding-001": MEMORY_SEARCH_MIN_SIMILARITY,
-        "text-embedding-3-small": float(os.getenv("MEMORY_SEARCH_MIN_SIMILARITY_OPENAI", "0.2")),
+        "text-embedding-3-small": float(os.getenv("MEMORY_SEARCH_MIN_SIMILARITY_OPENAI", "0.3")),
     }
 
     # Episodic recall: searching/reading past conversations. These bound how much

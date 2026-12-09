@@ -10,7 +10,12 @@ from typing import TYPE_CHECKING, Any
 import pytest
 
 from src.agent import flex, memory_review, side_models
-from src.agent.memory_review import format_note, parse_ops, review_messages
+from src.agent.memory_review import (
+    UnreadableReviewError,
+    format_note,
+    parse_ops,
+    review_messages,
+)
 from src.config import Config
 from src.enums import MessageRole
 
@@ -42,8 +47,16 @@ def test_parse_ops_caps_at_max_ops(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.mark.parametrize("text", ["sure!", '{"action": "add"}', "", "[1, 2"])
-def test_parse_ops_garbage_is_empty(text: str) -> None:
-    assert parse_ops(text) == []
+def test_an_unreadable_reply_fails_the_pass(text: str) -> None:
+    """Dec 9 2026 review: an unreadable reply read as "nothing to remember", and
+    the cursor moved past the messages for good. Failing, the pass is retried
+    from the same cursor on the next turn."""
+    with pytest.raises(UnreadableReviewError):
+        parse_ops(text)
+
+
+def test_an_empty_list_is_nothing_to_remember() -> None:
+    assert parse_ops("[]") == []
 
 
 def test_format_note_one_two_and_more() -> None:
