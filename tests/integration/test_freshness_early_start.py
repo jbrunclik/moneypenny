@@ -89,12 +89,15 @@ def test_attachments_are_counted(
         {"name": "n.txt", "type": "text/plain", "data": "aGVsbG8="},
     ]
     with patch.object(freshness, "_ask_gate", side_effect=ask):
-        _batch(
+        agent = _batch(
             client,
             auth_headers,
             test_conversation.id,
             {"message": "What is this?", "files": files},
         )
+        # The gate runs on a pool thread and the mocked agent never waits on it:
+        # under load it had not run yet (Dec 2026 flake). Wait inside the patch
+        agent.chat_batch.call_args.kwargs["freshness_gate"].future.result(timeout=5)
     assert seen == [1]
 
 
