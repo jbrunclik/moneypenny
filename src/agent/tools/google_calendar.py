@@ -719,9 +719,14 @@ def _google_calendar_list_selected_events(
         except CalendarDisconnectedError:
             raise
         except Exception as error:  # noqa: BLE001 - one calendar failing must not hide the rest
+            # A calendar id is often an email and the error carries Google's
+            # body: log the position and the error type only
             logger.warning(
                 "Listing one calendar failed",
-                extra={"calendar_id": calendar_id, "error": str(error)[:200]},
+                extra={
+                    "calendar_index": calendar_ids.index(calendar_id),
+                    "error_type": type(error).__name__,
+                },
             )
             unavailable.append(calendar_id)
             last_error = error
