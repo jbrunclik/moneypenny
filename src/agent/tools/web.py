@@ -214,7 +214,8 @@ def fetch_url(url: str, start: int = 0) -> str | list[dict[str, Any]]:
     - Analyze images from URLs (returns the image for your analysis)
 
     Do NOT use this to open web_search results - for find-and-read tasks
-    call `research` instead, which searches and reads in one round.
+    call `research` instead, which searches and reads in one round. A research
+    source that says it was cut gives the fetch_url call that reads on.
 
     For PDFs and images, the binary content is returned directly for you to analyze.
     You can describe images, extract text from PDFs, answer questions about their content, etc.

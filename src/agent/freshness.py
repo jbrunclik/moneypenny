@@ -43,8 +43,10 @@ from src.agent.tools.research import research
 from src.agent.turn_usage import cache_write_tokens
 from src.config import Config
 from src.constants import GEMINI_MIN_REQUEST_DEADLINE_SECONDS
+from src.services.model_provider import resolve
 from src.utils.clock import local_today
 from src.utils.logging import get_logger
+from src.utils.model_roles import provider_of
 
 logger = get_logger(__name__)
 
@@ -153,6 +155,13 @@ def _usage(raw: Any, model_id: str) -> dict[str, Any]:
     }
 
 
+def _gate_timeout_seconds() -> float:
+    """The wall-clock cap for the gate on the provider serving it."""
+    if provider_of(resolve("light")) == "openai":
+        return Config.FRESHNESS_GATE_OPENAI_TIMEOUT_SECONDS
+    return Config.FRESHNESS_GATE_TIMEOUT_SECONDS
+
+
 def _ask_gate(
     user: str, previous: str, attachments: int
 ) -> tuple[GateVerdict | None, dict[str, Any] | None]:
@@ -161,7 +170,7 @@ def _ask_gate(
         temperature=0,
         # The API refuses shorter deadlines; the turn's own cap is the wall-clock
         # wait in decide_freshness
-        timeout=max(Config.FRESHNESS_GATE_TIMEOUT_SECONDS, GEMINI_MIN_REQUEST_DEADLINE_SECONDS),
+        timeout=max(_gate_timeout_seconds(), GEMINI_MIN_REQUEST_DEADLINE_SECONDS),
         max_retries=0,
     )
     prompt = FRESHNESS_GATE_PROMPT.format(
@@ -209,13 +218,14 @@ def decide_freshness(
         return FreshnessDecision(lookup=False)
     # The gate runs before every regular turn: past its cap (counted from its
     # start) the turn goes on without it (the call finishes and is dropped)
-    remaining = pending.started + Config.FRESHNESS_GATE_TIMEOUT_SECONDS - time.monotonic()
+    cap = _gate_timeout_seconds()
+    remaining = pending.started + cap - time.monotonic()
     try:
         verdict, usage, call_ms = pending.future.result(timeout=max(0.0, remaining))
     except FutureTimeout:
         logger.warning(
             "Freshness gate timed out",
-            extra={"timeout_seconds": Config.FRESHNESS_GATE_TIMEOUT_SECONDS},
+            extra={"timeout_seconds": cap},
         )
         return FreshnessDecision(lookup=False)
     except Exception:

@@ -9,7 +9,7 @@ from unittest.mock import MagicMock
 import httpx
 import openai
 import pytest
-from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
 
 from src.agent import chat_model
@@ -97,8 +97,45 @@ class TestMessages:
         assert payload["reasoning"] == {"effort": "medium", "summary": "auto"}
         assert payload["store"] is False
 
+    def test_the_reasoning_of_a_tool_round_goes_back_with_its_calls(self) -> None:
+        """Dec 9 2026 review: with store=False and no encrypted reasoning, each
+        tool round replayed its calls without the reasoning behind them."""
+        model = openai_chat_model(
+            "gpt-6.1-terra", effort="medium", include_thoughts=False, timeout=5, max_retries=0
+        )
+        round_one = AIMessage(
+            content=[
+                {"type": "reasoning", "id": "rs_1", "summary": [], "encrypted_content": "ZW5j"}
+            ],
+            tool_calls=[{"id": "call_1", "name": "get_weather", "args": {}}],
+        )
+        payload: dict[str, Any] = model._get_request_payload(
+            [
+                HumanMessage("weather?"),
+                round_one,
+                ToolMessage(content="sunny", tool_call_id="call_1"),
+            ]
+        )
+
+        assert "reasoning.encrypted_content" in payload["include"]
+        assert any(
+            item.get("type") == "reasoning" and item.get("encrypted_content") == "ZW5j"
+            for item in payload["input"]
+        )
+
 
 class TestModels:
+    def test_a_model_without_tools_gets_no_tool_rules(self) -> None:
+        """Dec 9 2026 review: the research writer and the tools-off final reply
+        were told to call manage_memory and make changes with a tool."""
+        model = chat_model.create_chat_model("gpt-6.1-terra", with_tools=False)
+
+        payload: dict[str, Any] = model._get_request_payload(  # type: ignore[attr-defined]
+            [SystemMessage(content="Write the report."), HumanMessage("go")]
+        )
+
+        assert "Tool use rules" not in str(payload["input"])
+
     def test_an_openai_id_builds_an_openai_model_with_the_effort(self) -> None:
         model = chat_model.create_chat_model(
             "gpt-6.1-terra", with_tools=False, thinking_level="low"

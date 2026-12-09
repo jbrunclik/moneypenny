@@ -112,10 +112,11 @@ def call_cost_usd(response: AIMessage, model_name: str) -> float:
 
 StopReason = Literal["cost", "time", "rounds", "loop"]
 
-# Appended to the latest tool result (results are read; prompt text is not)
+# Appended to the latest tool result (results are read; prompt text is not).
+# Dec 9 2026 review: it must ask for the gaps - a briefing skipped sections silently
 WRAP_UP_NOTICE = (
     "\n\n[This turn's time or cost budget is nearly used up: finish with what you "
-    "have in your next reply.]"
+    "have in your next reply, and say which parts of the request you could not cover.]"
 )
 # Once, mid-hunt: batch independent lookups - and no hurry to answer
 BATCHING_HINT = (

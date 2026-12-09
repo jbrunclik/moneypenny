@@ -24,13 +24,21 @@ _INTERJECTION = (
     "drop work it makes irrelevant, and acknowledge the change in your final answer."
 )
 _RETRY = (
-    "The tool call failed with the following error. Analyze the error and try a "
-    "different approach or different arguments. Do not repeat the same failing call."
-    "\n\nError: {errors}"
+    "The tool call failed with the following error. If it looks temporary (a timeout, "
+    "a rate limit or a server error), you may repeat the call once; otherwise try a "
+    "different approach or different arguments - do not repeat a call that failed for "
+    "the same reason.\n\nError: {errors}"
 )
-_GIVE_UP = (
-    "The tool has failed after multiple retries. Respond to the user explaining what "
-    "happened and offer alternatives. Do not attempt to call the same tool again."
+_FINISH = (
+    "Do not call it again this turn. Finish whatever else the request needs with your "
+    "other tools, then tell the user plainly what you could not get"
+)
+_GIVE_UP = f"The tool has failed after multiple retries. {_FINISH}, and offer alternatives."
+# Dec 9 2026 review: a disconnected service got "failed after multiple retries" on
+# the first failure, and a sequential model then answered without the rest
+_UNAVAILABLE = (
+    "This tool cannot work right now - retrying will not help.\n\nError: {errors}\n\n"
+    f"{_FINISH}, and how to fix it if the error says."
 )
 
 
@@ -150,7 +158,9 @@ class TestCheckToolResultsBranches:
     def test_permanent_error_gives_up_at_once(self) -> None:
         state = _state([_error("not configured", retriable=False)])
         result = check_tool_results(state)
-        assert _summary(result) == _expected(_GIVE_UP, retries=3, rounds=1)
+        unavailable = _UNAVAILABLE.format(errors="not configured")
+        # A permanent error spends no retry: a later flaky tool still gets its own
+        assert _summary(result) == _expected(unavailable, retries=0, rounds=1)
 
     def test_one_retriable_error_keeps_retrying(self) -> None:
         errors = [_error("permanent", retriable=False, call_id="1"), _error("flaky", call_id="2")]

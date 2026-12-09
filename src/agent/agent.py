@@ -14,7 +14,7 @@ from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage, To
 
 from src.agent import freshness, grounding_check
 from src.agent.cancellation import STOP_REASON_USER, TurnCancelled, is_cancelled
-from src.agent.content import final_response_text
+from src.agent.content import cut_short_note, final_response_text
 from src.agent.freshness import FreshnessDecision, PendingGate, freshness_tool_event
 from src.agent.graph import get_graph_config
 from src.agent.graph_cache import get_compiled_graph
@@ -444,6 +444,7 @@ class ChatAgent:
 
         # Extract response (last AI message with actual content)
         response_text = final_response_text(result_messages)
+        response_text += cut_short_note(result_messages) or ""
 
         # Extract tool results
         tool_results: list[dict[str, Any]] = [

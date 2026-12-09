@@ -197,42 +197,58 @@ def _latest_tool_errors(messages: list[BaseMessage]) -> tuple[list[str], bool]:
     return error_details, any_retriable
 
 
+# Dec 9 2026 review: "do not call the same tool again" alone left a sequential
+# model answering at once, without the other lookups the request needed
+_FINISH = (
+    "Do not call it again this turn. Finish whatever else the request needs with your "
+    "other tools, then tell the user plainly what you could not get"
+)
+_RETRY_GUIDANCE = (
+    "The tool call failed with the following error. If it looks temporary (a timeout, "
+    "a rate limit or a server error), you may repeat the call once; otherwise try a "
+    "different approach or different arguments - do not repeat a call that failed for "
+    "the same reason.\n\nError: {errors}"
+)
+_GIVE_UP_GUIDANCE = (
+    f"The tool has failed after multiple retries. {_FINISH}, and offer alternatives."
+)
+_UNAVAILABLE_GUIDANCE = (
+    "This tool cannot work right now - retrying will not help.\n\nError: {errors}\n\n"
+    f"{_FINISH}, and how to fix it if the error says."
+)
+
+
 def _error_guidance_update(
     tool_retries: int,
     tool_rounds: int,
     error_details: list[str],
     any_retriable: bool,
 ) -> Update:
-    """Retry guidance while retries are left, give-up guidance after."""
+    """Retry guidance while retries are left, give-up guidance after; a round
+    of only permanent errors (not connected) says so and spends no retry."""
     max_retries = Config.AGENT_MAX_TOOL_RETRIES
-    new_retries = tool_retries + 1
     error_summary = "; ".join(error_details[:3])
 
     if not any_retriable:
-        # Every failure is marked permanent (e.g. integration not configured) -
-        # retrying with different arguments cannot help; go straight to give-up
         logger.info(
             "Tool error is non-retriable, skipping self-correction retries",
             extra={"errors": error_summary},
         )
-        new_retries = max_retries + 1
+        content = _UNAVAILABLE_GUIDANCE.format(errors=error_summary)
+        return {
+            "tool_retries": tool_retries,
+            "tool_rounds": tool_rounds,
+            "messages": [_guidance(content)],
+        }
 
+    new_retries = tool_retries + 1
     log_extra = {"retry": new_retries, "max_retries": max_retries, "errors": error_summary}
     if new_retries <= max_retries:
         logger.info("Tool error detected, providing self-correction guidance", extra=log_extra)
-        content = (
-            "The tool call failed with the following error. "
-            "Analyze the error and try a different approach or different arguments. "
-            "Do not repeat the same failing call.\n\n"
-            f"Error: {error_summary}"
-        )
+        content = _RETRY_GUIDANCE.format(errors=error_summary)
     else:
         logger.warning("Tool error after max retries, providing give-up guidance", extra=log_extra)
-        content = (
-            "The tool has failed after multiple retries. "
-            "Respond to the user explaining what happened and offer alternatives. "
-            "Do not attempt to call the same tool again."
-        )
+        content = _GIVE_UP_GUIDANCE
     guidance = _guidance(content)
     return {"tool_retries": new_retries, "tool_rounds": tool_rounds, "messages": [guidance]}
 

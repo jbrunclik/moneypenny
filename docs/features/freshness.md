@@ -320,6 +320,7 @@ older than 12 months stay out of scope (the Oct 3 noise lesson).
 |---|---|---|
 | `FRESHNESS_GATE_ENABLED` | `true` | Kill switch (tests and the E2E server set it to `false`) |
 | `FRESHNESS_GATE_TIMEOUT_SECONDS` | `3` | Wall-clock cap; past it the turn goes on without the gate |
+| `FRESHNESS_GATE_OPENAI_TIMEOUT_SECONDS` | `5` | The cap when OpenAI serves the gate: Luna at medium effort took 2.5 s p50 and missed 3 s on 3 of 7 prod turns (Dec 9 2026) |
 | `FRESHNESS_GATE_MAX_QUERIES` | `3` | Queries the prefetched research runs |
 | `FRESHNESS_GATE_LIGHT_THINKING_LEVEL` | `low` | Thinking level for turns the gate judges low; empty = those at the model's own |
 | `FRESHNESS_GATE_DEEP_THINKING_LEVEL` | empty | Thinking level for turns the gate judges high; empty = those at the model's own (medium on Hydrogen, Nov 26 2026) |

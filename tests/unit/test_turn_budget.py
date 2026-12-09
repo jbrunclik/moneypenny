@@ -235,7 +235,9 @@ class TestLimits:
         assert isinstance(notice, ToolMessage) and notice.id == state["messages"][-1].id
         assert notice.content == "result"  # the stored result stays parseable
         [seen] = model_view([notice])
-        assert str(seen.content).endswith("finish with what you have in your next reply.]")
+        # Dec 9 2026 review: cut short, a briefing dropped sections without a word
+        assert "finish with what you have in your next reply" in str(seen.content)
+        assert "say which parts of the request you could not cover" in str(seen.content)
         again = check_tool_results({**_after_tools(now=210), "wrap_up_noticed": True})
         assert "messages" not in again
 

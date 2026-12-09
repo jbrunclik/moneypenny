@@ -184,3 +184,11 @@ def test_the_briefing_reads_the_compact_garmin_view_once():
     assert '"get_morning_summary"' in BRIEFING_SYSTEM_PROMPT
     assert "body_battery_at_wake" in BRIEFING_SYSTEM_PROMPT
     assert "bodyBatteryAtWakeTime" not in BRIEFING_SYSTEM_PROMPT
+
+
+def test_the_briefing_names_a_section_it_could_not_get() -> None:
+    """Dec 9 2026 review: "skip sections that have no data" also hid a source
+    that failed or a run cut short - an empty section and a failed one differ."""
+    from src.agent.daily_briefing import BRIEFING_SYSTEM_PROMPT
+
+    assert "could not get" in " ".join(BRIEFING_SYSTEM_PROMPT.split())

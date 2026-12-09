@@ -152,7 +152,10 @@ class ModelTiming:
         self.ms += _ms_since(started)
         if silence_s is not None:
             self.max_silence_ms = max(self.max_silence_ms or 0, round(silence_s * 1000))
-        reason = response.response_metadata.get("finish_reason") if response else None
+        # The normalized reason where the provider gives one: OpenAI's
+        # finish_reason is the status ("completed"), Gemini's "STOP" (Dec 9 2026)
+        meta = response.response_metadata if response else {}
+        reason = meta.get("normalized_finish_reason") or meta.get("finish_reason")
         if reason:
             self.finish_reason = str(reason)
 

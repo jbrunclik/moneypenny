@@ -79,7 +79,9 @@ Then write the briefing:
   has work events on it
 
 Keep it under 250 words, use the user's preferred language, and skip
-sections that have no data instead of mentioning they are empty."""
+sections that are simply empty instead of mentioning it. A section you could
+not get (a source failed, is not connected, or time ran out) is different:
+name it in one short line so the user knows it is missing."""
 
 DEFAULT_BRIEFING_TIME = "08:00"
 

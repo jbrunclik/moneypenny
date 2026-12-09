@@ -41,7 +41,7 @@ from src.db.models.memory import (
 )
 from src.services.model_provider import resolve
 from src.utils.clock import local_today
-from src.utils.embeddings import embed_text, top_k_similar
+from src.utils.embeddings import embed_text, min_similarity, top_k_similar
 from src.utils.logging import get_logger
 from src.utils.memory_ids import matching_memory_ids
 from src.utils.threat_patterns import find_injection
@@ -803,7 +803,7 @@ def _semantic_ids(user_id: str, query: str, live_ids: set[str]) -> list[str]:
     return [
         ref_id
         for ref_id, score in top_k_similar(query_vec, candidates, _SEARCH_MEMORY_MAX_RESULTS)
-        if score >= Config.MEMORY_SEARCH_MIN_SIMILARITY
+        if score >= min_similarity(model)
     ]
 
 

@@ -29,6 +29,9 @@ def _text_part(part: Any) -> str | None:
         return None
     if part.get("type") == "text":
         return str(part.get("text", ""))
+    # OpenAI Responses: a refusal is the reply (Dec 9 2026 review: it was dropped)
+    if part.get("type") == "refusal":
+        return str(part.get("refusal", ""))
     if "text" in part and "type" not in part:
         return str(part["text"])
     return None
@@ -155,6 +158,28 @@ def clean_tool_call_json(response: str) -> str:
         Response with tool call JSON removed
     """
     return TOOL_CALL_JSON_PATTERN.sub("", response).strip()
+
+
+# normalized_finish_reason (both providers) -> what to tell the user
+_CUT_SHORT = {
+    "length": "it reached its length limit",
+    "content_filter": "its safety filter stopped it",
+    "refusal": "its safety filter stopped it",
+}
+
+
+def cut_short_note(messages: list[BaseMessage]) -> str | None:
+    """A line telling the user the last reply was cut off by the provider, or None.
+
+    Dec 9 2026 review: an OpenAI reply ended by the output filter or the length
+    limit, and Gemini's MAX_TOKENS / SAFETY, were saved as if whole."""
+    last = next((m for m in reversed(messages) if isinstance(m, AIMessage)), None)
+    reason = last.response_metadata.get("normalized_finish_reason") if last else None
+    why = _CUT_SHORT.get(str(reason)) if reason else None
+    if why is None:
+        return None
+    logger.warning("Reply cut short by the provider", extra={"reason": reason})
+    return f"\n\n_(The AI provider cut this reply off: {why}.)_"
 
 
 def final_response_text(messages: list[BaseMessage]) -> str:

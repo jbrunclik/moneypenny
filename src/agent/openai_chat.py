@@ -201,6 +201,9 @@ def openai_chat_model(
         output_version="responses/v1",
         reasoning=reasoning,
         store=False,
+        # With store off, reasoning goes back between tool rounds only encrypted
+        # (Dec 9 2026 review: without it each round re-planned from its calls)
+        include=["reasoning.encrypted_content"],
         stream_usage=True,
         timeout=timeout,
         max_retries=max_retries,

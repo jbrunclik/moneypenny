@@ -27,13 +27,12 @@ from src.db.models import Message, RecentConversation, SearchResult, db
 from src.db.models.timestamps import from_db
 from src.services.model_provider import resolve
 from src.utils.clock import local_date_start, to_local
-from src.utils.embeddings import embed_text, top_k_similar
+from src.utils.embeddings import embed_text, min_similarity, top_k_similar
 from src.utils.logging import get_logger
 
 logger = get_logger(__name__)
 
 # Below this cosine similarity a semantic hit is noise, not recall
-_SEMANTIC_MIN_SIMILARITY = 0.5
 
 # Highlight markers the FTS layer wraps around matches; readable enough for the
 # model as-is, but the bracket noise is not worth the tokens.
@@ -244,7 +243,7 @@ def _semantic_matches(
     ranked = [
         ref_id
         for ref_id, score in top_k_similar(query_vec, candidates, limit * 3)
-        if score >= _SEMANTIC_MIN_SIMILARITY
+        if score >= min_similarity(model)
     ]
     if not ranked:
         return []

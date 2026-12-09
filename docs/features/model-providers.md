@@ -77,7 +77,11 @@ production `.env`, never in the repo.
   ([src/agent/openai_chat.py](../../src/agent/openai_chat.py)). It is stateless
   (`store=false`), maps `thinking_level` to `reasoning.effort` and uses
   `reasoning.summary="auto"`, so the thinking view works on both providers.
-  It sends no temperature. The effort per role is `Config.OPENAI_REASONING_EFFORT`
+  It asks for `reasoning.encrypted_content`: with `store=false`, langchain
+  replays a tool round's reasoning only encrypted, so without it every round
+  re-planned from its calls alone (Dec 9 2026; checked live: Luna returns the
+  encrypted block and takes it back). It sends no temperature. The effort per
+  role is `Config.OPENAI_REASONING_EFFORT`
   (writer high; light medium, since the freshness gate at low wanted lookups
   for weather and injury questions); a model built without a role takes its
   slot's.
@@ -87,7 +91,9 @@ production `.env`, never in the repo.
   prompt's "Move [event] to [time]?" is for a change the agent infers), skipping
   a requested item that resembles an existing one, clarifying questions in place
   of an answer, and one product pick where the skill asks for 2-4. Side calls
-  go without them. Tune them with `--provider openai --only <cases>`.
+  and any model built `with_tools=False` (the research writer, the tools-off
+  final reply) go without them (Dec 9 2026: they had told tool-less calls to
+  call manage_memory). Tune them with `--provider openai --only <cases>`.
 - **Attachments**: images and PDFs go inline. Video and audio are not sent;
   the turn gets "[Video '...' could not be attached: this assistant cannot
   watch videos. Tell the user.]", so the agent says so. The Gemini Files
@@ -104,6 +110,22 @@ production `.env`, never in the repo.
   Fill a provider's vectors for older rows with
   `scripts/backfill_embeddings.py --model text-embedding-3-small` before
   switching to it.
+- **Identity**: the base prompt names the assistant Moneypenny and says not to
+  name the model or company behind it (Dec 9 2026: the OpenAI model answered
+  "Jsem ChatGPT od OpenAI", which also broke the blind trial).
+- **Freshness gate**: Luna at medium effort takes ~2.5 s, so OpenAI waits
+  `FRESHNESS_GATE_OPENAI_TIMEOUT_SECONDS` (5 s) instead of 3 s ([freshness.md](freshness.md)).
+- **Semantic recall**: text-embedding-3-small scores lower than Gemini's model
+  (3% of prod memory pairs reach 0.5, against 81%), so each model has its own
+  cut-off (`MIN_SIMILARITY_BY_EMBEDDING_MODEL`: 0.5 Gemini, 0.2 OpenAI - the value
+  that passes the same share of pairs; [memory-and-context.md](memory-and-context.md)).
+- **Content filter**: Azure refuses a filtered prompt with a 400
+  `content_filter`; the user gets a `CONTENT_FILTERED` error (not retryable)
+  saying the safety filter blocked it, not "please try again". A reply the
+  provider ends early (`normalized_finish_reason` `length`, `content_filter` or
+  `refusal`, on both providers) gets "_(The AI provider cut this reply off: ...)_"
+  and logs `Reply cut short by the provider`; a Responses `refusal` block counts
+  as reply text.
 - **Cost**: prices from the Azure Retail Prices API (Global Standard, dated in
   `MODEL_PRICING`). Cache writes bill at 1.25x input. Flex exists for
   Sol/Astra/Luna but not Terra, so standard-role side calls run at full

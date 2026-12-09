@@ -94,6 +94,11 @@ def embed_text(text: str, model: str) -> list[float] | None:
         return None
 
 
+def min_similarity(model: str) -> float:
+    """The cosine score below which a semantic hit is noise, on `model`'s scale."""
+    return Config.MIN_SIMILARITY_BY_EMBEDDING_MODEL.get(model, Config.MEMORY_SEARCH_MIN_SIMILARITY)
+
+
 def pack_vector(vec: list[float]) -> bytes:
     """Pack a vector as little-endian float32 bytes for BLOB storage."""
     return struct.pack(f"<{len(vec)}f", *vec)

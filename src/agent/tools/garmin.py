@@ -338,6 +338,25 @@ def _activity_id(activity: object) -> object:
     return activity.get("activityId") if isinstance(activity, dict) else None
 
 
+def _activities_by_date(garmin: object, start: str, end: str, activity_type: str | None) -> object:
+    """Activities in a range of one type: Garmin filters parent types ("running")
+    itself; a subtype ("trail_running") it refuses is filtered here."""
+    try:
+        return safe_api_call(garmin, "get_activities_by_date", start, end, activity_type)
+    except Exception as e:
+        # Dec 9 2026 prod: HTTP 400 "Activity type cannot be an activity sub type"
+        if not activity_type or "sub type" not in str(e).lower():
+            raise
+    everything = safe_api_call(garmin, "get_activities_by_date", start, end, None)
+    if not isinstance(everything, list):
+        return everything
+    return [
+        a
+        for a in everything
+        if isinstance(a, dict) and (a.get("activityType") or {}).get("typeKey") == activity_type
+    ]
+
+
 def _activities_result(
     garmin: Any,
     limit: int | None,
@@ -348,7 +367,7 @@ def _activities_result(
     """Activities in a range (default the last 90 days), newest `limit` (default 10)."""
     start = start_date or (local_today() - timedelta(days=90)).isoformat()
     end = end_date or local_today().isoformat()
-    result = safe_api_call(garmin, "get_activities_by_date", start, end, activity_type)
+    result = _activities_by_date(garmin, start, end, activity_type)
     total = len(result) if isinstance(result, list) else 0
     if isinstance(result, list):
         result = result[: limit or 10]

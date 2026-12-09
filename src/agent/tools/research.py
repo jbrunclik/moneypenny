@@ -81,6 +81,9 @@ def _search_all(queries: list[str], per_query: int) -> list[list[dict[str, str]]
         return list(pool.map(lambda ctx, q: ctx.run(_search_one, q, per_query), contexts, queries))
 
 
+_CUT_MARKER = "\n\n[Content truncated...]"  # what fetch_page_text appends at its cap
+
+
 def _fetch_source(candidate: dict[str, str]) -> dict[str, str]:
     """Fetch one candidate page; degrade to a snippet-only entry on failure."""
     url = candidate["url"]
@@ -88,11 +91,19 @@ def _fetch_source(candidate: dict[str, str]) -> dict[str, str]:
         url, Config.RESEARCH_PER_SOURCE_MAX_CHARS, timeout=Config.RESEARCH_FETCH_TIMEOUT_SECONDS
     )
     if text is not None:
-        return {
+        source = {
             "url": url,
             "title": candidate.get("title", ""),
-            "content": wrap_untrusted_content(text, url),
+            "content": wrap_untrusted_content(text.removesuffix(_CUT_MARKER), url),
         }
+        if text.endswith(_CUT_MARKER):
+            # Dec 9 2026 review: a cut page had no way on - a price or timetable
+            # past the cut was missing. Outside the untrusted frame on purpose
+            cut = len(text) - len(_CUT_MARKER)
+            source["continue"] = (
+                f'cut at {cut} characters; fetch_url(url="{url}", start={cut}) reads the rest'
+            )
+        return source
     return {
         "url": url,
         "title": candidate.get("title", ""),

@@ -163,3 +163,35 @@ def test_0109_rolls_back_to_one_row_per_ref_keeping_gemini(
 
     assert down == {"mem-1": _GEMINI, "mem-2": _OPENAI}
     assert up == down
+
+
+# cos = 0.3 to the query [1, 0]: related on OpenAI's scale, far on Gemini's
+_AT_0_3 = [0.3, (1 - 0.09) ** 0.5]
+
+
+@pytest.mark.parametrize(
+    ("provider", "model", "found"), [("openai", _OPENAI, True), ("gemini", _GEMINI, False)]
+)
+def test_the_cut_off_follows_the_embedding_model(
+    database: Database,
+    test_user: User,
+    both_providers: None,
+    provider: str,
+    model: str,
+    found: bool,
+) -> None:
+    """Dec 9 2026: 3% of memory pairs reach 0.5 on text-embedding-3-small
+    (81% on Gemini), so on OpenAI semantic recall found almost nothing; the
+    cut-off that passes the same share there is ~0.2."""
+    memory = database.add_memory(test_user.id, "Has a golden retriever", "fact")
+    database.upsert_embedding(test_user.id, "memory", memory.id, model, 2, pack_vector(_AT_0_3))
+
+    with patch("src.services.model_provider.active_provider", return_value=provider):
+        ids = _semantic(test_user.id, memory.id)
+
+    assert (ids == [memory.id]) is found
+
+
+def _semantic(user_id: str, memory_id: str) -> list[str]:
+    with patch.object(memory_tool, "embed_text", lambda text, model: [1.0, 0.0]):
+        return memory_tool._semantic_ids(user_id, "what pet", {memory_id})

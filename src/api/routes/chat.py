@@ -19,8 +19,10 @@ from src.agent.cancellation import (
     request_stop_by_client_id,
 )
 from src.agent.interjection import clear_interjection, pop_interjection
+from src.agent.retry import is_content_filter_error
 from src.api.errors import (
     raise_conflict_error,
+    raise_content_filtered_error,
     raise_llm_error,
     raise_not_found_error,
     raise_server_error,
@@ -174,7 +176,7 @@ def _run_batch_turn(user: User, conv_id: str, turn: PreparedTurn) -> _BatchTurn:
             "Error in chat_batch",
             extra={"user_id": user.id, "conversation_id": conv_id, "error": str(e)},
         )
-        _raise_chat_error(e)
+        raise_chat_error(e)
     finally:
         ctx.clear()
         # Steering that arrived after the last tool round was never popped
@@ -265,8 +267,10 @@ def _steer_stream_send(user: User, data: ChatRequest, conv_id: str, running: str
     return Response(body, mimetype="text/event-stream", headers={"Cache-Control": "no-cache"})
 
 
-def _raise_chat_error(error: Exception) -> NoReturn:
+def raise_chat_error(error: Exception) -> NoReturn:
     """Map an agent failure to a user-facing error without internal details."""
+    if is_content_filter_error(error):
+        raise_content_filtered_error()
     error_str = str(error).lower()
     if "timeout" in error_str or "timed out" in error_str:
         raise_llm_error("Request timed out. Please try again.")

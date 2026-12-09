@@ -232,6 +232,25 @@ class TestDeadlines:
         assert decision.lookup is False
         assert time.monotonic() - started < 1.0
 
+    def test_openai_waits_its_own_longer_cap(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """Dec 9 2026: Luna at medium effort answered in 2.5 s p50 and missed the
+        3 s cap on 3 of 7 prod turns (Gemini: 2 of 462)."""
+        import time
+
+        monkeypatch.setattr(Config, "FRESHNESS_GATE_TIMEOUT_SECONDS", 0.2)
+        monkeypatch.setattr(Config, "FRESHNESS_GATE_OPENAI_TIMEOUT_SECONDS", 3.0)
+
+        def slower_than_gemini_cap(*_args: Any) -> Any:
+            time.sleep(0.5)  # slower than the Gemini cap, inside the OpenAI one; nothing to poll
+            return freshness.GateVerdict(lookup=True, queries=["q"]), None
+
+        with (
+            patch("src.services.model_provider.active_provider", return_value="openai"),
+            patch.object(freshness, "_ask_gate", side_effect=slower_than_gemini_cap),
+        ):
+            decision = freshness.decide_freshness(_TURN)
+        assert decision.lookup is True
+
 
 class TestFailedLookup:
     def test_a_failed_lookup_says_to_admit_it_not_to_answer_from_memory(self) -> None:

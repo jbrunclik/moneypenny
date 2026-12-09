@@ -48,6 +48,15 @@ class PartialStreamError(Exception):
     """
 
 
+def is_content_filter_error(error: BaseException) -> bool:
+    """Whether the provider's content filter refused the request (Azure: a 400
+    with code "content_filter"). Dec 9 2026 review: it read as "try again"."""
+    if isinstance(error, openai.BadRequestError) and error.code == "content_filter":
+        return True
+    text = str(error).lower()
+    return "content_filter" in text or "content management policy" in text
+
+
 def _typed_verdict(error: BaseException) -> bool | None:
     """Whether this exception's own type says retry; None when it says nothing."""
     if isinstance(error, PartialStreamError):

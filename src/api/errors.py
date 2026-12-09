@@ -48,6 +48,7 @@ class ErrorCode(StrEnum):
     # External service errors
     EXTERNAL_SERVICE_ERROR = "EXTERNAL_SERVICE_ERROR"  # Third-party API failed
     LLM_ERROR = "LLM_ERROR"  # LLM/Gemini API error
+    CONTENT_FILTERED = "CONTENT_FILTERED"  # The provider's safety filter blocked it
 
 
 # Errors that the frontend may safely retry automatically (for idempotent operations)
@@ -168,6 +169,17 @@ def raise_server_error(
 def raise_llm_error(message: str = "AI service error. Please try again.") -> NoReturn:
     """Raise an LLM/Gemini error (502)."""
     raise APIError(502, ErrorCode.LLM_ERROR, message)
+
+
+CONTENT_FILTERED_MESSAGE = (
+    "The AI provider's safety filter blocked this message. Try rephrasing it; if it "
+    "comes from an attached file or an earlier message, start a new chat without it."
+)
+
+
+def raise_content_filtered_error() -> NoReturn:
+    """The provider's content filter refused the request (422, not retryable as is)."""
+    raise APIError(422, ErrorCode.CONTENT_FILTERED, CONTENT_FILTERED_MESSAGE)
 
 
 def raise_invalid_json_error() -> NoReturn:

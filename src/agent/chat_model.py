@@ -88,6 +88,8 @@ def create_chat_model(
             include_thoughts=include_thoughts,
             timeout=Config.GEMINI_REQUEST_TIMEOUT_SECONDS,
             max_retries=Config.AGENT_MODEL_SDK_MAX_RETRIES,
+            # The tool rules only where tools are bound (Dec 9 2026 review)
+            tool_rules=with_tools,
         )
     else:
         kwargs = _model_kwargs(model_name, include_thoughts, temperature, thinking_level)

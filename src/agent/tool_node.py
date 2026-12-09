@@ -22,8 +22,8 @@ from src.agent.tool_round_check import tool_message_error
 from src.agent.tools.request_approval import ApprovalRequestedException
 from src.agent.tools.web_content import (
     FRAMED_TOOL_KINDS,
+    frame_tool_result,
     is_untrusted_frame,
-    wrap_untrusted_content,
 )
 from src.db.models import db
 from src.utils.logging import get_logger
@@ -291,7 +291,7 @@ def _frame_untrusted(msg: ToolMessage) -> None:
         return
     if is_untrusted_frame(msg.content):
         return
-    msg.content = wrap_untrusted_content(msg.content, kind=kind)
+    msg.content = frame_tool_result(msg.content, kind)
 
 
 _SIBLING_RESULT_MAX_CHARS = 500

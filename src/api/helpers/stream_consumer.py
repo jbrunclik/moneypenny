@@ -15,6 +15,8 @@ import time
 from collections.abc import Generator
 from typing import TYPE_CHECKING, Any
 
+from src.agent.retry import is_content_filter_error
+from src.api.errors import CONTENT_FILTERED_MESSAGE
 from src.api.helpers.lost_actions import record_lost_actions
 from src.config import Config
 from src.db.models import db
@@ -141,13 +143,20 @@ def _handle_queue_error(context: StreamContext, error: Exception) -> Generator[s
         )
 
     context.producer_failed = True
-    error_data = _build_error_data(error)
+    error_data = build_error_data(error)
     with contextlib.suppress(BrokenPipeError, ConnectionError, OSError):
         yield f"data: {json.dumps(error_data)}\n\n"
 
 
-def _build_error_data(error: Exception) -> dict[str, Any]:
+def build_error_data(error: Exception) -> dict[str, Any]:
     """Build structured error data for SSE response."""
+    if is_content_filter_error(error):
+        return {
+            "type": "error",
+            "code": "CONTENT_FILTERED",
+            "message": CONTENT_FILTERED_MESSAGE,
+            "retryable": False,
+        }
     error_str = str(error).lower()
     if "timeout" in error_str or "timed out" in error_str:
         return {

@@ -665,6 +665,11 @@ class Config:
     FRESHNESS_GATE_ENABLED: bool = os.getenv("FRESHNESS_GATE_ENABLED", "true").lower() == "true"
     # It runs before every regular turn: past this the turn goes ahead without it
     FRESHNESS_GATE_TIMEOUT_SECONDS: float = float(os.getenv("FRESHNESS_GATE_TIMEOUT_SECONDS", "3"))
+    # OpenAI's light model at medium effort: p50 2.5 s, p90 2.8 s; 3 of 7 prod
+    # turns missed the 3 s cap (Dec 9 2026). Re-measured with the trial
+    FRESHNESS_GATE_OPENAI_TIMEOUT_SECONDS: float = float(
+        os.getenv("FRESHNESS_GATE_OPENAI_TIMEOUT_SECONDS", "5")
+    )
     FRESHNESS_GATE_MAX_QUERIES: int = int(os.getenv("FRESHNESS_GATE_MAX_QUERIES", "3"))
     # Thinking levels for the turns the gate judges low and high (medium turns,
     # and any gate failure, run at the model's own - "thinking_level" on its
@@ -878,6 +883,14 @@ class Config:
     # Minimum cosine similarity for a semantic search_memory hit (keyword hits
     # are unaffected). Below this, matches are noise.
     MEMORY_SEARCH_MIN_SIMILARITY: float = float(os.getenv("MEMORY_SEARCH_MIN_SIMILARITY", "0.5"))
+    # Each embedding model scores on its own scale: the cut-off for semantic
+    # recall (memories and past conversations) per model; the Gemini value is
+    # the one above. Dec 9 2026: 3% of prod memory pairs reach 0.5 on
+    # text-embedding-3-small (81% on Gemini); 0.15-0.21 passes the same share
+    MIN_SIMILARITY_BY_EMBEDDING_MODEL: ClassVar[dict[str, float]] = {
+        "gemini-embedding-001": MEMORY_SEARCH_MIN_SIMILARITY,
+        "text-embedding-3-small": float(os.getenv("MEMORY_SEARCH_MIN_SIMILARITY_OPENAI", "0.2")),
+    }
 
     # Episodic recall: searching/reading past conversations. These bound how much
     # history one tool call can pull into the context window.

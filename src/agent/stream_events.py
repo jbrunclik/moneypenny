@@ -16,6 +16,7 @@ from langchain_core.messages import AIMessageChunk, BaseMessage, ToolMessage
 from src.agent.artifact_refs import artifact_ref_from_tool_content
 from src.agent.content import (
     clean_tool_call_json,
+    cut_short_note,
     extract_thinking_and_text,
 )
 from src.agent.graph_state import CHAT_NODE_NAME
@@ -356,6 +357,10 @@ class StreamEventProcessor:
             self.full_response += carryover
             self.token_yield_count += 1
             yield {"type": "token", "text": carryover}
+        # A reply the provider cut off says so, live and saved alike
+        if note := cut_short_note(self.all_messages):
+            self.full_response += note
+            yield {"type": "token", "text": note}
 
         # Apply tool call JSON cleanup to the full response
         clean_content = clean_tool_call_json(self.full_response)

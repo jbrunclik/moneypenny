@@ -41,6 +41,19 @@ def test_each_model_call_is_timed_with_its_finish_reason() -> None:
     assert timing.finish_reason == "STOP"
 
 
+def test_the_normalized_reason_wins_where_the_provider_gives_one() -> None:
+    """Dec 9 2026 review: OpenAI's finish_reason is the status ("completed",
+    "incomplete"), so the review's "not STOP" check matched every turn."""
+    model = MagicMock()
+    model.invoke.return_value = AIMessage(
+        content="ok",
+        response_metadata={"finish_reason": "incomplete", "normalized_finish_reason": "length"},
+    )
+    timing = ModelTiming()
+    chat_node._invoke_model(model, [], _config(timing))
+    assert timing.finish_reason == "length"
+
+
 def test_a_failed_model_call_still_counts() -> None:
     model = MagicMock()
     model.invoke.side_effect = ValueError("boom")

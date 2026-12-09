@@ -16,6 +16,7 @@ from src.agent.tools.context import (
     get_standing_namespace,
 )
 from src.agent.tools.errors import tool_error
+from src.config import Config
 from src.db.models import db
 from src.utils.json_merge import merge_patch
 from src.utils.logging import get_logger
@@ -61,6 +62,7 @@ def kv_store(
     key: str = "",
     value: str = "",
     namespace: str = "",
+    allow_shrink: bool = False,
 ) -> str:
     """Persist and retrieve key-value data across conversations and executions.
 
@@ -85,6 +87,8 @@ def kv_store(
         namespace: Storage namespace. Defaults to your own ('agent:<agent_id>' for autonomous
             agents, the chat's own in sports/language/agent chats). Other namespaces can be
             read (get/list); writes (set/merge/delete) go only to your own.
+        allow_shrink: True only when you mean to remove entries from a stored list
+            that you read whole with get (a long value is shown cut off elsewhere).
 
     Returns:
         The result of the operation as a string
@@ -134,6 +138,9 @@ def kv_store(
         )
 
     if key and (error := _key_error(key)):
+        return error
+    shrink_checked = action in ("set", "merge") and not allow_shrink
+    if shrink_checked and (error := _shrink_error(user_id, namespace, key, action, value)):
         return error
 
     return handler(user_id, namespace, key, value)
@@ -218,6 +225,54 @@ def _kv_set(user_id: str, namespace: str, key: str, value: str) -> str:
         return _namespace_full_error(namespace)
     db.kv_set(user_id, namespace, key, value)
     return f"Stored '{key}' in namespace '{namespace}'."
+
+
+def _shrunk_lists(old: object, new: object, path: str = "") -> list[tuple[str, int, int]]:
+    """Lists of `old` that `new` keeps at the same place but shorter: (path, before, after)."""
+    if isinstance(old, list) and isinstance(new, list):
+        return [(path or "(value)", len(old), len(new))] if len(new) < len(old) else []
+    if isinstance(old, dict) and isinstance(new, dict):
+        found: list[tuple[str, int, int]] = []
+        for key, value in old.items():
+            if key in new:
+                found.extend(_shrunk_lists(value, new[key], f"{path}.{key}" if path else key))
+        return found
+    return []
+
+
+def _shrink_error(user_id: str, namespace: str, key: str, action: str, value: str) -> str | None:
+    """A set/merge that would shorten a list in a value too long to be shown whole.
+
+    Dec 9 2026 review: such a value reaches the prompt cut off
+    (PROGRAM_KV_INJECTION_MAX_CHARS) and merge replaces a list whole, so a write
+    built from the cut copy dropped every entry past the cut."""
+    stored = db.kv_get(user_id, namespace, key) if key else None
+    if stored is None or len(stored) <= Config.PROGRAM_KV_INJECTION_MAX_CHARS:
+        return None
+    try:
+        old, new = json.loads(stored), json.loads(value)
+    except json.JSONDecodeError, TypeError:
+        return None  # the handler reports a bad value
+    if action == "merge":
+        if not isinstance(old, dict) or not isinstance(new, dict):
+            return None
+        new = merge_patch(old, new)
+    shrunk = _shrunk_lists(old, new)
+    if not shrunk:
+        return None
+    logger.warning(
+        "kv write would shorten a long value's list",
+        extra={"user_id": user_id, "namespace": namespace, "action": action, "lists": len(shrunk)},
+    )
+    lists = ", ".join(
+        f"'{path}' from {before} to {after} entries" for path, before, after in shrunk
+    )
+    return tool_error(
+        f"Not written: this would shorten {lists} in '{key}'. The stored value is longer "
+        "than the copy shown in the prompt, which is cut off. Use kv_store get to read it "
+        "whole and send the complete list; to really remove entries, repeat the call with "
+        "allow_shrink=true."
+    )
 
 
 def _merge_base(user_id: str, namespace: str, key: str) -> dict[str, Any] | str:

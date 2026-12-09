@@ -1051,7 +1051,8 @@ class TestNonRetriableToolErrors:
         }
         result = check_tool_results(state)
         guidance = result["messages"][0]
-        assert "failed after multiple retries" in guidance.content.lower()
+        assert "cannot work right now" in guidance.content.lower()
+        assert "your other tools" in guidance.content
 
     def test_retriable_error_still_gets_retry_guidance(self) -> None:
         state: AgentState = {
