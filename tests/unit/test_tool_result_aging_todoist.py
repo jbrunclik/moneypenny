@@ -9,12 +9,22 @@ what the agent edits from; a 56k task list may still be aged.
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator
+from unittest.mock import patch
 
+import pytest
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMessage
 
 from src.agent.tool_result_aging import AGED_TRUNCATION_MARKER, age_consumed_tool_messages
 
 _LONG = "Plan step. " * 1000  # ~11k chars
+
+
+@pytest.fixture(autouse=True)
+def _no_budget() -> Iterator[None]:
+    """Every consumed result is aged (the budget is pinned in test_tool_result_budget)."""
+    with patch("src.agent.tool_result_aging.Config.AGENT_TOOL_RESULTS_BUDGET_CHARS", 0):
+        yield
 
 
 def _round(call_id: str, action: str) -> list[BaseMessage]:

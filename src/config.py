@@ -1131,6 +1131,13 @@ class Config:
     AGENT_AGED_TOOL_RESULT_MAX_CHARS: int = int(
         os.getenv("AGENT_AGED_TOOL_RESULT_MAX_CHARS", "2000")
     )
+    # Consumed results are aged only while the turn's tool results exceed this
+    # many chars (a file or image counts as 20,000), oldest first: a briefing's
+    # calendar, a task list or a file compared with a second one stay whole,
+    # research loops are still trimmed (Dec 9 2026). 0 ages every consumed result.
+    AGENT_TOOL_RESULTS_BUDGET_CHARS: int = int(
+        os.getenv("AGENT_TOOL_RESULTS_BUDGET_CHARS", "60000")
+    )
 
     # How long a restored Garmin Connect session is reused before being rebuilt.
     # Rebuilding costs two extra HTTP round trips to Garmin (profile + settings

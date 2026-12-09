@@ -10,10 +10,21 @@ before. The events are what the answer is written from.
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator
+from unittest.mock import patch
 
+import pytest
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMessage
 
 from src.agent.tool_result_aging import AGED_TRUNCATION_MARKER, age_consumed_tool_messages
+
+
+@pytest.fixture(autouse=True)
+def _no_budget() -> Iterator[None]:
+    """Every consumed result is aged (the budget is pinned in test_tool_result_budget)."""
+    with patch("src.agent.tool_result_aging.Config.AGENT_TOOL_RESULTS_BUDGET_CHARS", 0):
+        yield
+
 
 _EVENTS = [{"id": f"e{i}", "summary": f"Meeting {i}", "description": "x" * 1500} for i in range(9)]
 

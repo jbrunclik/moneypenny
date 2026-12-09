@@ -164,6 +164,13 @@ The review itself changes nothing in production and edits nothing but
   "Spend"); any day past `SPEND_WARNING_DAILY_USD`; the share of spend in
   deleted chats.
 - Model mix: a cheaper model doing well enough is a saving to propose.
+- Tool-result budget (from Dec 9 2026; [agent-graph.md](architecture/agent-graph.md)):
+  "Aged oversized tool result" / "Aged multimodal tool result" lines by `tool`
+  against the 7 days before (Dec 2-9: research 42, web_search 33, garmin_connect 26,
+  search_conversations 24, search_memory 12, retrieve_file 9 multimodal), and input
+  tokens per turn in `message_costs` - fewer cuts with a clear rise in input tokens
+  means `AGENT_TOOL_RESULTS_BUDGET_CHARS` is too high; answers that still say a
+  result was cut or partial mean it is too low.
 - Todoist `add_tasks` / `list_completed` (from Nov 19 2026; [todoist.md](features/todoist.md#task-actions)):
   "todoist called" lines by `action`, `add_tasks` `task_count`, and turns that
   still chained 3+ `add_task` calls - a multi-task request should be one call.

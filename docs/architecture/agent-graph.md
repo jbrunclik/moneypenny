@@ -107,9 +107,17 @@ is no writer and the call is a no-op. `retry` is deliberately **not** journaled 
 - a momentary status a resumed client has no reason to replay.
 
 Before each model call, tool results the model has already consumed are **aged**
-(`_age_consumed_tool_messages`): multimodal content (fetched PDFs/images, screenshots)
-becomes a stub and long text is cut to `AGENT_AGED_TOOL_RESULT_MAX_CHARS` (2000), since
-every `ToolMessage` is otherwise re-sent on each loop iteration. A round that only
+(`age_consumed_tool_messages`) once the turn's tool results pass
+`AGENT_TOOL_RESULTS_BUDGET_CHARS` (60,000; a file or image counts as 20,000): oldest
+first, multimodal content (fetched PDFs/images, screenshots) becomes a stub and long
+text is cut to `AGENT_AGED_TOOL_RESULT_MAX_CHARS` (2000) until the turn fits, since
+every `ToolMessage` is otherwise re-sent on each loop iteration. Under the budget
+nothing is cut (Dec 9 2026): aging every consumed result had cut a briefing's calendar
+to three events after one memory round, and a task list, a stored program or the first
+of two compared files the same way - in 7 days of the journal the cuts were mostly
+`research` (median 34k chars), `web_search`, Garmin (up to 250k) and file/chat reads,
+which the budget still trims. Each cut is logged once (`Aged oversized tool result`,
+`Aged multimodal tool result`). A round that only
 called extract-only tools (`set_conversation_title`, sent without answer text) does
 not count as consuming: aging after it cut research to 2000 chars before the model
 wrote a word, and the answer lost its sources (48 prod turns in 14 days, Oct 2026).
@@ -289,7 +297,7 @@ A checkpoint raises `TurnCancelled`. Like `ApprovalRequestedException` it is con
 - [tools/turn_usage.py](../../src/agent/tools/turn_usage.py) - per-turn tool-call counts behind search escalation and the fetch nudge
 - [turn_budget.py](../../src/agent/turn_budget.py) - limits, the stop and the final reply; [tool_loops.py](../../src/agent/tool_loops.py) - the loop detector
 - [messages/stopped-early.ts](../../web/src/components/messages/stopped-early.ts) - stopped-early note + Continue
-- [config.py](../../src/config.py) - `AGENT_MAX_TOOL_RETRIES`, `TURN_*` (turn budgets), `AGENT_AGED_TOOL_RESULT_MAX_CHARS`, `AGENT_MAX_RETRIES`, `AGENT_MODEL_SDK_MAX_RETRIES`, `AGENT_RETRY_*`, `WEB_SEARCH_ESCALATE_MAX_SOURCES`
+- [config.py](../../src/config.py) - `AGENT_MAX_TOOL_RETRIES`, `TURN_*` (turn budgets), `AGENT_AGED_TOOL_RESULT_MAX_CHARS`, `AGENT_TOOL_RESULTS_BUDGET_CHARS`, `AGENT_MAX_RETRIES`, `AGENT_MODEL_SDK_MAX_RETRIES`, `AGENT_RETRY_*`, `WEB_SEARCH_ESCALATE_MAX_SOURCES`
 
 ## Testing
 

@@ -1,6 +1,7 @@
 """Unit tests for graph behavior: self-correction, routing, and stateless compilation."""
 
 import json
+from collections.abc import Iterator
 from typing import Any
 from unittest.mock import MagicMock, patch
 
@@ -639,7 +640,15 @@ class TestAgeConsumedToolMessages:
     through untouched - the model has not seen them yet. Older results are
     re-sent on every loop iteration after the model consumed them, so
     multimodal content becomes a stub and long text is truncated.
+
+    The budget is 0 here (every consumed result is aged); the budget itself
+    is pinned in test_tool_result_budget.py.
     """
+
+    @pytest.fixture(autouse=True)
+    def _no_budget(self) -> Iterator[None]:
+        with patch("src.agent.tool_result_aging.Config.AGENT_TOOL_RESULTS_BUDGET_CHARS", 0):
+            yield
 
     def _messages_two_rounds(self) -> list:
         pdf_content = [
