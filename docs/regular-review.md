@@ -307,7 +307,7 @@ hold per-person numbers; the repo is public).
   turns is a prompt to retune the gate prompt. Since Nov 26 2026 `high` is a
   verdict only (those turns run at the model's own, `medium` on Hydrogen):
   `high` turns still far dearer or slower than `medium` ones mean the deep
-  level was set again, or Carbon chats dominate them.
+  level was set again, or Carbon chats dominate them. Baseline (Hydrogen chat turns Nov 27 - Dec 9 2026, deep level unset): `high` 82 turns at $0.115 against `medium` 194 at $0.080, from 2.46 tool rounds against 1.35 and a lookup on 49% against 24% - on turns without tools the two match (output p50 1,886 / 2,030 tokens, $0.055 / $0.056). Compare tool-free turns: a gap there means a deeper level.
 
 ## 4. Answer quality
 
