@@ -19,7 +19,7 @@ from src.auth.google_calendar import (
 )
 from src.config import Config
 from src.db.models import db
-from src.utils.clock import local_date_start, to_api, utc_now
+from src.utils.clock import app_tz, local_date_start, local_day_start, to_api, utc_now
 from src.utils.logging import get_logger
 
 logger = get_logger(__name__)
@@ -64,14 +64,29 @@ def _get_google_calendar_access_token() -> tuple[str, str | None] | None:
     return access_token, user.google_calendar_email
 
 
+def _bound(value: str) -> datetime:
+    """A time_min/time_max as an aware datetime (a bound without an offset is
+    the app's local time)."""
+    moment = datetime.fromisoformat(value.replace("Z", "+00:00"))  # tz-naive: offset checked below
+    return moment if moment.tzinfo else moment.replace(tzinfo=app_tz())
+
+
 def _calendar_time_range(
     time_min: str | None, time_max: str | None, default_days: int = 7
 ) -> tuple[str, str]:
+    """(time_min, time_max): a half range keeps the half given and spans
+    default_days from it; none starts at local midnight today. Dec 9 2026: a
+    lone bound was dropped for "the next 7 days from now", and "now" lost the
+    day's earlier meetings."""
     if time_min and time_max:
         return time_min, time_max
-    start = utc_now()
-    end = start + timedelta(days=default_days)
-    return to_api(start), to_api(end)
+    span = timedelta(days=default_days)
+    if time_min:
+        return time_min, to_api(_bound(time_min) + span)
+    if time_max:
+        return to_api(_bound(time_max) - span), time_max
+    start = local_day_start(utc_now())
+    return to_api(start), to_api(start + span)
 
 
 def _send_calendar_request(

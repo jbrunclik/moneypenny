@@ -139,7 +139,9 @@ which would let injected web content plant sticky memories.) The prompt states h
 model to call the **`search_memory`** tool before claiming it doesn't know
 something about the user. `search_memory` matches by substring AND by embedding
 cosine similarity (`MEMORY_SEARCH_MIN_SIMILARITY`), returning ids so
-patch/delete work on unlisted entries. This bounds the per-turn token cost of
+patch/delete work on unlisted entries. It shows at most 10; more matches open with
+"Found 10 of N matching memories (search with a narrower query for the rest)" (Dec 9
+2026: 10 hits had read as every match). This bounds the per-turn token cost of
 a bank approaching the 200-entry cap.
 
 ### Condensed memories (Nov 15 2026)

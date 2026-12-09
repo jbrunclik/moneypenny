@@ -85,6 +85,10 @@ A `create_event` or `update_event` with `attendees` waits on an approval card, i
 `incomplete` note telling the model to narrow the range or raise `max_results` before
 saying that's everything - a cut list was read as the whole day.
 
+**Ranges (Dec 2026):** with only `time_min` (or only `time_max`) `list_events` spans 7 days
+from (or up to) it - a lone bound used to be dropped for the next 7 days from now; with
+neither it starts at local midnight today, not "now", so today's earlier meetings list.
+
 **Every selected calendar (Dec 2026):** `list_events` without a `calendar_id`, or with
 `primary`, lists every calendar selected in Settings and merges them in start order
 (each event tagged with its `calendar_id`, one meeting on two calendars once); a calendar

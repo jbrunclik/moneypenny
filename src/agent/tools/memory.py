@@ -764,6 +764,7 @@ def search_memory(query: str) -> str:
             if ref_id not in matched_ids:
                 matched_ids.append(ref_id)
 
+    found = len(matched_ids)
     matched_ids = matched_ids[:_SEARCH_MEMORY_MAX_RESULTS]
     logger.info(
         "Memory search via tool",
@@ -776,7 +777,15 @@ def search_memory(query: str) -> str:
             "if it still finds nothing, the user has not told you this."
         )
 
-    lines = [f"Found {len(matched_ids)} matching memor{'y' if len(matched_ids) == 1 else 'ies'}:"]
+    shown = len(matched_ids)
+    if found > shown:
+        # Dec 9 2026: 10 of more hits read as every match
+        lines = [
+            f"Found {shown} of {found} matching memories (search with a narrower query "
+            "for the rest):"
+        ]
+    else:
+        lines = [f"Found {shown} matching memor{'y' if shown == 1 else 'ies'}:"]
     lines.extend(_search_line(by_id[memory_id]) for memory_id in matched_ids)
     return "\n".join(lines)
 

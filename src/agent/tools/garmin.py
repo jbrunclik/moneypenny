@@ -341,15 +341,24 @@ def _activities_result(
     start = start_date or (local_today() - timedelta(days=90)).isoformat()
     end = end_date or local_today().isoformat()
     result = safe_api_call(garmin, "get_activities_by_date", start, end, activity_type)
+    total = len(result) if isinstance(result, list) else 0
     if isinstance(result, list):
-        result = result[:limit] if limit else result[:10]
-    return json.dumps(
-        {
-            "action": "get_activities",
-            "count": len(result) if isinstance(result, list) else 0,
-            "activities": strip_bulky_fields(result, max_list_items=50),
-        }
-    )
+        result = result[: limit or 10]
+    shown = len(result) if isinstance(result, list) else 0
+    payload: dict[str, object] = {
+        "action": "get_activities",
+        "count": shown,
+        "activities": strip_bulky_fields(result, max_list_items=50),
+    }
+    # Dec 9 2026: the newest 10 came back as count 10, read as every activity
+    # in the range ("how many runs this month?")
+    if total > shown:
+        payload["total_in_range"] = total
+        payload["incomplete"] = (
+            f"{total - shown} more activities in {start}..{end}. Raise limit (or narrow "
+            "the dates) before counting or saying that's all."
+        )
+    return json.dumps(payload)
 
 
 def _trend_result(
