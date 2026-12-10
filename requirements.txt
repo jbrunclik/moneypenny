@@ -99,9 +99,9 @@ frozenlist==1.8.0
     # via
     #   aiohttp
     #   aiosignal
-garminconnect==0.3.21
+garminconnect==0.3.22
     # via -r requirements.in
-google-auth==2.62.0
+google-auth[requests]==2.62.0
     # via google-genai
 google-genai==3.7.0
     # via
@@ -123,21 +123,19 @@ http-ece==1.2.1
     # via pywebpush
 httpcore==1.0.9
     # via httpx
-httpcore2==2.17.2 ; sys_platform != 'emscripten'
+httpcore2==2.18.0
     # via httpx2
 httpx==0.29.0
     # via
     #   -r requirements.in
     #   langchain-core
     #   langgraph-sdk
-httpx2==2.17.2
+httpx2==2.18.0
     # via
     #   -r requirements.in
     #   google-genai
     #   langsmith
     #   openai
-httpx2-jsfetch==1.0 ; sys_platform == 'emscripten'
-    # via httpx2
 idna==3.20
     # via
     #   anyio
@@ -160,7 +158,7 @@ jsonpointer==3.4
     # via
     #   jsonpatch
     #   langchain-core
-langchain-core==1.9.0
+langchain-core==1.9.2
     # via
     #   -r requirements.in
     #   langchain-google-genai
@@ -258,9 +256,9 @@ pyasn1==0.6.5
     # via pyasn1-modules
 pyasn1-modules==0.4.2
     # via google-auth
-pycparser==3.12 ; implementation_name != 'PyPy'
+pycparser==3.12
     # via cffi
-pydantic==2.14.4
+pydantic[email]==2.14.4
     # via
     #   -r requirements.in
     #   apiflask
@@ -291,8 +289,6 @@ pytz==2026.5
     # via dateparser
 pywebpush==2.5.0
     # via -r requirements.in
-pywin32==312 ; sys_platform == 'win32'
-    # via docker
 pyyaml==6.0.4
     # via
     #   -r requirements.in
@@ -336,7 +332,7 @@ tiktoken==0.14.0
     # via langchain-openai
 trafilatura==2.4.0
     # via -r requirements.in
-truststore==0.10.5 ; sys_platform != 'emscripten'
+truststore==0.10.5
     # via
     #   httpcore2
     #   httpx2
@@ -359,10 +355,7 @@ typing-extensions==4.16.0
 typing-inspection==0.4.4
     # via pydantic
 tzdata==2026.5
-    # via
-    #   garminconnect
-    #   python-dateutil
-    #   tzlocal
+    # via python-dateutil
 tzlocal==5.4.5
     # via dateparser
 ua-generator==2.1.7
