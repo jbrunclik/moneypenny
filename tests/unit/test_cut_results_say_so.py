@@ -134,3 +134,23 @@ class TestCalendarRange:
         start, _ = _listed_range()
         local = start.astimezone(app_tz())
         assert (local.hour, local.minute) == (0, 0)
+
+    @pytest.mark.parametrize(
+        "args",
+        [
+            {"time_min": "2026-12-10T00:00:00", "time_max": "2026-12-10T23:59:59"},
+            {"time_min": "2026-12-10T00:00:00"},
+            {"time_max": "2026-12-10T23:59:59"},
+        ],
+    )
+    def test_bounds_without_an_offset_are_sent_as_local_time_with_one(
+        self, args: dict[str, str]
+    ) -> None:
+        """Dec 10 2026: the briefing prefetch sent "2026-12-10T00:00:00" and
+        Google rejected the whole list with 400 Bad Request - it requires an
+        RFC 3339 offset - so the morning briefing had no calendar."""
+        start, end = _listed_range(**args)
+        assert start.tzinfo is not None and end.tzinfo is not None
+        for key, sent in (("time_min", start), ("time_max", end)):
+            if key in args:
+                assert sent == datetime.fromisoformat(args[key]).replace(tzinfo=app_tz())

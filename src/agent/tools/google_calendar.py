@@ -77,14 +77,16 @@ def _calendar_time_range(
     """(time_min, time_max): a half range keeps the half given and spans
     default_days from it; none starts at local midnight today. Dec 9 2026: a
     lone bound was dropped for "the next 7 days from now", and "now" lost the
-    day's earlier meetings."""
-    if time_min and time_max:
-        return time_min, time_max
+    day's earlier meetings. Every bound goes out with an offset: Google
+    rejects one without (400 Bad Request), and the Dec 10 2026 briefing
+    prefetch sent local "YYYY-MM-DDT00:00:00"."""
     span = timedelta(days=default_days)
+    if time_min and time_max:
+        return to_api(_bound(time_min)), to_api(_bound(time_max))
     if time_min:
-        return time_min, to_api(_bound(time_min) + span)
+        return to_api(_bound(time_min)), to_api(_bound(time_min) + span)
     if time_max:
-        return to_api(_bound(time_max) - span), time_max
+        return to_api(_bound(time_max) - span), to_api(_bound(time_max))
     start = local_day_start(utc_now())
     return to_api(start), to_api(start + span)
 
