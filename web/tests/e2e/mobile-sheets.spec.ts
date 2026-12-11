@@ -4,7 +4,7 @@
  */
 import type { Page } from '@playwright/test';
 import { test, expect } from '../global-setup';
-import { appReady } from './waits';
+import { appReady, pageSettled } from './waits';
 
 test.use({ viewport: { width: 375, height: 812 } });
 
@@ -17,8 +17,14 @@ async function openRenamePrompt(page: Page): Promise<void> {
   await page.fill('#message-input', 'Sheet test');
   await page.click('#send-btn');
   await page.waitForSelector('.message.assistant:not(.streaming)', { timeout: 15000 });
+  // Hover only once the drawer is open and done sliding: a hover on a row
+  // still off-screen retried "outside of the viewport" for 30 s (WebKit,
+  // Dec 8 2026, at load ~20). If the drawer got shut, this says so instead
   await page.click('#menu-btn');
+  await expect(page.locator('#sidebar')).toHaveClass(/\bopen\b/);
+  await pageSettled(page);
   const row = page.locator('.conversation-item-wrapper').first();
+  await expect(row).toBeInViewport();
   await row.hover();
   // No force: a forced click lands on whatever is at the button's old spot -
   // the row re-renders when the chat's title arrives, and it once hit Pin
