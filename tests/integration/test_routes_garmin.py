@@ -6,6 +6,7 @@ from flask.testing import FlaskClient
 
 from src.auth.garmin_auth import GarminAuthError, GarminMfaRequired
 from src.db.models import Database, User
+from src.services import garmin_session
 
 
 class TestConnectGarmin:
@@ -169,6 +170,12 @@ class TestDisconnectGarmin:
 class TestGetGarminStatus:
     """Tests for GET /auth/garmin/status."""
 
+    def setup_method(self) -> None:
+        garmin_session.clear_sessions()
+
+    def teardown_method(self) -> None:
+        garmin_session.clear_sessions()
+
     def test_status_not_connected(self, client: FlaskClient, auth_headers: dict[str, str]) -> None:
         """Should return not connected when no token stored."""
         response = client.get("/auth/garmin/status", headers=auth_headers)
@@ -188,7 +195,7 @@ class TestGetGarminStatus:
         """Should return connected status when valid token stored."""
         test_database.update_user_garmin_token(test_user.id, "base64-token-string")
 
-        with patch("src.api.routes.garmin.create_client_from_tokens") as mock_create:
+        with patch("src.services.garmin_session.create_client_from_tokens") as mock_create:
             mock_garmin_client = MagicMock()
             mock_create.return_value = mock_garmin_client
 
@@ -209,7 +216,7 @@ class TestGetGarminStatus:
         """Should return needs_reconnect=True when stored token is expired or invalid."""
         test_database.update_user_garmin_token(test_user.id, "expired-token-string")
 
-        with patch("src.api.routes.garmin.create_client_from_tokens") as mock_create:
+        with patch("src.services.garmin_session.create_client_from_tokens") as mock_create:
             mock_create.side_effect = GarminAuthError(
                 "Session expired. Please reconnect your Garmin account."
             )
@@ -220,6 +227,25 @@ class TestGetGarminStatus:
         data = response.get_json()
         assert data["connected"] is True
         assert data["needs_reconnect"] is True
+
+    def test_status_saves_tokens_refreshed_while_checking(
+        self,
+        client: FlaskClient,
+        auth_headers: dict[str, str],
+        test_user: User,
+        test_database: Database,
+    ) -> None:
+        """Restoring the session may refresh the tokens; an unsaved refresh
+        left the stored ones stale and killed the session (Dec 2026)."""
+        test_database.update_user_garmin_token(test_user.id, "tok-stored")
+        garmin_client = MagicMock()
+        garmin_client.client.dumps.return_value = "tok-refreshed"
+
+        with patch("src.auth.garmin_auth._new_garmin", return_value=garmin_client):
+            response = client.get("/auth/garmin/status", headers=auth_headers)
+
+        assert response.get_json()["needs_reconnect"] is False
+        assert test_database.get_user_by_id(test_user.id).garmin_token == "tok-refreshed"
 
     def test_status_requires_auth(self, client: FlaskClient) -> None:
         """Should return 401 without authentication."""

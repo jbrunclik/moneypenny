@@ -29,10 +29,10 @@ from src.auth.garmin_auth import (
     GarminMfaRequired,
     authenticate,
     authenticate_with_mfa,
-    create_client_from_tokens,
 )
 from src.auth.jwt_auth import require_auth
 from src.db.models import User, db
+from src.services.garmin_session import get_client, persist_tokens_if_changed
 from src.utils.clock import to_api
 from src.utils.logging import get_logger
 
@@ -142,14 +142,17 @@ def get_garmin_status(user: User) -> dict[str, Any]:
     needs_reconnect = False
 
     if connected and current_user.garmin_token:
-        try:
-            create_client_from_tokens(current_user.garmin_token)
-        except GarminAuthError:
+        # Restoring the session may refresh the tokens: save them, or the
+        # stored ones go stale and the session dies (Dec 2026)
+        garmin = get_client(user.id)
+        if garmin is None:
             logger.warning(
                 "Garmin token invalid - user needs to reconnect",
                 extra={"user_id": user.id},
             )
             needs_reconnect = True
+        else:
+            persist_tokens_if_changed(user.id, garmin)
 
         if current_user.garmin_connected_at:
             connected_at = to_api(current_user.garmin_connected_at)

@@ -23,9 +23,9 @@ from src.agent.tools.garmin_payloads import (
     slim_lap,
     strip_bulky_fields,
 )
-from src.agent.tools.garmin_session import get_client, persist_tokens_if_changed
 from src.agent.tools.garmin_trends import TREND_METRICS, GarminJson, trend_range, trend_rows
 from src.agent.tools.integration_status import not_connected_result
+from src.services.garmin_session import get_client, persist_tokens_if_changed
 from src.utils.clock import local_today
 from src.utils.logging import get_logger
 

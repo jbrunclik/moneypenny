@@ -7,7 +7,7 @@ from collections.abc import Callable
 from datetime import timedelta
 from typing import Any
 
-from src.auth.garmin_auth import create_client_from_tokens
+from src.services.garmin_session import get_client, persist_tokens_if_changed
 from src.services.planner.models import PlannerHealthSummary
 from src.utils.clock import local_today
 from src.utils.logging import get_logger
@@ -104,12 +104,20 @@ _METRICS: tuple[tuple[_MetricFetch, str], ...] = (
 
 def fetch_health_summary(
     garmin_token: str | None,
+    user_id: str | None,
 ) -> tuple[PlannerHealthSummary | None, str | None]:
-    """Fetch today's Garmin health summary; (None, None) when Garmin isn't connected."""
-    if not garmin_token:
+    """Fetch today's Garmin health summary; (None, None) when Garmin isn't connected.
+
+    The session comes from the per-user cache, and tokens refreshed while
+    fetching are saved: an unsaved refresh left the stored ones stale and
+    killed the session (Dec 2026).
+    """
+    if not garmin_token or not user_id:
         return None, None
     try:
-        garmin = create_client_from_tokens(garmin_token)
+        garmin = get_client(user_id)
+        if garmin is None:
+            return None, "Garmin session expired. Please reconnect in Settings."
         today_str = local_today().isoformat()
         summary = PlannerHealthSummary()
         for fetch, failure in _METRICS:
@@ -117,11 +125,9 @@ def fetch_health_summary(
                 fetch(garmin, today_str, summary)
             except Exception as e:  # best-effort metric; the dashboard shows the rest
                 logger.debug(failure, extra={"error": str(e)}, exc_info=True)
+        persist_tokens_if_changed(user_id, garmin)
         return summary, None
 
     except Exception as e:
-        error_str = str(e).lower()
-        if "expired" in error_str or "unauthorized" in error_str:
-            return None, "Garmin session expired. Please reconnect in Settings."
         logger.exception("Garmin dashboard fetch failed", extra={"error": str(e)})
         return None, f"Garmin error: {e}"

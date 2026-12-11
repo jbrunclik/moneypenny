@@ -16,7 +16,6 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from src.agent.tool_results import set_current_request_id
-from src.agent.tools import garmin_session
 from src.agent.tools.agent_kv import kv_store
 from src.agent.tools.turn_usage import (
     get_tool_call_count,
@@ -24,6 +23,7 @@ from src.agent.tools.turn_usage import (
     reset_turn_usage,
 )
 from src.auth.garmin_auth import GarminAuthError
+from src.services import garmin_session
 from src.utils.json_merge import merge_patch
 
 
@@ -201,7 +201,7 @@ class TestGarminSessionCache:
         with (
             patch("src.db.models.db.get_user_by_id", return_value=self._user("tok-a")),
             patch(
-                "src.agent.tools.garmin_session.create_client_from_tokens",
+                "src.services.garmin_session.create_client_from_tokens",
                 return_value=MagicMock(),
             ) as mock_create,
         ):
@@ -215,7 +215,7 @@ class TestGarminSessionCache:
         """A reconnect rewrites the token; every worker must drop its session."""
         with (
             patch(
-                "src.agent.tools.garmin_session.create_client_from_tokens",
+                "src.services.garmin_session.create_client_from_tokens",
                 side_effect=lambda t: MagicMock(name=t),
             ) as mock_create,
         ):
@@ -235,7 +235,7 @@ class TestGarminSessionCache:
         with (
             patch("src.db.models.db.get_user_by_id", return_value=self._user("tok-a")),
             patch(
-                "src.agent.tools.garmin_session.create_client_from_tokens",
+                "src.services.garmin_session.create_client_from_tokens",
                 # create_client_from_tokens wraps every failure in GarminAuthError
                 side_effect=GarminAuthError("session expired"),
             ),
@@ -247,12 +247,12 @@ class TestGarminSessionCache:
         client = MagicMock()
         with (
             patch("src.db.models.db.get_user_by_id", return_value=self._user("tok-a")),
-            patch("src.agent.tools.garmin_session.create_client_from_tokens", return_value=client),
+            patch("src.services.garmin_session.create_client_from_tokens", return_value=client),
         ):
             garmin_session.get_client("u1")
 
         with (
-            patch("src.agent.tools.garmin_session.refresh_and_serialize", return_value="tok-a"),
+            patch("src.services.garmin_session.refresh_and_serialize", return_value="tok-a"),
             patch("src.db.models.db.update_user_garmin_token") as mock_update,
         ):
             garmin_session.persist_tokens_if_changed("u1", client)
@@ -263,14 +263,12 @@ class TestGarminSessionCache:
         client = MagicMock()
         with (
             patch("src.db.models.db.get_user_by_id", return_value=self._user("tok-a")),
-            patch("src.agent.tools.garmin_session.create_client_from_tokens", return_value=client),
+            patch("src.services.garmin_session.create_client_from_tokens", return_value=client),
         ):
             garmin_session.get_client("u1")
 
         with (
-            patch(
-                "src.agent.tools.garmin_session.refresh_and_serialize", return_value="tok-rotated"
-            ),
+            patch("src.services.garmin_session.refresh_and_serialize", return_value="tok-rotated"),
             patch("src.db.models.db.update_user_garmin_token") as mock_update,
         ):
             garmin_session.persist_tokens_if_changed("u1", client)
@@ -286,13 +284,11 @@ class TestGarminSessionCache:
         client = MagicMock()
         with (
             patch("src.db.models.db.get_user_by_id", return_value=self._user("tok-a")),
-            patch("src.agent.tools.garmin_session.create_client_from_tokens", return_value=client),
+            patch("src.services.garmin_session.create_client_from_tokens", return_value=client),
         ):
             garmin_session.get_client("u1")
         with (
-            patch(
-                "src.agent.tools.garmin_session.refresh_and_serialize", return_value="tok-rotated"
-            ),
+            patch("src.services.garmin_session.refresh_and_serialize", return_value="tok-rotated"),
             patch("src.db.models.db.update_user_garmin_token"),
         ):
             garmin_session.persist_tokens_if_changed("u1", client)

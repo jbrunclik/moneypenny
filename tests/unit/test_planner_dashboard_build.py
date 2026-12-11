@@ -2,7 +2,7 @@
 
 Pins the full dashboard output for a fixed set of Todoist, Google Calendar,
 Garmin and weather responses, plus each source's error handling. Only the
-outer seams are faked: ``httpx.get``, the Garmin client factory, the weather
+outer seams are faked: ``httpx.get``, the Garmin session lookup, the weather
 lookup and the database.
 """
 
@@ -17,11 +17,12 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from src.config import Config
+from src.services import garmin_session
 from src.services.planner.dashboard import build_planner_dashboard
 from src.utils.clock import local_today
 from src.utils.weather import WeatherForecast, WeatherPeriod
 
-GARMIN_SEAM = "src.services.planner.garmin.create_client_from_tokens"
+GARMIN_SEAM = "src.services.planner.garmin.get_client"
 WEATHER_SEAM = "src.services.planner.weather.get_weather_for_location"
 
 TODAY = local_today()  # the household day, as the dashboard builds it
@@ -475,7 +476,7 @@ def _build(db: FakeDb | None = None, **tokens: Any) -> Any:
         todoist_token=tokens.get("todoist"),
         calendar_token=tokens.get("calendar"),
         garmin_token=tokens.get("garmin"),
-        user_id="user-1" if db else None,
+        user_id="user-1",
         force_refresh=tokens.get("force_refresh", False),
         db=db,
     )
@@ -498,7 +499,8 @@ class TestFullDashboard:
 
         weather.assert_called_once_with("Prague", db=db, force_refresh=False)
         assert db.cache_calls == [("user-1", asdict(dashboard), Config.DASHBOARD_CACHE_TTL_SECONDS)]
-        assert db._pool.close_thread_connection.call_count == 2
+        # calendar, Garmin and weather read the db in pool threads
+        assert db._pool.close_thread_connection.call_count == 3
 
     def test_a_cached_dashboard_round_trips_without_fetching(
         self, http: FakeHttp, weather: MagicMock
@@ -633,9 +635,8 @@ class TestGarminSection:
         assert summary.training_readiness == {"score": 40, "level": "LOW"}
         assert summary.hrv_status == "UNBALANCED"
 
-    @pytest.mark.parametrize("message", ["Token expired", "401 Unauthorized"])
-    def test_an_expired_session_asks_to_reconnect(self, http: FakeHttp, message: str) -> None:
-        with patch(GARMIN_SEAM, side_effect=RuntimeError(message)):
+    def test_an_expired_session_asks_to_reconnect(self, http: FakeHttp) -> None:
+        with patch(GARMIN_SEAM, return_value=None):  # the session could not be restored
             dashboard = _build(garmin="gm")
 
         assert dashboard.health_summary is None
@@ -646,6 +647,27 @@ class TestGarminSection:
             dashboard = _build(garmin="gm")
 
         assert dashboard.garmin_error == "Garmin error: boom"
+
+    def test_tokens_refreshed_while_fetching_are_saved(self, http: FakeHttp) -> None:
+        """Restoring the session may refresh the tokens; an unsaved refresh
+        left the stored ones stale and killed the session (Dec 2026)."""
+        client = _garmin_client()
+        client.client = MagicMock()  # type: ignore[attr-defined]
+        client.client.dumps.return_value = "tok-refreshed"  # type: ignore[attr-defined]
+        client.login = MagicMock()  # type: ignore[attr-defined]
+        user = MagicMock(garmin_token="gm")
+        garmin_session.clear_sessions()
+
+        with (
+            patch("src.auth.garmin_auth._new_garmin", return_value=client),
+            patch("src.db.models.db.get_user_by_id", return_value=user),
+            patch("src.db.models.db.update_user_garmin_token") as save,
+        ):
+            dashboard = _build(FakeDb(), garmin="gm")
+
+        garmin_session.clear_sessions()
+        assert dashboard.health_summary is not None
+        save.assert_called_once_with("user-1", "tok-refreshed")
 
 
 class TestWeatherSection:

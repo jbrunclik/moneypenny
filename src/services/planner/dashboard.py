@@ -92,6 +92,15 @@ def _fetch_calendar(
         _close_thread_pool_connections(db)
 
 
+def _fetch_garmin(
+    garmin_token: str | None, user_id: str | None, db: object
+) -> tuple[PlannerHealthSummary | None, str | None]:
+    try:
+        return fetch_health_summary(garmin_token, user_id)
+    finally:
+        _close_thread_pool_connections(db)
+
+
 def _fetch_weather(db: Any, force_refresh: bool) -> tuple[WeatherForecast | None, str | None]:
     try:
         return fetch_forecast(db, force_refresh)
@@ -111,7 +120,7 @@ def _fetch_sources(
     with ThreadPoolExecutor(max_workers=4) as executor:
         todoist_future = executor.submit(_fetch_todoist, todoist_token)
         calendar_future = executor.submit(_fetch_calendar, calendar_token, user_id, db)
-        garmin_future = executor.submit(fetch_health_summary, garmin_token)
+        garmin_future = executor.submit(_fetch_garmin, garmin_token, user_id, db)
         weather_future = executor.submit(_fetch_weather, db, force_refresh)
 
         tasks, overdue_tasks, todoist_error = todoist_future.result()
