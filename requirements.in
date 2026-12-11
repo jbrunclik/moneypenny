@@ -16,12 +16,12 @@ langgraph>=1.2.25
 langchain-google-genai>=4.5.4
 langchain-openai>=1.8.8  # OpenAI models on Microsoft Foundry (Responses API)
 openai>=3.66.0  # its error types classify retries and fallbacks (src/agent/retry.py)
-langchain-core>=1.9.0
+langchain-core>=1.9.2
 pyjwt>=2.15.1
 
 # Web tools
 httpx>=0.29.0
-httpx2>=2.17.2  # google-genai 3.x's HTTP client; retry.py matches its errors
+httpx2>=2.18.0  # google-genai 3.x's HTTP client; retry.py matches its errors
 beautifulsoup4>=4.15.0
 html2text>=2025.4.15
 trafilatura>=2.4.0
@@ -35,7 +35,7 @@ docker>=7.2,<8
 langdetect>=1.0.9
 
 # Garmin Connect integration
-garminconnect>=0.3.21
+garminconnect>=0.3.22
 
 # Schedule parsing
 croniter>=7.0.0

@@ -6,7 +6,7 @@
 ruff>=0.17.5  # 0.16 formats code blocks inside Markdown (skills) - keep local and CI alike
 mypy>=2.4.1
 types-croniter>=6.2.4.20261122
-types-PyYAML>=6.0.12.20261122
+types-PyYAML>=6.0.12.20261206
 
 pytest>=9.2.0
 pytest-cov>=4.0
