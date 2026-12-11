@@ -865,11 +865,9 @@ class Config:
     MEMORY_REVIEW_EVERY_TURNS: int = int(os.getenv("MEMORY_REVIEW_EVERY_TURNS", "6"))
     MEMORY_REVIEW_MAX_TURNS: int = int(os.getenv("MEMORY_REVIEW_MAX_TURNS", "12"))
     MEMORY_REVIEW_MAX_OPS: int = int(os.getenv("MEMORY_REVIEW_MAX_OPS", "3"))
-    # The review waits on nobody, so it runs on Gemini's Flex tier at half price
-    # (src/agent/flex.py), falling back to standard when Flex refuses
-    MEMORY_REVIEW_FLEX = True
-    # Review passes waiting at once per worker (a Flex pass may wait up to
-    # FLEX_TIMEOUT_SECONDS, then retry on standard)
+    # Runs on standard: on Flex 60% of passes fell back after waits of p90
+    # 33 s, p99 262 s, saving ~$0.60 a month (Dec 9 2026 review; Dec 11 2026)
+    # Review passes running at once per worker
     MEMORY_REVIEW_MAX_RUNNING = 4
     # Flex queues requests (48-84 s for a tiny Hydrogen call, Nov 17 2026);
     # Google advises a client timeout of 10 minutes or more

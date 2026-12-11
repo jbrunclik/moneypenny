@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from src.agent import flex, memory_review, side_models
+from src.agent import memory_review, side_models
 from src.agent.memory_review import build_prompt, format_note, review_messages
 from src.enums import MessageRole
 
@@ -38,7 +38,6 @@ def fake_model(monkeypatch: pytest.MonkeyPatch, test_database: Database) -> _Fak
     monkeypatch.setattr(memory_review, "db", test_database)
     models = _FakeModels("[]")
     monkeypatch.setattr(side_models, "shared_genai_client", lambda: SimpleNamespace(models=models))
-    monkeypatch.setattr(flex, "shared_genai_client", lambda: SimpleNamespace(models=models))
     return models
 
 

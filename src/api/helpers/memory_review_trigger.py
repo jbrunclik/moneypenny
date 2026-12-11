@@ -30,7 +30,6 @@ from src.db.models.dataclasses import Message
 from src.db.models.timestamps import from_db, to_db
 from src.services.costs import calculate_token_cost
 from src.utils.logging import get_logger
-from src.utils.service_tier import FLEX
 
 logger = get_logger(__name__)
 
@@ -141,8 +140,8 @@ def _note_turn(
     with _running_lock:
         if conv_id in _running:
             return
-        # A Flex pass can wait minutes: bound the threads waiting at once. A
-        # skipped pass loses nothing - its cursor stays, so the next one reads it
+        # Bound the passes running at once. A skipped pass loses nothing - its
+        # cursor stays, so the next one reads it
         if len(_running) >= Config.MEMORY_REVIEW_MAX_RUNNING:
             logger.info(
                 "Memory review skipped: passes at the cap",
@@ -208,8 +207,6 @@ def _run_pass(conv_id: str, user_id: str, window: _Window) -> None:
         result = review_messages(user_id, conv_id, messages, project)
         target = _note_target(conv_id, window)
         cost = calculate_token_cost(result.model, result.input_tokens, result.output_tokens)
-        if result.service_tier == FLEX:
-            cost *= Config.FLEX_PRICE_RATIO
         _offer_reminder(user_id, conv_id, target, result)
         if target is not None:
             if result.applied:
@@ -230,7 +227,6 @@ def _run_pass(conv_id: str, user_id: str, window: _Window) -> None:
                 "reviewed_messages": len(messages),
                 "applied": len(result.applied),
                 "cost_usd": round(cost, 6),
-                "service_tier": result.service_tier,
                 "model_ms": result.model_ms,
             },
         )

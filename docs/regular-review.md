@@ -167,10 +167,11 @@ hold per-person numbers; the repo is public).
   that leaked (health, relationships, money) - any is a finding. Jana's copywriting
   chats: compare the length of the first user message in her client chats before and
   after projects (re-explaining should drop).
-- Flex memory review and defrag (from Nov 17 2026; [cost-tracking.md](features/cost-tracking.md#flex-tier-nov-17-2026)):
-  `side_costs` `memory_review` and `memory_defrag` rows by `service_tier` ('flex' or NULL = fell back
+- Flex memory defrag (from Nov 17 2026; [cost-tracking.md](features/cost-tracking.md#flex-tier-nov-17-2026)):
+  `side_costs` `memory_defrag` rows by `service_tier` ('flex' or NULL = fell back
   to standard) and "Flex call fell back" by `reason` - mostly fallbacks means Flex
-  saves nothing; "Memory review pass" `model_ms` (a minute or two is expected).
+  saves nothing. The memory review runs on standard since Dec 11 2026: its
+  "Memory review pass" `model_ms` should now be seconds, not minutes.
 - Side costs (from Nov 15 2026; [cost-tracking.md](features/cost-tracking.md)):
   `side_costs` per `feature` and `model` per week (sum of `cost_usd`, count) next to
   the chat turns' total; the nightly `memory_defrag` on Carbon from Dec 1 2026 (its

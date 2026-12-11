@@ -29,7 +29,6 @@ from src.db.models import db
 from src.utils.clock import local_today, utc_now
 from src.utils.logging import get_logger
 from src.utils.memory_ids import matching_memory_ids
-from src.utils.service_tier import STANDARD
 
 if TYPE_CHECKING:
     from src.db.models import Memory, Project
@@ -53,8 +52,6 @@ class ReviewResult:
     project_applied: list[str] = field(default_factory=list)
     input_tokens: int = 0
     output_tokens: int = 0
-    # The Gemini tier that served the call (flex bills FLEX_PRICE_RATIO)
-    service_tier: str = STANDARD
     model_ms: int = 0
     # The model that served the call, for pricing the pass
     model: str = ""
@@ -189,7 +186,6 @@ def _call_model(prompt: str) -> SideText:
         feature="memory_review",
         temperature=0.2,
         thinking_level="low",
-        flex=Config.MEMORY_REVIEW_FLEX,
     )
 
 
@@ -206,7 +202,6 @@ def review_messages(
     result = ReviewResult(
         input_tokens=answer.input_tokens,
         output_tokens=answer.output_tokens,
-        service_tier=answer.tier,
         model_ms=round((time.monotonic() - started) * 1000),
         model=answer.model,
     )

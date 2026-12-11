@@ -129,9 +129,9 @@ the `x-gemini-service-tier` response header (`served_tier`; usage_metadata
 does not carry it), so a fallback is priced at the standard rate;
 `side_costs.service_tier` is 'flex' for Flex rows and NULL otherwise.
 
-The background memory review (`MEMORY_REVIEW_FLEX`) and the nightly memory
-defrag (`MEMORY_DEFRAG_FLEX`, Carbon; its call moved from LangChain to the SDK
-with `DefragPlan` as `response_schema`, Nov 17 2026) use it. A first Carbon
+The nightly memory defrag (`MEMORY_DEFRAG_FLEX`, Carbon; its call moved from LangChain to the SDK
+with `DefragPlan` as `response_schema`, Nov 17 2026) uses it; the background memory
+review did too until Dec 11 2026, when it moved to standard (below). A first Carbon
 probe hit a 504 after 179 s: the SDK sends the client timeout as
 `X-Server-Timeout`, so the server gave up at the shared client's 180 s - with
 `FLEX_TIMEOUT_SECONDS` Carbon on Flex answered in 5-9 s. Not evals: the agent
@@ -146,6 +146,12 @@ standard call. Defrag ran on Flex 12 nights of 14 ($0.193; one 504 after the
 full 600 s). About half the reviews fall back, but the fallback costs only a
 few seconds of a background thread and the Flex half still saves ~$0.4 a
 fortnight, so both flags stay on.
+
+Re-measured Dec 9 2026 (30 days): `memory_review` ran 68 calls on Flex and 104 on
+standard (60% fell back, 94 of 95 fallbacks on 503) after waits of p90 33 s, p99
+262 s, saving ~$0.60 that month ($0.0084 against $0.0153 a call); defrag fell
+back 3 times in 23. Decided Dec 11 2026: the review runs on standard so passes
+land without the wait (`MEMORY_REVIEW_FLEX` removed); defrag keeps Flex.
 
 Thinking level: side calls go through `chat_model()`
 ([gemini_clients.py](../../src/agent/gemini_clients.py)), which sends no

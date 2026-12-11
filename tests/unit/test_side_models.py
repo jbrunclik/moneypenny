@@ -83,29 +83,28 @@ class TestRunSideText:
                 "standard", "Summarize", feature="compaction", temperature=0.3
             )
 
-        assert (result.text, result.model, result.tier) == (
-            "A summary.",
-            "gpt-6.1-terra",
-            "standard",
-        )
+        assert (result.text, result.model) == ("A summary.", "gpt-6.1-terra")
         assert (result.input_tokens, result.output_tokens) == (1000, 50)
         [row] = _rows(database)
         assert (row["feature"], row["model"]) == ("compaction", "gpt-6.1-terra")
 
-    def test_gemini_keeps_flex(self, database: Database) -> None:
+    def test_gemini_answers_on_standard(self, database: Database) -> None:
         usage = SimpleNamespace(
             prompt_token_count=10, candidates_token_count=2, thoughts_token_count=1
         )
         response = SimpleNamespace(text="ok", usage_metadata=usage, sdk_http_response=None)
         with (
             patch("src.services.model_provider.active_provider", return_value="gemini"),
-            patch.object(side_models, "generate_on_flex", return_value=response) as flex,
+            patch.object(side_models, "shared_genai_client") as client,
         ):
+            client.return_value.models.generate_content.return_value = response
             result = side_models.run_side_text(
-                "standard", "Review", feature="memory_review", temperature=0.2, flex=True
+                "standard", "Review", feature="memory_review", temperature=0.2
             )
 
-        assert flex.call_args.args[0] == "gemini-4-hydrogen"
+        call = client.return_value.models.generate_content.call_args
+        assert call.kwargs["model"] == "gemini-4-hydrogen"
+        assert call.kwargs["config"].service_tier is None
         assert (result.text, result.input_tokens, result.output_tokens) == ("ok", 10, 3)
 
 

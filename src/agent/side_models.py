@@ -23,7 +23,6 @@ from src.config import Config
 from src.services.model_provider import resolve
 from src.services.side_costs import record_side_cost
 from src.utils.model_roles import Role, provider_of
-from src.utils.service_tier import STANDARD, served_tier
 
 # Distinct (model, effort, timeout, retries) settings in use; a few each
 _MAX_CACHED_MODELS = 32
@@ -37,13 +36,12 @@ _GEMINI_LEVELS = {
 
 @dataclass(frozen=True)
 class SideText:
-    """A side call's answer, the model that gave it, its tokens and tier."""
+    """A side call's answer, the model that gave it and its tokens."""
 
     text: str
     model: str
     input_tokens: int
     output_tokens: int
-    tier: str
 
 
 @lru_cache(maxsize=_MAX_CACHED_MODELS)
@@ -122,7 +120,6 @@ def run_side_text(
     feature: str,
     temperature: float | None = None,
     thinking_level: str | None = "low",
-    flex: bool = False,
     user_id: str | None = None,
 ) -> SideText:
     """One plain-text side call on the role's model, its cost recorded.
@@ -133,16 +130,13 @@ def run_side_text(
         reply = model.invoke(_openai_messages(prompt, None))
         record_side_cost(feature, model_id, reply, user_id=user_id)
         text = reply.text if isinstance(reply.text, str) else str(reply.content)
-        return SideText(text, model_id, *_usage(reply), STANDARD)
+        return SideText(text, model_id, *_usage(reply))
     config = _gemini_config(temperature, thinking_level, None)
-    if flex:
-        response = generate_on_flex(model_id, prompt, config, feature=feature)
-    else:
-        response = shared_genai_client().models.generate_content(
-            model=model_id, contents=prompt, config=config
-        )
+    response = shared_genai_client().models.generate_content(
+        model=model_id, contents=prompt, config=config
+    )
     record_side_cost(feature, model_id, response, user_id=user_id)
-    return SideText(response.text or "", model_id, *_usage(response), served_tier(response))
+    return SideText(response.text or "", model_id, *_usage(response))
 
 
 def run_side_structured[T: BaseModel](

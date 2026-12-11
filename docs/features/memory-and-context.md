@@ -303,13 +303,13 @@ outside production. Backfill for pre-existing rows, one model at a time
 
 The agent saves a memory only when it decides to call `manage_memory` mid-turn,
 which misses facts mentioned in passing. Every `MEMORY_REVIEW_EVERY_TURNS` (6)
-user turns of a chat, a cheap pass (the `standard` role, low thinking; on Gemini the
-half-price Flex tier since Nov 17 2026, full price on OpenAI - [cost-tracking.md](cost-tracking.md#flex-tier-nov-17-2026))
+user turns of a chat, a cheap pass (the `standard` role, low thinking, at standard
+price: it ran on Gemini's Flex tier Nov 17 - Dec 11 2026, but 60% of passes fell back after
+waits of p90 33 s, saving ~$0.60 a month - [cost-tracking.md](cost-tracking.md#flex-tier-nov-17-2026))
 rereads the turns since its last review and may add or patch up to `MEMORY_REVIEW_MAX_OPS`
 (3) memories. Design: [spec](../superpowers/specs/2026-11-08-background-memory-review-design.md).
 
-- **Waiting passes are capped**: a Flex pass can wait minutes, so a worker
-  runs at most `MEMORY_REVIEW_MAX_RUNNING` (4) at once; a pass over the cap is
+- **Running passes are capped**: a worker runs at most `MEMORY_REVIEW_MAX_RUNNING` (4) at once; a pass over the cap is
   skipped ("Memory review skipped: passes at the cap") and its turns are read
   by the chat's next pass, since the cursor did not move.
 - **An unreadable reply fails the pass**: a reply that is not a JSON list
