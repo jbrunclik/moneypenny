@@ -388,8 +388,9 @@
     transform: rotate(90deg);
 }
 
-/* Room for the chevron on the line it sits on */
-.thinking-indicator-content .thinking-trace-item.current,
+/* Room for the chevron on the line it sits on: the current step while
+   collapsed, the first row while open (the current one is usually last) */
+.thinking-indicator:not(.live-expanded) .thinking-indicator-content .thinking-trace-item.current,
 .thinking-indicator.live-expanded .thinking-indicator-content .thinking-trace-item:first-child {
     padding-right: 36px;
 }

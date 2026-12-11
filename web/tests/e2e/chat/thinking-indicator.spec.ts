@@ -117,6 +117,47 @@ test.describe('Chat - Thinking Indicator', () => {
   });
 
   for (const [name, width] of [['desktop', 1280], ['mobile', 390]] as const) {
+    test(`an expanded live trace keeps chevron room on the first row only (${name})`, async ({ page, request }) => {
+      // Dec 11 2026: the collapsed view's room for the chevron (36px right
+      // padding on the current row) stayed on when the trace was opened, so
+      // the last row's checkmark sat left of every other row's
+      // Force the search at desktop width (a phone keeps it in the tools menu)
+      await page.locator('#search-btn').click();
+      await expect(page.locator('#search-btn')).toHaveClass(/active/);
+      await page.setViewportSize({ width, height: 844 });
+      await request.post('/test/set-emit-thinking', { data: { emit: true, text: '**Planning**\n\nSearching.' } });
+      // Slow enough that the search stays the running step while we look
+      await request.post('/test/set-stream-delay', { data: { delay_ms: 2500 } });
+      await page.fill('#message-input', 'Search for something');
+      await page.click('#send-btn');
+
+      const indicator = page.locator('.message.assistant.streaming .thinking-indicator');
+      const items = indicator.locator('.thinking-indicator-content .thinking-trace-item');
+      // The search runs (current, listed first) after the finished thinking
+      await expect(items).toHaveCount(2, { timeout: 10000 });
+      await indicator.locator('.thinking-live-expand').click();
+      await expect(indicator).toHaveClass(/live-expanded/);
+      // In production the current step is usually the last row (a finished
+      // tool while the next round runs); the mock answers straight after a
+      // tool, so put the running row last the same way. The search holds
+      // the stream (no event re-renders the trace) while this runs
+      await items.first().evaluate((row) => row.parentElement!.appendChild(row));
+      const padding = (row: number): Promise<{ left: number; right: number }> =>
+        items.nth(row).evaluate((el) => {
+          const style = getComputedStyle(el);
+          return { left: parseFloat(style.paddingLeft), right: parseFloat(style.paddingRight) };
+        });
+      await expect(items.nth(1)).toHaveClass(/current/);
+      const first = await padding(0);
+      const current = await padding(1);
+      expect(first.right).toBeGreaterThan(first.left); // the chevron's line
+      expect(current.right).toBe(current.left);
+
+      // The delay holds for the whole reply (2.5 s a word): stop it here
+      await clickStop(page);
+      await expect(page.locator('.message.assistant')).not.toHaveClass(/streaming/, { timeout: 20000 });
+    });
+
     test(`the live line's chevron is centred on its row (${name})`, async ({ page, request }) => {
       // Oct 2026: on mobile the row is 30px (6px padding) and the chevron button
       // stayed 34px tall, so the chevron sat 2px below the icon and the text
