@@ -37,6 +37,8 @@ JOURNALED_EVENT_TYPES = {
     "token",
     "thinking",
     "tool_start",
+    # A streamed call's detail, sent once its args complete (OpenAI)
+    "tool_detail",
     "tool_end",
     "timeout",
     "stopping",

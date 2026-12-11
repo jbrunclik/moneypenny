@@ -7,8 +7,10 @@ StreamEventProcessor (ChatAgent.stream_chat_events) consumes the
 turn's response text, tool results, messages and token usage.
 """
 
+import json
 import time
 from collections.abc import Iterator
+from dataclasses import dataclass
 from typing import Any
 
 from langchain_core.messages import AIMessageChunk, BaseMessage, ToolMessage
@@ -107,6 +109,24 @@ class MsgContextFilter:
         return text_content[:marker_pos].rstrip()
 
 
+@dataclass
+class _StreamedCall:
+    """A tool call's args as they stream in, until they parse."""
+
+    name: str
+    args_text: str
+    done: bool
+
+
+def _parsed_args(text: str) -> dict[str, object] | None:
+    """The args object once ``text`` is complete JSON, else None."""
+    try:
+        args = json.loads(text)
+    except ValueError:
+        return None
+    return args if isinstance(args, dict) else None
+
+
 class StreamEventProcessor:
     """Accumulates one streamed turn and yields its client events."""
 
@@ -122,6 +142,10 @@ class StreamEventProcessor:
         # Track active tool calls by tool_call_id (NOT name: two parallel calls
         # to the same tool must emit separate tool_start/tool_end events)
         self.pending_tool_calls: set[str] = set()
+        # Calls whose args stream in pieces (OpenAI), by chunk index: the
+        # first piece (id + name) sends tool_start without detail; the
+        # detail goes out as tool_detail once the args are complete
+        self.streamed_calls: dict[int, _StreamedCall] = {}
         # Accumulate thinking text across chunks
         self.accumulated_thinking = ""
         # Track token yields for debugging
@@ -235,6 +259,7 @@ class StreamEventProcessor:
         # Check for tool calls starting
         if message_chunk.tool_calls or message_chunk.tool_call_chunks:
             yield from self._tool_starts(message_chunk)
+            yield from self._streamed_details(message_chunk)
             return
 
         # Process content
@@ -249,6 +274,32 @@ class StreamEventProcessor:
             yield from self._complete_tool_starts(message_chunk)
         elif message_chunk.tool_call_chunks:
             yield from self._chunk_tool_starts(message_chunk)
+
+    def _streamed_details(self, message_chunk: AIMessageChunk) -> Iterator[dict[str, str]]:
+        """tool_detail for a call whose args just became complete JSON."""
+        for piece in message_chunk.tool_call_chunks:
+            index = piece.get("index")
+            if index is None:
+                continue
+            if piece.get("id"):
+                # A new call at this index (indices restart every model round);
+                # args complete in this first piece went out with tool_start
+                args_text = piece.get("args") or ""
+                self.streamed_calls[index] = _StreamedCall(
+                    piece.get("name") or "", args_text, _parsed_args(args_text) is not None
+                )
+                continue
+            call = self.streamed_calls.get(index)
+            if call is None or call.done:
+                continue
+            call.args_text += piece.get("args") or ""
+            args = _parsed_args(call.args_text)
+            if args is None:
+                continue
+            call.done = True
+            detail = extract_tool_detail(call.name, args)
+            if detail:
+                yield {"type": "tool_detail", "tool": call.name, "detail": detail}
 
     def _chunk_tool_starts(self, message_chunk: AIMessageChunk) -> Iterator[dict[str, Any]]:
         """tool_start events from tool_call_chunks, which have partial args.

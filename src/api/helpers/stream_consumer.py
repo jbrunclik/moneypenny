@@ -43,6 +43,8 @@ STREAM_ERROR_MARKER = "\n\n_…(response interrupted by an error)_"
 FORWARDED_EVENT_TYPES = (
     "thinking",
     "tool_start",
+    # A streamed call's detail, once its args complete (journaled for resume)
+    "tool_detail",
     "tool_end",
     "token",
     "retry",

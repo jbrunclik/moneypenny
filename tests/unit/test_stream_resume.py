@@ -391,3 +391,13 @@ def test_grounding_started_is_journaled() -> None:
     from src.api.helpers.stream_resume import JOURNALED_EVENT_TYPES
 
     assert "grounding_started" in JOURNALED_EVENT_TYPES
+
+
+def test_tool_detail_is_forwarded_and_journaled() -> None:
+    # A reload mid-turn replays the trace: without it, streamed calls (OpenAI)
+    # come back as bare "Fetched" / "Researched" rows
+    from src.api.helpers.stream_consumer import FORWARDED_EVENT_TYPES
+    from src.api.helpers.stream_resume import JOURNALED_EVENT_TYPES
+
+    assert "tool_detail" in JOURNALED_EVENT_TYPES
+    assert "tool_detail" in FORWARDED_EVENT_TYPES

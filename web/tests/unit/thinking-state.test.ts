@@ -58,6 +58,16 @@ describe('thinking-state', () => {
     expect(state.activeToolDetail).toBeUndefined();
   });
 
+  it('gives parallel calls of one tool their details in call order', () => {
+    // Streamed calls (OpenAI) start without detail; each tool_detail follows
+    const state = createThinkingState();
+    updateLocalThinkingState(state, 'tool_start', 'research');
+    updateLocalThinkingState(state, 'tool_start', 'research');
+    updateLocalThinkingState(state, 'tool_detail', 'research', 'brands');
+    updateLocalThinkingState(state, 'tool_detail', 'research', 'prices');
+    expect(state.trace.filter((i) => i.type === 'tool').map((i) => i.detail)).toEqual(['brands', 'prices']);
+  });
+
   it('deep copies so later mutations do not leak into a snapshot', () => {
     const state = createThinkingState();
     updateLocalThinkingState(state, 'tool_start', 'fetch', 'a');

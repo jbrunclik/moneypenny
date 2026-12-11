@@ -67,6 +67,14 @@ def _clean(detail: str) -> str:
     return detail if len(detail) <= _DETAIL_MAX_CHARS else detail[: _DETAIL_MAX_CHARS - 1] + "…"
 
 
+def _fill_detail(starts: list[tuple[str, str]], tool: str, detail: str) -> None:
+    """Give the first start of ``tool`` still without a detail this one."""
+    for i, (name, existing) in enumerate(starts):
+        if name == tool and not existing:
+            starts[i] = (name, detail)
+            return
+
+
 def _journal_actions(message_id: str) -> list[str]:
     """The side-effecting tool calls in a turn's journal, in order."""
     starts: list[tuple[str, str]] = []
@@ -78,6 +86,9 @@ def _journal_actions(message_id: str) -> list[str]:
             continue
         if event.get("type") == "tool_start":
             starts.append((tool, _clean(event.get("detail") or "")))
+        elif event.get("type") == "tool_detail":
+            # A streamed call's args completed (OpenAI): fill its start
+            _fill_detail(starts, tool, _clean(event.get("detail") or ""))
         elif event.get("type") == "tool_end":
             ended[tool] += 1
     actions = []

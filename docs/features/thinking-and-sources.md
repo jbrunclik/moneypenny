@@ -22,6 +22,7 @@ During streaming responses, the app shows a thinking indicator at the top of ass
 1. **Backend streaming**: `stream_chat_events()` in [agent.py](../../src/agent/agent.py) yields structured events:
    - `{"type": "thinking", "text": "..."}` - Accumulated thinking text (if `include_thoughts=True`)
    - `{"type": "tool_start", "tool": "web_search", "detail": "search query"}` - Tool starting with details
+   - `{"type": "tool_detail", "tool": "fetch_url", "detail": "https://..."}` - The detail of a call whose args streamed in pieces, sent once they parse (see [Streamed tool calls](#streamed-tool-calls))
    - `{"type": "tool_end", "tool": "web_search"}` - When a tool finishes
    - `{"type": "retry", "attempt": 2, "max_retries": 3}` - A transient model error (Gemini 503/429) is being retried with backoff - see [Retry Status](#retry-status)
    - `{"type": "token", "text": "..."}` - Regular content tokens
@@ -43,7 +44,13 @@ During streaming responses, the app shows a thinking indicator at the top of ass
 
 ### Tool labels and details
 
-Labels, past-tense labels and icons come from `TOOL_METADATA` in [tool_display.py](../../src/agent/tool_display.py); the detail string from `extract_tool_detail()` (sent as `detail` on `tool_start`). For example:
+Labels, past-tense labels and icons come from `TOOL_METADATA` in [tool_display.py](../../src/agent/tool_display.py); the detail string from `extract_tool_detail()` (sent as `detail` on `tool_start`). 
+
+#### Streamed tool calls
+
+Gemini sends each tool call whole, so its `tool_start` carries the detail. OpenAI streams a call's args in pieces: the first piece has only the id and name (its `tool_start` has no detail) and the rest have no id. `StreamEventProcessor._streamed_details` in [stream_events.py](../../src/agent/stream_events.py) keeps each call's args text by chunk index and sends one `tool_detail` once it parses as JSON. Until Dec 11 2026 nothing did, and on OpenAI almost every live trace row read just "Fetched" or "Researched". The client fills the first running row of that tool still without a detail (`toolRowForDetail` in [tool-trace.ts](../../web/src/utils/tool-trace.ts)); args stream call by call, so parallel calls of one tool each keep their own. `tool_detail` is forwarded, journaled for resume, and fills the detail in the lost-turn note ([lost_actions.py](../../src/api/helpers/lost_actions.py)).
+
+For example:
 - `web_search` → "Searching the web" + search query (all queries of a batched call) → "Searched" + query (finalized)
 - `fetch_url` → "Fetching page" + URL → "Fetched" + URL (finalized)
 - `generate_image` → "Generating image" + prompt → "Generated image" + prompt (finalized)

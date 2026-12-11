@@ -141,6 +141,15 @@ describe('ThinkingIndicator', () => {
         expect(state.activeToolDetail).toBe('list_tasks: today');
       });
 
+      it('fills parallel calls of one tool in call order', () => {
+        addToolStartToTrace(state, 'fetch_url');
+        addToolStartToTrace(state, 'fetch_url');
+        updateToolDetailInTrace(state, 'fetch_url', 'https://a.example');
+        updateToolDetailInTrace(state, 'fetch_url', 'https://b.example');
+
+        expect(state.trace.map((i) => i.detail)).toEqual(['https://a.example', 'https://b.example']);
+      });
+
       it('should not update completed tool', () => {
         addToolStartToTrace(state, 'web_search', 'initial query');
         markToolCompletedInTrace(state, 'web_search');

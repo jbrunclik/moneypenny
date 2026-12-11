@@ -40,6 +40,7 @@ import { createElement, isScrolledToBottom, setSanitizedHtml } from '../utils/do
 import { beginProgrammaticScroll, endProgrammaticScroll } from '../utils/programmatic-scroll';
 import { renderMarkdown } from '../utils/markdown';
 import { writeScrollTop } from '../utils/scroll-writes';
+import { toolRowForDetail } from '../utils/tool-trace';
 import type { ThinkingState, ThinkingTraceItem } from '../types/api';
 
 /** Map icon keys to SVG strings - used by metadata from backend */
@@ -583,13 +584,8 @@ export function addToolStartToTrace(
  * Used when tool_call_chunks accumulate enough args to extract the detail.
  */
 export function updateToolDetailInTrace(state: ThinkingState, tool: string, detail: string): void {
-  // Find the tool in trace that matches and is not completed
-  for (const item of state.trace) {
-    if (item.type === 'tool' && item.label === tool && !item.completed) {
-      item.detail = detail;
-      break;
-    }
-  }
+  const item = toolRowForDetail(state.trace, tool);
+  if (item) item.detail = detail;
 
   // Update active tool detail if this is the currently active tool
   if (state.activeTool === tool) {

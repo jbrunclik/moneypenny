@@ -8,6 +8,7 @@
  */
 
 import type { ThinkingState, ThinkingTraceItem, ToolMetadata } from '../types/api';
+import { toolRowForDetail } from '../utils/tool-trace';
 
 export type ThinkingEventType = 'thinking' | 'tool_start' | 'tool_detail' | 'tool_end';
 
@@ -62,9 +63,7 @@ function applyThinking(state: ThinkingState, text?: string): void {
 
 function applyToolDetail(state: ThinkingState, tool?: string, detail?: string): void {
   // Update detail for an existing tool
-  const toolItem = state.trace.find(
-    item => item.type === 'tool' && item.label === tool && !item.completed
-  );
+  const toolItem = toolRowForDetail(state.trace, tool);
   if (toolItem) {
     toolItem.detail = detail;
   }

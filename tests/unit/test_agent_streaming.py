@@ -354,3 +354,56 @@ class TestToolEventCallIdKeying:
         emitted = _run_stream(events)
         ends = [e for e in emitted if e["type"] == "tool_end"]
         assert len(ends) == 1
+
+
+class TestStreamedToolCallDetail:
+    """A call whose args stream in pieces (OpenAI) gets its detail once the
+    args are complete. The first piece carries only id and name, and the
+    tool_start sent for it has no detail; until Dec 11 2026 nothing sent it
+    later, so live trace rows read just "Fetched" / "Researched"."""
+
+    @staticmethod
+    def _piece(args: str, call_id: str | None = None, name: str | None = None, index: int = 0):
+        from langchain_core.messages import AIMessageChunk
+
+        chunk = {
+            "name": name,
+            "args": args,
+            "id": call_id,
+            "index": index,
+            "type": "tool_call_chunk",
+        }
+        return (AIMessageChunk(content="", tool_call_chunks=[chunk]), {"langgraph_node": "chat"})
+
+    def test_detail_follows_once_the_args_complete(self) -> None:
+        events = [
+            self._piece("", call_id="c1", name="fetch_url"),
+            self._piece('{"url": "https://exa'),
+            self._piece('mple.com/a"}'),
+        ]
+        emitted = _run_stream(events)
+        [start] = [e for e in emitted if e["type"] == "tool_start"]
+        assert "detail" not in start
+        details = [e for e in emitted if e["type"] == "tool_detail"]
+        assert details == [
+            {"type": "tool_detail", "tool": "fetch_url", "detail": "https://example.com/a"}
+        ]
+
+    def test_parallel_streamed_calls_each_get_their_detail(self) -> None:
+        events = [
+            self._piece("", call_id="c1", name="research", index=0),
+            self._piece('{"question": "Chinese brands"}', index=0),
+            self._piece("", call_id="c2", name="research", index=1),
+            self._piece('{"question": "Prices"}', index=1),
+        ]
+        emitted = _run_stream(events)
+        details = [e["detail"] for e in emitted if e["type"] == "tool_detail"]
+        assert details == ["Chinese brands", "Prices"]
+
+    def test_a_call_that_arrives_whole_sends_no_extra_detail(self) -> None:
+        """Gemini sends each call whole: the tool_start carries the detail."""
+        events = [self._piece('{"question": "Chinese brands"}', call_id="c1", name="research")]
+        emitted = _run_stream(events)
+        [start] = [e for e in emitted if e["type"] == "tool_start"]
+        assert start["detail"] == "Chinese brands"
+        assert not [e for e in emitted if e["type"] == "tool_detail"]

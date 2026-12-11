@@ -30,6 +30,20 @@ def test_calls_of_one_tool_end_in_order() -> None:
     assert actions[1].startswith("- todoist: add_task: B (cut off")
 
 
+def test_a_streamed_calls_detail_fills_its_start() -> None:
+    """A call whose args stream (OpenAI) starts without detail; its
+    tool_detail follows once the args are complete."""
+    events = [
+        {"type": "tool_start", "tool": "todoist"},
+        {"type": "tool_detail", "tool": "todoist", "detail": "add_task: A"},
+        {"type": "tool_end", "tool": "todoist"},
+    ]
+    rows = [(i, json.dumps(e)) for i, e in enumerate(events, 1)]
+    with patch.object(lost_actions.db, "journal_get_events", return_value=rows):
+        actions = lost_actions._journal_actions("m1")
+    assert actions == ["- todoist: add_task: A (finished)"]
+
+
 def test_a_detail_cannot_close_the_guidance_or_run_long() -> None:
     """A detail is the model's own tool arguments - possibly text it copied
     from a web page - and the note is promoted to guidance."""
