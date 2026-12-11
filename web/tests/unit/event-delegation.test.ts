@@ -39,6 +39,7 @@ const m = vi.hoisted(() => ({
   resetSwipeStates: vi.fn(),
   showActionSheet: vi.fn(),
   logout: vi.fn(),
+  showConfirm: vi.fn<() => Promise<boolean>>(),
   getCostHistory: vi.fn(),
   openCostHistory: vi.fn(),
   toggleSidebar: vi.fn(),
@@ -54,6 +55,7 @@ vi.mock('@/api/costs', () => ({ costs: { getCostHistory: m.getCostHistory } }));
 vi.mock('@/components/Toast', () => ({ toast: { error: m.toastError } }));
 vi.mock('@/components/CostHistoryPopup', () => ({ openCostHistory: m.openCostHistory }));
 vi.mock('@/auth/google', () => ({ logout: m.logout }));
+vi.mock('@/components/Modal', () => ({ showConfirm: m.showConfirm }));
 vi.mock('@/components/Sidebar', () => ({ toggleSidebar: m.toggleSidebar }));
 vi.mock('@/gestures/swipe', () => ({ resetSwipeStates: m.resetSwipeStates }));
 vi.mock('@/components/ActionSheet', () => ({ showActionSheet: m.showActionSheet }));
@@ -298,7 +300,6 @@ describe('setupEventListeners', () => {
     });
 
     it.each([
-      ['logout-btn', m.logout],
       ['memories-btn', m.navigateToStorage],
       ['select-chats-btn', m.enterSelectionMode],
     ])('#%s closes the menu and runs its action', (id, action) => {
@@ -307,6 +308,26 @@ describe('setupEventListeners', () => {
       click(menu.appendChild(el(`<button id="${id}"></button>`)));
       expect(menu.classList.contains('hidden')).toBe(true);
       expect(action).toHaveBeenCalled();
+    });
+
+    // Log out sits next to Admin in the menu: a slip must not sign anyone out
+    it('#logout-btn closes the menu and logs out once confirmed', async () => {
+      m.showConfirm.mockResolvedValue(true);
+      const menu = userInfo.querySelector('.user-menu') as HTMLElement;
+      menu.classList.remove('hidden');
+      click(menu.appendChild(el('<button id="logout-btn"></button>')));
+      expect(menu.classList.contains('hidden')).toBe(true);
+      expect(m.showConfirm).toHaveBeenCalledWith(expect.objectContaining({ confirmLabel: 'Log out', danger: true }));
+      await vi.waitFor(() => expect(m.logout).toHaveBeenCalled());
+    });
+
+    it('#logout-btn stays signed in when the confirm is cancelled', async () => {
+      m.showConfirm.mockResolvedValue(false);
+      const menu = userInfo.querySelector('.user-menu') as HTMLElement;
+      click(menu.appendChild(el('<button id="logout-btn"></button>')));
+      await vi.waitFor(() => expect(m.showConfirm).toHaveBeenCalled());
+      await Promise.resolve();
+      expect(m.logout).not.toHaveBeenCalled();
     });
 
     it('opens archive and trash from their menu items', () => {

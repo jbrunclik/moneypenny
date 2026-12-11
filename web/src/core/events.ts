@@ -8,6 +8,7 @@ import { costs } from '../api/costs';
 import { toast } from '../components/Toast';
 import { openCostHistory } from '../components/CostHistoryPopup';
 import { logout } from '../auth/google';
+import { showConfirm } from '../components/Modal';
 import { toggleSidebar } from '../components/Sidebar';
 import { getElementById } from '../utils/dom';
 import { resetSwipeStates } from '../gestures/swipe';
@@ -125,9 +126,21 @@ async function openAdminFromMenu(): Promise<void> {
   }
 }
 
+/** Log out sits next to Admin in the user menu: ask first, so a slip doesn't sign anyone out. */
+async function confirmLogout(): Promise<void> {
+  const confirmed = await showConfirm({
+    title: 'Log out',
+    message: 'Log out of Moneypenny on this device?',
+    confirmLabel: 'Log out',
+    cancelLabel: 'Cancel',
+    danger: true,
+  });
+  if (confirmed) logout();
+}
+
 /** User menu items: each closes the menu, then runs its action. */
 const USER_MENU_ACTIONS: ReadonlyArray<readonly [selector: string, run: () => void | Promise<void>]> = [
-  ['#logout-btn', () => logout()],
+  ['#logout-btn', confirmLogout],
   ['#cost-history-btn', openCostHistoryFromMenu],
   [
     '#memories-btn',

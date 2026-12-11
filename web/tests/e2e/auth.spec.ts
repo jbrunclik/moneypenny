@@ -100,3 +100,37 @@ test.describe('Mobile viewport', () => {
     await expect(overlay).toHaveClass(/visible/);
   });
 });
+
+// Log out sits next to Admin in the user menu: it asks first
+for (const [name, viewport] of [
+  ['desktop', { width: 1280, height: 1024 }],
+  ['phone', { width: 375, height: 812 }],
+] as const) {
+  test.describe(`Log out (${name})`, () => {
+    test.use({ viewport });
+
+    test('asks first: Cancel stays signed in, Log out signs out', async ({ page }) => {
+      await page.goto('/');
+      await appReady(page);
+      const openMenu = async (): Promise<void> => {
+        // Phones keep the user menu in the sidebar (still open after a Cancel)
+        const menuButton = page.locator('#menu-btn');
+        const sidebarOpen = await page.locator('#sidebar.open').count();
+        if ((await menuButton.isVisible()) && !sidebarOpen) await menuButton.click();
+        await page.click('#user-menu-btn');
+        await page.click('#logout-btn');
+      };
+      const modal = page.locator('.modal-container:not(.modal-hidden)');
+
+      await openMenu();
+      await expect(modal).toContainText('Log out of Moneypenny on this device?');
+      await modal.locator('.modal-cancel').click();
+      await expect(modal).toHaveCount(0);
+      await expect(page.locator('#login-overlay')).toBeHidden();
+
+      await openMenu();
+      await modal.locator('.modal-confirm').click();
+      await expect(page.locator('#login-overlay')).toBeVisible();
+    });
+  });
+}

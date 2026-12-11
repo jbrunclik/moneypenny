@@ -83,6 +83,7 @@ for (const viewport of [
 
     test('after logout nothing is drawn from the device', async ({ page }) => {
       await page.evaluate(() => document.getElementById('logout-btn')?.click());
+      await page.locator('.modal-container:not(.modal-hidden) .modal-confirm').click();
       await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), CACHE_KEY)).toBeNull();
       await delayList(page);
       // A device copy is drawn before the sign-in check, so it would be on
