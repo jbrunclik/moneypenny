@@ -124,6 +124,18 @@ class TestEncryptedStorage:
         assert lost is False
         assert test_database.get_user_by_id(test_user.id).google_calendar_refresh_token == "rt-2"
 
+    def test_garmin_refresh_cas_works_under_encryption(
+        self, encryption_key, test_database, test_user
+    ) -> None:
+        test_database.update_user_garmin_token(test_user.id, "tok-1")
+
+        assert test_database.refresh_user_garmin_token(test_user.id, "tok-1", "tok-2") is True
+        assert test_database.get_user_by_id(test_user.id).garmin_token == "tok-2"
+
+        # A refresh of the session built from tok-1 must not undo tok-2
+        assert test_database.refresh_user_garmin_token(test_user.id, "tok-1", "tok-3") is False
+        assert test_database.get_user_by_id(test_user.id).garmin_token == "tok-2"
+
     def test_migration_routine_encrypts_legacy_plaintext(
         self, encryption_key, test_database, test_user
     ) -> None:

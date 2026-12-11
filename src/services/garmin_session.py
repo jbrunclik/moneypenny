@@ -101,15 +101,26 @@ def persist_tokens_if_changed(user_id: str, client: Any) -> None:
 
     with _lock:
         entry = _sessions.get(user_id)
-        if entry and entry[3] == current:
-            return
+        used_token = entry[3] if entry else None
+    if used_token is None:
+        # Evicted session: without the token it was built from, a write
+        # could undo a disconnect, so skip it (the next session saves again)
+        logger.debug("No Garmin session to save a refresh for", extra={"user_id": user_id})
+        return
+    if used_token == current:
+        return
 
     try:
-        db.update_user_garmin_token(user_id, current)
+        saved = db.refresh_user_garmin_token(user_id, used_token, current)
     except Exception as e:  # best-effort; the next refresh retries
         logger.debug(
             "Failed to persist refreshed Garmin tokens", extra={"error": str(e)}, exc_info=True
         )
+        return
+    if not saved:
+        # Disconnected, reconnected or another worker saved first meanwhile:
+        # the stored token wins, and the next get_client rebuilds from it
+        logger.info("Garmin refresh not saved: token changed", extra={"user_id": user_id})
         return
 
     with _lock:
@@ -117,8 +128,7 @@ def persist_tokens_if_changed(user_id: str, client: Any) -> None:
         if entry:
             entry[1] = _fingerprint(current)
             entry[3] = current
-    # update_user_garmin_token logs "User Garmin connected" for this too; this
-    # line tells a saved refresh from a reconnect (Dec 9 2026 review)
+    # a reconnect logs "User Garmin connected"; this line is the saved refresh
     logger.info("Garmin refreshed tokens saved", extra={"user_id": user_id})
 
 

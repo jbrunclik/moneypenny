@@ -285,6 +285,37 @@ class UserIntegrationsMixin:
             )
         return updated
 
+    def refresh_user_garmin_token(self, user_id: str, used_token: str, token: str) -> bool:
+        """Store a refreshed Garmin session token with a compare-and-swap guard.
+
+        Only writes while the stored token still equals ``used_token``, the one
+        the refreshing session was built from. Otherwise a refresh in flight
+        would undo a disconnect (bringing the session back) or overwrite a
+        newer login or another worker's saved refresh with a stale one.
+        Leaves ``garmin_connected_at`` alone: a refresh is not a new connection.
+
+        Returns:
+            True if the token was stored, False if the stored one moved on
+        """
+        with self._pool.get_connection() as conn:
+            # Encryption is non-deterministic: compare plaintexts in Python,
+            # then swap on the exact stored string (see the calendar refresh)
+            row = self._execute_with_timing(
+                conn, "SELECT garmin_token FROM users WHERE id = ?", (user_id,)
+            ).fetchone()
+            if row is None or row["garmin_token"] is None:
+                return False
+            stored_value = row["garmin_token"]
+            if decrypt_token(stored_value) != used_token:
+                return False
+            cursor = self._execute_with_timing(
+                conn,
+                "UPDATE users SET garmin_token = ? WHERE id = ? AND garmin_token = ?",
+                (encrypt_token(token), user_id, stored_value),
+            )
+            conn.commit()
+            return cursor.rowcount > 0
+
     def update_user_rouvy_credentials(
         self,
         user_id: str,

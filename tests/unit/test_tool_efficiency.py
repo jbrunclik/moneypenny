@@ -253,7 +253,7 @@ class TestGarminSessionCache:
 
         with (
             patch("src.services.garmin_session.refresh_and_serialize", return_value="tok-a"),
-            patch("src.db.models.db.update_user_garmin_token") as mock_update,
+            patch("src.db.models.db.refresh_user_garmin_token") as mock_update,
         ):
             garmin_session.persist_tokens_if_changed("u1", client)
 
@@ -269,11 +269,11 @@ class TestGarminSessionCache:
 
         with (
             patch("src.services.garmin_session.refresh_and_serialize", return_value="tok-rotated"),
-            patch("src.db.models.db.update_user_garmin_token") as mock_update,
+            patch("src.db.models.db.refresh_user_garmin_token") as mock_update,
         ):
             garmin_session.persist_tokens_if_changed("u1", client)
 
-        mock_update.assert_called_once_with("u1", "tok-rotated")
+        mock_update.assert_called_once_with("u1", "tok-a", "tok-rotated")
 
     def test_a_saved_refresh_is_logged_apart_from_a_reconnect(
         self, caplog: pytest.LogCaptureFixture
@@ -289,11 +289,54 @@ class TestGarminSessionCache:
             garmin_session.get_client("u1")
         with (
             patch("src.services.garmin_session.refresh_and_serialize", return_value="tok-rotated"),
-            patch("src.db.models.db.update_user_garmin_token"),
+            patch("src.db.models.db.refresh_user_garmin_token"),
         ):
             garmin_session.persist_tokens_if_changed("u1", client)
         [line] = [r for r in caplog.records if r.getMessage() == "Garmin refreshed tokens saved"]
         assert line.user_id == "u1"  # type: ignore[attr-defined]
+
+
+class TestGarminRefreshAfterDisconnect:
+    """A refresh in flight must not undo a disconnect or a reconnect (Dec 2026)."""
+
+    def setup_method(self) -> None:
+        garmin_session.clear_sessions()
+
+    def teardown_method(self) -> None:
+        garmin_session.clear_sessions()
+
+    @pytest.fixture
+    def stored(self, test_database, test_user):
+        from src.db.models import set_database
+
+        previous = set_database(test_database)
+        test_database.update_user_garmin_token(test_user.id, "tok-a")
+        client = MagicMock()
+        with patch("src.services.garmin_session.create_client_from_tokens", return_value=client):
+            assert garmin_session.get_client(test_user.id) is client
+        yield test_database, test_user.id, client
+        set_database(previous)
+
+    def _refresh(self, user_id: str, client: MagicMock) -> None:
+        with patch("src.services.garmin_session.refresh_and_serialize", return_value="tok-rot"):
+            garmin_session.persist_tokens_if_changed(user_id, client)
+
+    def test_a_refresh_is_saved(self, stored) -> None:
+        database, user_id, client = stored
+        self._refresh(user_id, client)
+        assert database.get_user_by_id(user_id).garmin_token == "tok-rot"
+
+    def test_a_disconnect_during_a_refresh_stays_disconnected(self, stored) -> None:
+        database, user_id, client = stored
+        database.update_user_garmin_token(user_id, None)
+        self._refresh(user_id, client)
+        assert database.get_user_by_id(user_id).garmin_token is None
+
+    def test_a_reconnect_during_a_refresh_keeps_the_new_login(self, stored) -> None:
+        database, user_id, client = stored
+        database.update_user_garmin_token(user_id, "tok-new-login")
+        self._refresh(user_id, client)
+        assert database.get_user_by_id(user_id).garmin_token == "tok-new-login"
 
 
 class TestReadinessSnapshot:

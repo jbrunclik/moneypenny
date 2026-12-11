@@ -661,13 +661,13 @@ class TestGarminSection:
         with (
             patch("src.auth.garmin_auth._new_garmin", return_value=client),
             patch("src.db.models.db.get_user_by_id", return_value=user),
-            patch("src.db.models.db.update_user_garmin_token") as save,
+            patch("src.db.models.db.refresh_user_garmin_token") as save,
         ):
             dashboard = _build(FakeDb(), garmin="gm")
 
         garmin_session.clear_sessions()
         assert dashboard.health_summary is not None
-        save.assert_called_once_with("user-1", "tok-refreshed")
+        save.assert_called_once_with("user-1", "gm", "tok-refreshed")
 
 
 class TestWeatherSection:
