@@ -139,6 +139,12 @@ class TestOtherToolDetails:
     def test_research_shows_the_question(self) -> None:
         assert extract_tool_detail("research", {"question": "Why?"}) == "Why?"
 
+    def test_research_without_a_question_shows_its_queries(self) -> None:
+        # The tool defaults the question to the first query, so the model often
+        # sends queries alone; the row must still say what it looked up.
+        detail = extract_tool_detail("research", {"queries": ["hylo comod", "systane"]})
+        assert detail == "hylo comod | systane"
+
     def test_artifact_tools_show_the_title(self) -> None:
         assert extract_tool_detail("create_artifact", {"title": "Plan"}) == "Plan"
         assert extract_tool_detail("update_artifact", {"title": "Plan v2"}) == "Plan v2"

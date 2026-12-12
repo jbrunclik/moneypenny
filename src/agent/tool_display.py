@@ -656,6 +656,16 @@ def _web_search_detail(args: dict[str, Any]) -> str | None:
     return " | ".join(parts)
 
 
+def _research_detail(args: dict[str, object]) -> str | None:
+    """The question, or the queries when the model sent those alone."""
+    if args.get("question"):
+        return str(args["question"])
+    queries: object = args.get("queries")
+    if not isinstance(queries, list) or not queries:
+        return None
+    return " | ".join(str(q) for q in queries)
+
+
 def _browser_detail(args: dict[str, Any]) -> str | None:
     if isinstance(args.get("actions"), list):
         steps = [s for s in args["actions"] if isinstance(s, dict)]
@@ -759,7 +769,7 @@ def _facts_detail(tool_args: dict[str, object]) -> str | None:
 
 
 _DETAIL_FORMATTERS: dict[str, DetailFormatter] = {
-    "research": _truthy_arg("question"),
+    "research": _research_detail,
     "create_artifact": _truthy_arg("title"),
     "update_artifact": _truthy_arg("title"),
     "delegate_task": _truthy_arg("task", 200),
