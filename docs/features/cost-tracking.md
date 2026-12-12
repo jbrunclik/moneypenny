@@ -304,6 +304,31 @@ Later rounds of a turn were 77% cached (570 calls).
   review $0.88, defrag $0.16, titles and memory summaries ~$0.01 each;
   `ai_assist` had no calls since Nov 12. Chat turns: $42.63.
 
+### Prompt shrinking closed (Dec 12 2026)
+
+First and later model calls of chat turns since Nov 24 (`turn_timing.calls`,
+no job runs) settled the last open step of the prompt-shrink work:
+
+| Model (window) | Call | Calls | Avg input | Cached | Median cached |
+|---|---|---|---|---|---|
+| Hydrogen (Nov 24 - Dec 7) | first | 848 | 30.6k | 25% | 0% |
+| Hydrogen (Nov 24 - Dec 7) | later | 644 | 37.5k | 79% | 86% |
+| Neon (Nov 24 - Dec 7) | first | 109 | 39.3k | 20% | 0% |
+| Neon (Nov 24 - Dec 7) | later | 142 | 46.5k | 85% | 89% |
+| GPT-6.1 Terra (Dec 8+) | first | 120 | 26.2k | 35% | 44% |
+| GPT-6.1 Terra (Dec 8+) | later | 148 | 40.0k | 67% | 74% |
+
+- **Tool rounds on Gemini are already cached** (median 86-89%), so caching
+  the turn's prefix explicitly would win nothing.
+- **First calls on Gemini are cold** (median 0%): the user's next message
+  usually comes after the implicit cache has faded, and a smaller prefix does
+  not change that. Another 2k tokens cut from the prefix would save about
+  $4 a month on Hydrogen, so after five rounds of cuts (23.4k -> 17.2k) the
+  fixed prompt is no longer a lever.
+- **OpenAI's later calls cache less** (67% against Gemini's 79-85%) although
+  each round resends the same prefix seconds later. No call sets
+  `prompt_cache_key`, the hint OpenAI routes cache hits by; see TODO.
+
 ## Currency Rate Updates
 
 Currency exchange rates are stored in the database (`app_settings` table) and updated daily via a systemd timer.
