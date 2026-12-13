@@ -87,6 +87,14 @@ list sits in the closed drawer, so the gain is a full drawer when it opens.
   chat is not navigated away from.
 - **Measured**: `list_ms` and `list_cached` in `client_boot_timings` (first
   draw wins; see [Admin](admin.md#browser-errors)).
+- **Re-measured Dec 13 2026** (`hidden = 0`, p50 / p90 ms, Nov 16-29 against
+  Dec 1-13): the home-screen app on mobile became ready in 565 / 1,198
+  (was 1,071 / 1,563), drew the chat list at 190 / 315 (it used to arrive
+  with the data at 567 / 946), `data - auth` fell to 63 / 117 (354 / 519)
+  and `script_ms` to 93 / 231 (116 / 378). 99-100% of loads drew the list
+  from the device copy. Desktop tabs: ready 807 / 1,498 (1,000 / 1,427).
+  Jiri noticed no slowness. These are the baselines for the review's
+  startup check.
 
 ---
 

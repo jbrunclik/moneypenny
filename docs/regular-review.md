@@ -358,7 +358,9 @@ hold per-person numbers; the repo is public).
   From Nov 30 2026 also `list_ms` (the chat list first drawn - on a phone,
   into the closed drawer) by `list_cached` (from the device copy) x device:
   baseline before the change, the list arrived with `data` at 567 / 946 ms
-  (p50 / p90, home-screen app on mobile) and `data - auth` was 338 / 500 ms.
+  (p50 / p90, home-screen app on mobile) and `data - auth` was 338 / 500 ms;
+  after it (Dec 1-13 2026) `list_ms` was 190 / 315, `data - auth` 63 / 117
+  and `ready_ms` 565 / 1,198, with 99-100% of lists from the device copy.
   A falling cached share means the device copy is being refused (token, user
   or version) more often than expected.
 - Agent files (Nov 16 2026): "office text extracted" lines - any `error`
