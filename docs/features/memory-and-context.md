@@ -558,6 +558,23 @@ through chat, where the agent writes the summary.
   update, delete or batch), "Documents expired" / "Documents purged"
   (counts). Titles and summaries are never logged.
 - `user_documents.last_opened_at`: whether saved documents are ever used.
+
+### Re-measured Dec 13 2026
+
+Nov 24 - Dec 13 (journal and `user_documents`, aggregates only):
+
+- **Used by one user**: 2 PDFs saved (Nov 25 and 27, ~0.8 MB each, no end
+  date); nobody else saved anything.
+- **Reopened in later chats**: 13 "Document opened" lines, 12 of them in a
+  later chat than the one the document was saved from; both documents were
+  opened (last Dec 6 and Dec 9). The list costs that user ~1.1k characters
+  a turn.
+- **Rejections**: 2, both a summary over 300 characters (710, 487); the
+  agent shortened it and saved. No expiry or purge yet.
+- **The save offer does not happen**: 17 PDFs were uploaded (user1 12,
+  user2 5), and the agent's reply to each of the 10 PDF uploads checked
+  never mentions saving or the library. The prompt's "offer to save it" line
+  is ignored, as prompt-level directives were before; see TODO.
 - The check in [regular-review.md](../regular-review.md#2-agents-and-integrations).
 
 ### Evals
