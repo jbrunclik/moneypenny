@@ -156,3 +156,36 @@ TODO.md.
   are in TODO.md.
 - Evals run one provider end to end with `evals/run.py --provider openai`
   ([docs/testing/evals.md](../testing/evals.md)).
+
+### Trial, 5 days in (Dec 13 2026)
+
+Chat turns (no job runs) on OpenAI since the Dec 8 flip against Gemini's
+20 days before it, by the model that ran (`message_costs.model`):
+
+| | Gemini | OpenAI |
+|---|---|---|
+| Turns | 1,088 (54/day) | 217 (43/day) |
+| Cost per turn, all models | $0.0824 | $0.0751 |
+| Fast slot (Hydrogen vs Terra) | $0.0638 | $0.0446 |
+| Same, turns without tools | $0.0406 | $0.0215 |
+| Turn time p50 / p90 | 11.3 / 49.7 s | 9.1 / 28.6 s |
+| First token p50 / p90 | 14.2 / 64.7 s | 11.9 / 37.6 s |
+| Cached input | 54% | 55% |
+| Fallbacks / stops | 8 / 1.0% | 0 / 1.4% |
+| Tool errors | 1.6% | 2.8% |
+| Tool rounds per turn | 1.04 | 1.28 |
+
+Side calls cost the same or less on OpenAI (compaction $0.006 a call against
+$0.021). Advanced cost $0.31 a turn on GPT-6.2 Astra (13 turns, one user)
+against Carbon's $0.21. No video attachment reached OpenAI.
+
+- **Not blind**: Jiri switched 22 times from Dec 9 to compare answers side by
+  side, and Gemini stayed on overnight Dec 12-13. Cost and speed per model are
+  still exact; the family has not had a steady OpenAI week.
+- **Quality, Jiri's verdict**: the Gemini models feel much smarter and more
+  accurate; he would not trust Terra to run his sports programs. Cheaper and
+  faster does not outweigh that, and the numbers above have no quality column.
+- **Gaps in the check**: the `Grounding check` line has no provider (a day
+  that mixes providers cannot be split), and regenerations read 0 on every day
+  since Nov 24 - `Conversation truncated` with `inclusive` false does not catch
+  them.
