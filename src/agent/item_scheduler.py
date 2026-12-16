@@ -32,7 +32,7 @@ from src.config import Config
 from src.db.models import db
 from src.db.models.scheduled_items import NEVER_RUN_AT
 from src.utils.clock import utc_now
-from src.utils.logging import get_logger
+from src.utils.logging import get_logger, request_id_scope
 from src.utils.schedule_spec import describe_instant, next_cron_run
 
 if TYPE_CHECKING:
@@ -96,35 +96,42 @@ def run_due_items(now: datetime) -> ItemsResult:
     )
     started = _monotonic()
     for item in claimed:
-        budget = None
-        if item.kind not in _ONE_OFFS:
-            budget = _run_budget_s(started, _monotonic())
-            if budget is None and item.resume_message is not None:
-                # Off-schedule: back exactly as it was, continuation kept
-                db.release_item(item.id, item.claimed_at or now, item.status)
-                continue
-            if budget is None:
-                db.finish_item_run(
-                    item.id,
-                    item.next_run_at,
-                    item.last_result,
-                    item.quiet_runs,
-                    item.failures,
-                    claimed_at=item.claimed_at,
-                )
-                continue
-            if budget < Config.TURN_TIME_BUDGET_SECONDS:
-                logger.info(
-                    "Run budget capped by the scheduler pass",
-                    extra={"item_id": item.id, "budget_s": round(budget)},
-                )
-        try:
-            with run_time_budget(budget) if budget is not None else nullcontext():
-                _handle(item, now, result)
-        except Exception:  # one bad item must not stop the others
-            logger.exception("Scheduled item failed", extra={"item_id": item.id})
-            _recover(item, now)
+        # No HTTP request here: each item's log lines get an id of their own
+        with request_id_scope(str(uuid.uuid4())):
+            _run_claimed(item, now, started, result)
     return result
+
+
+def _run_claimed(item: ScheduledItem, now: datetime, started: float, result: ItemsResult) -> None:
+    """Handle one claimed item in the time the pass has left (or release it)."""
+    budget = None
+    if item.kind not in _ONE_OFFS:
+        budget = _run_budget_s(started, _monotonic())
+        if budget is None and item.resume_message is not None:
+            # Off-schedule: back exactly as it was, continuation kept
+            db.release_item(item.id, item.claimed_at or now, item.status)
+            return
+        if budget is None:
+            db.finish_item_run(
+                item.id,
+                item.next_run_at,
+                item.last_result,
+                item.quiet_runs,
+                item.failures,
+                claimed_at=item.claimed_at,
+            )
+            return
+        if budget < Config.TURN_TIME_BUDGET_SECONDS:
+            logger.info(
+                "Run budget capped by the scheduler pass",
+                extra={"item_id": item.id, "budget_s": round(budget)},
+            )
+    try:
+        with run_time_budget(budget) if budget is not None else nullcontext():
+            _handle(item, now, result)
+    except Exception:  # one bad item must not stop the others
+        logger.exception("Scheduled item failed", extra={"item_id": item.id})
+        _recover(item, now)
 
 
 def _run_budget_s(started: float, now_mono: float) -> float | None:

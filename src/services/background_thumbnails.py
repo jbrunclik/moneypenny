@@ -14,7 +14,7 @@ from src.enums import ThumbnailStatus
 from src.utils.files import UploadedFile
 from src.utils.images import generate_thumbnail
 from src.utils.lazy import Lazy
-from src.utils.logging import get_logger
+from src.utils.logging import carry_request_id, get_logger
 
 logger = get_logger(__name__)
 
@@ -77,7 +77,9 @@ def queue_thumbnail_generation(
         "Queueing thumbnail generation",
         extra={"message_id": message_id, "file_index": file_index, "file_type": file_type},
     )
-    get_executor().submit(_generate_thumbnail_task, message_id, file_index, file_data, file_type)
+    get_executor().submit(
+        carry_request_id(_generate_thumbnail_task), message_id, file_index, file_data, file_type
+    )
 
 
 def generate_and_save_thumbnail(

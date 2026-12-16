@@ -17,7 +17,7 @@ from src.config import Config
 from src.db.models.timestamps import to_db
 from src.utils.clock import utc_now
 from src.utils.embeddings import embed_text, pack_vector
-from src.utils.logging import get_logger
+from src.utils.logging import carry_request_id, get_logger
 from src.utils.model_roles import embedding_models_to_write
 
 if TYPE_CHECKING:
@@ -104,7 +104,7 @@ class EmbeddingsMixin:
         if not Config.EMBEDDINGS_ENABLED:
             return
         threading.Thread(
-            target=self.embed_and_store,
+            target=carry_request_id(self.embed_and_store),
             args=(user_id, kind, ref_id, text),
             daemon=True,
             name=f"embed-{kind}",

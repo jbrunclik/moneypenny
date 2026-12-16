@@ -22,7 +22,7 @@ from src.services.planner.models import (
 from src.services.planner.todoist import fetch_todoist_dashboard_data
 from src.services.planner.weather import daily_weather, fetch_forecast
 from src.utils.clock import local_today, to_api, utc_now
-from src.utils.logging import get_logger
+from src.utils.logging import carry_request_id, get_logger
 from src.utils.weather import WeatherForecast
 
 logger = get_logger(__name__)
@@ -118,10 +118,12 @@ def _fetch_sources(
 ) -> _SourceData:
     """Fetch Todoist, Calendar, Garmin and weather in parallel."""
     with ThreadPoolExecutor(max_workers=4) as executor:
-        todoist_future = executor.submit(_fetch_todoist, todoist_token)
-        calendar_future = executor.submit(_fetch_calendar, calendar_token, user_id, db)
-        garmin_future = executor.submit(_fetch_garmin, garmin_token, user_id, db)
-        weather_future = executor.submit(_fetch_weather, db, force_refresh)
+        todoist_future = executor.submit(carry_request_id(_fetch_todoist), todoist_token)
+        calendar_future = executor.submit(
+            carry_request_id(_fetch_calendar), calendar_token, user_id, db
+        )
+        garmin_future = executor.submit(carry_request_id(_fetch_garmin), garmin_token, user_id, db)
+        weather_future = executor.submit(carry_request_id(_fetch_weather), db, force_refresh)
 
         tasks, overdue_tasks, todoist_error = todoist_future.result()
         events, calendar_error = calendar_future.result()

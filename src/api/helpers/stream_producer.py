@@ -35,7 +35,7 @@ from src.config import Config
 from src.db.blob_store import get_blob_store
 from src.db.models import db
 from src.services.push import send_push_to_user
-from src.utils.logging import get_logger
+from src.utils.logging import carry_request_id, get_logger
 
 if TYPE_CHECKING:
     from src.agent.agent import ChatAgent
@@ -149,7 +149,7 @@ def _watch_for_stop(
 
     token.add_callback(_ack_stop)
     threading.Thread(
-        target=_poll_stop_flag,
+        target=carry_request_id(_poll_stop_flag),
         args=(token, turn.user_id, turn.conv_id, stop_key, turn_done),
         daemon=True,
         name="stop-poller",

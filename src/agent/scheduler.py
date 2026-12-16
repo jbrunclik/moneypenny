@@ -11,6 +11,7 @@ check-ins, watchers, recurring items and agents alike.
 
 from __future__ import annotations
 
+import uuid
 from dataclasses import dataclass
 
 from src.agent.item_scheduler import run_due_items
@@ -19,7 +20,7 @@ from src.agent.prefix_cache import purge_old_prefix_records
 from src.agent.run_approvals import expire_stale_run_cards
 from src.db.models import db
 from src.utils.clock import utc_now
-from src.utils.logging import get_logger
+from src.utils.logging import get_logger, request_id_scope
 
 logger = get_logger(__name__)
 
@@ -73,6 +74,7 @@ def _summarize_memories() -> None:
     """Condensed memories for the per-turn context (src/agent/memory_summaries.py);
     a failure is logged, the pass goes on (the memories show whole meanwhile)."""
     try:
-        summarize_pending()
+        with request_id_scope(str(uuid.uuid4())):
+            summarize_pending()
     except Exception:  # summaries are an optimisation, never a reason to fail
         logger.exception("Scheduler: memory summaries failed")

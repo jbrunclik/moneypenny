@@ -24,7 +24,7 @@ from src.api.helpers.turn_owner import record_turn_owner
 from src.api.utils import proposal_to_response
 from src.db.models import db
 from src.enums import MessageRole
-from src.utils.logging import get_logger
+from src.utils.logging import carry_request_id, get_logger
 
 if TYPE_CHECKING:
     from src.api.helpers.chat_turn import PreparedTurn, TurnContext
@@ -156,7 +156,7 @@ class StreamContext:
     def start_threads(self) -> None:
         """Start the streaming and cleanup background threads."""
         self.stream_thread = threading.Thread(
-            target=stream_events,
+            target=carry_request_id(stream_events),
             args=(
                 self.turn.create_agent(include_thoughts=True),
                 self.event_queue,
@@ -170,7 +170,7 @@ class StreamContext:
         self.stream_thread.start()
 
         self.cleanup_thread = threading.Thread(
-            target=cleanup_and_save,
+            target=carry_request_id(cleanup_and_save),
             args=(
                 self.stream_thread,
                 self.final_results,

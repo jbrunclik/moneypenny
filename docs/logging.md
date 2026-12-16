@@ -57,6 +57,22 @@ Every request automatically gets a unique request ID:
 - Enables correlation of logs across the request lifecycle
 - Tracked in `g.request_id` Flask global
 
+Contextvars do not cross threads, so work handed to a `Thread` or a pool must
+take the id along: wrap it in `carry_request_id(fn)`
+([logging.py](../src/utils/logging.py)), which carries only the id, or run it in
+a `copy_context()` when it also needs the turn's context. Until Dec 16 2026 the
+streaming thread did not, so every streamed turn's agent lines had no id (184 of
+216 "Aged ... tool result" lines in a week). `tests/unit/test_request_id_threads.py`
+scans `src/` for threads that drop it.
+
+The scheduler has no HTTP request: each scheduled item and each memory-summary
+pass logs under an id of its own (`request_id_scope`). Lines without an id are
+the process's own: startup, the every-minute pass summary, cleanup threads, and
+the nightly scripts (one journal unit per script).
+
+The logged id is the HTTP request's. A turn also has its own id
+(`TurnContext.request_id`: tool results, Stop, proposals), which is not logged.
+
 ### Logger Creation
 
 Use the centralized logger factory:

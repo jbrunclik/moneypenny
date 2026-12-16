@@ -150,7 +150,8 @@ Hydrogen up to 2 rounds (27.5k -> 28.4k, 60.6k -> 62.3k, 99.1k -> 100.7k) and we
 on Neon at every count; Hydrogen rose at 3 rounds (155k -> 169k, 9 turns after) and at 4+
 (225k -> 338k, 7 turns after) - too few to act on. Replies matching "partially loaded" /
 "truncated" phrases: 1 of 482 before, 1 of 465 after (counted, not read). Most cuts (184 of
-216) carry no request id, so how many turns were cut is unknown.
+216) carried no request id, so how many turns were cut is unknown; they do since Dec 16 2026
+([logging.md](../logging.md#request-ids)).
 
 ## Tool Node
 

@@ -29,7 +29,7 @@ from src.db.models import db
 from src.db.models.dataclasses import Message
 from src.db.models.timestamps import from_db, to_db
 from src.services.costs import calculate_token_cost
-from src.utils.logging import get_logger
+from src.utils.logging import carry_request_id, get_logger
 
 logger = get_logger(__name__)
 
@@ -79,7 +79,7 @@ def _save_cursor(user_id: str, conv_id: str, cursor: _Cursor) -> None:
 
 def _start(fn: Callable[[], None]) -> None:
     """Run a pass off the request path (a seam: tests run it inline)."""
-    threading.Thread(target=fn, name="memory-review", daemon=True).start()
+    threading.Thread(target=carry_request_id(fn), name="memory-review", daemon=True).start()
 
 
 def _called_manage_memory(result_messages: list[BaseMessage]) -> bool:

@@ -18,6 +18,7 @@ from src.agent.item_runner import RunOutcome
 from src.config import Config
 from src.db.models import use_database
 from src.db.models.dataclasses import ScheduledItem
+from src.utils.logging import get_request_id, request_id_scope
 
 if TYPE_CHECKING:
     from src.db.models import Conversation, Database, User
@@ -729,3 +730,24 @@ def test_a_run_resumed_after_an_approval_pushes_its_report(
     item_scheduler.run_job_now(job, test_user, message="[Action approved: x]", trigger="approval")
 
     push.assert_called_once()
+
+
+def test_each_item_logs_under_its_own_id(
+    db: Database, test_user: User, test_conversation: Conversation, runs: MagicMock
+) -> None:
+    """The scheduler has no HTTP request: every run gets an id of its own."""
+    seen: list[str | None] = []
+
+    def run(*_args: object, **_kwargs: object) -> RunOutcome:
+        seen.append(get_request_id())
+        return RunOutcome("silent", "")
+
+    runs.side_effect = run
+    _watcher(db, test_user, test_conversation)
+    _watcher(db, test_user, test_conversation)
+    with request_id_scope(None):  # as in the timer process
+        item_scheduler.run_due_items(_NOW)
+        assert get_request_id() is None
+    assert len(seen) == 2
+    assert None not in seen
+    assert seen[0] != seen[1]

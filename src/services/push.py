@@ -18,7 +18,7 @@ from pywebpush import WebPushException, webpush
 
 from src.config import Config
 from src.db.models import db
-from src.utils.logging import get_logger
+from src.utils.logging import carry_request_id, get_logger
 
 logger = get_logger(__name__)
 
@@ -137,7 +137,7 @@ def send_push_to_user(
     # non-daemon thread blocks exit for at most PUSH_SEND_TIMEOUT_SECONDS per
     # subscription, which is fine for both the scheduler and gunicorn.
     thread = threading.Thread(
-        target=send_push_to_user_sync,
+        target=carry_request_id(send_push_to_user_sync),
         args=(user_id, title, body, url, tag),
         name=f"push-send-{user_id[:8]}",
         daemon=False,

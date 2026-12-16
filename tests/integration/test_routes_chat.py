@@ -10,6 +10,7 @@ import pytest
 from flask.testing import FlaskClient
 
 from src.config import Config
+from src.utils.logging import get_request_id
 
 if TYPE_CHECKING:
     from src.db.models import Conversation, Database, User
@@ -410,6 +411,36 @@ class TestChatStream:
 
         assert response.status_code == 200
         assert "text/event-stream" in response.content_type
+
+    def test_agent_logs_under_the_request_id(
+        self,
+        client: FlaskClient,
+        auth_headers: dict[str, str],
+        test_conversation: Conversation,
+    ) -> None:
+        """The agent runs on the producer thread; its log lines keep the id."""
+        seen: list[str | None] = []
+
+        def mock_stream_events(*args: Any, **kwargs: Any) -> Any:
+            seen.append(get_request_id())
+            yield {
+                "type": "final",
+                "content": "Hello",
+                "result_messages": [],
+                "tool_results": [],
+                "usage_info": {"input_tokens": 5, "output_tokens": 1},
+            }
+
+        with patch("src.api.helpers.chat_turn.ChatAgent") as mock_agent_class:
+            mock_agent_class.return_value.stream_chat_events = mock_stream_events
+            response = client.post(
+                f"/api/conversations/{test_conversation.id}/chat/stream",
+                headers={**auth_headers, "X-Request-ID": "req-stream"},
+                json={"message": "Hello"},
+            )
+            response.get_data()  # drain the stream
+
+        assert seen == ["req-stream"]
 
     def test_streams_tokens(
         self,

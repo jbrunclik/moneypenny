@@ -20,7 +20,7 @@ from src.agent.tools.browser_steps import PAGE_STATE_JS
 from src.agent.tools.url_safety import check_host
 from src.agent.tools.web_content import page_text
 from src.config import Config
-from src.utils.logging import get_logger
+from src.utils.logging import get_logger, get_request_id, request_id_scope
 
 logger = get_logger(__name__)
 
@@ -148,6 +148,8 @@ class _WorkerCommand:
 
     fn_name: str
     kwargs: dict[str, Any]
+    # The caller's: the worker thread serves every request
+    request_id: str | None = field(default_factory=get_request_id)
     result_event: threading.Event = field(default_factory=threading.Event)
     result: Any = None
     error: BaseException | None = None
@@ -197,8 +199,9 @@ class BrowserWorker:
                 if handler is None:
                     cmd.error = ValueError(f"Unknown worker command: {cmd.fn_name}")
                 else:
-                    cmd.result = handler(**cmd.kwargs)
-                    self._refuse_private_landing(cmd.kwargs.get("conversation_id"))
+                    with request_id_scope(cmd.request_id):
+                        cmd.result = handler(**cmd.kwargs)
+                        self._refuse_private_landing(cmd.kwargs.get("conversation_id"))
             except Exception as e:  # noqa: BLE001 - handed to the calling thread, which re-raises it
                 cmd.error = e
             finally:

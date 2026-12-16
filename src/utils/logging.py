@@ -9,6 +9,8 @@ import json
 import logging
 import sys
 import traceback
+from collections.abc import Callable, Generator
+from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import Any, cast
 
@@ -34,6 +36,31 @@ def set_request_id(request_id: str) -> None:
     request_id_var.set(request_id)
     if has_request_context():
         g.request_id = request_id
+
+
+@contextmanager
+def request_id_scope(request_id: str | None) -> Generator[None]:
+    """Log under `request_id` in this block, then under the previous one."""
+    token = request_id_var.set(request_id)
+    try:
+        yield
+    finally:
+        request_id_var.reset(token)
+
+
+def carry_request_id[**P, R](work: Callable[P, R]) -> Callable[P, R]:
+    """`work` for another thread, logging under the current request's id.
+
+    Contextvars do not cross threads. Only the id goes along: a copied context
+    would also hand background work the request, its user and its permissions.
+    """
+    request_id = get_request_id()
+
+    def carried(*args: P.args, **kwargs: P.kwargs) -> R:
+        with request_id_scope(request_id):
+            return work(*args, **kwargs)
+
+    return carried
 
 
 class JSONFormatter(logging.Formatter):

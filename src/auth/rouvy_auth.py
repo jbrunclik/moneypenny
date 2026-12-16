@@ -24,7 +24,7 @@ from collections.abc import Mapping
 from typing import Any, NoReturn
 
 from src.config import Config
-from src.utils.logging import get_logger
+from src.utils.logging import carry_request_id, get_logger
 
 logger = get_logger(__name__)
 
@@ -134,7 +134,7 @@ def login(email: str, password: str) -> str:
         except Exception as e:  # noqa: BLE001 - classified in _raise_typed_error
             result["error"] = e
 
-    t = threading.Thread(target=_run, name="rouvy-login", daemon=True)
+    t = threading.Thread(target=carry_request_id(_run), name="rouvy-login", daemon=True)
     t.start()
     t.join(timeout=Config.ROUVY_LOGIN_TIMEOUT_MS / 1000 + _LOGIN_JOIN_BUFFER_SECONDS)
     if t.is_alive():

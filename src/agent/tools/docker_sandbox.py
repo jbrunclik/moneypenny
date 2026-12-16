@@ -32,7 +32,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from src.config import Config
-from src.utils.logging import get_logger
+from src.utils.logging import carry_request_id, get_logger
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -225,7 +225,7 @@ class DockerSandbox:
             except Exception as exc:  # noqa: BLE001 - re-raised on the caller's thread
                 outcome.append(exc)
 
-        worker = threading.Thread(target=_exec, daemon=True, name="sandbox-exec")
+        worker = threading.Thread(target=carry_request_id(_exec), daemon=True, name="sandbox-exec")
         try:
             worker.start()
             limit = _join_within(worker, timeout_s, bridge)
@@ -330,7 +330,9 @@ def _bounded(action: Callable[[], object], seconds: float) -> bool:
         except Exception:
             logger.warning("Sandbox Docker call failed", exc_info=True)
 
-    thread = threading.Thread(target=_quietly, daemon=True, name="sandbox-docker-call")
+    thread = threading.Thread(
+        target=carry_request_id(_quietly), daemon=True, name="sandbox-docker-call"
+    )
     thread.start()
     thread.join(seconds)
     return not thread.is_alive()

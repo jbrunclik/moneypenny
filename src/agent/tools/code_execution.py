@@ -31,7 +31,7 @@ from src.agent.tools.sandbox_rpc import STUB, ToolBridge
 from src.agent.tools.sandbox_sessions import get_sandbox_pool, make_sandbox_session
 from src.agent.tools.web_content import wrap_untrusted_content
 from src.config import Config
-from src.utils.logging import get_logger
+from src.utils.logging import carry_request_id, get_logger
 
 logger = get_logger(__name__)
 
@@ -164,7 +164,7 @@ def _kill_user_code(session: Any) -> None:
         except Exception:
             logger.warning("Sandbox kill on Stop failed", exc_info=True)
 
-    threading.Thread(target=_kill, daemon=True, name="sandbox-kill").start()
+    threading.Thread(target=carry_request_id(_kill), daemon=True, name="sandbox-kill").start()
 
 
 def is_code_sandbox_available() -> bool:

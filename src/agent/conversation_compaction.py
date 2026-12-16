@@ -27,7 +27,7 @@ from src.config import Config
 from src.db.models import db
 from src.db.models.timestamps import from_db
 from src.utils.clock import to_api, utc_now
-from src.utils.logging import get_logger
+from src.utils.logging import carry_request_id, get_logger
 
 logger = get_logger(__name__)
 
@@ -231,7 +231,7 @@ def _summarizable_content(message: dict[str, Any]) -> str:
 
 def _spawn_refresh(work: Callable[[], None]) -> None:
     """Run the refresh work on a daemon thread (patchable for tests)."""
-    threading.Thread(target=work, daemon=True, name="compaction-summary").start()
+    threading.Thread(target=carry_request_id(work), daemon=True, name="compaction-summary").start()
 
 
 def _refresh_segments(state: _State, older: list[dict[str, Any]]) -> list[Segment] | None:

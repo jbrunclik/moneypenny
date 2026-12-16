@@ -24,7 +24,7 @@ from typing import cast
 import httpx
 
 from src.config import Config
-from src.utils.logging import get_logger
+from src.utils.logging import carry_request_id, get_logger
 
 logger = get_logger(__name__)
 
@@ -136,7 +136,7 @@ def fetch(
     if not _SLOTS.acquire(timeout=Config.ROUVY_HTTP_TIMEOUT_SECONDS):
         raise RouvyBrowserError("Too many Rouvy browser requests at once")
 
-    t = threading.Thread(target=_run, name="rouvy-fetch", daemon=True)
+    t = threading.Thread(target=carry_request_id(_run), name="rouvy-fetch", daemon=True)
     try:
         t.start()
     except BaseException:

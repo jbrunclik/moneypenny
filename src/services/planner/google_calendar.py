@@ -11,7 +11,7 @@ import httpx
 from src.config import Config
 from src.services.planner.models import PlannerEvent
 from src.utils.clock import local_day_start, to_api, utc_now
-from src.utils.logging import get_logger
+from src.utils.logging import carry_request_id, get_logger
 
 logger = get_logger(__name__)
 
@@ -265,7 +265,9 @@ def fetch_calendar_dashboard_data(
 
     with ThreadPoolExecutor(max_workers=min(len(calendar_ids), 5)) as executor:
         futures = [
-            executor.submit(_fetch_single_calendar, cid, headers, params, calendar_names)
+            executor.submit(
+                carry_request_id(_fetch_single_calendar), cid, headers, params, calendar_names
+            )
             for cid in calendar_ids
         ]
         all_events, errors = _merge_results(futures)
