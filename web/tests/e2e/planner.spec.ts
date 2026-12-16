@@ -482,7 +482,7 @@ test.describe('Planner - UI State Management', () => {
     });
 
     await page.goto('/#/planner');
-    await expect(page.locator('#planner-dashboard.loading')).toBeVisible();
+    await expect(page.locator('#planner-dashboard .loading-line')).toBeVisible();
     await page.click('#new-chat-btn');
     await expect(page.locator('.welcome-message')).toBeVisible();
 

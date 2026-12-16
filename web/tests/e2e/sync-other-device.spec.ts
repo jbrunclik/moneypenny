@@ -193,7 +193,7 @@ test('the planner merges messages from another device in place', async ({ page, 
   // the page's own GET creates the planner on first visit, and a concurrent
   // GET from here could create a second one (no uniqueness, see TODO.md) -
   // the phone's message then went to a planner this page wasn't showing
-  await expect(page.locator('#planner-dashboard:not(.loading)')).toBeVisible({ timeout: 10000 });
+  await expect(page.locator('#planner-dashboard:not(:has(.loading-line))')).toBeVisible({ timeout: 10000 });
   const planner = await (await request.get('/api/planner/conversation')).json();
   const plannerId = (planner.id ?? planner.conversation?.id) as string;
   await page.evaluate(() => document.getElementById('planner-dashboard')!.setAttribute('data-kept', '1'));
