@@ -208,7 +208,13 @@ hold per-person numbers; the repo is public).
   search_conversations 24, search_memory 12, retrieve_file 9 multimodal), and input
   tokens per turn in `message_costs` - fewer cuts with a clear rise in input tokens
   means `AGENT_TOOL_RESULTS_BUDGET_CHARS` is too high; answers that still say a
-  result was cut or partial mean it is too low.
+  result was cut or partial mean it is too low. Compare turns of one model with the
+  same number of tool rounds (baseline in agent-graph.md, Dec 16 2026).
+- Garmin sessions (from Dec 9 2026; [garmin.md](features/garmin.md)): `POST
+  /auth/garmin/connect` requests per user, "Failed to create Garmin client from
+  tokens" and "Garmin token invalid" - all near 0 (0 in Dec 10-16 2026); more means
+  a refresh is not being saved again. Many "Garmin refresh not saved: token changed"
+  means sessions are fighting.
 - Todoist `add_tasks` / `list_completed` (from Nov 19 2026; [todoist.md](features/todoist.md#task-actions)):
   "todoist called" lines by `action`, `add_tasks` `task_count`, and turns that
   still chained 3+ `add_task` calls - a multi-task request should be one call.

@@ -135,6 +135,17 @@ three events after a memory round, and the answer called the calendar "only part
 loaded" (Dec 9 2026). The
 truncation marker says to call the tool again for the full result.
 
+**Re-measured Dec 16 2026** (7 days each side of the Dec 9 change; the budget stays at
+60,000). The small reads it was meant to spare are mostly left alone: Garmin 33 -> 9
+cuts, `search_conversations` 24 -> 3, `search_memory` 12 -> 2, calendar 7 -> 0. The total
+did not fall (203 -> 216) because `research` and `fetch_url` rose 51 -> 147: long
+web turns still pass the budget. Input tokens per turn, same model and tool rounds, did not move for
+Hydrogen up to 2 rounds (27.5k -> 28.4k, 60.6k -> 62.3k, 99.1k -> 100.7k) and were lower
+on Neon at every count; Hydrogen rose at 3 rounds (155k -> 169k, 9 turns after) and at 4+
+(225k -> 338k, 7 turns after) - too few to act on. Replies matching "partially loaded" /
+"truncated" phrases: 1 of 482 before, 1 of 465 after (counted, not read). Most cuts (184 of
+216) carry no request id, so how many turns were cut is unknown.
+
 ## Tool Node
 
 `create_tool_node()` wraps LangGraph's `ToolNode`:
