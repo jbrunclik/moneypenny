@@ -247,6 +247,13 @@
        ---------------------------------------- */
     --sidebar-width: 280px;
     --header-height: 56px;
+    --header-inset: 12px; /* gap above the floating bar */
+    --header-radius: 20px;
+    --header-bottom: calc(
+        env(safe-area-inset-top, 0px) + var(--header-inset) + var(--header-height)
+    );
+    /* Where the first line of a chat rests, below the bar */
+    --thread-top: calc(var(--header-bottom) + var(--space-6));
     --input-height: 60px;
     --message-max-width: 800px;
     --dialog-width-sm: 440px; /* confirms, prompts, small single-purpose dialogs */

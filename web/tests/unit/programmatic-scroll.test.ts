@@ -1,14 +1,11 @@
 /**
- * Programmatic-scroll tokens, the stream-follow marker and the scroll
- * wrappers that hold a token while they scroll.
+ * Programmatic-scroll tokens and the scroll wrappers that hold a token while they scroll.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   beginProgrammaticScroll,
   endProgrammaticScroll,
   isProgrammaticScrollActive,
-  isStreamFollowScroll,
-  markStreamFollowScroll,
   programmaticScrollToBottom,
 } from '@/utils/programmatic-scroll';
 
@@ -92,31 +89,5 @@ describe('programmaticScrollToBottom', () => {
     const el = scroller(0, 300, 300);
     programmaticScrollToBottom(el);
     expect(isProgrammaticScrollActive()).toBe(false);
-  });
-});
-
-describe('stream-follow marker', () => {
-  function list(scrollTop: number, scrollHeight = 2000): HTMLElement {
-    const el = document.createElement('div');
-    Object.defineProperty(el, 'scrollHeight', { value: scrollHeight, configurable: true });
-    Object.defineProperty(el, 'clientHeight', { value: 500, configurable: true });
-    Object.defineProperty(el, 'scrollTop', { value: scrollTop, writable: true, configurable: true });
-    return el;
-  }
-
-  it('matches the scroll event of the position a follow scroll wrote', () => {
-    markStreamFollowScroll(1500);
-    expect(isStreamFollowScroll(list(1500))).toBe(true);
-  });
-
-  it('counts a clamp below that position to the new bottom', () => {
-    markStreamFollowScroll(1500);
-    expect(isStreamFollowScroll(list(1200, 1700))).toBe(true);
-  });
-
-  it('is spent on the first event that is not one', () => {
-    markStreamFollowScroll(1500);
-    expect(isStreamFollowScroll(list(900))).toBe(false);
-    expect(isStreamFollowScroll(list(1500))).toBe(false);
   });
 });

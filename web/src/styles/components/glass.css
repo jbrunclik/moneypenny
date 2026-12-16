@@ -20,7 +20,6 @@
        is deliberately absent - it slides via transform, and backdrop-filter on
        a transform-animated fixed element ghosts on iOS. It gets a no-blur
        frost below. */
-    .mobile-header,
     .input-container,
     .model-dropdown,
     .modal,
@@ -41,23 +40,19 @@
 
     /* Bottom/top chrome: specular top edge, no drop shadow (a downward shadow
        reads wrong on a bar). */
-    .mobile-header,
     .input-container {
         box-shadow: var(--glass-edge);
     }
 
-    /* The header spans the full width over scrolling content, so push it
-       further than the shared material: a LIGHTER frosted surface (must be
-       lighter than the near-black content or dark-on-dark blends to solid) +
-       heavier blur so content reads through. */
-    .mobile-header,
+    /* The floating bar: lighter and more blurred than the writing material, so
+       it reads as chrome above the text passing under it. */
     .chat-header {
         background-color: var(--glass-bg-header);
         -webkit-backdrop-filter: blur(var(--glass-blur-header))
             saturate(var(--glass-saturation-nav));
         backdrop-filter: blur(var(--glass-blur-header)) saturate(var(--glass-saturation-nav));
-        border-bottom: 1px solid var(--glass-border);
-        box-shadow: var(--glass-edge);
+        border-color: var(--glass-border);
+        box-shadow: var(--glass-edge), var(--shadow-md);
     }
 
     /* Genuinely floating panels: more opaque for reading focus, plus a real
@@ -122,7 +117,6 @@
 /* Accessibility opt-OUT: only when the user explicitly asks for reduced
    transparency do we drop back to solid surfaces. */
 @media (prefers-reduced-transparency: reduce) {
-    .mobile-header,
     .chat-header,
     .input-container,
     .model-dropdown,

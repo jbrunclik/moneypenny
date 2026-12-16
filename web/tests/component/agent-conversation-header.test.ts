@@ -5,7 +5,7 @@ const header = () => document.getElementById('chat-header')!;
 
 describe('AgentConversationHeader', () => {
   beforeEach(() => {
-    document.body.innerHTML = '<div id="chat-header" class="chat-header hidden"></div>';
+    document.body.innerHTML = '<div id="chat-header" class="chat-header"><div class="chat-header-content"></div></div>';
   });
 
   it('shows the agent name with back and edit actions', () => {

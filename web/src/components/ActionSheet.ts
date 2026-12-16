@@ -22,7 +22,8 @@ function closeActionSheet(): void {
   document.getElementById(SHEET_ID)?.remove();
 }
 
-export function showActionSheet(title: string, actions: SheetAction[]): void {
+/** `note` is a quiet line under the title (what the chat has cost, say). */
+export function showActionSheet(title: string, actions: SheetAction[], note?: string): void {
   closeActionSheet();
 
   const overlay = document.createElement('div');
@@ -38,6 +39,7 @@ export function showActionSheet(title: string, actions: SheetAction[]): void {
   overlay.appendChild(
     createElement('div', { class: 'action-sheet', role: 'menu', 'aria-label': title }, [
       createElement('div', { class: 'action-sheet-title' }, [title]),
+      note ? createElement('div', { class: 'action-sheet-note' }, [note]) : null,
       ...items,
       createElement('button', { class: 'action-sheet-item action-sheet-cancel' }, ['Cancel']),
     ])

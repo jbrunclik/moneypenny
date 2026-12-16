@@ -70,10 +70,8 @@ describe('formatMessageTime', () => {
 });
 
 describe('updateChatTitle', () => {
-  it('updates the mobile title and the desktop header', () => {
-    document.body.innerHTML = '<span id="current-chat-title">Old</span>';
+  it('updates the top bar', () => {
     updateChatTitle('New title');
-    expect(document.getElementById('current-chat-title')?.textContent).toBe('New title');
     expect(updateChatHeaderTitle).toHaveBeenCalledWith('New title');
   });
 });

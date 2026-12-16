@@ -15,12 +15,13 @@ import { useStore } from '../state/store';
 import type { ConversationFactsResponse } from '../types/api';
 import { createElement, getElementById } from '../utils/dom';
 import { FACTS_ICON, setIcon } from '../utils/icons';
+import type { SheetAction } from './ActionSheet';
 import { createPopup, createPopupShell, type PopupInstance } from './InfoPopup';
 
 const POPUP_ID = 'facts-popup';
 const EVENT_NAME = 'facts:open';
 const CHIP_CLASS = 'chat-header-facts';
-const CHIP_IDS = ['conversation-facts', 'conversation-facts-mobile'];
+const CHIP_ID = 'conversation-facts';
 
 /** The open conversation's facts; null when it has none to show */
 // UI-local (F2): the open conversation's chip only, refetched on every switch
@@ -81,23 +82,27 @@ export function initFactsIndicator(): void {
   });
 }
 
-function renderChips(): void {
+/** The chip as an entry of the chat's More menu (phones show no chips). */
+export function factsMenuAction(): SheetAction | null {
   const data = factsForOpenConversation();
-  for (const id of CHIP_IDS) {
-    const chip = getElementById<HTMLElement>(id);
-    if (!chip) continue;
-    if (!data) {
-      chip.classList.add('hidden');
-      chip.textContent = '';
-      continue;
-    }
-    chip.classList.remove('hidden');
-    setIcon(chip, FACTS_ICON);
-    chip.append(createElement('span', {}, [String(data.facts.length)]));
-    const label = `${data.facts.length} ${data.facts.length === 1 ? 'fact' : 'facts'} settled in this conversation`;
-    chip.title = label;
-    chip.setAttribute('aria-label', label);
+  return data && { label: `Facts (${data.facts.length})`, icon: FACTS_ICON, onSelect: () => factsPopup.open(data) };
+}
+
+function renderChip(): void {
+  const data = factsForOpenConversation();
+  const chip = getElementById<HTMLElement>(CHIP_ID);
+  if (!chip) return;
+  if (!data) {
+    chip.classList.add('hidden');
+    chip.textContent = '';
+    return;
   }
+  chip.classList.remove('hidden');
+  setIcon(chip, FACTS_ICON);
+  chip.append(createElement('span', {}, [String(data.facts.length)]));
+  const label = `${data.facts.length} ${data.facts.length === 1 ? 'fact' : 'facts'} settled in this conversation`;
+  chip.title = label;
+  chip.setAttribute('aria-label', label);
 }
 
 /**
@@ -107,7 +112,7 @@ function renderChips(): void {
 export async function updateFactsIndicator(convId: string | null): Promise<void> {
   if (!convId) {
     current = null;
-    renderChips();
+    renderChip();
     return;
   }
 
@@ -123,5 +128,5 @@ export async function updateFactsIndicator(convId: string | null): Promise<void>
   // The user may have switched conversations while the request was in flight
   if (useStore.getState().currentConversation?.id !== convId) return;
   current = data;
-  renderChips();
+  renderChip();
 }

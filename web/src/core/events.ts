@@ -18,6 +18,7 @@ import { useStore } from '../state/store';
 import { ARCHIVE_ICON, DELETE_ICON, DOWNLOAD_ICON, EDIT_ICON, FOLDER_ICON, FOLDER_MINUS_ICON, PIN_ICON, UNARCHIVE_ICON, UNPIN_ICON } from '../utils/icons';
 
 import { createConversation, selectConversation } from './conversation';
+import { setChatMenuOpener } from './conversation-header';
 import { deleteConversation, renameConversation, togglePinConversation } from './conversation-actions';
 import { archiveConversation, unarchiveConversation, navigateToArchive, leaveArchiveView } from './archive';
 import { restoreConversation, deleteConversationForever, emptyTrash, navigateToTrash, leaveTrashView } from './trash';
@@ -29,6 +30,10 @@ import { createProjectAndOpen, moveChatFromMenu, navigateToProject, removeChatFr
 import { navigateToLanguage } from './language';
 import { navigateToStorage } from './kv-store';
 import { openFileInNewTab, downloadFile, copyMessageContent, copyInlineContent, exportConversation } from './file-actions';
+import { schedulesMenuAction } from '../components/ScheduleIndicator';
+import { factsMenuAction } from '../components/FactsIndicator';
+import { compactionMenuAction } from '../components/CompactionIndicator';
+import { getOpenChatCost } from './toolbar';
 import { handleQuizOptionClick, handleQuizContinue, handleQuizInputChange } from '../components/QuizBlock';
 
 const log = createLogger('events');
@@ -48,7 +53,12 @@ function projectActions(convId: string): SheetAction[] {
  * Bottom sheet with all conversation actions - replaces the crammed
  * multi-button swipe row on touch devices.
  */
-function openConversationActionSheet(convId: string, archived: boolean): void {
+function openConversationActionSheet(
+  convId: string,
+  archived: boolean,
+  info: SheetAction[] = [],
+  note?: string
+): void {
   const store = useStore.getState();
   const conv = archived
     ? store.archivedConversations.find((c) => c.id === convId)
@@ -84,7 +94,21 @@ function openConversationActionSheet(convId: string, archived: boolean): void {
         },
       ];
 
-  showActionSheet(title, actions);
+  showActionSheet(title, [...info, ...actions], note);
+}
+
+/** Open the project the chat is filed under (phones show no project link in the bar). */
+function openProjectAction(convId: string): SheetAction | null {
+  const { conversations, projects } = useStore.getState();
+  const project = projects.find((p) => p.id === conversations.find((c) => c.id === convId)?.project_id);
+  return project ? { label: `Open ${project.name}`, icon: FOLDER_ICON, onSelect: () => void navigateToProject(project.id) } : null;
+}
+
+/** The top bar's More menu: what the chat has gathered, then the row's actions. */
+function openChatHeaderMenu(convId: string): void {
+  const info = [openProjectAction(convId), schedulesMenuAction(), factsMenuAction(), compactionMenuAction()].filter((a) => a !== null);
+  const cost = getOpenChatCost(convId);
+  openConversationActionSheet(convId, false, info, cost ? `This chat has cost ${cost}` : undefined);
 }
 
 /** Close the user footer menu. */
@@ -384,12 +408,17 @@ const MESSAGE_ACTIONS: readonly ClickAction[] = [
 ];
 
 export function setupEventListeners(): void {
+  setChatMenuOpener(openChatHeaderMenu);
+
   // New chat button
   // On a project page, New Chat starts a chat in that project
-  getElementById('new-chat-btn')?.addEventListener('click', () => {
+  const startNewChat = (): void => {
     const { isProjectView, activeProjectId } = useStore.getState();
     createConversation(isProjectView ? activeProjectId : null);
-  });
+  };
+  getElementById('new-chat-btn')?.addEventListener('click', startNewChat);
+  getElementById('header-new-chat-btn')?.addEventListener('click', startNewChat);
+  getElementById('header-planner-btn')?.addEventListener('click', () => void navigateToPlanner());
 
   // Mobile menu button
   getElementById('menu-btn')?.addEventListener('click', toggleSidebar);

@@ -4,7 +4,9 @@
 
 .toast-container {
     position: fixed;
-    top: calc(var(--space-4) + env(safe-area-inset-top, 0px));
+    /* Below the floating bar: over it, a toast covered the menu button for its
+       whole life (an Undo toast lasts seconds) */
+    top: calc(var(--header-bottom) + var(--space-2));
     left: 50%;
     transform: translateX(-50%);
     z-index: var(--z-toast);
@@ -141,15 +143,6 @@
 .toast-dismiss svg {
     width: 100%;
     height: 100%;
-}
-
-/* With the mobile header (768px breakpoint) a toast drops below it: at the
-   top it covered the menu button for the toast's whole life (an Undo toast
-   lasts seconds) */
-@media (max-width: 768px) {
-    .toast-container {
-        top: calc(var(--header-height) + env(safe-area-inset-top, 0px) + var(--space-2));
-    }
 }
 
 /* Mobile toast - stack action button below message */

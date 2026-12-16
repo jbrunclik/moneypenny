@@ -8,7 +8,7 @@
  * sees those messages verbatim.
  *
  * Surfaces:
- * - a header chip (desktop chat header + mobile header): "48/72 · ×4"
+ * - a header chip (desktop; phones list it in the More menu): "48/72 · ×4"
  * - a divider in #messages after the last summarized message, with the
  *   summarized messages dimmed (opacity only - no layout-affecting effects)
  * - a popup with the depth stats and the summary text the model sees
@@ -22,11 +22,12 @@ import type { ConversationCompactionResponse } from '../types/api';
 import { createElement, getElementById, isScrolledToBottom, setSanitizedHtml } from '../utils/dom';
 import { COMPACTION_ICON, setIcon } from '../utils/icons';
 import { renderMarkdown } from '../utils/markdown';
+import type { SheetAction } from './ActionSheet';
 import { createPopup, createPopupShell, type PopupInstance } from './InfoPopup';
 
 const POPUP_ID = 'compaction-popup';
 const EVENT_NAME = 'compaction:open';
-const CHIP_IDS = ['conversation-compaction', 'conversation-compaction-mobile'];
+const CHIP_ID = 'conversation-compaction';
 const DIVIDER_CLASS = 'compaction-divider';
 const COMPACTED_CLASS = 'message--compacted';
 const DEEP_CLASS = 'compaction--deep';
@@ -124,30 +125,33 @@ export function initCompactionIndicator(): void {
   });
 }
 
-function renderChips(): void {
+/** The chip as an entry of the chat's More menu (phones show no chips). */
+export function compactionMenuAction(): SheetAction | null {
+  const data = statusForOpenConversation();
+  return data && { label: 'Summarized messages', icon: COMPACTION_ICON, onSelect: () => compactionPopup.open(data) };
+}
+
+function renderChip(): void {
   const status = statusForOpenConversation();
-  for (const id of CHIP_IDS) {
-    const chip = getElementById<HTMLElement>(id);
-    if (!chip) continue;
-    if (!status) {
-      chip.classList.add('hidden');
-      chip.textContent = '';
-      continue;
-    }
-    chip.classList.remove('hidden');
-    chip.classList.toggle(DEEP_CLASS, isDeep(status));
-    // Counts collapse on mobile, where the header only fits the depth
-    setIcon(chip, COMPACTION_ICON);
-    chip.append(
-      createElement('span', { class: 'compaction-chip-counts' }, [`${status.summarized_count}/${status.total_count} · `]),
-      createElement('span', {}, [`×${generationLabel(status)}`])
-    );
-    const label =
-      `${status.summarized_count} of ${status.total_count} messages are summarized for the model ` +
-      `(${generationLabel(status)} summary passes)`;
-    chip.title = label;
-    chip.setAttribute('aria-label', label);
+  const chip = getElementById<HTMLElement>(CHIP_ID);
+  if (!chip) return;
+  if (!status) {
+    chip.classList.add('hidden');
+    chip.textContent = '';
+    return;
   }
+  chip.classList.remove('hidden');
+  chip.classList.toggle(DEEP_CLASS, isDeep(status));
+  setIcon(chip, COMPACTION_ICON);
+  chip.append(
+    createElement('span', { class: 'compaction-chip-counts' }, [`${status.summarized_count}/${status.total_count} · `]),
+    createElement('span', {}, [`×${generationLabel(status)}`])
+  );
+  const label =
+    `${status.summarized_count} of ${status.total_count} messages are summarized for the model ` +
+    `(${generationLabel(status)} summary passes)`;
+  chip.title = label;
+  chip.setAttribute('aria-label', label);
 }
 
 function buildDivider(status: ConversationCompactionResponse): HTMLElement {
@@ -251,7 +255,7 @@ export function applyCompactionMarkers(
 export async function updateCompactionIndicator(convId: string | null): Promise<void> {
   if (!convId) {
     currentStatus = null;
-    renderChips();
+    renderChip();
     applyCompactionMarkers(undefined, { preserveScroll: true });
     return;
   }
@@ -268,6 +272,6 @@ export async function updateCompactionIndicator(convId: string | null): Promise<
   // The user may have switched conversations while the request was in flight
   if (useStore.getState().currentConversation?.id !== convId) return;
   currentStatus = status;
-  renderChips();
+  renderChip();
   applyCompactionMarkers(undefined, { preserveScroll: true });
 }

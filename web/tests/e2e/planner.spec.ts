@@ -411,11 +411,14 @@ test.describe('Planner - UI State Management', () => {
     await page.click('#send-btn');
     await page.waitForSelector('.message.assistant');
 
-    // Get the conversation cost (should be non-zero after a message)
-    const costDisplay = page.locator('#conversation-cost');
-    // Wait for cost to be displayed (might be empty initially)
-    await expect(costDisplay).toHaveText(/\S/);
-    const conversationCost = await costDisplay.textContent();
+    // The chat's cost is in its More menu (it loads after the reply)
+    await expect(async () => {
+      await page.click('.chat-header-more');
+      const cost = page.locator('.action-sheet-note');
+      const shown = await cost.isVisible();
+      await page.locator('.action-sheet-cancel').click();
+      expect(shown).toBe(true);
+    }).toPass();
 
     // Navigate to planner
     const plannerEntry = page.locator('.planner-entry');
@@ -424,13 +427,8 @@ test.describe('Planner - UI State Management', () => {
     // Wait for planner to load
     await expect(page.locator('#planner-dashboard')).toBeVisible();
 
-    // The chat header (and its cost chip) is removed entirely in planner view,
-    // so the previous conversation's cost can never leak into the planner.
-    await expect(costDisplay).toHaveCount(0);
-    // The mobile cost chip stays mounted but must be cleared
-    await expect(page.locator('#conversation-cost-mobile')).toHaveText('');
-    // Silence unused-var lint: the captured cost documents what must not leak
-    expect(conversationCost).toBeDefined();
+    // No chat bar in the planner view, so nothing of the previous chat can leak in
+    await expect(page.locator('.chat-header-more')).toHaveCount(0);
   });
 
   test('model selector updates when switching from conversation to planner', async ({ page }) => {
@@ -500,9 +498,8 @@ test.describe('Planner - UI State Management', () => {
     // Should show welcome message
     await expect(page.locator('.welcome-message')).toBeVisible();
 
-    // Cost display should be empty
-    const costDisplay = page.locator('#conversation-cost');
-    await expect(costDisplay).toHaveText('');
+    // No chat yet, so no chat menu either
+    await expect(page.locator('.chat-header-more')).toHaveCount(0);
 
     // Model selector should show default model
     const modelSelector = page.locator('#current-model-name');

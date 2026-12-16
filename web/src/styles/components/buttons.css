@@ -616,14 +616,14 @@
     .btn-toolbar,
     .btn-send,
     .btn-stop,
-    .mobile-header .btn-icon {
+    .chat-header .btn-icon {
         position: relative;
     }
 
     .btn-toolbar::before,
     .btn-send::before,
     .btn-stop::before,
-    .mobile-header .btn-icon::before {
+    .chat-header .btn-icon::before {
         content: "";
         position: absolute;
         top: 50%;

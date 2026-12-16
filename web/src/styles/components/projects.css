@@ -626,15 +626,6 @@
     height: 12px;
 }
 
-/* The mobile header's link to the open chat's project */
-.mobile-header-project {
-    max-width: 35%;
-}
-
-.mobile-header-project.hidden {
-    display: none;
-}
-
 /* ---------- Share sheet: who has access, Add / Remove per person ---------- */
 
 .share-sheet {

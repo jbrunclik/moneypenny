@@ -29,7 +29,7 @@ export function initKbDebugToggle(): void {
   const onTap = (e: Event): void => {
     if (
       !(e.target instanceof Element) ||
-      !e.target.closest('#current-chat-title, .mobile-header, .chat-header')
+      !e.target.closest('.chat-header')
     ) {
       return;
     }
@@ -120,7 +120,7 @@ export function kbDebug(event: string, data: Record<string, unknown>): void {
       const mr = r(m), iar = r(ia), pr = r(pill);
       const reduceT = window.matchMedia?.('(prefers-reduced-transparency: reduce)').matches;
       const bfOk = backdropFilterSupported();
-      const hdr = document.querySelector('.mobile-header');
+      const hdr = document.querySelector('.chat-header');
       const hdrBg = hdr ? getComputedStyle(hdr).backgroundColor : '?';
       return (
         `msgST=${m?.scrollTop.toFixed(0)} msgSH=${m?.scrollHeight} msgCH=${m?.clientHeight} distBottom=${dist} cph=${cph} padB=${padB}\n` +

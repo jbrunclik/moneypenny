@@ -29,14 +29,14 @@ function response(overrides: Partial<ConversationFactsResponse> = {}): Conversat
 async function show(r: ConversationFactsResponse): Promise<HTMLElement> {
   vi.mocked(conversations.getFacts).mockResolvedValue(r);
   await updateFactsIndicator(CONV_ID);
-  return document.getElementById('conversation-facts-mobile')!;
+  return document.getElementById('conversation-facts')!;
 }
 
 describe('FactsIndicator', () => {
   beforeEach(async () => {
     document.body.innerHTML = `
-      <header class="mobile-header">
-        <button id="conversation-facts-mobile" class="chat-header-facts hidden"></button>
+      <header class="chat-header">
+        <button id="conversation-facts" class="chat-header-facts hidden"></button>
       </header>
     `;
     document.body.appendChild(createFactsPopupShell());
@@ -67,7 +67,7 @@ describe('FactsIndicator', () => {
       return response();
     });
     await updateFactsIndicator(CONV_ID);
-    expect(document.getElementById('conversation-facts-mobile')!.classList.contains('hidden')).toBe(true);
+    expect(document.getElementById('conversation-facts')!.classList.contains('hidden')).toBe(true);
   });
 
   it('opens a read-only popup listing the facts', async () => {

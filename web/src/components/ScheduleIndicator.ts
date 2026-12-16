@@ -25,13 +25,14 @@ import {
 } from '../utils/icons';
 import { createLogger } from '../utils/logger';
 import { toast } from './Toast';
+import type { SheetAction } from './ActionSheet';
 import { createPopup, createPopupShell, type PopupInstance } from './InfoPopup';
 import { SCHEDULE_KIND_ICONS } from './messages/delivery-label';
 
 const POPUP_ID = 'schedules-popup';
 const EVENT_NAME = 'schedules:open';
 const CHIP_CLASS = 'chat-header-schedules';
-const CHIP_IDS = ['conversation-schedules', 'conversation-schedules-mobile'];
+const CHIP_ID = 'conversation-schedules';
 const PAUSABLE = new Set<ScheduledItem['kind']>(['watcher', 'recurring']);
 
 const log = createLogger('components/ScheduleIndicator');
@@ -155,23 +156,27 @@ export function initScheduleIndicator(): void {
   });
 }
 
-function renderChips(): void {
+/** The chip as an entry of the chat's More menu (phones show no chips). */
+export function schedulesMenuAction(): SheetAction | null {
+  const data = itemsForOpenConversation();
+  return data && { label: `Scheduled (${data.length})`, icon: CLOCK_ICON, onSelect: () => schedulesPopup.open(data) };
+}
+
+function renderChip(): void {
   const items = itemsForOpenConversation();
-  for (const id of CHIP_IDS) {
-    const chip = getElementById<HTMLElement>(id);
-    if (!chip) continue;
-    if (!items) {
-      chip.classList.add('hidden');
-      chip.textContent = '';
-      continue;
-    }
-    chip.classList.remove('hidden');
-    setIcon(chip, CLOCK_ICON);
-    chip.append(createElement('span', {}, [String(items.length)]));
-    const label = `${items.length} scheduled in this chat`;
-    chip.title = label;
-    chip.setAttribute('aria-label', label);
+  const chip = getElementById<HTMLElement>(CHIP_ID);
+  if (!chip) return;
+  if (!items) {
+    chip.classList.add('hidden');
+    chip.textContent = '';
+    return;
   }
+  chip.classList.remove('hidden');
+  setIcon(chip, CLOCK_ICON);
+  chip.append(createElement('span', {}, [String(items.length)]));
+  const label = `${items.length} scheduled in this chat`;
+  chip.title = label;
+  chip.setAttribute('aria-label', label);
 }
 
 /**
@@ -181,7 +186,7 @@ function renderChips(): void {
 export async function updateScheduleIndicator(convId: string | null): Promise<void> {
   if (!convId) {
     current = null;
-    renderChips();
+    renderChip();
     return;
   }
   let items: ScheduledItem[] | null;
@@ -195,5 +200,5 @@ export async function updateScheduleIndicator(convId: string | null): Promise<vo
   // The user may have switched conversations while the request was in flight
   if (useStore.getState().currentConversation?.id !== convId) return;
   current = items ? { conversationId: convId, items } : null;
-  renderChips();
+  renderChip();
 }

@@ -23,7 +23,6 @@ function box(el: HTMLElement, values: Record<string, number | Element>): void {
 afterEach(() => {
   document.documentElement.style.removeProperty('--keyboard-inset');
   document.documentElement.style.removeProperty('--composer-height');
-  document.documentElement.classList.remove('header-hidden');
   document.body.replaceChildren();
 });
 
@@ -83,7 +82,6 @@ describe('list snapshot (the keyboard-open diagnostics)', () => {
     reply.setAttribute('data-turn-space', '');
     box(reply, { offsetHeight: 160 });
     document.documentElement.style.setProperty('--composer-height', '103px');
-    document.documentElement.classList.add('header-hidden');
 
     const snapshot = listSnapshot(list);
     expect(snapshot).toEqual({
@@ -91,7 +89,6 @@ describe('list snapshot (the keyboard-open diagnostics)', () => {
       clientHeight: 490,
       turnSpacePx: 160,
       scrollPaddingTopPx: 130,
-      headerHidden: true,
       composerHeightPx: 103,
     });
     expect(snapshotMeasurements(snapshot, 'after')).toEqual({
@@ -99,13 +96,12 @@ describe('list snapshot (the keyboard-open diagnostics)', () => {
       client_height_after: 490,
       turn_space_px_after: 160,
       scroll_padding_top_after: 130,
-      header_hidden_after: true,
       composer_height_after: 103,
     });
   });
 
   it('reads no reservation and no composer as 0', () => {
     const list = document.body.appendChild(document.createElement('div'));
-    expect(listSnapshot(list)).toMatchObject({ turnSpacePx: 0, composerHeightPx: 0, headerHidden: false });
+    expect(listSnapshot(list)).toMatchObject({ turnSpacePx: 0, composerHeightPx: 0 });
   });
 });

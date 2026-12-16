@@ -33,8 +33,8 @@ function status(overrides: Partial<ConversationCompactionResponse> = {}): Conver
 
 function setUpDom(): HTMLElement {
   document.body.innerHTML = `
-    <header class="mobile-header">
-      <button id="conversation-compaction-mobile" class="chat-header-compaction hidden"></button>
+    <header class="chat-header">
+      <button id="conversation-compaction" class="chat-header-compaction hidden"></button>
     </header>
     <div id="messages">
       <div class="message user" data-message-id="m1"></div>
@@ -77,7 +77,7 @@ describe('CompactionIndicator', () => {
   it('shows the chip with counts and depth', async () => {
     await showStatus(status({ summarized_count: 48, total_count: 72, generation: 4 }));
 
-    const chip = document.getElementById('conversation-compaction-mobile')!;
+    const chip = document.getElementById('conversation-compaction')!;
     expect(chip.classList.contains('hidden')).toBe(false);
     expect(chip.textContent).toContain('48/72');
     expect(chip.textContent).toContain('×4');
@@ -86,7 +86,7 @@ describe('CompactionIndicator', () => {
 
   it('marks an estimated generation with a tilde', async () => {
     await showStatus(status({ generation: 2, generation_estimated: true }));
-    expect(document.getElementById('conversation-compaction-mobile')!.textContent).toContain('×~2');
+    expect(document.getElementById('conversation-compaction')!.textContent).toContain('×~2');
   });
 
   it('clears everything when compaction is inactive', async () => {
@@ -95,7 +95,7 @@ describe('CompactionIndicator', () => {
 
     expect(container.querySelector('.compaction-divider')).toBeNull();
     expect(container.querySelector('.message--compacted')).toBeNull();
-    expect(document.getElementById('conversation-compaction-mobile')!.classList.contains('hidden')).toBe(
+    expect(document.getElementById('conversation-compaction')!.classList.contains('hidden')).toBe(
       true
     );
   });
@@ -112,7 +112,7 @@ describe('CompactionIndicator', () => {
     expect(container.querySelector('.compaction-divider')).toBeNull();
     expect(container.querySelector('.message--compacted')).toBeNull();
     // Chip still tells the user
-    expect(document.getElementById('conversation-compaction-mobile')!.classList.contains('hidden')).toBe(
+    expect(document.getElementById('conversation-compaction')!.classList.contains('hidden')).toBe(
       false
     );
   });

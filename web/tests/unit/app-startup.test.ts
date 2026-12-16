@@ -105,7 +105,6 @@ vi.mock('@/components/ScrollToBottom', () => ({
 vi.mock('@/components/messages/turn-anchor', () => ({
   initTurnAnchorResizeHold: h.rec('initTurnAnchorResizeHold'),
 }));
-vi.mock('@/core/header-autohide', () => ({ initHeaderAutoHide: h.rec('initHeaderAutoHide') }));
 vi.mock('@/components/messages', () => ({
   renderMessages: h.rec('renderMessages'),
   updateChatTitle: h.rec('updateChatTitle'),
@@ -206,7 +205,10 @@ vi.mock('@/sync/SyncManager', () => {
     getSyncManager: () => manager,
   };
 });
-vi.mock('@/components/ChatHeader', () => ({ renderChatHeader: h.rec('renderChatHeader') }));
+vi.mock('@/components/ChatHeader', () => ({
+  renderChatHeader: h.rec('renderChatHeader'),
+  createChatHeader: () => document.createElement('div'),
+}));
 vi.mock('@/core/messaging', () => ({
   sendMessage: h.recAsync('sendMessage'),
   sendUiMessage: h.recAsync('sendUiMessage', true),
@@ -319,7 +321,6 @@ const COMPONENT_STEPS = [
   'initAgents',
   'initScrollToBottom',
   'initTurnAnchorResizeHold',
-  'initHeaderAutoHide',
   'setBeforeScrollToBottomCallback',
   'initOrientationChangeHandler',
   'initKeyboardViewportPinning',

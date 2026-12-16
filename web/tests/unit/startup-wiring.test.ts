@@ -65,7 +65,6 @@ vi.mock('@/components/messages', () => ({
   loadAllRemainingNewerMessages: vi.fn(async () => undefined),
 }));
 vi.mock('@/components/messages/turn-anchor', () => ({ initTurnAnchorResizeHold: vi.fn() }));
-vi.mock('@/core/header-autohide', () => ({ initHeaderAutoHide: vi.fn() }));
 
 // message-ui
 vi.mock('@/components/ClaimCard', () => ({ initClaimCard: vi.fn() }));

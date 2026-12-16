@@ -45,19 +45,19 @@ test.describe('Mobile - iPhone', () => {
     await expect(page.locator('#sidebar')).toHaveClass(/open/);
   });
 
-  test('deleting the current conversation clears the mobile cost chip', async ({ page }) => {
+  test('deleting the current conversation clears its menu from the bar', async ({ page }) => {
     await page.goto('/');
     await appReady(page);
 
-    // Create a conversation with recorded cost (new-chat lives in the sidebar)
+    // Create a conversation (new-chat lives in the sidebar)
     await page.click('#menu-btn');
     await page.click('#new-chat-btn');
     await page.fill('#message-input', 'Hello cost chip');
     await page.click('#send-btn');
     await page.waitForSelector('.message.assistant:not(.streaming)', { timeout: 15000 });
 
-    const chip = page.locator('#conversation-cost-mobile');
-    await expect(chip).not.toHaveText('', { timeout: 10000 });
+    const more = page.locator('.chat-header-more');
+    await expect(more).toBeVisible();
 
     // Delete the conversation from the sidebar
     await openSidebar(page);
@@ -66,9 +66,37 @@ test.describe('Mobile - iPhone', () => {
     await page.locator('[data-delete-id]').first().click({ force: true });
     await page.locator('.modal-confirm, .btn-danger').first().click();
 
-    // Back on the welcome screen the stale cost must be gone
+    // Back on the welcome screen nothing may act on the deleted chat
     await page.waitForSelector('.welcome-message', { timeout: 10000 });
-    await expect(chip).toHaveText('');
+    await expect(more).toHaveCount(0);
+  });
+
+  test('the bar stays put while reading, and starts a new chat or opens the planner', async ({ page }) => {
+    await page.request.post('/test/set-planner-integrations', { data: { todoist: true, calendar: true } });
+    await page.goto('/');
+    await appReady(page);
+    await expect(page.locator('#header-new-chat-btn')).toBeHidden(); // already there
+    await page.fill('#message-input', 'Hello bar');
+    await page.click('#send-btn');
+    await page.waitForSelector('.message.assistant:not(.streaming)', { timeout: 15000 });
+
+    const bar = page.locator('#chat-header');
+    const before = await bar.boundingBox();
+    await page.locator('#messages').evaluate((el) => {
+      el.insertAdjacentHTML('beforeend', '<div style="flex:none;height:3000px"></div>');
+      el.scrollTop = 1500;
+    });
+    await page.locator('#messages').evaluate((el) => (el.scrollTop += 400));
+    expect(await bar.boundingBox()).toEqual(before);
+
+    // The title gives way to the controls, never the other way round
+    const right = await page.locator('#header-new-chat-btn').evaluate((el) => el.getBoundingClientRect().right);
+    expect(right).toBeLessThanOrEqual(before!.x + before!.width);
+    await page.click('#header-new-chat-btn');
+    await expect(page.locator('.welcome-message')).toBeVisible();
+    await page.click('#header-planner-btn');
+    await expect(page.locator('#planner-dashboard')).toBeVisible();
+    await expect(page.locator('#header-planner-btn')).toBeHidden();
   });
 
   test('a deleted conversation can be restored from the trash', async ({ page }) => {

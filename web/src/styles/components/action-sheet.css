@@ -34,6 +34,13 @@
     white-space: nowrap;
 }
 
+.action-sheet-note {
+    font-size: var(--font-size-sm);
+    color: var(--text-muted);
+    padding: 0 var(--space-3) var(--space-2);
+    margin-top: calc(-1 * var(--space-1));
+}
+
 .action-sheet-item {
     display: flex;
     align-items: center;

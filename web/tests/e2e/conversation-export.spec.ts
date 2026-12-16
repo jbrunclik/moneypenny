@@ -25,8 +25,8 @@ function contents(download: Download): Promise<string> {
 test.describe('Export a conversation', () => {
   test('the chat header downloads it as Markdown', async ({ page }) => {
     await chatWithOneTurn(page);
-    const exportButton = page.locator('#chat-header [aria-label="Export as Markdown"]');
-    await expect(exportButton).toBeVisible();
+    await page.click('.chat-header-more');
+    const exportButton = page.locator('.action-sheet-item', { hasText: 'Export as Markdown' });
 
     const [download] = await Promise.all([page.waitForEvent('download'), exportButton.click()]);
 
@@ -41,9 +41,12 @@ test.describe('Export a conversation', () => {
 test.describe('A brand-new chat', () => {
   test('gets its header actions once the first message saved it', async ({ page }) => {
     await chatWithOneTurn(page);
-    for (const label of ['Pin conversation', 'Export as Markdown', 'Archive conversation', 'Delete conversation']) {
-      await expect(page.locator(`#chat-header [aria-label="${label}"]`)).toBeVisible();
+    await page.click('.chat-header-more');
+    for (const label of ['Pin', 'Rename', 'Export as Markdown', 'Archive', 'Delete']) {
+      await expect(page.getByRole('menuitem', { name: label, exact: true })).toBeVisible();
     }
+    // What the chat cost shows here, on request only
+    await expect(page.locator('.action-sheet-note')).toContainText('This chat has cost');
   });
 });
 

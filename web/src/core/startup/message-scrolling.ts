@@ -1,6 +1,6 @@
 /**
  * Scrolling the message list: scroll-to-bottom, the turn anchor, the
- * auto-hiding header and restoring the position on rotation.
+ * restoring the position on rotation.
  */
 import { initScrollToBottom, setBeforeScrollToBottomCallback } from '../../components/ScrollToBottom';
 import {
@@ -11,7 +11,6 @@ import {
 import { initTurnAnchorResizeHold } from '../../components/messages/turn-anchor';
 import { useStore } from '../../state/store';
 import { createLogger } from '../../utils/logger';
-import { initHeaderAutoHide } from '../header-autohide';
 
 const log = createLogger('init');
 
@@ -41,7 +40,6 @@ export function initMessageScrolling(): void {
   initScrollToBottom();
   const messagesList = document.getElementById('messages');
   if (messagesList) initTurnAnchorResizeHold(messagesList);
-  initHeaderAutoHide();
   setBeforeScrollToBottomCallback(loadRemainingNewerMessages);
   initOrientationChangeHandler();
 }

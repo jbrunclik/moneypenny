@@ -73,13 +73,11 @@ describe('streaming follow', () => {
     return el;
   }
 
-  it('a restored stream that was at the bottom follows new content', async () => {
+  it('a restored stream that was at the bottom follows new content', () => {
     const el = following();
     height = 2600;
     streaming.updateStreamingMessage(el, 'Hello there');
     expect(top).toBe(1600);
-    const { isStreamFollowScroll } = await import('@/utils/programmatic-scroll');
-    expect(isStreamFollowScroll(container)).toBe(true);
   });
 
   it('a fresh stream does not chase the reply and pulses the button once it runs past the screen', () => {

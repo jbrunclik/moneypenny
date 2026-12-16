@@ -7,6 +7,7 @@ import { createCostHistoryPopupShell } from '../../components/CostHistoryPopup';
 import { createCompactionPopupShell } from '../../components/CompactionIndicator';
 import { createFactsPopupShell } from '../../components/FactsIndicator';
 import { createSchedulesPopupShell } from '../../components/ScheduleIndicator';
+import { createChatHeader } from '../../components/ChatHeader';
 import { createPopupShell } from '../../components/InfoPopup';
 import { APP_NAME } from '../../config';
 import { createElement, getElementById, clearElement } from '../../utils/dom';
@@ -26,6 +27,7 @@ import {
   SEARCH_ICON,
   SPARKLES_ICON,
   PLUS_ICON,
+  PLANNER_ICON,
   INCOGNITO_ICON,
   MENU_ICON,
   DELETE_ICON,
@@ -153,17 +155,16 @@ function composer(): HTMLElement {
 /** The main chat area: headers, the message list and the composer. */
 function main(): HTMLElement {
   return el('main', { class: 'main' }, [
-    el('header', { class: 'mobile-header' }, [
-      createIconButton({ id: 'menu-btn', class: 'btn-icon' }, MENU_ICON),
-      // The open chat's project (core/conversation-header.ts); hidden otherwise
-      el('a', { id: 'current-chat-project', class: 'chat-header-project mobile-header-project hidden' }),
-      el('span', { id: 'current-chat-title' }, [APP_NAME]),
-      el('button', { id: 'conversation-schedules-mobile', type: 'button', class: 'chat-header-schedules hidden' }),
-      el('button', { id: 'conversation-facts-mobile', type: 'button', class: 'chat-header-facts hidden' }),
-      el('button', { id: 'conversation-compaction-mobile', type: 'button', class: 'chat-header-compaction hidden' }),
-      el('span', { id: 'conversation-cost-mobile', class: 'chat-header-cost' }),
+    // One bar for every screen; ChatHeader.ts renders the content
+    el('header', { id: 'chat-header', class: 'chat-header chat-header--page' }, [
+      createIconButton({ id: 'menu-btn', class: 'btn-icon', 'aria-label': 'Open menu' }, MENU_ICON),
+      el('div', { class: 'chat-header-content' }, [createChatHeader({ title: APP_NAME })]),
+      // Phones only: the two places people go most, without opening the menu
+      el('nav', { class: 'chat-header-quick', 'aria-label': 'Quick navigation' }, [
+        createIconButton({ id: 'header-planner-btn', class: 'btn-icon hidden', 'aria-label': 'Planner' }, PLANNER_ICON),
+        createIconButton({ id: 'header-new-chat-btn', class: 'btn-icon', 'aria-label': 'New chat' }, PLUS_ICON),
+      ]),
     ]),
-    el('header', { id: 'chat-header', class: 'chat-header hidden' }),
     el('div', { id: 'messages', class: 'messages' }, [createWelcomeMessage()]),
     composer(),
   ]);

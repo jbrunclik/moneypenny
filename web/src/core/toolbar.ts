@@ -19,10 +19,18 @@ import { logger } from '../utils/logger';
 
 import { isTempConversation } from '../utils/conversation-id';
 
+// UI-local (F2): the open chat's cost, shown in its More menu; refetched on every switch
+let openChatCost: { convId: string; text: string } | null = null;
+
+/** What the open chat has cost so far, or null when unknown, zero or another chat. */
+export function getOpenChatCost(convId: string): string | null {
+  return openChatCost?.convId === convId ? openChatCost.text : null;
+}
+
 /**
- * Update conversation cost display and monthly cost in sidebar.
- * Also refreshes the compaction, facts and schedules chips, which sit next to the cost
- * chip and change at the same moments (conversation load, end of each turn).
+ * Update the open chat's cost and the monthly cost in the sidebar.
+ * Also refreshes the compaction, facts and schedules chips, which
+ * change at the same moments (conversation load, end of each turn).
  */
 export async function updateConversationCost(convId: string | null): Promise<void> {
   const savedId = convId && !isTempConversation(convId) ? convId : null;
@@ -30,19 +38,8 @@ export async function updateConversationCost(convId: string | null): Promise<voi
   void updateFactsIndicator(savedId);
   void updateScheduleIndicator(savedId);
 
-  // Desktop chip lives in the chat header (only when rendered); mobile chip
-  // lives in the mobile header and always exists.
-  const costEls = [
-    getElementById<HTMLElement>('conversation-cost'),
-    getElementById<HTMLElement>('conversation-cost-mobile'),
-  ].filter((el): el is HTMLElement => el !== null);
-  if (costEls.length === 0) return;
-
   const setCost = (text: string): void => {
-    for (const el of costEls) {
-      el.textContent = text;
-      if (text) el.title = 'Total cost of this conversation';
-    }
+    openChatCost = text && convId ? { convId, text } : null;
   };
 
   if (!convId || isTempConversation(convId)) {
@@ -53,7 +50,9 @@ export async function updateConversationCost(convId: string | null): Promise<voi
   try {
     const costData = await costs.getConversationCost(convId);
     // Only show cost if it's greater than 0
-    setCost(costData.cost_usd > 0 ? costData.formatted : '');
+    if (useStore.getState().currentConversation?.id === convId) {
+      setCost(costData.cost_usd > 0 ? costData.formatted : '');
+    }
     // Also update the monthly cost in the sidebar, and the spend warning (S12)
     void updateMonthlyCost();
     void refreshSpendWarning();

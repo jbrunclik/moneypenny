@@ -279,25 +279,28 @@ Add container to [src/templates/index.html](../../src/templates/index.html):
 `web/src/components/ChatHeader.ts` renders the shared conversation header
 into the `#chat-header` mount in the app shell (above `#messages`):
 
-- Regular conversations: title (click to rename inline), compaction chip
-  (`#conversation-compaction`, hidden until the conversation is compacted -
-  see `CompactionIndicator.ts` below), scheduled-items chip
-  (`#conversation-schedules`, `ScheduleIndicator.ts`, hidden without items),
-  per-conversation cost chip (`#conversation-cost`), archive + delete actions.
-  Agent and program headers render the same chips.
+- One floating glass bar for every screen size, over the reading column. It never
+  moves or hides while scrolling; its height feeds `--thread-top` (variables.css),
+  where the first message and every scroll-to-element land.
+- Regular conversations: title (click to rename inline), scheduled-items chip
+  (`#conversation-schedules`), facts chip (`#conversation-facts`), compaction chip
+  (`#conversation-compaction`) - each hidden until it has something - and one More
+  button. More opens the same action sheet as the chat's sidebar row, with what the
+  chat has gathered and what it has cost on top (`openChatHeaderMenu`, core/events.ts).
+  The chip elements are reused when the header re-renders, so they keep their content.
 - Program variants: sports/language/agent conversation headers delegate to
   the same component via `renderSportsProgramHeader` /
   `renderLanguageProgramHeader` / `renderAgentConversationHeader`, passing
   a back button, emoji/icon and their action button (Reset / New Lesson /
   Edit). The variant's legacy class (e.g. `.sports-program-header`) is kept
   on the mount as a styling/test hook.
-- Mobile (<= 768px) hides the header; `.mobile-header` shows the title, the
-  compaction chip (`#conversation-compaction-mobile`, depth only), the
-  scheduled-items chip (`#conversation-schedules-mobile`) and a compact cost chip (`#conversation-cost-mobile`).
-- Dashboards hide it with `renderChatHeader(null)`.
+- Phones (<= 768px) also show the menu button, Planner and New chat
+  (`.chat-header-quick`) and drop the chips, which the More menu lists. A standing or
+  program chat has no More menu: its chips and own actions stay, the quick buttons go.
+- `renderChatHeader(null)` (dashboards, new chat): hidden on desktop, the plain page
+  title on phones (`.chat-header--page`).
 
-`updateChatTitle()` (messages/utils.ts) keeps both the mobile header title
-and the chat header title in sync.
+`updateChatTitle()` (messages/utils.ts) sets the title in the bar.
 
 ### Compaction indicator
 

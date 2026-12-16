@@ -1,34 +1,48 @@
 /* ============================================
-   Chat Header - desktop conversation header
+   Chat Header - the floating bar
    ============================================
 
-   Rendered into #chat-header (app shell, above #messages).
-   Hidden on mobile for regular conversations (mobile-header takes over);
-   program variants re-enable it via their extraClass.
+   One glass bar over the reading column (#chat-header in the app shell;
+   content by ChatHeader.ts). It never moves or changes while scrolling. On
+   desktop, pages with their own heading hide it (.chat-header--page); phones
+   always show it, with the menu and the quick navigation.
 */
 
 .chat-header {
-    flex-shrink: 0;
-    border-bottom: 1px solid var(--border);
-    background-color: var(--bg-primary);
-    padding: 0 var(--space-6);
-}
-
-.chat-header.hidden {
-    display: none;
-}
-
-.chat-header-inner {
+    position: absolute;
+    top: calc(env(safe-area-inset-top, 0px) + var(--header-inset));
+    left: var(--space-6);
+    right: var(--space-6);
+    z-index: 5;
     max-width: var(--message-max-width);
+    height: var(--header-height);
     margin: 0 auto;
-    height: 52px;
     display: flex;
     align-items: center;
-    gap: var(--space-3);
+    gap: var(--space-1);
+    padding: 0 var(--space-2);
+    background-color: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--header-radius);
+}
+
+.chat-header-content {
+    flex: 1;
     min-width: 0;
 }
 
+/* The title starts where the composer's text does */
+.chat-header-inner {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    padding-left: var(--space-3);
+}
+
+/* Takes all the room the controls leave; they never share it equally */
 .chat-header-title {
+    flex: 1 1 0;
     font-size: var(--font-size-md);
     font-weight: 600;
     overflow: hidden;
@@ -48,26 +62,8 @@
     border: 1px solid var(--accent);
     border-radius: var(--radius-xs);
     padding: 2px var(--space-2);
-    min-width: 240px;
+    width: 100%;
     outline: none;
-}
-
-.chat-header-spacer {
-    flex: 1;
-}
-
-.chat-header-cost {
-    font-size: var(--font-size-sm);
-    color: var(--text-muted);
-    background: var(--bg-secondary);
-    border: 1px solid var(--border-light);
-    border-radius: var(--radius-full);
-    padding: 2px var(--space-2-5);
-    white-space: nowrap;
-}
-
-.chat-header-cost:empty {
-    display: none;
 }
 
 /* Compaction chip (CompactionIndicator.ts): older messages are summarized;
@@ -140,75 +136,64 @@
     height: 20px;
 }
 
-.chat-header-action {
+/* Plain on the glass: the bar is the surface, its buttons need no boxes */
+.chat-header .btn-icon {
     flex-shrink: 0;
-    color: var(--text-muted);
+    color: var(--text-secondary);
+    background-color: transparent;
+    border-color: transparent;
 }
 
-.chat-header-action:hover {
+.chat-header .btn-icon:hover {
+    background-color: var(--bg-hover);
     color: var(--text-primary);
 }
 
-.chat-header-action-danger:hover {
-    color: var(--error);
+@media (min-width: 769px) {
+    .chat-header--page,
+    .chat-header #menu-btn,
+    .chat-header-quick {
+        display: none;
+    }
 }
 
-.chat-header-action svg {
-    width: 18px;
-    height: 18px;
-}
-
-/* Mobile: the mobile-header takes over for regular conversations */
 @media (max-width: 768px) {
     .chat-header {
+        left: var(--space-4);
+        right: var(--space-4);
+    }
+
+    .chat-header-inner {
+        gap: var(--space-1);
+        padding-left: var(--space-1);
+    }
+
+    .chat-header-quick {
+        display: flex;
+        gap: var(--space-1);
+    }
+
+    .chat-header .btn-icon {
+        width: 44px;
+        height: 44px;
+    }
+
+    /* The title gets the room: the chips are in the More menu. A standing or
+       program chat has no More menu, so its chips stay, and its own actions
+       take the place of the quick navigation. */
+    .chat-header:has(.chat-header-more)
+        :is(
+            .chat-header-schedules,
+            .chat-header-facts,
+            .chat-header-compaction,
+            .chat-header-project
+        ) {
         display: none;
     }
 
-    #conversation-cost-mobile {
-        margin-left: auto;
-        flex-shrink: 0;
-    }
-
-    #conversation-compaction-mobile {
-        margin-left: auto;
-        margin-right: var(--space-2);
-        flex-shrink: 0;
-    }
-
-    #conversation-facts-mobile,
-    #conversation-schedules-mobile {
-        margin-left: auto;
-        margin-right: var(--space-2);
-        flex-shrink: 0;
-    }
-
-    /* When the chip shows, the cost follows it rather than pushing apart */
-    #conversation-compaction-mobile:not(.hidden) + #conversation-cost-mobile,
-    #conversation-facts-mobile:not(.hidden) ~ #conversation-compaction-mobile,
-    #conversation-facts-mobile:not(.hidden) ~ #conversation-cost-mobile,
-    #conversation-schedules-mobile:not(.hidden) ~ #conversation-facts-mobile,
-    #conversation-schedules-mobile:not(.hidden) ~ #conversation-compaction-mobile,
-    #conversation-schedules-mobile:not(.hidden) ~ #conversation-cost-mobile {
-        margin-left: 0;
-    }
-
-    .mobile-header .compaction-chip-counts {
+    .chat-header:has(.chat-header-back) .chat-header-quick,
+    .main:has(.welcome-message) #header-new-chat-btn,
+    .main:has(#planner-dashboard) #header-planner-btn {
         display: none;
-    }
-
-    /* Keep the centered title clear of the extra chip */
-    .mobile-header:has(#conversation-facts-mobile:not(.hidden)) #current-chat-title,
-    .mobile-header:has(#conversation-compaction-mobile:not(.hidden)) #current-chat-title {
-        left: 130px;
-        right: 130px;
-    }
-
-    /* Both chips: wider still */
-    .mobile-header:has(#conversation-facts-mobile:not(.hidden)):has(
-            #conversation-compaction-mobile:not(.hidden)
-        )
-        #current-chat-title {
-        left: 170px;
-        right: 170px;
     }
 }

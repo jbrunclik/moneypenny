@@ -87,9 +87,12 @@ test.describe('Scheduled items', () => {
     const convId = await seedChat(page, [WATCHER]);
     await page.goto(`/#/conversations/${convId}`);
 
-    const chip = page.locator('#conversation-schedules-mobile');
-    await expect(chip).toBeVisible();
-    await chip.click();
+    // Phones list it in the chat's More menu, so the title keeps the room
+    const chip = page.locator('#conversation-schedules');
+    await expect(chip).not.toHaveClass(/hidden/); // loaded
+    await expect(chip).toBeHidden();
+    await page.click('.chat-header-more');
+    await page.locator('.action-sheet-item', { hasText: 'Scheduled (' }).click();
     await expect(page.locator('#schedules-popup')).toContainText("the school's job board");
   });
 
@@ -153,19 +156,25 @@ test.describe('Scheduled items in a standing chat', () => {
     const convId = await agentChat(page);
     await page.goto(`/#/conversations/${convId}`);
 
-    await expect(page.locator('#conversation-schedules-mobile')).toBeVisible();
+    await expect(page.locator('#conversation-schedules')).toBeVisible();
   });
 
   for (const [label, viewport, chipId] of [
     ['desktop', { width: 1280, height: 800 }, '#conversation-schedules'],
-    ['mobile', { width: 375, height: 812 }, '#conversation-schedules-mobile'],
+    ['mobile', { width: 375, height: 812 }, null],
   ] as const) {
     test(`a paused standing job offers Resume and says why it paused (${label})`, async ({ page }) => {
       await page.setViewportSize(viewport);
       const convId = await seedChat(page, [PAUSED_JOB], 'Coach');
       await page.goto(`/#/conversations/${convId}`);
 
-      await page.locator(chipId).click();
+      if (chipId) {
+        await page.locator(chipId).click();
+      } else {
+        await expect(page.locator('#conversation-schedules')).not.toHaveClass(/hidden/); // loaded
+        await page.click('.chat-header-more');
+        await page.locator('.action-sheet-item', { hasText: 'Scheduled (' }).click();
+      }
       const row = page.locator('#schedules-popup .schedule-item', { hasText: "Plan tomorrow's ride" });
       await expect(row.locator('.schedule-item-meta')).toContainText('paused after failing');
       // One play button: a paused job resumes (Run now comes back once it runs again)

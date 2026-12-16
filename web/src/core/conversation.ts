@@ -43,7 +43,6 @@ import { pushEmptyHash } from '../router/deeplink';
 import { DEFAULT_CONVERSATION_TITLE } from '../types/api';
 import type { Conversation, ConversationDetailResponse, Message } from '../types/api';
 import { getSyncManager } from '../sync/SyncManager';
-import { revealHeader } from './header-autohide';
 import { renderChatHeaderForConversation } from './conversation-header';
 import { switchToConversation } from './conversation-switch';
 import { updateConversationCost, updateAnonymousButtonState } from './toolbar';
@@ -210,10 +209,6 @@ function leaveSpecialViewsForChat(): void {
  */
 export async function selectConversation(convId: string): Promise<void> {
   const store = useStore.getState();
-
-  // A new conversation always opens with the header visible (it may have been
-  // auto-hidden by scrolling in the previous one).
-  revealHeader();
 
   // Get navigation token to detect if user navigates to planner/agents during load
   // This supplements pendingConversationId which only tracks conversation-to-conversation

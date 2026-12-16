@@ -190,13 +190,13 @@ describe('setupEventListeners', () => {
         archivedConversations: [],
       });
       click(list.appendChild(el('<button data-more-id="c1"></button>')));
-      expect(m.showActionSheet).toHaveBeenLastCalledWith('Chat', expect.any(Array));
+      expect(m.showActionSheet).toHaveBeenLastCalledWith('Chat', expect.any(Array), undefined);
       const labels = (m.showActionSheet.mock.lastCall?.[1] as { label: string }[]).map((a) => a.label);
       expect(labels).toEqual(['Pin', 'Rename', 'Move to project…', 'Export as Markdown', 'Archive', 'Delete']);
 
       click(list.appendChild(el('<button data-more-archived-id="z1"></button>')));
       const archived = (m.showActionSheet.mock.lastCall?.[1] as { label: string }[]).map((a) => a.label);
-      expect(m.showActionSheet).toHaveBeenLastCalledWith('Conversation', expect.any(Array));
+      expect(m.showActionSheet).toHaveBeenLastCalledWith('Conversation', expect.any(Array), undefined);
       expect(archived).toEqual(['Rename', 'Unarchive', 'Delete']);
     });
 
@@ -453,7 +453,7 @@ describe('setupEventListeners', () => {
       });
       click(list.appendChild(el('<button data-more-archived-id="z1"></button>')));
 
-      expect(m.showActionSheet).toHaveBeenLastCalledWith('Old chat', expect.any(Array));
+      expect(m.showActionSheet).toHaveBeenLastCalledWith('Old chat', expect.any(Array), undefined);
       select('Unarchive');
       expect(m.unarchiveConversation).toHaveBeenCalledWith('z1');
       expect(rowClicks).toBe(0);

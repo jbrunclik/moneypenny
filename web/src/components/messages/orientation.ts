@@ -52,7 +52,7 @@ export function initOrientationChangeHandler(): void {
           if (savedScrollPercentage !== null && !isTurnAnchored() && !userScrolledSince(savedAt)) {
             const newMaxScrollTop = container.scrollHeight - container.clientHeight;
             if (newMaxScrollTop > 0) {
-              // Ours, not the user's (the header auto-hide reacted to it)
+              // Ours, not the user's
               endProgrammaticScroll(beginProgrammaticScroll());
               container.scrollTop = savedScrollPercentage * newMaxScrollTop;
               log.debug('Orientation change: restored scroll position', {

@@ -239,8 +239,8 @@ function glideToAnchor(container: HTMLElement): void {
 /**
  * The reply finished: give the reserved space back. A short answer then
  * settles above the composer (the list's position clamps as the space
- * shrinks - animated, and marked programmatic so the header auto-hide and
- * follow logic don't read it as the user); a long one is taller than its
+ * shrinks - animated, and marked programmatic so the
+ * follow logic doesn't read it as the user); a long one is taller than its
  * reservation, so nothing moves.
  */
 export function settleTurnSpace(container: HTMLElement): void {

@@ -37,10 +37,8 @@ vi.mock('@/core/toolbar', () => ({
   updateConversationCost: vi.fn(() => Promise.resolve()),
   updateAnonymousButtonState: vi.fn(),
 }));
-vi.mock('@/core/header-autohide', () => ({ revealHeader: vi.fn() }));
 vi.mock('@/core/conversation-header', () => ({
   renderChatHeaderForConversation: vi.fn(),
-  setHeaderProjectActions: vi.fn(),
 }));
 vi.mock('@/core/outbox', () => ({
   reconcileOutboxWithServer: (_id: string, messages: unknown[]) => messages,

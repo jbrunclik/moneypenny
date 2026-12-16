@@ -10,7 +10,7 @@ import { SCROLL_PROGRAMMATIC_RESET_DELAY_MS } from '../config';
 // scroll events while any is held, so our own scrolls never read as the
 // user's. Tokens (not one boolean): overlapping scrolls used to end each
 // other's window early - the reserved-space release ended the still-running
-// send glide's, and its last frames auto-hid the header.
+// send glide's, and its last frames read as the user scrolling.
 const programmaticScrollTokens = new Set<number>();
 // UI-local (F2): scroll token ids
 let nextProgrammaticScrollToken = 0;
@@ -45,36 +45,6 @@ export function isProgrammaticScrollActive(): boolean {
     return programmaticScrollTokens.size > 0;
 }
 
-// Where the last stream-follow scroll left #messages (see isStreamFollowScroll)
-// UI-local (F2): the last stream-follow position
-let lastFollowScrollTop: number | null = null;
-
-/** Record the position a stream-follow scroll just wrote. */
-export function markStreamFollowScroll(scrollTop: number): void {
-    lastFollowScrollTop = scrollTop;
-}
-
-/**
- * Whether the latest scroll event on `container` came from following a
- * stream (pinned to the bottom as tokens arrive). Those follow scrolls are
- * not marked programmatic - a marker window per token would swallow the
- * user's scroll-up that pauses following - so they record their position
- * instead. Scroll events dispatch a frame AFTER the write, and finalize may
- * have shrunk the message meanwhile (the browser clamps to the new bottom),
- * so a clamp below that position to the bottom counts too. Spent on the
- * first event that isn't one, so a later user scroll never matches.
- */
-export function isStreamFollowScroll(container: HTMLElement): boolean {
-    if (lastFollowScrollTop === null) return false;
-    const top = container.scrollTop;
-    const atBottom = container.scrollHeight - top - container.clientHeight < 1;
-    if (Math.abs(top - lastFollowScrollTop) < 1 || (top < lastFollowScrollTop && atBottom)) {
-        return true;
-    }
-    lastFollowScrollTop = null;
-    return false;
-}
-
 /**
  * Perform a programmatic scroll to bottom that won't trigger user scroll detection.
  * This is a convenience wrapper that handles the markers automatically.
@@ -86,7 +56,7 @@ export function programmaticScrollToBottom(element: HTMLElement, smooth = false)
     // don't open a "programmatic" window - it would only swallow a genuine
     // user scroll that lands inside it (e.g. the composer hiding on the
     // Storage page re-pinned an empty list right before the user scrolled,
-    // and the auto-hide header ignored that scroll).
+    // and that scroll was ignored).
     if (element.scrollHeight - element.scrollTop - element.clientHeight < 1) {
         return;
     }

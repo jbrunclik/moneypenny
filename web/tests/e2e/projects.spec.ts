@@ -57,10 +57,14 @@ for (const viewport of [
       await page.click('#send-btn');
       await expect(page).toHaveURL(/#\/conversations\//);
       await serverReplySaved(page);
-      // The chat header links back to the project (on mobile, before the title)
-      const projectLink = viewport.name === 'desktop' ? '#chat-header .chat-header-project' : '#current-chat-project';
-      await expect(page.locator(projectLink)).toBeVisible();
-      await expect(page.locator(projectLink)).toHaveText('Bikes');
+      // The way back to the project: a link in the bar, on phones an entry in More
+      if (viewport.name === 'desktop') {
+        await expect(page.locator('#chat-header .chat-header-project')).toHaveText('Bikes');
+      } else {
+        await page.click('.chat-header-more');
+        await expect(page.getByRole('menuitem', { name: 'Open Bikes' })).toBeVisible();
+        await page.locator('.action-sheet-cancel').click();
+      }
 
       // Not in the main list; on the project page instead
       await openSidebar(page);
@@ -107,7 +111,7 @@ for (const viewport of [
       await page.click('#send-btn');
       await expect(page).toHaveURL(/#\/conversations\//);
       await serverReplySaved(page);
-      const projectLink = viewport.name === 'desktop' ? '#chat-header .chat-header-project' : '#current-chat-project';
+      const projectLink = '#chat-header .chat-header-project';
       await expect(page.locator(projectLink)).toHaveText('Bikes');
     });
 
@@ -133,7 +137,7 @@ for (const viewport of [
 
       await expect(page.locator('.message.user')).toHaveCount(1);
       await expect(page.locator('.message.user img')).toHaveCount(1);
-      const projectLink = viewport.name === 'desktop' ? '#chat-header .chat-header-project' : '#current-chat-project';
+      const projectLink = '#chat-header .chat-header-project';
       await expect(page.locator(projectLink)).toHaveText('Bikes');
       const listed = await page.request.get(`/api/projects/${id}/conversations`);
       expect(((await listed.json()) as { conversations: unknown[] }).conversations).toHaveLength(1);
@@ -160,7 +164,7 @@ for (const viewport of [
       await page.click('#send-btn');
       await expect(page).toHaveURL(/#\/conversations\//);
       await serverReplySaved(page);
-      const projectLink = viewport.name === 'desktop' ? '#chat-header .chat-header-project' : '#current-chat-project';
+      const projectLink = '#chat-header .chat-header-project';
       await expect(page.locator(projectLink)).toHaveText('Kola');
     });
 

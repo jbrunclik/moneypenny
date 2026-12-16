@@ -49,11 +49,11 @@ function item(extra: Partial<ScheduledItem> = {}): ScheduledItem {
 async function show(items: ScheduledItem[]): Promise<HTMLElement> {
   vi.mocked(schedules.forConversation).mockResolvedValue({ conversation_id: CONV_ID, items });
   await updateScheduleIndicator(CONV_ID);
-  return document.getElementById('conversation-schedules-mobile')!;
+  return document.getElementById('conversation-schedules')!;
 }
 
 function openSheet(): HTMLElement {
-  document.getElementById('conversation-schedules-mobile')!.click();
+  document.getElementById('conversation-schedules')!.click();
   return document.getElementById('schedules-popup')!;
 }
 
@@ -61,8 +61,8 @@ describe('ScheduleIndicator', () => {
   beforeEach(async () => {
     vi.clearAllMocks();
     document.body.innerHTML = `
-      <header class="mobile-header">
-        <button id="conversation-schedules-mobile" class="chat-header-schedules hidden"></button>
+      <header class="chat-header">
+        <button id="conversation-schedules" class="chat-header-schedules hidden"></button>
       </header>
     `;
     document.body.appendChild(createSchedulesPopupShell());
@@ -164,7 +164,7 @@ describe('ScheduleIndicator', () => {
 
     await vi.waitFor(() => expect(schedules.remove).toHaveBeenCalledWith('i1'));
     await vi.waitFor(() =>
-      expect(document.getElementById('conversation-schedules-mobile')!.classList.contains('hidden')).toBe(true)
+      expect(document.getElementById('conversation-schedules')!.classList.contains('hidden')).toBe(true)
     );
   });
 
@@ -172,7 +172,7 @@ describe('ScheduleIndicator', () => {
     vi.mocked(schedules.forConversation).mockResolvedValue({ conversation_id: CONV_ID, items: [item()] });
     useStore.setState({ currentConversation: { id: 'other' } as Conversation });
     await updateScheduleIndicator(CONV_ID);
-    expect(document.getElementById('conversation-schedules-mobile')!.classList.contains('hidden')).toBe(true);
+    expect(document.getElementById('conversation-schedules')!.classList.contains('hidden')).toBe(true);
   });
 });
 

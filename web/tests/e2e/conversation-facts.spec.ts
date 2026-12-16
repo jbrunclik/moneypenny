@@ -55,9 +55,12 @@ test.describe('Conversation facts chip', () => {
     const convId = await seedConversation(page, FACTS);
     await page.goto(`/#/conversations/${convId}`);
 
-    const chip = page.locator('#conversation-facts-mobile');
-    await expect(chip).toBeVisible();
-    await chip.click();
+    // Phones list it in the chat's More menu, so the title keeps the room
+    const chip = page.locator('#conversation-facts');
+    await expect(chip).not.toHaveClass(/hidden/); // loaded
+    await expect(chip).toBeHidden();
+    await page.click('.chat-header-more');
+    await page.locator('.action-sheet-item', { hasText: 'Facts (' }).click();
     await expect(page.locator('#facts-popup')).toContainText('walls');
   });
 

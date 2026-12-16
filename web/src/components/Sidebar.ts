@@ -148,6 +148,7 @@ function navEntries(): HTMLElement[] {
   const showAgents = !!user || !!cachedNav;
   const showSports = showAgents;
   const showLanguage = showAgents;
+  document.getElementById('header-planner-btn')?.classList.toggle('hidden', !showPlanner);
   if (!showPlanner && !showAgents && !showSports && !showLanguage) return [];
 
   // Count visible entries for layout

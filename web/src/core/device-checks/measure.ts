@@ -137,7 +137,6 @@ export interface ListSnapshot {
   clientHeight: number;
   turnSpacePx: number;
   scrollPaddingTopPx: number;
-  headerHidden: boolean;
   composerHeightPx: number;
 }
 
@@ -147,7 +146,6 @@ export function listSnapshot(container: HTMLElement): ListSnapshot {
     clientHeight: container.clientHeight,
     turnSpacePx: turnSpaceHeight(container),
     scrollPaddingTopPx: scrollPaddingTop(container),
-    headerHidden: document.documentElement.classList.contains('header-hidden'),
     composerHeightPx: composerHeight(),
   };
 }
@@ -159,7 +157,6 @@ export function snapshotMeasurements(s: ListSnapshot, suffix: string): Record<st
     [`client_height_${suffix}`]: s.clientHeight,
     [`turn_space_px_${suffix}`]: s.turnSpacePx,
     [`scroll_padding_top_${suffix}`]: s.scrollPaddingTopPx,
-    [`header_hidden_${suffix}`]: s.headerHidden,
     [`composer_height_${suffix}`]: s.composerHeightPx,
   };
 }

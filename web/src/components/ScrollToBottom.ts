@@ -91,7 +91,7 @@ export function initScrollToBottom(): void {
     // Let interested parties (streaming follow mode) re-arm synchronously
     // before the smooth scroll starts
     onJumpToBottom?.();
-    // Ours, not the user's: the header auto-hide hid the header on every tap
+    // Ours, not the user's
     const token = beginProgrammaticScroll();
     stopMomentumScroll(messagesContainer);
     // The tap is the user's newest intent: the flick before it is not them

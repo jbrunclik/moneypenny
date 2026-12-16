@@ -40,14 +40,8 @@ export function formatMessageTime(isoString: string): string {
   }
 }
 
-/**
- * Update chat title in the mobile header and the desktop chat header.
- */
+/** Update the title in the top bar. */
 export function updateChatTitle(title: string): void {
-  const titleEl = getElementById<HTMLSpanElement>('current-chat-title');
-  if (titleEl) {
-    titleEl.textContent = title;
-  }
   updateChatHeaderTitle(title);
 }
 

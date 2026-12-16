@@ -5,7 +5,7 @@
  */
 import { getElementById, scrollToBottom, isScrolledToBottom, userScrolledRecently } from '../../utils/dom';
 import { onMessagesScroll, offMessagesScroll } from '../../utils/scroll-manager';
-import { isProgrammaticScrollActive, markStreamFollowScroll } from '../../utils/programmatic-scroll';
+import { isProgrammaticScrollActive } from '../../utils/programmatic-scroll';
 import {
   checkScrollButtonVisibility,
   setOnJumpToBottom,
@@ -245,5 +245,4 @@ export function autoScrollForStreaming(): void {
   }
 
   scrollToBottom(messagesContainer);
-  markStreamFollowScroll(messagesContainer.scrollTop);
 }

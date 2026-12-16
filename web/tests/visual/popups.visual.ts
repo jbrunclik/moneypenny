@@ -910,11 +910,11 @@ test.describe('Visual: Conversation Facts', () => {
     await expect(page.locator('#facts-popup')).toHaveScreenshot('popup-conversation-facts.png');
   });
 
-  test('facts chip in the mobile header', async ({ page }) => {
+  test('the bar on a phone', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await openSeeded(page);
-    await expect(page.locator('#conversation-facts-mobile')).toBeVisible();
+    await expect(page.locator('.chat-header-more')).toBeVisible();
     await pageSettled(page);
-    await expect(page.locator('.mobile-header')).toHaveScreenshot('mobile-header-conversation-facts.png');
+    await expect(page.locator('#chat-header')).toHaveScreenshot('header-phone.png');
   });
 });

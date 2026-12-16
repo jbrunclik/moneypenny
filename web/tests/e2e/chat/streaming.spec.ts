@@ -1010,7 +1010,7 @@ test.describe('Chat - Send-to-top', () => {
 
   for (const layout of [
     { name: 'desktop', viewport: { width: 1280, height: 520 }, header: '.chat-header' },
-    { name: 'phone', viewport: { width: 390, height: 664 }, header: '.mobile-header' },
+    { name: 'phone', viewport: { width: 390, height: 664 }, header: '.chat-header' },
   ]) {
     test.describe(layout.name, () => {
       test.use({ viewport: layout.viewport });
@@ -1320,7 +1320,7 @@ test.describe('Send-to-top - following resumes only for the user', () => {
     // The glide lands on the anchor
     await expect
       .poll(async () => {
-        const gap = await turnTopBelowHeader(page, '.mobile-header');
+        const gap = await turnTopBelowHeader(page, '.chat-header');
         return gap >= 0 && gap < 40;
       }, { timeout: 5000 })
       .toBe(true);
@@ -1411,19 +1411,19 @@ test.describe('Send-to-top - band changes keep the turn anchored', () => {
     await page.click('#send-btn');
     await expect
       .poll(async () => {
-        const gap = await turnTopBelowHeader(page, '.mobile-header');
+        const gap = await turnTopBelowHeader(page, '.chat-header');
         return gap >= 0 && gap < 40;
       }, { timeout: 5000 })
       .toBe(true);
     await scrollSettled(page);
-    const anchored = await turnTopBelowHeader(page, '.mobile-header');
+    const anchored = await turnTopBelowHeader(page, '.chat-header');
 
     // The composer grows by several lines (its ResizeObserver re-fits the list)
     await page.fill('#message-input', 'One\nTwo\nThree\nFour\nFive');
     await nextFrames(page, 3);
     await scrollSettled(page);
 
-    expect(Math.abs((await turnTopBelowHeader(page, '.mobile-header')) - anchored)).toBeLessThan(3);
+    expect(Math.abs((await turnTopBelowHeader(page, '.chat-header')) - anchored)).toBeLessThan(3);
   });
 });
 
@@ -1463,12 +1463,12 @@ test.describe('Send-to-top - the iOS keyboard opening mid-stream', () => {
     await page.click('#send-btn');
     await expect
       .poll(async () => {
-        const gap = await turnTopBelowHeader(page, '.mobile-header');
+        const gap = await turnTopBelowHeader(page, '.chat-header');
         return gap >= 0 && gap < 40;
       }, { timeout: 5000 })
       .toBe(true);
     await scrollSettled(page); // the glide's last frames, before measuring where it rests
-    const anchored = await turnTopBelowHeader(page, '.mobile-header');
+    const anchored = await turnTopBelowHeader(page, '.chat-header');
 
     // The keyboard opens while the reply streams: 874 - 540 = 334 + 50 pill
     await page.focus('#message-input');
@@ -1487,7 +1487,7 @@ test.describe('Send-to-top - the iOS keyboard opening mid-stream', () => {
     });
     expect(band.list).toBe(490);
     expect(band.message).toBeGreaterThan(150); // + 160 of reply overflows the band
-    expect(Math.abs((await turnTopBelowHeader(page, '.mobile-header')) - anchored)).toBeLessThan(3);
+    expect(Math.abs((await turnTopBelowHeader(page, '.chat-header')) - anchored)).toBeLessThan(3);
     await expect(page.locator('.message.assistant').last()).toHaveClass(/streaming/);
   });
 });
@@ -1533,7 +1533,7 @@ test.describe('Send-to-top - animated glide on a phone', () => {
 
     await expect
       .poll(async () => {
-        const gap = await turnTopBelowHeader(page, '.mobile-header');
+        const gap = await turnTopBelowHeader(page, '.chat-header');
         return gap >= 0 && gap < 40;
       }, { timeout: 5000 })
       .toBe(true);
@@ -1560,7 +1560,7 @@ test.describe('Send-to-top - animated glide on a phone', () => {
 
     await expect
       .poll(async () => {
-        const gap = await turnTopBelowHeader(page, '.mobile-header');
+        const gap = await turnTopBelowHeader(page, '.chat-header');
         return gap >= 0 && gap < 40;
       }, { timeout: 5000 })
       .toBe(true);

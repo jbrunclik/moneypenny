@@ -97,17 +97,16 @@ test.describe('Conversation compaction indicator', () => {
 test.describe('Conversation compaction indicator (mobile)', () => {
   test.use({ viewport: { width: 375, height: 812 } });
 
-  test('shows a compact chip in the mobile header', async ({ page }) => {
+  test("is an entry in the chat's More menu", async ({ page }) => {
     const convId = await seedCompactedConversation(page, 1);
     await page.goto(`/#/conversations/${convId}`);
 
-    const chip = page.locator('#conversation-compaction-mobile');
-    await expect(chip).toBeVisible();
-    await expect(chip).toContainText('×1');
-    // Counts collapse on mobile to fit the header
-    await expect(chip.locator('.compaction-chip-counts')).toBeHidden();
-
-    await chip.click();
+    await expect(page.locator('.compaction-divider')).toBeVisible();
+    const chip = page.locator('#conversation-compaction');
+    await expect(chip).not.toHaveClass(/hidden/); // loaded
+    await expect(chip).toBeHidden();
+    await page.click('.chat-header-more');
+    await page.locator('.action-sheet-item', { hasText: 'Summarized messages' }).click();
     await expect(page.locator('#compaction-popup')).toBeVisible();
   });
 });
