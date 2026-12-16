@@ -26,7 +26,7 @@ test.describe('Sync - Unread Count Badges', () => {
     const streamBtn = page.locator('#stream-btn');
     const isPressed = await streamBtn.getAttribute('aria-pressed');
     if (isPressed === 'true') {
-      await streamBtn.click();
+      await streamBtn.dispatchEvent('click');
     }
   });
 
@@ -82,7 +82,7 @@ test.describe('Sync - Conversation Switching', () => {
     const streamBtn = page.locator('#stream-btn');
     const isPressed = await streamBtn.getAttribute('aria-pressed');
     if (isPressed === 'true') {
-      await streamBtn.click();
+      await streamBtn.dispatchEvent('click');
     }
   });
 
@@ -156,7 +156,7 @@ test.describe('Sync - Conversation Deletion Detection', () => {
     const streamBtn = page.locator('#stream-btn');
     const isPressed = await streamBtn.getAttribute('aria-pressed');
     if (isPressed === 'true') {
-      await streamBtn.click();
+      await streamBtn.dispatchEvent('click');
     }
   });
 
@@ -325,7 +325,7 @@ test.describe('Sync - Sync Endpoint Integration', () => {
     const streamBtn = page.locator('#stream-btn');
     const isPressed = await streamBtn.getAttribute('aria-pressed');
     if (isPressed === 'true') {
-      await streamBtn.click();
+      await streamBtn.dispatchEvent('click');
     }
   });
 
@@ -404,7 +404,7 @@ test.describe('Sync - Multiple Tabs Simulation', () => {
     const streamBtn = page.locator('#stream-btn');
     const isPressed = await streamBtn.getAttribute('aria-pressed');
     if (isPressed === 'true') {
-      await streamBtn.click();
+      await streamBtn.dispatchEvent('click');
     }
   });
 
@@ -508,7 +508,7 @@ test.describe('Sync - Visibility Change', () => {
     const streamBtn = page.locator('#stream-btn');
     const isPressed = await streamBtn.getAttribute('aria-pressed');
     if (isPressed === 'true') {
-      await streamBtn.click();
+      await streamBtn.dispatchEvent('click');
     }
   });
 
@@ -624,7 +624,7 @@ test.describe('Sync - Remote Conversation Created While Tab Hidden', () => {
     const streamBtn = page.locator('#stream-btn');
     const isPressed = await streamBtn.getAttribute('aria-pressed');
     if (isPressed === 'true') {
-      await streamBtn.click();
+      await streamBtn.dispatchEvent('click');
     }
   });
 

@@ -17,7 +17,7 @@ test.describe('Deep Linking', () => {
     const streamBtn = page.locator('#stream-btn');
     const isPressed = await streamBtn.getAttribute('aria-pressed');
     if (isPressed === 'true') {
-      await streamBtn.click();
+      await streamBtn.dispatchEvent('click');
     }
   });
 
@@ -250,7 +250,7 @@ test.describe('Deep Linking - Not in Paginated List', () => {
     const streamBtn = page.locator('#stream-btn');
     const isPressed = await streamBtn.getAttribute('aria-pressed');
     if (isPressed === 'true') {
-      await streamBtn.click();
+      await streamBtn.dispatchEvent('click');
     }
   });
 
@@ -345,7 +345,7 @@ test.describe('Deep Linking - Edge Cases', () => {
     const streamBtn = page.locator('#stream-btn');
     const isPressed = await streamBtn.getAttribute('aria-pressed');
     if (isPressed === 'true') {
-      await streamBtn.click();
+      await streamBtn.dispatchEvent('click');
     }
 
     // Create a conversation

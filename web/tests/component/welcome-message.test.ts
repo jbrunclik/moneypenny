@@ -2,16 +2,18 @@
  * Tests for the empty-conversation welcome message, and its project variant
  * (the new-chat screen inside a project names the project and what it knows).
  */
-import { describe, it, expect, beforeEach, vi, type Mock } from 'vitest';
-import type { Conversation, Memory, Project, ProjectDetail, SavedDocument, User } from '@/types/api';
+import { afterEach, describe, it, expect, beforeEach, vi, type Mock } from 'vitest';
+import type { Conversation, Memory, PlannerDashboard, Project, ProjectDetail, SavedDocument, User } from '@/types/api';
 
 const log = vi.hoisted(() => ({ debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() }));
 vi.mock('@/utils/logger', () => ({ createLogger: () => log }));
 vi.mock('@/api/projects', () => ({ projects: { get: vi.fn() } }));
+vi.mock('@/api/planner', () => ({ planner: { getDashboard: vi.fn() } }));
 
 import { useStore } from '@/state/store';
+import { planner } from '@/api/planner';
 import { projects } from '@/api/projects';
-import { createWelcomeMessage, formatProjectStats } from '@/components/WelcomeMessage';
+import { createWelcomeMessage, formatProjectStats, initWelcome } from '@/components/WelcomeMessage';
 
 function heading(): string {
   return createWelcomeMessage().querySelector('h2')?.textContent ?? '';
@@ -65,25 +67,63 @@ function mounted(): HTMLDivElement {
   return welcome;
 }
 
+/** Set the clock (dates only: timers and promises stay real). */
+function at(time: string): void {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date(`2026-12-16T${time}:00`) });
+}
+
+function dashboard(...events: [summary: string, start: string, end: string][]): PlannerDashboard {
+  return {
+    days: [
+      {
+        events: events.map(([summary, start, end]) => ({
+          summary,
+          start: `2026-12-16T${start}:00`,
+          end: `2026-12-16T${end}:00`,
+          is_all_day: false,
+        })),
+      },
+    ],
+  } as unknown as PlannerDashboard;
+}
+
+const chat = (id: string, title: string, updated: string, extra: Partial<Conversation> = {}): Conversation =>
+  ({ id, title, updated_at: updated, ...extra }) as Conversation;
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 describe('welcome message', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    at('09:00');
     document.body.replaceChildren();
     useStore.setState({
       user: null,
       projects: [],
+      conversations: [],
       currentConversation: null,
+      plannerDashboard: null,
+      plannerDashboardLastFetch: null,
     });
     (projects.get as Mock).mockResolvedValue(detail(0, 0, ''));
+    (planner.getDashboard as Mock).mockResolvedValue(dashboard());
   });
 
-  it('greets the user by first name', () => {
+  it.each([
+    ['04:59', 'Good evening, Jiří.'],
+    ['05:00', 'Good morning, Jiří.'],
+    ['12:00', 'Good afternoon, Jiří.'],
+    ['18:00', 'Good evening, Jiří.'],
+  ])('greets the user by first name and the time of day (%s)', (time, expected) => {
+    at(time);
     useStore.setState({ user: { name: 'Jiří Novák' } as User });
-    expect(heading()).toBe('What’s on your mind, Jiří?');
+    expect(heading()).toBe(expected);
   });
 
   it('falls back to a nameless greeting before the user is known', () => {
-    expect(heading()).toBe('What’s on your mind?');
+    expect(heading()).toBe('Good morning.');
   });
 
   it('keeps the name as text', () => {
@@ -91,13 +131,57 @@ describe('welcome message', () => {
     const welcome = createWelcomeMessage();
     expect(welcome.className).toBe('welcome-message');
     expect(welcome.querySelector('b')).toBeNull();
-    expect(welcome.querySelector('h2')?.textContent).toBe('What’s on your mind, <b>Eve</b>?');
+    expect(welcome.querySelector('h2')?.textContent).toBe('Good morning, <b>Eve</b>.');
+  });
+
+  it('names the day, as plain text without a planner', () => {
+    useStore.setState({ user: { name: 'Jana' } as User });
+    const date = createWelcomeMessage().querySelector('.welcome-date');
+    expect(date?.textContent).toBe('Wednesday, 16 December');
+    expect(date?.tagName).toBe('P');
+    expect(planner.getDashboard).not.toHaveBeenCalled();
+  });
+
+  it('says what is on now or next, and opens the planner', async () => {
+    useStore.setState({ user: { name: 'Jana', calendar_connected: true } as User });
+    (planner.getDashboard as Mock).mockResolvedValue(dashboard(['Swimming', '08:30', '09:30'], ['Dentist', '17:00', '18:00']));
+    initWelcome();
+    mounted();
+    const text = (): string | null | undefined => document.querySelector('.welcome-date')?.textContent;
+    await vi.waitFor(() => expect(text()).toContain('Now: Swimming until 09:30'));
+    expect(document.querySelector('.welcome-date')?.getAttribute('href')).toBe('#/planner');
+
+    expect(planner.getDashboard).toHaveBeenCalledTimes(1);
+
+    at('10:00');
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(text()).toContain('Next at 17:00');
+  });
+
+  it('offers the last chat, skipping drafts, agents and the archive', () => {
+    useStore.setState({
+      conversations: [
+        chat('old', 'Boiler', '2026-12-14T10:00:00Z'),
+        chat('last', 'Lisbon', '2026-12-15T10:00:00Z'),
+        chat('temp-1', 'New Conversation', '2026-12-16T09:00:00Z'),
+        chat('agent', 'Briefing', '2026-12-16T08:00:00Z', { is_agent: true }),
+        chat('gone', 'Filed', '2026-12-16T07:00:00Z', { archived: true }),
+      ],
+    });
+    const link = createWelcomeMessage().querySelector('.welcome-continue');
+    expect(link?.textContent?.trim()).toBe('Continue · Lisbon');
+    expect(link?.getAttribute('href')).toBe('#/conversations/last');
+  });
+
+  it('offers nothing to continue on an empty account', () => {
+    expect(createWelcomeMessage().querySelector('.welcome-continue')).toBeNull();
   });
 });
 
 describe('welcome message in a project chat', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    at('09:00');
     document.body.replaceChildren();
     useStore.setState({
       user: { id: 'user-1', name: 'Jiří Novák' } as User,
@@ -115,7 +199,7 @@ describe('welcome message in a project chat', () => {
     expect(name?.getAttribute('href')).toBe('#/projects/p1');
     expect(welcome.querySelector('.welcome-project-members')?.textContent).toBe('Shared with Jana');
     expect(welcome.querySelector('.project-glyph')).not.toBeNull();
-    expect(welcome.querySelector('h2')?.textContent).toBe('What’s on your mind, Jiří?');
+    expect(welcome.querySelector('h2')?.textContent).toBe('Good morning, Jiří.');
   });
 
   it('says nothing about members in an unshared project', () => {

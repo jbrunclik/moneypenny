@@ -25,12 +25,13 @@ describe('file previews', () => {
     useStore.setState({ pendingFiles: files() });
   });
 
-  it('renders a thumbnail for an image and the name for a document', () => {
+  it('renders a thumbnail for an image and the name for both', () => {
     renderFilePreview();
     expect(preview().classList.contains('hidden')).toBe(false);
     const [image, doc] = [...preview().querySelectorAll<HTMLElement>('.file-preview-item')];
     expect(image?.querySelector('img')?.getAttribute('src')).toBe('blob:http://localhost/1');
-    expect(image?.querySelector('img')?.alt).toBe('photo.png');
+    expect(image?.querySelector('.file-preview-name')?.textContent).toBe('photo.png');
+    expect(image?.querySelector('button')?.getAttribute('aria-label')).toBe('Remove photo.png');
     expect(doc?.querySelector('.file-preview-icon svg')).not.toBeNull();
     expect(doc?.querySelector('.file-preview-name')?.textContent).toBe('<b>notes</b>.pdf');
     expect(preview().querySelector('b')).toBeNull();

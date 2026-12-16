@@ -71,6 +71,12 @@ export async function pageSettled(page: Page): Promise<void> {
       .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity);
     await Promise.all(finite.map((a) => a.finished.catch(() => undefined)));
     await document.fonts.ready;
+    // The new-chat page names the day and the time of day: one wording, or a
+    // baseline would only match in the hours it was taken
+    const day = document.querySelector('.welcome-date span span, p.welcome-date');
+    if (day) day.textContent = 'Wednesday, 16 December';
+    const greeting = document.querySelector('.welcome-message h2');
+    if (greeting) greeting.textContent = greeting.textContent.replace(/morning|evening/, 'afternoon');
   });
   await nextFrames(page);
 }

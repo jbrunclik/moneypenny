@@ -223,7 +223,7 @@ test.describe('Visual: Sidebar with Search', () => {
     const streamBtn = page.locator('#stream-btn');
     const isPressed = await streamBtn.getAttribute('aria-pressed');
     if (isPressed === 'true') {
-      await streamBtn.click();
+      await streamBtn.dispatchEvent('click');
     }
 
     // Create a conversation first

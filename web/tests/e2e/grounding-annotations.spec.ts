@@ -16,7 +16,7 @@ for (const streaming of [true, false]) {
       await page.goto('/');
       await appReady(page);
       const streamBtn = page.locator('#stream-btn');
-      if ((await streamBtn.getAttribute('aria-pressed')) !== String(streaming)) await streamBtn.click();
+      if ((await streamBtn.getAttribute('aria-pressed')) !== String(streaming)) await streamBtn.dispatchEvent('click');
       await page.click('#new-chat-btn');
       await page.fill('#message-input', 'Check my claims please');
       await page.click('#send-btn');

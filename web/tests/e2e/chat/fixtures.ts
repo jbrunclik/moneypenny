@@ -48,7 +48,7 @@ export async function enableStreaming(page: Page): Promise<void> {
   const streamBtn = page.locator('#stream-btn');
   const isPressed = await streamBtn.getAttribute('aria-pressed');
   if (isPressed !== 'true') {
-    await streamBtn.click();
+    await streamBtn.dispatchEvent('click');
   }
 }
 
@@ -59,7 +59,7 @@ export async function disableStreaming(page: Page): Promise<void> {
   const streamBtn = page.locator('#stream-btn');
   const isPressed = await streamBtn.getAttribute('aria-pressed');
   if (isPressed === 'true') {
-    await streamBtn.click();
+    await streamBtn.dispatchEvent('click');
   }
 }
 

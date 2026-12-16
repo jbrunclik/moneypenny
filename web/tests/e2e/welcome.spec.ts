@@ -10,7 +10,7 @@ test('desktop composer sits under the greeting, then returns to the bottom on se
   await page.goto('/');
   await appReady(page);
   await page.click('#new-chat-btn');
-  await expect(page.locator('.welcome-message h2')).toHaveText(/^What’s on your mind/);
+  await expect(page.locator('.welcome-message h2')).toHaveText(/^Good (morning|afternoon|evening)/);
 
   const pill = page.locator('.input-container');
   const centred = (await pill.boundingBox())!;
@@ -52,7 +52,7 @@ for (const [label, vars] of [
     await appReady(page);
     await page.click('#new-chat-btn');
     const heading = page.locator('.welcome-message h2');
-    await expect(heading).toHaveText(/^What’s on your mind/);
+    await expect(heading).toHaveText(/^Good (morning|afternoon|evening)/);
     const gap = async (): Promise<number> => {
       const h = (await heading.boundingBox())!;
       const pill = (await page.locator('.input-container').boundingBox())!;

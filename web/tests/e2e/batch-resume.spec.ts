@@ -18,7 +18,7 @@ test.describe('Batch turn after reload', () => {
     // Disable streaming
     const streamBtn = page.locator('#stream-btn');
     if ((await streamBtn.getAttribute('aria-pressed')) === 'true') {
-      await streamBtn.click();
+      await streamBtn.dispatchEvent('click');
     }
   });
 

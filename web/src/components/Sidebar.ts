@@ -6,7 +6,7 @@ import { ACTIVITY_ICON, ARCHIVE_ICON, CHECK_ICON, CHEVRON_DOWN_ICON, CHEVRON_RIG
 import { useStore } from '../state/store';
 import { cachedNavShown } from '../state/list-cache';
 import { isTempConversation } from '../utils/conversation-id';
-import { DEFAULT_CONVERSATION_TITLE } from '../types/api';
+import { shownTitle } from '../utils/conversation-title';
 import type { Conversation, JobsOverviewResponse, Project, User } from '../types/api';
 import { conversations as conversationsApi } from '../api/conversations';
 import { costs } from '../api/costs';
@@ -415,7 +415,7 @@ function conversationItem(conv: Conversation, isActive: boolean): HTMLElement {
       el('div', { class: 'conversation-text' }, [
         el('div', { class: 'conversation-title' }, [
           conv.is_whats_new ? createIconElement('conversation-title-icon', SPARKLES_ICON) : null,
-          conv.title || DEFAULT_CONVERSATION_TITLE,
+          shownTitle(conv.title),
         ]),
         conv.pinned ? projectLabel(conv) : null,
         // One-line snippet of the newest message (iMessage-style
@@ -471,7 +471,7 @@ function archivedConversationItem(conv: Conversation): HTMLElement {
   return el('div', { class: 'conversation-item-wrapper', 'data-conv-id': id }, [
     el('div', { class: 'conversation-item', role: 'button', tabindex: '-1' }, [
       el('div', { class: 'conversation-text' }, [
-        el('div', { class: 'conversation-title' }, [conv.title || DEFAULT_CONVERSATION_TITLE]),
+        el('div', { class: 'conversation-title' }, [shownTitle(conv.title)]),
         projectLabel(conv),
       ]),
       conversationTime(conv),

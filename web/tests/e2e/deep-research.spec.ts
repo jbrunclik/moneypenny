@@ -84,7 +84,7 @@ test.describe('Deep research', () => {
     await offerTurn(page, request);
     await expect(card(page).locator('.research-offer__start')).toBeVisible({ timeout: 15000 });
     const streamBtn = page.locator('#stream-btn');
-    if ((await streamBtn.getAttribute('aria-pressed')) === 'true') await streamBtn.click();
+    if ((await streamBtn.getAttribute('aria-pressed')) === 'true') await streamBtn.dispatchEvent('click');
     const streamed = page.waitForRequest((r) => r.url().endsWith('/chat/stream') && r.method() === 'POST');
     await card(page).locator('.research-offer__start').click();
     const body = (await streamed).postDataJSON() as { deep_research?: { sub_questions: string[] } };

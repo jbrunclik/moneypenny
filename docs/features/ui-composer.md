@@ -5,24 +5,33 @@ quick actions. Part of [UI Features](ui-features.md).
 
 ## Input Toolbar
 
-The input area has a toolbar row above the textarea with controls:
+One glass box: what is attached or switched on, the text, then the controls.
 
 ```
-[Model dropdown] [Stream] [Search]              [Mic] [Attach] [Anonymous]
 ┌────────────────────────────────────────────────────────────┐
-│ Textarea                                          [Send]   │
+│ [photo.jpg ✕] [✓ Web · next message ✕]                     │
+│ Message Moneypenny                                         │
+│ [Attach] [Fast ⌄] [Options]                  [Voice] [ ↑ ] │
 └────────────────────────────────────────────────────────────┘
 ```
 
-- **Model selector**: Dropdown to switch between Gemini models
-- **Stream toggle**: Enable/disable streaming responses (persisted to localStorage)
-- **Search toggle**: One-shot button to force `web_search` tool for the next message only
-- **Mic**: Voice input (see [Voice and TTS](voice-and-tts.md))
 - **Attach**: File upload (see [File Handling](file-handling.md))
-- **Anonymous**: Anonymous mode toggle (see [Anonymous Mode](memory-and-context.md#anonymous-mode))
+- **Model selector**: the models the user may pick. Where the box is narrower than 480px
+  (a container query, so a phone or a narrow column) its choices move into the options menu
+- **Options** (`.toolbar-toggles`): Incognito (see
+  [Anonymous Mode](memory-and-context.md#anonymous-mode)), Search the web and Generate image
+  (both for the next message only), Streaming. A choice closes the menu
+- **Chips** (`ComposerModes.ts`): Incognito, web and image show as chips inside the box while
+  they are on; the chip's ✕ presses the same switch. Files sit in the same strip
+- **Voice**: see [Voice and TTS](voice-and-tts.md)
+- **Send** turns into Stop while a reply is written and the box is empty
+
+The two menus open inside the box's own glass, where a second backdrop blur does nothing:
+they are solid (`glass.css`). E2E tests press a switch with `dispatchEvent('click')`, since
+it is hidden until the menu opens.
 
 **Auto-height:** `autoResizeTextarea` (`utils/dom.ts`) sizes the textarea to
-its content (`max-height` 200px in `input.css`). It runs on drafts restored at
+its content (at most 12 lines, 6 on a phone, and never over 28% of the app's height: `input.css`). It runs on drafts restored at
 a conversation switch or new chat, which can happen while the input area is
 still hidden (the What's new chat, the programs/agents lists): hidden, the
 textarea measures 0, so it then gets no inline height and falls back to its

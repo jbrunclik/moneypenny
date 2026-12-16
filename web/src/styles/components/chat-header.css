@@ -26,6 +26,13 @@
     border-radius: var(--header-radius);
 }
 
+/* A new chat names itself on the page; on desktop the bar would only repeat it */
+@media (min-width: 769px) {
+    .main:has(.welcome-message) .chat-header:not(:has(.chat-header-back)) {
+        display: none;
+    }
+}
+
 .chat-header-content {
     flex: 1;
     min-width: 0;

@@ -52,7 +52,7 @@ test.describe('Visual: Chat Interface', () => {
       await page.waitForSelector('.message.assistant:not(.streaming)', { timeout: 10000 });
     }
     // Every generated title has landed
-    await expect(page.locator('.conversation-item-wrapper', { hasText: 'New Conversation' })).toHaveCount(0);
+    await expect(page.locator('.conversation-item-wrapper', { hasText: 'New chat' })).toHaveCount(0);
 
     await pageSettled(page);
 
@@ -133,7 +133,7 @@ test.describe('Visual: Chat Interface', () => {
     // The three-model menu overlaps the greeting, which shows through the
     // glass: the shot starts from its final text (it gains the name once the
     // user loads) and a page at rest
-    await expect(page.locator('.welcome-message h2')).toHaveText('What’s on your mind, Local?');
+    await expect(page.locator('.welcome-message h2')).toHaveText(/^Good (morning|afternoon|evening), Local\.$/);
     await pageSettled(page);
 
     // Open model selector dropdown
@@ -167,7 +167,7 @@ test.describe('Visual: Long Content Wrapping', () => {
     const streamBtn = page.locator('#stream-btn');
     const isPressed = await streamBtn.getAttribute('aria-pressed');
     if (isPressed === 'true') {
-      await streamBtn.click();
+      await streamBtn.dispatchEvent('click');
     }
 
     // Send a message with a very long URL
@@ -195,7 +195,7 @@ test.describe('Visual: Long Content Wrapping', () => {
     const streamBtn = page.locator('#stream-btn');
     const isPressed = await streamBtn.getAttribute('aria-pressed');
     if (isPressed === 'true') {
-      await streamBtn.click();
+      await streamBtn.dispatchEvent('click');
     }
 
     // A table wide enough to exceed the 800px message column
@@ -247,7 +247,7 @@ test.describe('Visual: Long Content Wrapping', () => {
     const streamBtn = page.locator('#stream-btn');
     const isPressed = await streamBtn.getAttribute('aria-pressed');
     if (isPressed === 'true') {
-      await streamBtn.click();
+      await streamBtn.dispatchEvent('click');
     }
 
     // Send a short message
@@ -270,31 +270,21 @@ test.describe('Visual: Chat States', () => {
   // Note: Loading state test removed as it's inherently flaky - the mock responds too quickly
   // to reliably capture the loading state. Would require artificially slowing down the mock.
 
-  test('stream button active', async ({ page }) => {
+  test('options menu, and what is on for the next message', async ({ page }) => {
     await page.goto('/');
     await appReady(page);
     await page.click('#new-chat-btn');
 
-    // Ensure streaming is enabled
-    const streamBtn = page.locator('#stream-btn');
-    const isPressed = await streamBtn.getAttribute('aria-pressed');
-    if (isPressed !== 'true') {
-      await streamBtn.click();
-    }
+    await page.click('#toolbar-options-btn');
+    await pageSettled(page);
+    await expect(page.locator('.toolbar-toggles')).toHaveScreenshot('options-menu.png', { maxDiffPixels: 400 });
 
-    await expect(streamBtn).toHaveScreenshot('stream-btn-active.png');
-  });
-
-  test('search button active', async ({ page }) => {
-    await page.goto('/');
-    await appReady(page);
-    await page.click('#new-chat-btn');
-
-    // Activate search
-    const searchBtn = page.locator('#search-btn');
-    await searchBtn.click();
-
-    await expect(searchBtn).toHaveScreenshot('search-btn-active.png');
+    await page.click('#search-btn');
+    await page.click('#toolbar-options-btn');
+    await page.click('#anonymous-btn');
+    await expect(page.locator('.composer-mode')).toHaveCount(2);
+    await pageSettled(page);
+    await expect(page.locator('.input-container')).toHaveScreenshot('composer-modes.png');
   });
 });
 
@@ -345,7 +335,7 @@ test.describe('Visual: Thinking Indicator', () => {
     const streamBtn = page.locator('#stream-btn');
     const isPressed = await streamBtn.getAttribute('aria-pressed');
     if (isPressed !== 'true') {
-      await streamBtn.click();
+      await streamBtn.dispatchEvent('click');
     }
 
     // Send a message containing "think" to trigger thinking events
@@ -373,12 +363,12 @@ test.describe('Visual: Thinking Indicator', () => {
     const streamBtn = page.locator('#stream-btn');
     const isPressed = await streamBtn.getAttribute('aria-pressed');
     if (isPressed !== 'true') {
-      await streamBtn.click();
+      await streamBtn.dispatchEvent('click');
     }
 
     // Enable search to trigger web_search tool
     const searchBtn = page.locator('#search-btn');
-    await searchBtn.click();
+    await searchBtn.dispatchEvent('click');
 
     // Send a message
     await page.fill('#message-input', 'Search for something');
@@ -406,7 +396,7 @@ test.describe('Visual: Sync UI', () => {
     const streamBtn = page.locator('#stream-btn');
     const isPressed = await streamBtn.getAttribute('aria-pressed');
     if (isPressed === 'true') {
-      await streamBtn.click();
+      await streamBtn.dispatchEvent('click');
     }
   });
 

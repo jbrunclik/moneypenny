@@ -140,15 +140,6 @@
        heavier blur turns content behind it into colour, never ghost text. */
     --glass-bg-dialog: rgba(45, 47, 59, 0.86);
     --glass-blur-dialog: 32px;
-    --glass-bg-menu: rgba(
-        45,
-        47,
-        59,
-        0.94
-    ); /* dropdown menus: near-opaque -
-                                                     they sit right over the
-                                                     translucent composer and must
-                                                     stay legible */
     /* Header glass reads as a distinct FROSTED layer over the near-black
        content: the surface must be LIGHTER than what's behind it (iOS
        dark-mode technique), else dark-on-dark blends into a solid bar. */
@@ -195,6 +186,7 @@
     --radius-sm: 8px;
     --radius-md: 12px;
     --radius-lg: 16px;
+    --radius-glass: 24px; /* the message box */
     --radius-pill: 10px; /* For pill-shaped badges/counts */
     --radius-full: 9999px;
 
@@ -238,6 +230,8 @@
     --font-size-2xl: 1.25rem; /* 20px */
     --font-size-3xl: 1.5rem; /* 24px */
     --font-size-4xl: 2rem; /* 32px */
+    --font-size-greeting: 2.25rem; /* 36px - the new-chat greeting */
+    --font-size-greeting-phone: 1.75rem; /* 28px */
 
     --line-height: 1.45;
     --line-height-relaxed: 1.6;
@@ -256,12 +250,12 @@
     --thread-top: calc(var(--header-bottom) + var(--space-6));
     --input-height: 60px;
     --message-max-width: 800px;
+    --scrollbar-width: 8px;
     --dialog-width-sm: 440px; /* confirms, prompts, small single-purpose dialogs */
     --dialog-width-md: 560px; /* forms and editors */
-    /* Desktop empty chat: the composer is translated up by (50vh - this), so
-       a SMALLER value lifts it higher (tuned for a ~40px gap under the
-       raised greeting) */
-    --welcome-composer-lift-px: 100px;
+    /* Desktop empty chat: the message box is translated up until its bottom
+       sits this far below the middle of the app; the greeting stands on it */
+    --welcome-composer-lift-px: 112px;
     /* Side gutter reserved on desktop for the role avatar, which floats into
        it absolutely. MUST exceed the avatar's footprint (28px marker + 12px
        gap = 40px) or the avatar clips at the container's overflow edge. Used
@@ -387,6 +381,11 @@
         rgba(132, 127, 255, 0.2),
         transparent 75%
     );
+    --welcome-light: radial-gradient(
+        ellipse 58% 68% at 20% 52%,
+        rgba(103, 96, 235, 0.075),
+        transparent 90%
+    );
 }
 
 /* ============================================
@@ -445,7 +444,6 @@
        as grey mud. Dark keeps the translucent frost. */
     --glass-bg-sidebar: rgb(246, 248, 253);
     --glass-bg-dialog: rgba(255, 255, 255, 0.91);
-    --glass-bg-menu: rgba(255, 255, 255, 0.94);
     --glass-bg-strong: rgba(255, 255, 255, 0.94);
     --glass-solid-nav: #f3f5fa;
     --glass-solid-writing: #fff;
@@ -457,6 +455,11 @@
         ellipse 74% 125% at 8% -30%,
         rgba(113, 104, 255, 0.115),
         transparent 75%
+    );
+    --welcome-light: radial-gradient(
+        ellipse 58% 68% at 20% 52%,
+        rgba(103, 96, 235, 0.055),
+        transparent 90%
     );
 
     /* Shadows */

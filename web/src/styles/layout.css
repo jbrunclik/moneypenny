@@ -173,6 +173,14 @@
     }
 }
 
+/* ...and as much again on the other side, so the column lines up with the bar
+   and the message box, which have no scrollbar beside them */
+@media (pointer: fine) and (min-width: 769px) {
+    .messages {
+        padding-left: calc(var(--space-6) + var(--scrollbar-width));
+    }
+}
+
 /* Chat convention: when the conversation is shorter than the viewport,
    bottom-align it so the last message hugs the composer instead of floating
    at the top with a big gap (very visible with the keyboard open). margin-top
@@ -339,15 +347,16 @@
         transition: transform var(--transition-slow);
     }
 
-    /* Empty conversation: the composer rises to sit just under the centred
-       greeting (Claude.ai-style) and slides back down when the first message
-       replaces the welcome. Transform only - no layout change, so
-       composer-height.ts (which measures the pill against its own box) and
-       the list's scroll anchoring are untouched. Never moves it DOWN on a
-       short window. No fade scrim mid-screen. Half the app's REAL height
-       (the #app formula), not 50vh: iPad Safari's 100vh exceeds the visible
-       height, and a hardware keyboard's shortcut bar sets --keyboard-inset
-       on focus - either lifted the composer onto the greeting (Oct 2026). */
+    /* Empty conversation: the message box stands near the middle with the
+       greeting on top of it (.welcome-message in components/messages.css uses
+       the same sum) and slides down when the first message replaces the
+       welcome. Transform only - no layout change, so composer-height.ts
+       (which measures the pill against its own box) and the list's scroll
+       anchoring are untouched. Never moves it DOWN on a short window. No fade
+       scrim mid-screen. Half the app's REAL height (the #app formula), not
+       50vh: iPad Safari's 100vh exceeds the visible height, and a hardware
+       keyboard's shortcut bar sets --keyboard-inset on focus - either lifted
+       the composer onto the greeting (Oct 2026). */
     .main:has(.welcome-message) .input-area {
         transform: translateY(
             min(
@@ -359,12 +368,6 @@
             )
         );
         background: transparent;
-    }
-
-    /* ...and the greeting rises half the composer's height so the pair, not
-       the heading alone, is centred */
-    .main:has(.input-area:not(.hidden)) .welcome-message {
-        transform: translateY(-48px);
     }
 
     /* The list scrolls UNDER both bars. Clearance is a scrollable spacer +

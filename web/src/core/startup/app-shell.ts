@@ -24,7 +24,7 @@ import {
   SEND_ICON,
   MICROPHONE_ICON,
   STREAM_ICON,
-  SEARCH_ICON,
+  GLOBE_ICON,
   SPARKLES_ICON,
   PLUS_ICON,
   INCOGNITO_ICON,
@@ -81,10 +81,11 @@ function toolbarToggle(id: string, icon: IconHtml, label: string, title: string,
   ]);
 }
 
-/** The composer's toolbar: model, toggles, voice, attach, send. */
+/** The composer's toolbar: attach, model and options, then voice and send. */
 function composerToolbar(): HTMLElement {
   return el('div', { class: 'input-toolbar' }, [
     el('div', { class: 'toolbar-left' }, [
+      createIconButton({ id: 'attach-btn', class: 'btn-toolbar', title: 'Attach files', 'aria-label': 'Attach files' }, ATTACH_ICON),
       el('div', { class: 'model-selector' }, [
         el('button', { id: 'model-selector-btn', class: 'model-selector-btn' }, [
           el('span', { id: 'current-model-name' }, ['Loading...']),
@@ -93,19 +94,16 @@ function composerToolbar(): HTMLElement {
         el('div', { id: 'model-dropdown', class: 'model-dropdown hidden' }),
       ]),
       createIconButton(
-        { id: 'toolbar-options-btn', class: 'btn-toolbar', 'aria-label': 'Message options', 'aria-expanded': 'false' },
+        {
+          id: 'toolbar-options-btn',
+          class: 'btn-toolbar',
+          title: 'Message options',
+          'aria-label': 'Message options',
+          'aria-expanded': 'false',
+        },
         SLIDERS_ICON
       ),
-      el('div', { class: 'toolbar-toggles' }, [
-        toolbarToggle('stream-btn', STREAM_ICON, 'Streaming', 'Toggle streaming', 'Toggle streaming', true),
-        toolbarToggle('search-btn', SEARCH_ICON, 'Web search', 'Force web search for next message', 'Force web search for next message'),
-        toolbarToggle(
-          'imagegen-btn',
-          SPARKLES_ICON,
-          'Generate image',
-          'Force image generation for next message',
-          'Force image generation for next message'
-        ),
+      el('div', { class: 'toolbar-toggles', role: 'group', 'aria-label': 'Message options' }, [
         toolbarToggle(
           'anonymous-btn',
           INCOGNITO_ICON,
@@ -113,6 +111,17 @@ function composerToolbar(): HTMLElement {
           'Anonymous mode - disable memory and integrations',
           'Anonymous mode'
         ),
+        toolbarToggle('search-btn', GLOBE_ICON, 'Search the web', 'Force web search for next message', 'Force web search for next message'),
+        toolbarToggle(
+          'imagegen-btn',
+          SPARKLES_ICON,
+          'Generate image',
+          'Force image generation for next message',
+          'Force image generation for next message'
+        ),
+        toolbarToggle('stream-btn', STREAM_ICON, 'Streaming', 'Toggle streaming', 'Toggle streaming', true),
+        // The model picker's choices where the box is too narrow for its button
+        el('div', { id: 'model-options-compact', class: 'model-options-compact', role: 'listbox', 'aria-label': 'Model' }),
       ]),
     ]),
     el('div', { class: 'toolbar-right' }, [
@@ -120,7 +129,6 @@ function composerToolbar(): HTMLElement {
         { id: 'voice-btn', class: 'btn-toolbar btn-voice', title: 'Voice input', 'aria-label': 'Voice input', 'aria-pressed': 'false' },
         MICROPHONE_ICON
       ),
-      createIconButton({ id: 'attach-btn', class: 'btn-toolbar', title: 'Attach files', 'aria-label': 'Attach files' }, ATTACH_ICON),
       createIconButton({ id: 'send-btn', class: 'btn btn-send', 'aria-label': 'Send message', disabled: '' }, SEND_ICON),
     ]),
   ]);
@@ -130,7 +138,6 @@ function composerToolbar(): HTMLElement {
 function composer(): HTMLElement {
   return el('div', { class: 'input-area' }, [
     el('div', { class: 'input-wrapper' }, [
-      el('div', { id: 'file-preview', class: 'file-preview hidden' }),
       el('input', {
         type: 'file',
         id: 'file-input',
@@ -148,7 +155,11 @@ function composer(): HTMLElement {
         el('div', { id: 'quick-actions-bar', class: 'quick-actions-bar hidden', role: 'toolbar', 'aria-label': 'Quick actions' }),
         el('div', { id: 'quick-action-mode', class: 'qa-mode hidden' }),
         el('div', { id: 'quick-action-slash', class: 'qa-slash-menu hidden', role: 'listbox', 'aria-label': 'Quick actions' }),
-        el('textarea', { id: 'message-input', placeholder: 'Type your message...', rows: '1' }),
+        el('div', { class: 'composer-strip', role: 'group', 'aria-label': 'Attachments and message options' }, [
+          el('div', { id: 'file-preview', class: 'file-preview hidden' }),
+          el('div', { id: 'composer-modes', class: 'composer-modes hidden' }),
+        ]),
+        el('textarea', { id: 'message-input', placeholder: 'Message Moneypenny', 'aria-label': 'Message', rows: '1' }),
         composerToolbar(),
       ]),
     ]),

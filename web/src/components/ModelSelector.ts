@@ -61,16 +61,18 @@ export function initModelSelector(): void {
     }
   });
 
-  // Handle model selection (event delegation)
-  dropdown.addEventListener('click', (e) => {
-    const option = (e.target as HTMLElement).closest('[data-model-id]');
-    if (option) {
-      const modelId = (option as HTMLElement).dataset.modelId;
-      if (modelId) {
-        void selectModel(modelId);
-      }
-    }
-  });
+  // Handle model selection (event delegation), here and in the options menu
+  for (const list of [dropdown, compactModelList()]) {
+    list?.addEventListener('click', (e) => {
+      const modelId = (e.target as HTMLElement).closest<HTMLElement>('[data-model-id]')?.dataset.modelId;
+      if (modelId) void selectModel(modelId);
+    });
+  }
+}
+
+/** The choices in the message options menu, shown where the picker's button does not fit. */
+function compactModelList(): HTMLDivElement | null {
+  return getElementById<HTMLDivElement>('model-options-compact');
 }
 
 /**
@@ -187,8 +189,8 @@ export function renderModelDropdown(): void {
   // Priority: conversation model > pending model > default model
   const currentModelId = currentConversation?.model || pendingModel || defaultModel;
 
-  dropdown.replaceChildren(
-    ...models.map((model) => {
+  const options = (): HTMLElement[] =>
+    models.map((model) => {
       const selected = model.id === currentModelId;
       return createElement(
         'div',
@@ -207,8 +209,11 @@ export function renderModelDropdown(): void {
           selected && createIconElement('model-check', CHECK_ICON),
         ]
       );
-    })
-  );
+    });
+  dropdown.replaceChildren(...options());
+  const compact = compactModelList();
+  compact?.replaceChildren(...options());
+  compact?.classList.toggle('hidden', models.length <= 1);
 
   // No choice to make (non-admins get only the Fast model): no picker
   dropdown.closest('.model-selector')?.classList.toggle('hidden', models.length <= 1);

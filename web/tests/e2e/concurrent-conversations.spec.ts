@@ -12,7 +12,7 @@ test.describe('Concurrent conversations', () => {
     await appReady(page);
     const streamBtn = page.locator('#stream-btn');
     if ((await streamBtn.getAttribute('aria-pressed')) === 'false') {
-      await streamBtn.click();
+      await streamBtn.dispatchEvent('click');
     }
   });
 

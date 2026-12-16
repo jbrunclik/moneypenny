@@ -18,7 +18,6 @@
     justify-content: space-between;
     align-items: center;
     gap: var(--space-2);
-    padding-top: var(--space-1);
 }
 
 .toolbar-left,
@@ -30,74 +29,98 @@
 
 .toolbar-left {
     position: relative;
+    min-width: 0;
 }
 
+.toolbar-right {
+    flex-shrink: 0;
+}
+
+/* The options menu: switches for the next message and the chat, and the
+   models where their own button does not fit */
 .toolbar-toggles {
+    display: none;
+    position: absolute;
+    bottom: calc(100% + var(--space-2));
+    left: 0;
+    flex-direction: column;
+    width: max-content;
+    min-width: 232px;
+    max-height: calc(var(--app-vh, 100vh) * 0.6);
+    padding: var(--space-2);
+    overflow-y: auto;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    z-index: var(--z-dropdown);
+}
+
+.toolbar-toggles.open {
     display: flex;
-    align-items: center;
-    gap: var(--space-1);
+    animation: popup-in var(--duration-fast) var(--ease-out);
 }
 
-/* Toggle text labels only appear in the popover */
+.toolbar-toggles .btn-toolbar {
+    justify-content: flex-start;
+    gap: var(--space-3);
+    min-height: 36px;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-pill);
+    color: var(--text-primary);
+}
+
+.toolbar-toggles .btn-toolbar svg {
+    color: var(--text-secondary);
+}
+
+.toolbar-toggles .btn-toolbar.active,
+.toolbar-toggles .btn-toolbar.active svg {
+    color: var(--accent-text);
+}
+
 .toolbar-toggle-label {
-    display: none;
+    font-size: var(--font-size-ui);
 }
 
-/* Options button: phones, and windows where the sidebar leaves the message box
-   too narrow for a row of toggles */
-#toolbar-options-btn {
+.model-options-compact {
     display: none;
+    margin-top: var(--space-2);
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--border);
 }
 
-@media (max-width: 960px) {
-    #toolbar-options-btn {
-        display: inline-flex;
-    }
-
-    .toolbar-toggles {
+@container composer (max-width: 480px) {
+    .model-selector {
         display: none;
-        position: absolute;
-        bottom: calc(100% + var(--space-2));
-        left: 0;
-        flex-direction: column;
-        align-items: stretch;
-        background: var(--bg-secondary);
-        border: 1px solid var(--border);
-        border-radius: var(--radius-md);
-        box-shadow: var(--shadow-lg);
-        padding: var(--space-1);
-        z-index: var(--z-dropdown);
-        min-width: 200px;
     }
 
-    .toolbar-toggles.open {
-        display: flex;
-        animation: popup-in var(--duration-fast) var(--ease-out);
+    .model-options-compact:not(.hidden) {
+        display: block;
     }
+}
 
-    .toolbar-toggles .btn-toolbar {
-        justify-content: flex-start;
-        gap: var(--space-2-5);
-        padding: var(--space-2) var(--space-2-5);
-    }
-
-    .toolbar-toggles .toolbar-toggle-label {
-        display: inline;
-        font-size: var(--font-size-ui);
+@media (pointer: coarse) {
+    .toolbar-toggles .btn-toolbar,
+    .model-option {
+        min-height: 44px;
     }
 }
 
 /* ----------------------------------------
-   Input Container (compose card: textarea + integrated toolbar)
+   Input Container (one writing surface: modes and files, text, toolbar)
    ---------------------------------------- */
 
 .input-container {
+    container: composer / inline-size;
+    position: relative;
     display: flex;
     flex-direction: column;
+    gap: var(--space-2);
     background-color: var(--bg-secondary);
     border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+    border-radius: var(--radius-glass);
+    padding: var(--space-4) var(--space-3) var(--space-3);
     transition: border-color var(--transition-fast);
 }
 
@@ -105,14 +128,10 @@
     border-color: var(--accent);
 }
 
-/* The attachment preview strip is a separate bordered sibling ABOVE the
-   input container (they form one visual card); without this it kept the
-   grey border while the lower half turned indigo on focus */
-.input-wrapper:focus-within .file-preview:not(.hidden) {
-    border-color: var(--accent);
-}
-
 #message-input {
+    --composer-min-text: 2lh;
+    --composer-max-text: max(1lh, min(12lh, calc(var(--app-vh, 100vh) * 0.28)));
+
     background: none;
     border: none;
     color: var(--text-primary);
@@ -122,8 +141,9 @@
     font-size: var(--font-size-base);
     line-height: var(--line-height);
     resize: none;
-    max-height: 200px;
-    padding: var(--space-2) var(--space-1) var(--space-1);
+    min-height: var(--composer-min-text);
+    max-height: var(--composer-max-text);
+    padding: 0 var(--space-2);
 }
 
 #message-input:focus {
@@ -146,25 +166,20 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-1-5);
-    padding: var(--space-1-5) var(--space-3);
+    min-height: 36px;
+    padding: 0 var(--space-3);
     background-color: transparent;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    color: var(--text-secondary);
-    font-size: var(--font-size-sm);
+    border: none;
+    border-radius: var(--radius-pill);
+    color: var(--text-primary);
+    font-size: var(--font-size-ui);
+    font-weight: 600;
     cursor: pointer;
     transition: all var(--transition-fast);
 }
 
-#current-model-name {
-    /* Fixed width to prevent button resizing when switching between 'Fast', 'Balanced' and 'Advanced' */
-    min-width: 6em;
-    text-align: left;
-}
-
 .model-selector-btn:hover {
-    background-color: var(--bg-tertiary);
-    color: var(--text-primary);
+    background-color: var(--bg-hover);
 }
 
 .dropdown-arrow {
@@ -190,9 +205,9 @@
     margin-bottom: var(--space-2);
     background-color: var(--bg-secondary);
     border: 1px solid var(--border);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-lg);
     min-width: 240px;
-    padding: var(--space-1);
+    padding: var(--space-2);
     box-shadow: var(--shadow-lg);
     z-index: var(--z-dropdown);
 }
@@ -212,10 +227,10 @@
     justify-content: space-between;
     gap: var(--space-3);
     width: 100%;
-    padding: var(--space-2) var(--space-2-5);
+    padding: var(--space-2) var(--space-3);
     background: none;
     border: none;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-pill);
     text-align: left;
     color: var(--text-primary);
     cursor: pointer;
@@ -244,12 +259,12 @@
 }
 
 .model-option.selected .model-name {
-    color: var(--accent-hover);
-    font-weight: 500;
+    color: var(--accent-text);
+    font-weight: 600;
 }
 
 .model-option .model-name {
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-ui);
     transition: color var(--transition-fast);
 }
 
@@ -259,7 +274,7 @@
     justify-content: center;
     width: 16px;
     height: 16px;
-    color: var(--accent-hover);
+    color: var(--accent-text);
     flex-shrink: 0;
 }
 
@@ -285,61 +300,80 @@
 }
 
 /* ----------------------------------------
-   File Preview
+   The strip above the text: attached files, then what is switched on
    ---------------------------------------- */
 
-.file-preview {
+.composer-strip {
     display: flex;
-    flex-wrap: wrap;
+    align-items: center;
     gap: var(--space-2);
-    padding: var(--space-3);
-    background-color: var(--bg-secondary);
-    border: 1px solid var(--border);
-    border-bottom: none;
-    border-radius: var(--radius-md) var(--radius-md) 0 0;
-    margin-bottom: -1px;
+    padding-inline: var(--space-1);
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: none;
 }
 
-.file-preview.hidden {
+.composer-strip:not(:has(> :not(.hidden))) {
     display: none;
 }
 
-.file-preview-item {
-    position: relative;
-    border-radius: var(--radius-sm);
-    overflow: hidden;
-    background-color: var(--bg-tertiary);
+.file-preview,
+.composer-modes {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: var(--space-2);
 }
 
-/* Image preview */
-.file-preview-item.file-preview-image {
-    width: 64px;
-    height: 64px;
+.file-preview.hidden,
+.composer-modes.hidden {
+    display: none;
+}
+
+.file-preview-item,
+.composer-mode {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    height: 44px;
+    border-radius: var(--radius-md);
+    background-color: var(--bg-hover);
+    font-size: var(--font-size-sm);
+    white-space: nowrap;
+}
+
+.composer-mode {
+    gap: var(--space-1-5);
+    height: 36px;
+    padding-left: var(--space-2-5);
+    border-radius: var(--radius-pill);
+    background-color: var(--accent-muted);
+    color: var(--accent-text);
+    font-weight: 500;
+}
+
+.composer-mode-check,
+.composer-mode-check svg {
+    display: flex;
+    width: 14px;
+    height: 14px;
 }
 
 .file-preview-item.file-preview-image img {
-    width: 100%;
-    height: 100%;
+    width: 36px;
+    height: 36px;
+    margin-left: var(--space-1);
     object-fit: cover;
-    display: block;
-}
-
-/* Document preview */
-.file-preview-item.file-preview-doc {
-    padding: var(--space-3) var(--space-8) var(--space-3) var(--space-3);
-    display: flex;
-    align-items: center;
-    gap: var(--space-2-5);
-    height: 64px;
+    border-radius: var(--radius-sm);
 }
 
 .file-preview-icon {
-    width: 24px;
-    height: 24px;
+    width: 20px;
+    height: 20px;
+    margin-left: var(--space-3);
     flex-shrink: 0;
     display: flex;
-    align-items: center;
-    justify-content: center;
     color: var(--text-secondary);
 }
 
@@ -349,57 +383,52 @@
 }
 
 .file-preview-name {
-    font-size: var(--font-size-sm);
-    color: var(--text-primary);
-    max-width: 120px;
+    max-width: 18ch;
+    margin-left: var(--space-2);
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
+    color: var(--text-primary);
 }
 
-.file-preview-remove {
-    position: absolute;
-    top: 2px;
-    right: 2px;
-    background-color: var(--black-a70);
-    color: white;
-    border: none;
-    border-radius: var(--radius-full);
-    width: 20px;
-    height: 20px;
-    padding: 0;
-    cursor: pointer;
+.file-preview-remove,
+.composer-mode-off {
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: background-color var(--transition-fast);
+    align-self: stretch;
+    width: 36px;
+    padding: 0;
+    border: none;
+    border-radius: inherit;
+    background: none;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: color var(--transition-fast);
 }
 
-.file-preview-remove svg {
-    width: 12px;
-    height: 12px;
+.composer-mode-off {
+    width: 32px;
+    color: inherit;
 }
 
 .file-preview-remove:hover {
-    background-color: var(--danger-fill);
+    color: var(--error);
 }
 
-/* Adjust input container when preview is shown */
-.file-preview:not(.hidden) ~ .input-container {
-    border-top-left-radius: 0;
-    border-top-right-radius: 0;
-    border-top: none;
+.composer-mode-off:hover {
+    color: var(--text-primary);
+}
+
+.file-preview-remove svg,
+.composer-mode-off svg {
+    width: 14px;
+    height: 14px;
 }
 
 /* ----------------------------------------
    Drag and Drop
    ---------------------------------------- */
 
-.input-area.drag-over {
-    background-color: var(--bg-secondary);
-}
-
-.input-area.drag-over .file-preview:not(.hidden),
 .input-area.drag-over .input-container {
     border-color: var(--accent);
     background-color: var(--accent-muted);
@@ -452,54 +481,18 @@
 }
 
 /* ----------------------------------------
-   Approval Pending Overlay
-   ---------------------------------------- */
-
-.input-container {
-    position: relative;
-}
-
-/* ----------------------------------------
    Mobile Adjustments
    ---------------------------------------- */
 
 @media (max-width: 768px) {
-    .file-preview-item.file-preview-image {
-        width: 56px;
-        height: 56px;
+    .input-container {
+        padding: var(--space-3) var(--space-2) var(--space-2);
     }
 
-    .file-preview-item.file-preview-doc {
-        height: 56px;
-    }
+    #message-input {
+        --composer-min-text: 1lh;
+        --composer-max-text: max(1lh, min(6lh, calc(var(--app-vh, 100vh) * 0.28)));
 
-    /* Narrow screens: the toolbar must never push its buttons off-screen.
-       The model selector is the only flexible element — let it shrink and
-       ellipsize while the icon buttons keep their size. */
-    .input-toolbar {
-        gap: var(--space-1);
-    }
-
-    .toolbar-left {
-        min-width: 0;
-    }
-
-    .toolbar-right {
-        flex-shrink: 0;
-    }
-
-    .model-selector {
-        min-width: 0;
-    }
-
-    .model-selector-btn {
-        max-width: 100%;
-    }
-
-    #current-model-name {
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        padding-inline: var(--space-1);
     }
 }

@@ -22,7 +22,7 @@ test.describe('Stream Recovery - Visibility Changes', () => {
     const streamBtn = page.locator('#stream-btn');
     const isPressed = await streamBtn.getAttribute('aria-pressed');
     if (isPressed === 'false') {
-      await streamBtn.click();
+      await streamBtn.dispatchEvent('click');
     }
   });
 
@@ -225,7 +225,7 @@ test.describe('Stream Recovery - Quick Return', () => {
     const streamBtn = page.locator('#stream-btn');
     const isPressed = await streamBtn.getAttribute('aria-pressed');
     if (isPressed === 'false') {
-      await streamBtn.click();
+      await streamBtn.dispatchEvent('click');
     }
   });
 
@@ -281,7 +281,7 @@ test.describe('Stream Recovery - Edge Cases', () => {
     const streamBtn = page.locator('#stream-btn');
     const isPressed = await streamBtn.getAttribute('aria-pressed');
     if (isPressed === 'false') {
-      await streamBtn.click();
+      await streamBtn.dispatchEvent('click');
     }
   });
 

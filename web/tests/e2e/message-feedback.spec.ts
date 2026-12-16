@@ -89,7 +89,7 @@ test.describe('Answer feedback (batch mode)', () => {
     await page.goto('/');
     await appReady(page);
     const streamBtn = page.locator('#stream-btn');
-    if ((await streamBtn.getAttribute('aria-pressed')) !== 'false') await streamBtn.click();
+    if ((await streamBtn.getAttribute('aria-pressed')) !== 'false') await streamBtn.dispatchEvent('click');
     await askSomething(page);
     await page.locator('.message.assistant').last().hover();
     await thumb(page).click();

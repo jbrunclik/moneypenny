@@ -11,9 +11,19 @@ test.describe('Chat - Force Tools', () => {
     await page.click('#new-chat-btn');
   });
 
-  test('search button is visible', async ({ page }) => {
+  test('web search is chosen in the options menu and shows as a chip', async ({ page }) => {
     const searchBtn = page.locator('#search-btn');
-    await expect(searchBtn).toBeVisible();
+    await expect(searchBtn).toBeHidden();
+    await page.click('#toolbar-options-btn');
+    await searchBtn.click();
+    await expect(searchBtn).toBeHidden();
+    const chip = page.locator('.composer-mode', { hasText: 'Web · next message' });
+    await expect(chip).toBeVisible();
+
+    // The chip turns it off again
+    await chip.getByRole('button', { name: 'Turn off web search' }).click();
+    await expect(chip).toHaveCount(0);
+    await expect(searchBtn).not.toHaveClass(/active/);
   });
 
   test('search button toggles active state', async ({ page }) => {
@@ -23,11 +33,11 @@ test.describe('Chat - Force Tools', () => {
     await expect(searchBtn).not.toHaveClass(/active/);
 
     // Click to activate
-    await searchBtn.click();
+    await searchBtn.dispatchEvent('click');
     await expect(searchBtn).toHaveClass(/active/);
 
     // Click to deactivate
-    await searchBtn.click();
+    await searchBtn.dispatchEvent('click');
     await expect(searchBtn).not.toHaveClass(/active/);
   });
 
@@ -35,7 +45,7 @@ test.describe('Chat - Force Tools', () => {
     const searchBtn = page.locator('#search-btn');
 
     // Activate search
-    await searchBtn.click();
+    await searchBtn.dispatchEvent('click');
     await expect(searchBtn).toHaveClass(/active/);
 
     // Send message

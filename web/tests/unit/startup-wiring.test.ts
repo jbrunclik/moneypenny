@@ -38,6 +38,7 @@ vi.mock('@/components/MessageInput', () => ({
   renderFilePreview: vi.fn(),
   updateSendButtonState: vi.fn(),
 }));
+vi.mock('@/components/ComposerModes', () => ({ initComposerModes: vi.fn() }));
 vi.mock('@/components/ModelSelector', () => ({ initModelSelector: vi.fn() }));
 vi.mock('@/components/VoiceInput', () => ({ initVoiceInput: vi.fn() }));
 vi.mock('@/core/active-requests', () => ({ handleStopStreaming: vi.fn() }));
@@ -75,6 +76,7 @@ vi.mock('@/components/ImageGenPopup', () => ({ initImageGenPopup: vi.fn() }));
 vi.mock('@/components/Lightbox', () => ({ initLightbox: vi.fn() }));
 vi.mock('@/components/MessageCostPopup', () => ({ initMessageCostPopup: vi.fn() }));
 vi.mock('@/components/QuizBlock', () => ({ renderQuizBlock: vi.fn(), setQuizSender: vi.fn() }));
+vi.mock('@/components/WelcomeMessage', () => ({ initWelcome: vi.fn() }));
 vi.mock('@/components/SourcesPopup', () => ({ initSourcesPopup: vi.fn() }));
 vi.mock('@/components/messages/action-row', () => ({ initActionRows: vi.fn() }));
 vi.mock('@/components/messages/feedback', () => ({ initAnswerFeedback: vi.fn() }));

@@ -2,6 +2,7 @@
  * The composer: message input (send / stop), the outbox, model selector,
  * attachments and voice input.
  */
+import { initComposerModes } from '../../components/ComposerModes';
 import { initFileUpload } from '../../components/FileUpload';
 import { initMessageInput, renderFilePreview, updateSendButtonState } from '../../components/MessageInput';
 import { initModelSelector } from '../../components/ModelSelector';
@@ -24,6 +25,7 @@ export function initComposer(): void {
   initOutboxHandlers();
   initOutboxResend();
   initModelSelector();
+  initComposerModes();
   initFileUpload(() => {
     renderFilePreview();
     updateSendButtonState();

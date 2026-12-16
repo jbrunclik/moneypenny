@@ -55,7 +55,7 @@ test.describe('Chat - Thinking Indicator', () => {
   test('tool indicator shows when force tools are used', async ({ page }) => {
     // Activate search (force web_search tool)
     const searchBtn = page.locator('#search-btn');
-    await searchBtn.click();
+    await searchBtn.dispatchEvent('click');
     await expect(searchBtn).toHaveClass(/active/);
 
     await page.fill('#message-input', 'Search for something');
@@ -122,7 +122,7 @@ test.describe('Chat - Thinking Indicator', () => {
       // padding on the current row) stayed on when the trace was opened, so
       // the last row's checkmark sat left of every other row's
       // Force the search at desktop width (a phone keeps it in the tools menu)
-      await page.locator('#search-btn').click();
+      await page.locator('#search-btn').dispatchEvent('click');
       await expect(page.locator('#search-btn')).toHaveClass(/active/);
       await page.setViewportSize({ width, height: 844 });
       await request.post('/test/set-emit-thinking', { data: { emit: true, text: '**Planning**\n\nSearching.' } });

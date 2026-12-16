@@ -489,7 +489,7 @@ test.describe('Chat - Conversation Switch During Streaming Scroll', () => {
 
     // Disable streaming for fast setup
     const streamBtn = page.locator('#stream-btn');
-    await streamBtn.click();
+    await streamBtn.dispatchEvent('click');
     for (let i = 0; i < 2; i++) {
       await page.fill('#message-input', `Setup ${i + 1}`);
       await page.click('#send-btn');
@@ -497,7 +497,7 @@ test.describe('Chat - Conversation Switch During Streaming Scroll', () => {
     }
 
     // Re-enable streaming
-    await streamBtn.click();
+    await streamBtn.dispatchEvent('click');
     await setStreamDelay(page, 200);
 
     // Send a streaming message

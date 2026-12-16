@@ -16,42 +16,196 @@
    Welcome Message
    ---------------------------------------- */
 
+/* Left-aligned on the reading column. Phones: in the upper part of the space
+   above the message box. Desktop: on top of the raised box (below). */
 .welcome-message {
-    text-align: center;
-    margin: auto; /* vertical centering inside the flex .messages column */
-    padding: var(--space-8) var(--space-6);
+    position: relative;
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    gap: var(--space-3);
     color: var(--text-secondary);
-    max-width: 560px;
 }
 
-.welcome-message h2 {
-    font-family: var(--font-family-display);
-    font-size: var(--font-size-4xl);
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    color: var(--text-primary);
+.welcome-message::before {
+    content: "";
+    flex: 1;
 }
 
-/* In a project chat: the project's mark, name and what the chat knows */
-.welcome-message--project {
+.welcome-message::after {
+    content: "";
+    flex: 4;
+}
+
+.welcome-head {
+    position: relative;
     display: flex;
     flex-direction: column;
-    align-items: center;
+    align-items: flex-start;
     gap: var(--space-2);
 }
 
-.welcome-message--project h2 {
-    margin: var(--space-3) 0 0;
+/* A soft light behind the greeting */
+.welcome-head::before {
+    content: "";
+    position: absolute;
+    inset: -64px 0 -64px -80px;
+    background: var(--welcome-light);
+    -webkit-mask-image: radial-gradient(ellipse closest-side, var(--black) 55%, transparent);
+    mask-image: radial-gradient(ellipse closest-side, var(--black) 55%, transparent);
+    pointer-events: none;
 }
 
-/* Desktop lifts the composer to just under a one-line greeting (layout.css).
-   This welcome is taller and grows when the project loads, so it is anchored
-   by its bottom edge where the plain one ends (centre + 4px), whatever its
-   height: a percentage translate is of its own height. */
-@media (min-width: 769px) {
-    .main:has(.input-area:not(.hidden)) .welcome-message--project {
-        transform: translateY(calc(4px - 50%));
+.welcome-head > * {
+    position: relative;
+}
+
+.welcome-head h2 {
+    margin: 0;
+    font-family: var(--font-family-display);
+    font-size: var(--font-size-greeting-phone);
+    font-weight: 620;
+    line-height: 1.2;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+    color: var(--text-primary);
+}
+
+.welcome-face {
+    display: flex;
+    width: 28px;
+    height: 28px;
+    overflow: hidden;
+    border-radius: var(--radius-sm);
+}
+
+.welcome-face img {
+    width: 100%;
+    height: 100%;
+}
+
+.welcome-date,
+.welcome-continue {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: var(--space-2);
+    max-width: 100%;
+    min-height: 36px;
+    margin: 0;
+    font-size: var(--font-size-ui);
+    color: var(--text-secondary);
+    text-decoration: none;
+}
+
+a.welcome-date:hover,
+.welcome-continue:hover {
+    color: var(--accent-text);
+}
+
+.welcome-date-text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-0-5);
+    min-width: 0;
+}
+
+.welcome-chevron,
+.welcome-continue-icon {
+    display: flex;
+    flex-shrink: 0;
+}
+
+.welcome-chevron svg,
+.welcome-continue-icon svg {
+    width: 16px;
+    height: 16px;
+}
+
+.welcome-continue {
+    position: relative;
+    font-weight: 600;
+}
+
+.welcome-continue-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.welcome-continue-label {
+    font-weight: 400;
+    color: var(--text-muted);
+}
+
+@media (pointer: coarse) {
+    .welcome-date,
+    .welcome-continue {
+        min-height: 44px;
     }
+}
+
+@media (min-width: 769px) {
+    /* Stands on the message box, whatever the height of either: the same lift
+       as .input-area in layout.css, plus the box's own height */
+    .welcome-message {
+        --welcome-box-top: calc(
+            max(
+                    0px,
+                    (var(--app-vh, 100vh) - var(--keyboard-inset, 0px)) / 2 -
+                        var(--welcome-composer-lift-px)
+                ) +
+                var(--composer-height, 140px)
+        );
+
+        position: absolute;
+        right: var(--space-6);
+        bottom: calc(var(--welcome-box-top) + var(--space-6));
+        left: var(--space-6);
+        max-width: var(--message-max-width);
+        margin: 0 auto;
+    }
+
+    .welcome-head {
+        gap: var(--space-1);
+    }
+
+    .welcome-head h2 {
+        font-size: var(--font-size-greeting);
+    }
+
+    .welcome-face {
+        display: none;
+    }
+
+    .welcome-date-text {
+        flex-direction: row;
+    }
+
+    .welcome-agenda::before {
+        content: "· ";
+    }
+
+    /* Under the box: its height includes the padding below it (--space-5) */
+    .welcome-continue {
+        position: absolute;
+        top: calc(100% + var(--space-6) + var(--composer-height, 140px) - var(--space-2));
+        left: 0;
+    }
+}
+
+/* Beside the list's scrollbar, like the messages (layout.css) */
+@media (pointer: fine) and (min-width: 769px) {
+    .welcome-message {
+        left: calc(var(--space-6) + var(--scrollbar-width));
+    }
+}
+
+/* In a project chat: the project's mark, name and what the chat knows */
+.welcome-message--project h2 {
+    margin-top: var(--space-1);
 }
 
 .welcome-project-name {

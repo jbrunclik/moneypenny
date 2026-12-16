@@ -22,6 +22,7 @@
        frost below. */
     .input-container,
     .model-dropdown,
+    .toolbar-toggles,
     .modal,
     .info-popup-content,
     .action-sheet,
@@ -38,10 +39,11 @@
         border-color: var(--glass-border);
     }
 
-    /* Bottom/top chrome: specular top edge, no drop shadow (a downward shadow
-       reads wrong on a bar). */
+    /* The writing surface: light falls on it from the upper left, and it
+       floats over the page. */
     .input-container {
-        box-shadow: var(--glass-edge);
+        background-image: var(--glass-reflection);
+        box-shadow: var(--glass-edge), var(--glass-shadow);
     }
 
     /* The floating bar: lighter and more blurred than the writing material, so
@@ -58,6 +60,7 @@
     /* Genuinely floating panels: more opaque for reading focus, plus a real
        drop shadow so they lift off the content behind them. */
     .model-dropdown,
+    .toolbar-toggles,
     .modal,
     .info-popup-content,
     .action-sheet,
@@ -89,11 +92,11 @@
         backdrop-filter: blur(var(--glass-blur-dialog)) saturate(var(--glass-saturation-dialog));
     }
 
-    /* The model dropdown opens directly over the (translucent) composer, so
-       the strong material still let text bleed through. Near-opaque menu
-       material keeps it legible. */
-    .model-dropdown {
-        background-color: var(--glass-bg-menu);
+    /* The message box's menus open inside its glass, where a second blur has
+       nothing to work on: solid, or the greeting reads through the choices. */
+    .model-dropdown,
+    .toolbar-toggles {
+        background-color: var(--glass-solid-dialog);
     }
 
     /* Sidebar: frosted glass with the blur ON at ALL times - during the slide
@@ -120,6 +123,7 @@
     .chat-header,
     .input-container,
     .model-dropdown,
+    .toolbar-toggles,
     .modal,
     .info-popup-content,
     .action-sheet,

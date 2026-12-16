@@ -216,7 +216,7 @@ describe('Sidebar', () => {
       renderConversationsList();
 
       const container = document.getElementById('conversations-list');
-      expect(container?.innerHTML).toContain('New Conversation');
+      expect(container?.innerHTML).toContain('New chat');
     });
 
     it('gives every row one More button and its swipe actions', () => {

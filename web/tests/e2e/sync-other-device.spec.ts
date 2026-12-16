@@ -251,8 +251,8 @@ test("a poll during this device's own first turn doesn't revert the new title", 
   await poll(page);
 
   await expect(page.locator('.message.assistant')).not.toHaveClass(/streaming/, { timeout: 20000 });
-  await expect(page.locator('.conversation-item-wrapper.active')).not.toContainText('New Conversation');
-  await expect(page.locator('#current-chat-title').first()).not.toHaveText('New Conversation');
+  await expect(page.locator('.conversation-item-wrapper.active')).not.toContainText('New chat');
+  await expect(page.locator('#current-chat-title').first()).not.toHaveText('New chat');
   await request.post('/test/set-stream-delay', { data: { delay_ms: 10 } });
 });
 

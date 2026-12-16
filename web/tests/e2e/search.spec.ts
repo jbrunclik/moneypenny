@@ -152,7 +152,7 @@ test.describe('Search - Results', () => {
     const streamBtn = page.locator('#stream-btn');
     const isPressed = await streamBtn.getAttribute('aria-pressed');
     if (isPressed === 'true') {
-      await streamBtn.click();
+      await streamBtn.dispatchEvent('click');
     }
   });
 
@@ -309,7 +309,7 @@ test.describe('Search - Debounce', () => {
     const streamBtn = page.locator('#stream-btn');
     const isPressed = await streamBtn.getAttribute('aria-pressed');
     if (isPressed === 'true') {
-      await streamBtn.click();
+      await streamBtn.dispatchEvent('click');
     }
   });
 
@@ -341,7 +341,7 @@ test.describe('Search - Navigation', () => {
     const streamBtn = page.locator('#stream-btn');
     const isPressed = await streamBtn.getAttribute('aria-pressed');
     if (isPressed === 'true') {
-      await streamBtn.click();
+      await streamBtn.dispatchEvent('click');
     }
   });
 
@@ -399,7 +399,7 @@ test.describe('Search - Navigation with Pagination', () => {
     const streamBtn = page.locator('#stream-btn');
     const isPressed = await streamBtn.getAttribute('aria-pressed');
     if (isPressed === 'true') {
-      await streamBtn.click();
+      await streamBtn.dispatchEvent('click');
     }
   });
 
@@ -917,7 +917,7 @@ test.describe('Search - Navigation with Pagination', () => {
     const streamBtn = page.locator('#stream-btn');
     const isPressed = await streamBtn.getAttribute('aria-pressed');
     if (isPressed === 'false') {
-      await streamBtn.click();
+      await streamBtn.dispatchEvent('click');
     }
 
     // Create a conversation with a searchable message

@@ -52,6 +52,7 @@ vi.mock('@/components/Toast', () => ({
   },
 }));
 
+vi.mock('@/components/WelcomeMessage', () => ({ createWelcomeMessage: vi.fn(() => document.createElement('div')) }));
 vi.mock('@/components/Sidebar', () => ({
   setActiveConversation: vi.fn(),
   closeSidebar: vi.fn(),

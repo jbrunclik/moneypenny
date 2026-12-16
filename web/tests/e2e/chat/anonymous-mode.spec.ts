@@ -13,6 +13,7 @@ test.describe('Chat - Anonymous Mode', () => {
 
   test('anonymous button is visible', async ({ page }) => {
     const anonymousBtn = page.locator('#anonymous-btn');
+    await page.click('#toolbar-options-btn');
     await expect(anonymousBtn).toBeVisible();
   });
 
@@ -23,11 +24,11 @@ test.describe('Chat - Anonymous Mode', () => {
     await expect(anonymousBtn).not.toHaveClass(/active/);
 
     // Click to activate
-    await anonymousBtn.click();
+    await anonymousBtn.dispatchEvent('click');
     await expect(anonymousBtn).toHaveClass(/active/);
 
     // Click to deactivate
-    await anonymousBtn.click();
+    await anonymousBtn.dispatchEvent('click');
     await expect(anonymousBtn).not.toHaveClass(/active/);
   });
 
@@ -35,7 +36,7 @@ test.describe('Chat - Anonymous Mode', () => {
     const anonymousBtn = page.locator('#anonymous-btn');
 
     // Activate anonymous mode
-    await anonymousBtn.click();
+    await anonymousBtn.dispatchEvent('click');
     await expect(anonymousBtn).toHaveClass(/active/);
 
     // Send message
@@ -63,7 +64,7 @@ test.describe('Chat - Anonymous Mode', () => {
     const anonymousBtn = page.locator('#anonymous-btn');
 
     // Activate anonymous mode
-    await anonymousBtn.click();
+    await anonymousBtn.dispatchEvent('click');
     await expect(anonymousBtn).toHaveClass(/active/);
 
     // Send message to persist the conversation
@@ -82,7 +83,7 @@ test.describe('Chat - Anonymous Mode', () => {
     const anonymousBtn = page.locator('#anonymous-btn');
 
     // Activate anonymous mode in first conversation
-    await anonymousBtn.click();
+    await anonymousBtn.dispatchEvent('click');
     await expect(anonymousBtn).toHaveClass(/active/);
 
     // Send message to persist the conversation
@@ -123,7 +124,7 @@ test.describe('Chat - Anonymous Mode', () => {
     const anonymousBtn = page.locator('#anonymous-btn');
 
     // Step 1: Enable anonymous mode in the NEW (temp) conversation
-    await anonymousBtn.click();
+    await anonymousBtn.dispatchEvent('click');
     await expect(anonymousBtn).toHaveClass(/active/);
 
     // Step 2: Verify we're in a temp conversation (no real ID yet)
@@ -180,7 +181,7 @@ test.describe('Chat - Anonymous Mode Initial State', () => {
 
     // Step 1: Go to root WITHOUT clicking new-chat-btn (fresh page state)
     await page.goto('/');
-    await page.waitForSelector('#anonymous-btn');
+    await page.waitForSelector('#anonymous-btn', { state: 'attached' });
 
     // Step 2: Verify there's no current conversation (no hash in URL)
     const urlBefore = new URL(page.url());
@@ -189,7 +190,7 @@ test.describe('Chat - Anonymous Mode Initial State', () => {
     // Step 3: Click anonymous mode button - should work even without a conversation
     const anonymousBtn = page.locator('#anonymous-btn');
     await expect(anonymousBtn).not.toHaveClass(/active/);
-    await anonymousBtn.click();
+    await anonymousBtn.dispatchEvent('click');
     await expect(anonymousBtn).toHaveClass(/active/);
 
     // Step 4: Send a message - this should create a conversation with anonymous mode ON
@@ -220,11 +221,11 @@ test.describe('Chat - Anonymous Mode Initial State', () => {
 
     // Step 1: Go to root (no conversation)
     await page.goto('/');
-    await page.waitForSelector('#anonymous-btn');
+    await page.waitForSelector('#anonymous-btn', { state: 'attached' });
 
     // Step 2: Enable anonymous mode in "pending" state
     const anonymousBtn = page.locator('#anonymous-btn');
-    await anonymousBtn.click();
+    await anonymousBtn.dispatchEvent('click');
     await expect(anonymousBtn).toHaveClass(/active/);
 
     // Step 3: Click new-chat-btn - this creates conversation and consumes pending state
@@ -269,7 +270,7 @@ test.describe('Anonymous Mode - Persist Failure Rollback', () => {
 
     const anonymousBtn = page.locator('#anonymous-btn');
     await expect(anonymousBtn).not.toHaveClass(/active/);
-    await anonymousBtn.click();
+    await anonymousBtn.dispatchEvent('click');
 
     // Optimistic flip, then rollback with an error toast once the persist fails
     await expect(page.locator('.toast-error')).toBeVisible({ timeout: 10000 });

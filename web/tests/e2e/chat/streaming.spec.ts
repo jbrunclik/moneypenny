@@ -40,11 +40,11 @@ test.describe('Chat - Streaming Mode', () => {
     await expect(streamBtn).toHaveAttribute('aria-pressed', 'true');
 
     // Toggle off
-    await streamBtn.click();
+    await streamBtn.dispatchEvent('click');
     await expect(streamBtn).toHaveAttribute('aria-pressed', 'false');
 
     // Toggle on
-    await streamBtn.click();
+    await streamBtn.dispatchEvent('click');
     await expect(streamBtn).toHaveAttribute('aria-pressed', 'true');
   });
 
@@ -128,7 +128,7 @@ test.describe('Chat - Streaming Auto-Scroll', () => {
     // First, create some messages to have scrollable content
     // Disable streaming temporarily for faster setup
     const streamBtn = page.locator('#stream-btn');
-    await streamBtn.click(); // Disable streaming
+    await streamBtn.dispatchEvent('click'); // Disable streaming
 
     for (let i = 0; i < 3; i++) {
       await page.fill('#message-input', `Setup message ${i + 1}`);
@@ -137,7 +137,7 @@ test.describe('Chat - Streaming Auto-Scroll', () => {
     }
 
     // Re-enable streaming
-    await streamBtn.click();
+    await streamBtn.dispatchEvent('click');
 
     const messagesContainer = page.locator('#messages');
 
@@ -208,7 +208,7 @@ test.describe('Chat - Streaming Auto-Scroll', () => {
     // First, create some messages to have scrollable content
     // Disable streaming temporarily for faster setup
     const streamBtn = page.locator('#stream-btn');
-    await streamBtn.click(); // Disable streaming
+    await streamBtn.dispatchEvent('click'); // Disable streaming
 
     for (let i = 0; i < 3; i++) {
       await page.fill('#message-input', `Setup message ${i + 1}`);
@@ -217,7 +217,7 @@ test.describe('Chat - Streaming Auto-Scroll', () => {
     }
 
     // Re-enable streaming
-    await streamBtn.click();
+    await streamBtn.dispatchEvent('click');
 
     // Scroll up first
     const messagesContainer = page.locator('#messages');
@@ -281,7 +281,7 @@ test.describe('Chat - Streaming Auto-Scroll', () => {
     // First, create some messages to have scrollable content
     // Disable streaming temporarily for faster setup
     const streamBtn = page.locator('#stream-btn');
-    await streamBtn.click(); // Disable streaming
+    await streamBtn.dispatchEvent('click'); // Disable streaming
 
     for (let i = 0; i < 3; i++) {
       await page.fill('#message-input', `Setup message ${i + 1}`);
@@ -290,7 +290,7 @@ test.describe('Chat - Streaming Auto-Scroll', () => {
     }
 
     // Re-enable streaming
-    await streamBtn.click();
+    await streamBtn.dispatchEvent('click');
     // Slow the stream so tokens are still arriving after the scroll-up: at
     // the default speed the short mock reply had finished on a slow CI
     // runner before the test scrolled, and nothing was left to arrive
@@ -365,17 +365,17 @@ test.describe('Chat - Streaming Auto-Scroll', () => {
     const streamBtn = page.locator('#stream-btn');
     const isPressed = await streamBtn.getAttribute('aria-pressed');
     if (isPressed !== 'true') {
-      await streamBtn.click();
+      await streamBtn.dispatchEvent('click');
     }
 
     // First, create some messages to have scrollable content
-    await streamBtn.click(); // Disable streaming temporarily
+    await streamBtn.dispatchEvent('click'); // Disable streaming temporarily
     for (let i = 0; i < 2; i++) {
       await page.fill('#message-input', `Setup message ${i + 1}`);
       await page.click('#send-btn');
       await page.waitForSelector(`.message.assistant >> nth=${i}`, { timeout: 20000 });
     }
-    await streamBtn.click(); // Re-enable streaming
+    await streamBtn.dispatchEvent('click'); // Re-enable streaming
 
     const messagesContainer = page.locator('#messages');
 
@@ -808,7 +808,7 @@ test.describe('Chat - Streaming Scroll Pause Indicator', () => {
   }) => {
     // First, create many messages to have scrollable content
     const streamBtn = page.locator('#stream-btn');
-    await streamBtn.click(); // Disable streaming temporarily
+    await streamBtn.dispatchEvent('click'); // Disable streaming temporarily
 
     // Create enough messages to ensure scrollable content
     for (let i = 0; i < 5; i++) {
@@ -824,7 +824,7 @@ test.describe('Chat - Streaming Scroll Pause Indicator', () => {
       await page.waitForSelector(`.message.assistant >> nth=${i}`, { timeout: 20000 });
     }
 
-    await streamBtn.click(); // Re-enable streaming
+    await streamBtn.dispatchEvent('click'); // Re-enable streaming
     // Use very slow streaming (500ms per word) to ensure we have time to scroll up while streaming
     await setStreamDelay(page, 200);
 
@@ -885,7 +885,7 @@ test.describe('Chat - Streaming Scroll Pause Indicator', () => {
   test('streaming-paused indicator is cleared when streaming completes', async ({ page }) => {
     // Create scrollable content first
     const streamBtn = page.locator('#stream-btn');
-    await streamBtn.click(); // Disable streaming temporarily
+    await streamBtn.dispatchEvent('click'); // Disable streaming temporarily
 
     // Create enough messages to ensure scrollable content
     for (let i = 0; i < 5; i++) {
@@ -901,7 +901,7 @@ test.describe('Chat - Streaming Scroll Pause Indicator', () => {
       await page.waitForSelector(`.message.assistant >> nth=${i}`, { timeout: 20000 });
     }
 
-    await streamBtn.click(); // Re-enable streaming
+    await streamBtn.dispatchEvent('click'); // Re-enable streaming
     // Use slower streaming so we have time to scroll up while streaming
     await setStreamDelay(page, 200);
 

@@ -71,24 +71,24 @@ export function initToolbarButtons(): void {
   const searchBtn = getElementById<HTMLButtonElement>('search-btn');
   const imagegenBtn = getElementById<HTMLButtonElement>('imagegen-btn');
 
-  // Mobile: the four toggles live in a popover behind the options button
+  // The switches live in a menu behind the options button
   const optionsBtn = getElementById<HTMLButtonElement>('toolbar-options-btn');
   const togglesPanel = document.querySelector<HTMLDivElement>('.toolbar-toggles');
   if (optionsBtn && togglesPanel) {
-    optionsBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const open = togglesPanel.classList.toggle('open');
+    const setOpen = (open: boolean): void => {
+      togglesPanel.classList.toggle('open', open);
       optionsBtn.setAttribute('aria-expanded', String(open));
-    });
+    };
+    optionsBtn.addEventListener('click', () => setOpen(!togglesPanel.classList.contains('open')));
     document.addEventListener('click', (e) => {
-      if (
-        togglesPanel.classList.contains('open') &&
-        !togglesPanel.contains(e.target as Node) &&
-        !optionsBtn.contains(e.target as Node)
-      ) {
-        togglesPanel.classList.remove('open');
-        optionsBtn.setAttribute('aria-expanded', 'false');
-      }
+      // A choice closes the menu too: what it set shows in the message box
+      if (!optionsBtn.contains(e.target as Node)) setOpen(false);
+    });
+    optionsBtn.parentElement?.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !togglesPanel.classList.contains('open')) return;
+      e.stopPropagation();
+      setOpen(false);
+      optionsBtn.focus();
     });
   }
 
@@ -188,7 +188,7 @@ export function initToolbarButtons(): void {
 function updateStreamButtonState(btn: HTMLButtonElement, enabled: boolean): void {
   btn.classList.toggle('active', enabled);
   btn.setAttribute('aria-pressed', String(enabled));
-  // Keep the label span - it's visible in the mobile options popover
+  // Keep the label span - the menu shows it
   setIcon(btn, enabled ? STREAM_ICON : STREAM_OFF_ICON);
   btn.append(createElement('span', { class: 'toolbar-toggle-label' }, ['Streaming']));
   btn.title = enabled ? 'Streaming enabled (click to disable)' : 'Streaming disabled (click to enable)';

@@ -70,15 +70,7 @@ test.describe('Visual: Mobile iPhone', () => {
     const streamBtn = page.locator('#stream-btn');
     const isPressed = await streamBtn.getAttribute('aria-pressed');
     if (isPressed === 'true') {
-      // Below the mobile breakpoint the toggles live behind the options popover
-      const optionsBtn = page.locator('#toolbar-options-btn');
-      if (await optionsBtn.isVisible()) {
-        await optionsBtn.click();
-        await streamBtn.click();
-        await optionsBtn.click();
-      } else {
-        await streamBtn.click();
-      }
+      await streamBtn.dispatchEvent('click');
     }
 
     await page.fill('#message-input', 'Mobile test message');
@@ -194,15 +186,7 @@ test.describe('Visual: Mobile Interactions', () => {
     const streamBtn = page.locator('#stream-btn');
     const isPressed = await streamBtn.getAttribute('aria-pressed');
     if (isPressed === 'true') {
-      // Below the mobile breakpoint the toggles live behind the options popover
-      const optionsBtn = page.locator('#toolbar-options-btn');
-      if (await optionsBtn.isVisible()) {
-        await optionsBtn.click();
-        await streamBtn.click();
-        await optionsBtn.click();
-      } else {
-        await streamBtn.click();
-      }
+      await streamBtn.dispatchEvent('click');
     }
 
     // Send a very short message that could wrap character-by-character
@@ -226,15 +210,7 @@ test.describe('Visual: Mobile Interactions', () => {
     const streamBtn = page.locator('#stream-btn');
     const isPressed = await streamBtn.getAttribute('aria-pressed');
     if (isPressed === 'true') {
-      // Below the mobile breakpoint the toggles live behind the options popover
-      const optionsBtn = page.locator('#toolbar-options-btn');
-      if (await optionsBtn.isVisible()) {
-        await optionsBtn.click();
-        await streamBtn.click();
-        await optionsBtn.click();
-      } else {
-        await streamBtn.click();
-      }
+      await streamBtn.dispatchEvent('click');
     }
 
     // Set mock response to return a wide markdown table
@@ -291,15 +267,7 @@ test.describe('Visual: Mobile Interactions', () => {
     const streamBtn = page.locator('#stream-btn');
     const isPressed = await streamBtn.getAttribute('aria-pressed');
     if (isPressed !== 'true') {
-      // Below the mobile breakpoint the toggles live behind the options popover
-      const optionsBtn = page.locator('#toolbar-options-btn');
-      if (await optionsBtn.isVisible()) {
-        await optionsBtn.click();
-        await streamBtn.click();
-        await optionsBtn.click();
-      } else {
-        await streamBtn.click();
-      }
+      await streamBtn.dispatchEvent('click');
     }
 
     // Send a message containing "think" to trigger thinking events
@@ -331,15 +299,7 @@ test.describe('Visual: Mobile swipe actions (touch device)', () => {
     const streamBtn = page.locator('#stream-btn');
     const isPressed = await streamBtn.getAttribute('aria-pressed');
     if (isPressed === 'true') {
-      // Below the mobile breakpoint the toggles live behind the options popover
-      const optionsBtn = page.locator('#toolbar-options-btn');
-      if (await optionsBtn.isVisible()) {
-        await optionsBtn.click();
-        await streamBtn.click();
-        await optionsBtn.click();
-      } else {
-        await streamBtn.click();
-      }
+      await streamBtn.dispatchEvent('click');
     }
 
     // Create a conversation with a message
@@ -373,15 +333,7 @@ test.describe('Visual: Mobile swipe actions (touch device)', () => {
     const streamBtn = page.locator('#stream-btn');
     const isPressed = await streamBtn.getAttribute('aria-pressed');
     if (isPressed === 'true') {
-      // Below the mobile breakpoint the toggles live behind the options popover
-      const optionsBtn = page.locator('#toolbar-options-btn');
-      if (await optionsBtn.isVisible()) {
-        await optionsBtn.click();
-        await streamBtn.click();
-        await optionsBtn.click();
-      } else {
-        await streamBtn.click();
-      }
+      await streamBtn.dispatchEvent('click');
     }
 
     // Create first conversation

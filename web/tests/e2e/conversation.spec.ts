@@ -102,7 +102,7 @@ test.describe('Conversations', () => {
     const streamBtn = page.locator('#stream-btn');
     const isPressed = await streamBtn.getAttribute('aria-pressed');
     if (isPressed === 'true') {
-      await streamBtn.click();
+      await streamBtn.dispatchEvent('click');
     }
   });
 
@@ -352,7 +352,7 @@ test.describe('Conversation deletion', () => {
     const streamBtn = page.locator('#stream-btn');
     const isPressed = await streamBtn.getAttribute('aria-pressed');
     if (isPressed === 'true') {
-      await streamBtn.click();
+      await streamBtn.dispatchEvent('click');
     }
 
     // Create a conversation first
@@ -492,7 +492,7 @@ test.describe('Conversation rename', () => {
     const streamBtn = page.locator('#stream-btn');
     const isPressed = await streamBtn.getAttribute('aria-pressed');
     if (isPressed === 'true') {
-      await streamBtn.click();
+      await streamBtn.dispatchEvent('click');
     }
 
     // Create a conversation first
@@ -626,7 +626,7 @@ test.describe('Scroll to bottom behavior', () => {
     const streamBtn = page.locator('#stream-btn');
     const isPressed = await streamBtn.getAttribute('aria-pressed');
     if (isPressed === 'true') {
-      await streamBtn.click();
+      await streamBtn.dispatchEvent('click');
     }
   });
 
@@ -1621,7 +1621,7 @@ test.describe('Pinned conversations', () => {
     // Wait for both generated titles: the second one lands after its reply
     // and re-renders the list - a click mid-render reached no handler (no
     // pin request was sent) and the Pinned group never appeared
-    await expect(page.locator('.conversation-item-wrapper', { hasText: 'New Conversation' })).toHaveCount(0, {
+    await expect(page.locator('.conversation-item-wrapper', { hasText: 'New chat' })).toHaveCount(0, {
       timeout: 20000,
     });
     const lastRow = page.locator('.conversation-item-wrapper').last();

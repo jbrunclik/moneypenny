@@ -239,7 +239,7 @@ describe('Messages - renderMessages', () => {
       renderMessages([]);
 
       const container = document.getElementById('messages');
-      expect(container?.innerHTML).toContain('What’s on your mind');
+      expect(container?.innerHTML).toContain('welcome-message');
     });
 
     it('an empty list for a send shows no welcome (the message is on its way)', () => {

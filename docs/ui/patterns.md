@@ -38,13 +38,17 @@ Every feature's main page follows the same header structure:
 
 ### Empty Conversation (Welcome)
 
-`WelcomeMessage.ts` greets by first name ("What's on your mind, Jiří?", nameless before
-auth) - deliberately time-free, since visual baselines would otherwise depend on the hour.
-On desktop the composer is lifted with a transform to sit under the greeting
-(`.main:has(.welcome-message) .input-area`, `--welcome-composer-lift-px`) and slides back
-down when the first message replaces the welcome. Transform only, so `composer-height.ts`
-and scroll anchoring are unaffected; mobile keeps the composer at the bottom (keyboard
-geometry). No suggestion chips.
+`WelcomeMessage.ts`: the day, a greeting by first name and time of day, and "Continue ·
+{last chat}". With a calendar or task list connected the day line opens the Planner and says
+what is on now or next (`utils/planner-summary.ts`, from the cached dashboard; it loads once
+per 5 minutes). `initWelcome` redraws it as the user, chats or calendar arrive.
+On desktop the message box is lifted with a transform to stand near the middle
+(`.main:has(.welcome-message) .input-area`, `--welcome-composer-lift-px`), the welcome sits on
+top of it using the same sum plus `--composer-height`, and the bar above is hidden. The box
+slides down when the first message replaces the welcome: transform only, so
+`composer-height.ts` and scroll anchoring are unaffected. Phones keep the box at the bottom
+(keyboard geometry) and the greeting in the upper part. No suggestion chips. Screenshots:
+`pageSettled` (`tests/e2e/waits.ts`) writes a fixed day and "afternoon".
 
 ### Detail View Header (Program Chat, Agent Conversation)
 

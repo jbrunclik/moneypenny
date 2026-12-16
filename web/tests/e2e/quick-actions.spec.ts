@@ -90,7 +90,7 @@ test.describe('Quick actions - desktop', () => {
     // Composer is back to normal
     await expect(mode).toBeHidden();
     await expect(page.locator('#quick-actions-bar')).toBeVisible();
-    await expect(page.locator('#message-input')).toHaveAttribute('placeholder', 'Type your message...');
+    await expect(page.locator('#message-input')).toHaveAttribute('placeholder', 'Message Moneypenny');
   });
 
   test('Enter in the last question sends on desktop', async ({ page }) => {

@@ -128,25 +128,27 @@
 .btn-toolbar {
     background: none;
     border: none;
-    color: var(--text-muted);
+    color: var(--text-secondary);
     cursor: pointer;
+    min-width: 36px;
+    min-height: 36px;
     padding: var(--space-1-5);
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-pill);
     transition: all var(--transition-fast);
     flex-shrink: 0;
 }
 
 .btn-toolbar:hover {
-    background-color: var(--bg-tertiary);
+    background-color: var(--bg-hover);
     color: var(--text-primary);
 }
 
 .btn-toolbar svg {
-    width: 18px;
-    height: 18px;
+    width: 20px;
+    height: 20px;
 }
 
 .btn-toolbar.active {
@@ -169,23 +171,22 @@
     width: 36px;
     height: 36px;
     padding: 0;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-full);
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    margin-bottom: 2px;
 }
 
 .btn-send svg {
-    width: 16px;
-    height: 16px;
+    width: 20px;
+    height: 20px;
     display: block;
 }
 
 .btn-send:disabled {
     /* Neutral gray: the washed-out accent tint read as a broken button */
-    background-color: var(--bg-tertiary);
+    background-color: var(--bg-hover);
     color: var(--text-muted);
     opacity: 1;
     cursor: default;
@@ -208,33 +209,19 @@
    ---------------------------------------- */
 
 .btn-stop {
-    background-color: var(--danger-fill);
+    background-color: var(--accent);
     color: white;
     width: 36px;
     height: 36px;
     padding: 0;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-full);
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    margin-bottom: 2px;
     border: none;
     cursor: pointer;
     transition: background-color var(--transition-fast);
-    animation: stop-pulse 1.5s ease-in-out infinite;
-}
-
-@keyframes stop-pulse {
-    0%,
-    100% {
-        opacity: 1;
-        transform: scale(1);
-    }
-    50% {
-        opacity: 0.8;
-        transform: scale(1.05);
-    }
 }
 
 .btn-stop svg {
@@ -244,7 +231,7 @@
 }
 
 .btn-stop:hover {
-    background-color: var(--danger-pressed);
+    background-color: var(--accent-hover);
 }
 
 /* Stop sent, waiting for the turn to end ("Stopping…"): still and dimmed.
@@ -275,9 +262,6 @@
 .btn-stop.uploading {
     position: relative;
     transition: --progress 0.15s ease-out;
-    /* The ring is the activity indicator - the stop-pulse scale animation
-       underneath it reads as jitter */
-    animation: none;
 }
 
 /* Shrink the icon so the ring has breathing room around it */
@@ -359,30 +343,9 @@
    ---------------------------------------- */
 
 .btn-voice {
-    background: none;
-    border: none;
-    color: var(--text-muted);
-    cursor: pointer;
-    padding: var(--space-2);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: var(--radius-sm);
-    transition: all var(--transition-fast);
-    flex-shrink: 0;
     -webkit-user-select: none;
     user-select: none;
     -webkit-touch-callout: none;
-}
-
-.btn-voice:hover {
-    background-color: var(--bg-tertiary);
-    color: var(--text-primary);
-}
-
-.btn-voice svg {
-    width: 20px;
-    height: 20px;
 }
 
 .btn-voice.recording {
@@ -418,11 +381,11 @@
     bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0));
     left: 50%;
     transform: translateX(-50%);
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
     border-radius: var(--radius-full);
-    background-color: var(--bg-hover);
-    border: 1px solid var(--text-muted);
+    background-color: var(--bg-secondary);
+    border: 1px solid var(--border);
     color: var(--text-primary);
     cursor: pointer;
     display: flex;
@@ -437,8 +400,8 @@
         border-color var(--transition-fast);
     z-index: var(--z-floating-button);
     opacity: 1;
-    margin-top: -52px;
-    /* Net layout footprint 0 (36px tall, -52px top): the button is an in-flow
+    margin-top: -60px;
+    /* Net layout footprint 0 (44px tall, -60px top): the button is an in-flow
        sibling of the list and .hidden is display: none, so a footprint made
        showing it change the list's height (~16px). Parked just above the show
        threshold, showing it put the list "at the bottom" and hiding it put it
@@ -459,8 +422,8 @@
 }
 
 .scroll-to-bottom svg {
-    width: 18px;
-    height: 18px;
+    width: 20px;
+    height: 20px;
 }
 
 .scroll-to-bottom.hidden {
@@ -572,7 +535,7 @@
    tie over the base rule. --composer-height is the visible pill footprint
    (composer-height.ts); the fallback covers the pre-JS first paint. */
 .scroll-to-bottom {
-    bottom: calc(var(--composer-height, 120px) + var(--space-2));
+    bottom: calc(var(--composer-height, 120px) + var(--space-3));
 }
 
 /* Touch: composer controls meet the 40px touch-target minimum. On the desktop

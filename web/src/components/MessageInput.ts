@@ -561,14 +561,15 @@ export function renderFilePreview(): void {
 function filePreviewItem(file: FileUpload, index: number): HTMLElement {
   const isImage = file.type.startsWith('image/');
   const remove = createIconButton(
-    { class: 'file-preview-remove', 'data-remove-index': String(index), 'aria-label': 'Remove file' },
+    { class: 'file-preview-remove', 'data-remove-index': String(index), 'aria-label': `Remove ${file.name}`, title: `Remove ${file.name}` },
     CLOSE_ICON
   );
 
   if (isImage && file.previewUrl) {
-    // Image preview - just show thumbnail
+    // Image preview: thumbnail and name
     return createElement('div', { class: 'file-preview-item file-preview-image', 'data-index': String(index) }, [
-      createElement('img', { src: file.previewUrl, alt: file.name }),
+      createElement('img', { src: file.previewUrl, alt: '' }),
+      createElement('span', { class: 'file-preview-name' }, [file.name]),
       remove,
     ]);
   }

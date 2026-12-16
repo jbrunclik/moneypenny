@@ -7,6 +7,7 @@
  * the bar is then hidden on desktop, while phones keep it with the plain page
  * title, because it also holds the menu and the quick navigation there.
  */
+import { shownTitle } from '../utils/conversation-title';
 import { startInlineRename } from './inline-rename';
 import { createElement, getElementById } from '../utils/dom';
 import { CHAT_HEADER_BACK_ICON, FOLDER_ICON, setIcon, type IconHtml } from '../utils/icons';
@@ -85,8 +86,8 @@ export function createChatHeader(opts: ChatHeaderOptions): HTMLElement {
   const title = document.createElement('h2');
   title.id = 'current-chat-title';
   title.className = 'chat-header-title';
-  title.textContent = opts.title;
-  title.title = opts.title;
+  title.textContent = shownTitle(opts.title);
+  title.title = shownTitle(opts.title);
   if (opts.onRenameCommit) {
     const commit = opts.onRenameCommit;
     title.classList.add('renameable');
@@ -95,7 +96,7 @@ export function createChatHeader(opts: ChatHeaderOptions): HTMLElement {
     // mouse-only): a focusable button that also responds to Enter/Space.
     title.setAttribute('role', 'button');
     title.setAttribute('tabindex', '0');
-    title.setAttribute('aria-label', `Rename conversation: ${opts.title}`);
+    title.setAttribute('aria-label', `Rename conversation: ${shownTitle(opts.title)}`);
     title.addEventListener('click', () => startInlineRename(title, commit));
     title.addEventListener('keydown', (e) => {
       // Only act on the title itself - ignore keys bubbling up from the inline
@@ -133,6 +134,6 @@ export function renderChatHeader(opts: ChatHeaderOptions | null): void {
 export function updateChatHeaderTitle(title: string): void {
   const el = getHeaderEl()?.querySelector<HTMLElement>('.chat-header-title');
   if (!el || el.querySelector('input')) return;
-  el.textContent = title;
-  if (!el.classList.contains('renameable')) el.title = title;
+  el.textContent = shownTitle(title);
+  if (!el.classList.contains('renameable')) el.title = shownTitle(title);
 }

@@ -19,6 +19,7 @@ import { initAnswerFeedback } from '../../components/messages/feedback';
 import { initResearchOffers } from '../../components/messages/research-offer';
 import { initProposalCards } from '../../components/messages/proposal-card';
 import { proposals } from '../../api/proposals';
+import { initWelcome } from '../../components/WelcomeMessage';
 import { initResearchProgress } from '../../components/messages/research-progress';
 import { setArtifactSender } from '../../components/messages/artifact-host';
 import { setQuizRenderer } from '../../utils/markdown';
@@ -32,6 +33,7 @@ import { reloadQuickActions } from '../quick-actions';
 export function initMessageUi(): void {
   // Before any message renders: quiz blocks in markdown become quizzes
   setQuizRenderer(renderQuizBlock);
+  initWelcome();
   initLightbox();
   initAnswerFeedback();
   initSourcesPopup();
