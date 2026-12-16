@@ -115,7 +115,7 @@ Messages containing Markdown are automatically converted to WhatsApp-compatible 
 
 **Frontend:**
 - [settings/notifications.ts](../../web/src/components/settings/notifications.ts) - Phone number input
-- [JobEditor.ts](../../web/src/components/JobEditor.ts) - Tool availability gating
+- [AgentEditor.ts](../../web/src/components/AgentEditor.ts) - Tool availability gating
 
 **Migration:**
 - [0026_add_whatsapp_phone.py](../../migrations/0026_add_whatsapp_phone.py) - User phone column

@@ -279,7 +279,7 @@ When adding a new tool for autonomous agents, update these locations:
 
 **Frontend (required):**
 
-6. **`web/src/components/JobEditor.ts`** - Add to `BASE_TOOLS` array for permissions UI (`writable: true` for a `WRITE_LEVEL_TOOLS` tool, so it gets the write toggle)
+6. **`web/src/components/AgentEditor.ts`** - Add to `BASE_TOOLS` array for permissions UI (`writable: true` for a `WRITE_LEVEL_TOOLS` tool, so it gets the write toggle)
 7. **`web/src/utils/icons.ts`** - Add icon if needed (referenced by `TOOL_METADATA`)
 
 **Configuration (if needed):**

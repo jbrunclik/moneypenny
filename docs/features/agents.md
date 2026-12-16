@@ -530,7 +530,7 @@ Backend tests: [test_standing_chats.py](../../tests/unit/test_standing_chats.py)
 [test_routes_jobs.py](../../tests/integration/test_routes_jobs.py),
 [test_routes_job_editor.py](../../tests/integration/test_routes_job_editor.py),
 [test_migration_0082.py](../../tests/integration/test_migration_0082.py); frontend:
-[job-editor.test.ts](../../web/tests/component/job-editor.test.ts),
+[agent-editor.test.ts](../../web/tests/component/agent-editor.test.ts),
 [agents.spec.ts](../../web/tests/e2e/agents.spec.ts).
 
 ## Routing Race Condition Prevention
