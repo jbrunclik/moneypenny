@@ -1131,7 +1131,8 @@ test.describe('Chat - Send-to-top', () => {
         await setMockResponse(page, 'Got it.');
         // The loader's states as they happen (the upload is over in a blink)
         await page.evaluate(() => {
-          const states: string[] = [];
+          // No loader yet; the new-chat page may redraw itself before the send
+          const states: string[] = ['gone'];
           (window as unknown as { loaderStates: string[] }).loaderStates = states;
           new MutationObserver(() => {
             const loader = document.querySelector('.message-loading');
@@ -1158,7 +1159,7 @@ test.describe('Chat - Send-to-top', () => {
         await expect(page.locator('.message.assistant').last()).toContainText('Got it.', { timeout: 10000 });
 
         const states = await page.evaluate(() => (window as unknown as { loaderStates: string[] }).loaderStates);
-        expect(states).toEqual(['message-loading awaiting-upload', 'message-loading', 'gone']);
+        expect(states).toEqual(['gone', 'message-loading awaiting-upload', 'message-loading', 'gone']);
       });
 
       test('a short reply streams under the message at the top, then settles without empty space', async ({
