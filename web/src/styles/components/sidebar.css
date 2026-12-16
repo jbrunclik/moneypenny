@@ -352,7 +352,7 @@
     }
 
     .conversation-delete-swipe {
-        background-color: var(--error);
+        background-color: var(--danger-fill);
     }
 
     .conversation-more-swipe,

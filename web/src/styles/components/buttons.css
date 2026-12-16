@@ -221,7 +221,7 @@
    ---------------------------------------- */
 
 .btn-stop {
-    background-color: var(--error);
+    background-color: var(--danger-fill);
     color: white;
     width: 36px;
     height: 36px;
@@ -257,7 +257,7 @@
 }
 
 .btn-stop:hover {
-    background-color: var(--error-hover);
+    background-color: var(--danger-pressed);
 }
 
 /* Stop sent, waiting for the turn to end ("Stopping…"): still and dimmed.
@@ -265,7 +265,7 @@
 .btn-stop:disabled,
 .btn-stop:disabled:hover {
     animation: none;
-    background-color: var(--error);
+    background-color: var(--danger-fill);
     cursor: default;
 }
 

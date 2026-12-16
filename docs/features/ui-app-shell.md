@@ -175,6 +175,7 @@ The app supports three color scheme options: Light, Dark, and System (default).
 
 **CSS variables approach:**
 - Base theme (dark) is defined in `:root` in [variables.css](../../web/src/styles/variables.css)
+- Glass has three materials ([glass.css](../../web/src/styles/components/glass.css)): navigation (headers, sidebar), writing (the composer and floating controls) and dialogs. Blur and saturation are tokens per material. The light theme's sidebar is opaque on purpose: a translucent light frost over the phone drawer's scrim reads as grey
 - Light theme overrides are defined in `[data-theme="light"]` selector
 - Uses semantic color aliases (`--bg-primary`, `--text-primary`, `--accent`, etc.) that map to the current theme
 

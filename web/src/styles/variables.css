@@ -19,21 +19,21 @@
        Color Palette - Neutrals (Gray scale)
        Dark theme values
        ---------------------------------------- */
-    --color-neutral-950: #0f0f0f; /* Darkest - primary bg */
-    --color-neutral-900: #1a1a1a; /* Secondary bg */
-    --color-neutral-850: #1f1f1f; /* Assistant message bg */
-    --color-neutral-800: #242424; /* Tertiary bg */
-    --color-neutral-700: #2a2a2a; /* Hover bg */
-    --color-neutral-600: #383838; /* Borders */
-    --color-neutral-400: #8a8a8a; /* Muted text (5.3:1 on bg-primary - AA) */
-    --color-neutral-300: #a0a0a0; /* Secondary text */
-    --color-neutral-100: #e5e5e5; /* Primary text */
+    --color-neutral-950: #101115; /* Darkest - primary bg */
+    --color-neutral-900: #191b22; /* Secondary bg */
+    --color-neutral-850: #1d2028; /* Assistant message bg */
+    --color-neutral-800: #232631; /* Tertiary bg */
+    --color-neutral-700: #292d38; /* Hover bg */
+    --color-neutral-600: #30333e; /* Borders */
+    --color-neutral-400: #9ca2b2; /* Muted text */
+    --color-neutral-300: #b3b7c5; /* Secondary text */
+    --color-neutral-100: #f2f3f7; /* Primary text */
 
     /* ----------------------------------------
        Color Palette - Brand (Indigo)
        ---------------------------------------- */
-    --color-brand-300: #a9a6f7; /* Subtle accent text on dark */
-    --color-brand-400: #7b78f0; /* Accent hover (dark) */
+    --color-brand-300: #b9b7ff; /* Subtle accent text on dark */
+    --color-brand-400: #7875f6; /* Accent hover (dark) */
     --color-brand-500: #5753e8; /* Primary accent */
     --color-brand-600: #4a46c6; /* Pressed state / user bubble */
     --color-brand-700: #3f3ba8; /* Dark accent */
@@ -48,35 +48,35 @@
     /* ----------------------------------------
        Color Palette - Semantic
        ---------------------------------------- */
-    --color-success-400: #4ade80; /* Success light */
+    --color-success-400: #78dda4; /* Success light */
     --color-success-500: #22c55e; /* Success green */
     --color-success-600: #16a34a; /* Success hover */
-    --color-success-900: rgba(34, 197, 94, 0.15); /* Success badge bg (dark) */
+    --color-success-900: rgba(34, 197, 94, 0.13); /* Success badge bg (dark) */
 
-    --color-error-400: #f87171; /* Error light */
+    --color-error-400: #ff9898; /* Error light */
     --color-error-500: #ef4444; /* Error red */
     --color-error-600: #dc2626; /* Error hover */
-    --color-error-900: rgba(239, 68, 68, 0.15); /* Error badge bg (dark) */
+    --color-error-900: rgba(239, 68, 68, 0.13); /* Error badge bg (dark) */
 
     --color-warning-400: #fbbf24; /* Warning light */
     --color-warning-500: #f59e0b; /* Warning amber */
     --color-warning-600: #d97706; /* Warning dark */
-    --color-warning-700: #b45309; /* Warning darker (for text on light bg) */
-    --color-warning-900: rgba(245, 158, 11, 0.15); /* Warning badge bg (dark) */
+    --color-warning-700: #874700; /* Warning darker (for text on light bg) */
+    --color-warning-900: rgba(245, 158, 11, 0.12); /* Warning badge bg (dark) */
 
     /* Warning text - theme-aware (dark uses light amber, light uses dark amber) */
     --warning-text: var(--color-warning-400);
     /* Grounding claims (styles/components/grounding.css) */
-    --claim-unsourced: rgba(245, 181, 68, 0.45);
-    --claim-contradicted: rgba(240, 138, 122, 0.55);
-    --claim-highlight: rgba(245, 181, 68, 0.12);
-    --claim-heading-unsourced: var(--color-warning-400);
-    --claim-heading-contradicted: #f08a7a;
+    --claim-unsourced: rgba(251, 191, 36, 0.73);
+    --claim-contradicted: rgba(255, 152, 152, 0.82);
+    --claim-highlight: rgba(251, 191, 36, 0.1);
+    --claim-heading-unsourced: var(--warning-text);
+    --claim-heading-contradicted: var(--error);
 
     --color-info-500: #3b82f6; /* Info blue */
-    --color-user-text: #ffffff; /* User message text */
-    --color-user-text-secondary: rgba(255, 255, 255, 0.85); /* User message secondary text */
-    --color-user-overlay: rgba(255, 255, 255, 0.2); /* User message overlay bg */
+    --color-user-text: #fff; /* User message text */
+    --color-user-text-secondary: rgba(255, 255, 255, 0.9); /* User message secondary text */
+    --color-user-overlay: rgba(255, 255, 255, 0.16); /* User message overlay bg */
 
     /* ----------------------------------------
        Semantic Aliases (for easier use)
@@ -87,7 +87,7 @@
     --bg-secondary: var(--color-neutral-900);
     --bg-tertiary: var(--color-neutral-800);
     --bg-hover: var(--color-neutral-700);
-    --bg-assistant: var(--color-neutral-850);
+    --bg-assistant: transparent;
     --bg-user: var(--color-brand-600);
 
     /* Text */
@@ -97,23 +97,23 @@
 
     /* Accent */
     --accent: var(--color-brand-500);
-    --accent-hover: var(--color-brand-400);
-    --accent-muted: rgba(87, 83, 232, 0.15);
+    --accent-hover: #514ddc;
+    --accent-muted: rgba(87, 83, 232, 0.14);
     --accent-text: var(--color-brand-300); /* accent-coloured text on a muted fill */
 
     /* Borders */
     --border: var(--color-neutral-600);
-    --border-light: var(--color-neutral-700);
+    --border-light: #272a34;
 
     /* Status */
-    --success: var(--color-success-500);
-    --error: var(--color-error-500);
-    --error-hover: var(--color-error-600);
-    --warning: var(--color-warning-500);
+    --success: var(--color-success-400);
+    --error: var(--color-error-400);
+    --error-hover: #ffb3b3;
+    --warning: var(--color-warning-400);
 
     /* Overlay/backdrop for modals and popups */
-    --overlay-bg: rgba(0, 0, 0, 0.55);
-    --lightbox-bg: rgba(0, 0, 0, 0.95);
+    --overlay-bg: rgba(5, 7, 15, 0.38);
+    --lightbox-bg: rgba(4, 5, 9, 0.95);
 
     /* ----------------------------------------
        Liquid glass materials (iOS 26-style)
@@ -123,28 +123,28 @@
        transparency-averse setups keep the solid --bg-secondary fallback.
        Alpha kept >= 0.7 so text contrast holds over busy content.
        ---------------------------------------- */
-    --glass-blur: 26px;
-    --glass-blur-header: 32px; /* heavier - the header spans full width over
+    --glass-blur: 28px;
+    --glass-blur-header: 24px; /* heavier - the header spans full width over
                                      scrolling content, so it needs more frost */
     --glass-blur-sidebar: 24px;
     --glass-bg: rgba(
-        24,
-        24,
-        24,
-        0.58
+        34,
+        36,
+        47,
+        0.84
     ); /* chrome over content - content
                                                      genuinely reads through it */
-    --glass-bg-strong: rgba(18, 18, 18, 0.74); /* toasts, floating buttons */
+    --glass-bg-strong: rgba(40, 43, 54, 0.94); /* toasts, floating buttons */
     /* Dialogs and sheets (iOS alert/sheet material): a frost LIGHTER than the
        dimmed near-black page behind it reads as a distinct glass layer; the
        heavier blur turns content behind it into colour, never ghost text. */
-    --glass-bg-dialog: rgba(44, 44, 48, 0.8);
-    --glass-blur-dialog: 40px;
+    --glass-bg-dialog: rgba(45, 47, 59, 0.86);
+    --glass-blur-dialog: 32px;
     --glass-bg-menu: rgba(
-        28,
-        28,
-        32,
-        0.95
+        45,
+        47,
+        59,
+        0.94
     ); /* dropdown menus: near-opaque -
                                                      they sit right over the
                                                      translucent composer and must
@@ -152,22 +152,22 @@
     /* Header glass reads as a distinct FROSTED layer over the near-black
        content: the surface must be LIGHTER than what's behind it (iOS
        dark-mode technique), else dark-on-dark blends into a solid bar. */
-    --glass-bg-header: rgba(60, 60, 64, 0.55);
+    --glass-bg-header: rgba(40, 43, 54, 0.78);
     /* Sidebar frost (dark): blur stays ON at all times (toggling it snapped the
        see-through content sharp->frosted). A lighter, more see-through tint so
        the frost reads as a distinct glass layer over the (now less-dimmed) chat
        content rather than a near-black solid. */
-    --glass-bg-sidebar: rgba(40, 40, 46, 0.5);
-    --glass-border: rgba(255, 255, 255, 0.09); /* hairline edge */
-    --glass-highlight: rgba(255, 255, 255, 0.1); /* top specular line (inset) */
-    --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+    --glass-bg-sidebar: rgba(40, 43, 54, 0.78);
+    --glass-border: rgba(255, 255, 255, 0.115); /* hairline edge */
+    --glass-highlight: rgba(255, 255, 255, 0.17); /* top specular line (inset) */
+    --glass-shadow: 0 12px 36px rgba(0, 0, 0, 0.24);
 
     /* Code blocks */
-    --code-bg: var(--bg-tertiary);
-    --code-inline-bg: rgba(0, 0, 0, 0.3);
+    --code-bg: #181b23;
+    --code-inline-bg: rgba(255, 255, 255, 0.075);
 
     /* Scrollbar */
-    --scrollbar-thumb: var(--bg-tertiary);
+    --scrollbar-thumb: #454958;
 
     /* ----------------------------------------
        Gradients
@@ -179,20 +179,14 @@
         var(--color-purple-400) 100%
     );
 
-    --gradient-table-header: linear-gradient(
-        135deg,
-        var(--bg-tertiary) 0%,
-        var(--bg-secondary) 100%
-    );
-
     /* ----------------------------------------
        Shadows
        ---------------------------------------- */
-    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.2);
-    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
-    --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.3);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.16);
+    --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.18);
+    --shadow-lg: var(--glass-shadow);
     --shadow-glow-accent: 0 0 12px rgba(124, 92, 232, 0.5);
-    --shadow-scroll-btn: 0 2px 12px rgba(0, 0, 0, 0.4);
+    --shadow-scroll-btn: 0 2px 12px rgba(0, 0, 0, 0.22);
 
     /* ----------------------------------------
        Border Radius
@@ -272,9 +266,9 @@
     /* ----------------------------------------
        Transitions
        ---------------------------------------- */
-    --transition-fast: 0.15s ease;
-    --transition-normal: 0.2s ease;
-    --transition-slow: 0.3s ease;
+    --transition-fast: var(--duration-fast) var(--ease-out);
+    --transition-normal: var(--duration-base) var(--ease-out);
+    --transition-slow: var(--duration-slow) var(--ease-out);
 
     /* ----------------------------------------
        Motion
@@ -309,13 +303,13 @@
     --error-a15: rgba(239, 68, 68, 0.15);
     --error-light-a30: rgba(248, 113, 113, 0.3);
     --info-a15: rgba(59, 130, 246, 0.15);
-    --memory-fact-text: #60a5fa;
-    --memory-preference-text: #a78bfa;
+    --memory-fact-text: #93c5fd;
+    --memory-preference-text: #cfb5ff;
     --purple-a15: rgba(124, 92, 232, 0.15);
     --success-a15: rgba(34, 197, 94, 0.15);
-    --syntax-keyword: #c678dd;
-    --syntax-number: #d19a66;
-    --syntax-string: #98c379;
+    --syntax-keyword: #ffabc1;
+    --syntax-number: #f1bf82;
+    --syntax-string: #99d3ff;
     --video-placeholder-edge: #0c0c0e;
     --video-placeholder-glow: #2a2a2e;
     --warning-a10: rgba(245, 158, 11, 0.1);
@@ -363,6 +357,29 @@
     --shadow: var(--shadow-md);
     --user-bg: var(--bg-user);
     --assistant-bg: var(--bg-assistant);
+
+    /* ----------------------------------------
+       Surfaces under white text, and focus. `--error` and friends are text
+       colours (light tints on dark), never a surface: css-contrast.test.ts.
+       ---------------------------------------- */
+    --danger-fill: #dc2626;
+    --danger-pressed: #b91c1c;
+    --focus: #aaa7ff;
+
+    /* Glass: saturation per material, the solid fallback for each, and the
+       text tones that stay readable on translucent chrome */
+    --glass-saturation-nav: 125%;
+    --glass-saturation-writing: 135%;
+    --glass-saturation-dialog: 130%;
+    --glass-solid-nav: #222530;
+    --glass-solid-writing: #22242f;
+    --glass-solid-dialog: #2d2f3b;
+    --glass-edge: inset 0 1px 0 var(--glass-highlight);
+    --glass-reflection: radial-gradient(
+        ellipse 74% 125% at 8% -30%,
+        rgba(132, 127, 255, 0.2),
+        transparent 75%
+    );
 }
 
 /* ============================================
@@ -372,74 +389,71 @@
 */
 
 [data-theme="light"] {
-    /* Light theme neutral palette */
-    --color-neutral-950: #ffffff; /* Lightest - primary bg */
-    --color-neutral-900: #f8f9fb; /* Secondary bg */
-    --color-neutral-850: #f3f4f6; /* Assistant message bg */
-    --color-neutral-800: #eceef1; /* Tertiary bg */
-    --color-neutral-700: #eef0f4; /* Hover bg */
-    --color-neutral-600: #e2e5ea; /* Borders */
-    --color-neutral-400: #6b7280; /* Muted text */
-    --color-neutral-300: #4b5563; /* Secondary text */
-    --color-neutral-100: #111827; /* Primary text */
+    /* Palette */
+    --color-neutral-950: #fafbfd;
+    --color-neutral-900: #fff;
+    --color-neutral-850: #f5f6fa;
+    --color-neutral-800: #eff1f6;
+    --color-neutral-700: #e9ecf3;
+    --color-neutral-600: #e0e4ec;
+    --color-neutral-400: #626b7d;
+    --color-neutral-300: #535b70;
+    --color-neutral-100: #181b27;
+    --color-success-900: rgba(20, 101, 63, 0.08);
+    --color-error-900: rgba(180, 35, 24, 0.075);
+    --color-warning-900: rgba(171, 92, 0, 0.09);
 
-    /* Accent adjustments for light theme */
-    --accent-hover: var(--color-brand-600);
-    --accent-muted: rgba(87, 83, 232, 0.1);
-    --accent-text: var(--color-brand-600);
-
-    /* Badge backgrounds for light theme */
-    --color-success-900: rgba(34, 197, 94, 0.12);
-    --color-error-900: rgba(239, 68, 68, 0.12);
-    --color-warning-900: rgba(245, 158, 11, 0.12);
-    --color-brand-900: rgba(87, 83, 232, 0.12);
-
-    /* Warning text - darker for light theme contrast */
+    /* Semantic colours */
+    --accent-muted: rgba(87, 83, 232, 0.08);
+    --accent-text: #4844bc;
+    --focus: #4844bc;
+    --border-light: #e9ecf2;
+    --success: #14653f;
+    --error: #b42318;
+    --error-hover: #961e15;
+    --warning: #874700;
     --warning-text: var(--color-warning-700);
-    --claim-unsourced: rgba(180, 120, 10, 0.5);
-    --claim-contradicted: rgba(200, 70, 50, 0.55);
-    --claim-highlight: rgba(245, 181, 68, 0.18);
-    --claim-heading-unsourced: var(--color-warning-700);
-    --claim-heading-contradicted: #b4432f;
 
-    /* Overlay/backdrop for light theme */
-    /* iOS-style dim: light enough that the frosted dialog above it stays bright
-       (0.45 turned every dialog into grey mud) */
-    --overlay-bg: rgba(16, 16, 24, 0.28);
+    /* Grounding claims */
+    --claim-unsourced: rgba(135, 71, 0, 0.72);
+    --claim-contradicted: rgba(180, 35, 24, 0.76);
+    --claim-highlight: rgba(245, 181, 68, 0.15);
 
-    /* Liquid glass materials (light theme).
-       The dark theme reads well because its frost is LIGHTER than the near-
-       black content; in light mode a near-white frost over white content had
-       no contrast - chrome vanished and scrolled-under text smeared. So the
-       light frost is more opaque (reads as a clean frosted panel, not washed
-       transparency) with a slightly cool off-white tint to separate it from
-       pure-white content, and a firmer hairline + highlight for definition. */
-    --glass-bg: rgba(247, 248, 251, 0.78);
-    --glass-bg-strong: rgba(250, 251, 253, 0.9);
-    --glass-bg-dialog: rgba(255, 255, 255, 0.88);
-    --glass-bg-menu: rgba(252, 252, 253, 0.96);
-    --glass-bg-header: rgba(245, 246, 249, 0.8);
-    /* Opaque, clean solid panel. A translucent light frost over the mobile
-       overlay's DARK scrim reads as a gray wash (mud), not glass - dark works
-       only because dark-frost-over-dark-content reads as glass. So light gets a
-       clean solid sidebar; dark keeps the translucent frost. */
-    --glass-bg-sidebar: rgb(248, 249, 251);
-    --glass-border: rgba(0, 0, 0, 0.1);
-    --glass-highlight: rgba(255, 255, 255, 0.9);
-    --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.14);
+    /* Overlays, code and scrollbar */
+    --overlay-bg: rgba(5, 7, 15, 0.38);
+    --lightbox-bg: rgba(5, 7, 12, 0.92);
+    --code-bg: #f0f2f7;
+    --code-inline-bg: rgba(31, 36, 62, 0.07);
+    --scrollbar-thumb: #bcc2d0;
+    --syntax-keyword: #a52235;
+    --syntax-number: #85420e;
+    --syntax-string: #075985;
+    --memory-fact-text: #075985;
+    --memory-preference-text: #6b21a8;
 
-    /* Scrollbar - needs explicit gray, tertiary bg is near-invisible on white */
-    --scrollbar-thumb: #d1d5db;
-    --lightbox-bg: rgba(0, 0, 0, 0.9);
+    /* Glass */
+    --glass-bg: rgba(255, 255, 255, 0.9);
+    --glass-bg-header: rgba(246, 248, 253, 0.88);
+    /* Opaque: a translucent light frost over the phone drawer's dark scrim reads
+       as grey mud. Dark keeps the translucent frost. */
+    --glass-bg-sidebar: rgb(246, 248, 253);
+    --glass-bg-dialog: rgba(255, 255, 255, 0.91);
+    --glass-bg-menu: rgba(255, 255, 255, 0.94);
+    --glass-bg-strong: rgba(255, 255, 255, 0.94);
+    --glass-solid-nav: #f3f5fa;
+    --glass-solid-writing: #fff;
+    --glass-solid-dialog: #fff;
+    --glass-border: rgba(36, 43, 75, 0.13);
+    --glass-highlight: rgba(255, 255, 255, 0.96);
+    --glass-shadow: 0 12px 36px rgba(15, 22, 51, 0.1);
+    --glass-reflection: radial-gradient(
+        ellipse 74% 125% at 8% -30%,
+        rgba(113, 104, 255, 0.115),
+        transparent 75%
+    );
 
-    /* Code blocks for light theme */
-    --code-bg: #f3f4f6;
-    --code-inline-bg: rgba(0, 0, 0, 0.06);
-
-    /* Shadows for light theme (lighter) */
-    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
-    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-    --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.15);
-    --shadow-glow-accent: 0 0 12px rgba(87, 83, 232, 0.3);
-    --shadow-scroll-btn: 0 2px 12px rgba(0, 0, 0, 0.15);
+    /* Shadows */
+    --shadow-sm: 0 1px 2px rgba(15, 22, 51, 0.06);
+    --shadow-md: 0 4px 12px rgba(15, 22, 51, 0.08);
+    --shadow-scroll-btn: 0 2px 12px rgba(15, 22, 51, 0.12);
 }

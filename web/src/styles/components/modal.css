@@ -182,11 +182,11 @@
 }
 
 .modal-confirm.modal-danger {
-    background-color: var(--error);
+    background-color: var(--danger-fill);
 }
 
 .modal-confirm.modal-danger:hover {
-    background-color: var(--error-hover);
+    background-color: var(--danger-pressed);
 }
 
 @media (prefers-reduced-motion: reduce) {

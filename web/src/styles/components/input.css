@@ -380,7 +380,7 @@
 }
 
 .file-preview-remove:hover {
-    background-color: var(--error);
+    background-color: var(--danger-fill);
 }
 
 /* Adjust input container when preview is shown */
