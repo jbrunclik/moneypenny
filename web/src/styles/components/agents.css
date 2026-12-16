@@ -521,7 +521,7 @@
     overflow-wrap: anywhere;
 }
 
-/* Quiet icon actions, as on the Data page: muted until hovered */
+/* Quiet icon actions: muted until hovered */
 .job-actions {
     display: flex;
     gap: var(--space-1);

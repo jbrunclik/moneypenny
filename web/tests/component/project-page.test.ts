@@ -1,6 +1,7 @@
 /**
- * The project page's hero: the glyph, the name, who has access, how many
- * chats and when the last one moved; Share for the owner and a ⋯ menu.
+ * The project page: the bar (name, who has access, how many chats, Share and
+ * the More menu), the user's chats beside what Moneypenny knows, the note in a
+ * shared project, and the Chats | Knowledge switch on phones.
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { Conversation, Project, ProjectDetail } from '@/types/api';
@@ -18,11 +19,10 @@ vi.mock('@/components/Sidebar', () => ({
 }));
 
 import { useStore } from '@/state/store';
-import { renderProjectHero, heroMetaText, projectChatTotal } from '@/components/project-hero';
-import { renderProjectPage, type ProjectPageCallbacks } from '@/components/ProjectPage';
+import { membersText } from '@/components/project-glyph';
+import { projectChatTotal, projectMeta, renderProjectPage, type ProjectChats, type ProjectPageActions } from '@/components/ProjectPage';
+import { renderProjectHeader, updateProjectChatCount, type ProjectHeaderActions } from '@/core/project-header';
 import type { SheetAction } from '@/components/ActionSheet';
-
-const NOW = new Date('2026-12-06T12:00:00Z');
 
 function project(extra: Partial<Project> = {}): Project {
   return {
@@ -60,22 +60,12 @@ function chat(id: string, updated: string): Conversation {
   return { id, title: id, model: 'm', created_at: updated, updated_at: updated };
 }
 
-function callbacks(): ProjectPageCallbacks {
-  return {
-    onLoadMoreChats: vi.fn(),
-    onSaveInstructions: vi.fn(() => Promise.resolve()),
-    onRename: vi.fn(),
-    onShare: vi.fn(),
-    onDelete: vi.fn(),
-    onLeave: vi.fn(),
-    onDeleteMemory: vi.fn(() => Promise.resolve()),
-    onSetMemoryProtected: vi.fn(() => Promise.resolve()),
-    onRestoreMemory: vi.fn(() => Promise.resolve()),
-    onRestorePreviousMemory: vi.fn(),
-    onDeleteDocument: vi.fn(() => Promise.resolve()),
-    onRestoreDocument: vi.fn(() => Promise.resolve()),
-    onOpenDocument: vi.fn(),
-  } as unknown as ProjectPageCallbacks;
+function pageActions(): ProjectPageActions {
+  return { memory: {}, document: {}, onLoadMoreChats: vi.fn(), onSaveInstructions: vi.fn(() => Promise.resolve()) } as unknown as ProjectPageActions;
+}
+
+function headerActions(): ProjectHeaderActions {
+  return { onRename: vi.fn(), onShare: vi.fn(), onDelete: vi.fn(), onLeave: vi.fn() };
 }
 
 function sheetActions(): SheetAction[] {
@@ -83,123 +73,116 @@ function sheetActions(): SheetAction[] {
   return actions;
 }
 
-describe('the project hero', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    useStore.setState({ user: { id: 'user-1', name: 'Jiří Brunclík' } as never });
+const loaded = (...ids: string[]): ProjectChats => ({ conversations: ids.map((id) => chat(id, '2026-12-06T10:00:00Z')), hasMore: false });
+
+let bar: HTMLElement;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  document.body.innerHTML = '<header id="chat-header"><div class="chat-header-content"></div></header><div id="messages"></div>';
+  bar = document.getElementById('chat-header') as HTMLElement;
+  useStore.setState({ user: { id: 'user-1', name: 'Jiří Brunclík' } as never, projects: [] });
+});
+
+describe("the project's bar", () => {
+  it('shows the name, who has access and how many chats', () => {
+    renderProjectHeader(project(), 2, headerActions());
+    expect(bar.querySelector('.chat-header-title')?.textContent).toBe('GT Grade Indoor');
+    expect(bar.querySelector('.project-meta-members')?.textContent).toBe('Only you');
+    expect(bar.querySelector('.project-meta-chats')?.textContent).toBe('2 chats');
   });
 
-  it('the hero shows glyph, name, avatars and meta', () => {
-    const hero = renderProjectHero(
-      detail(project()),
-      [chat('a', '2026-12-06T10:00:00Z'), chat('b', '2026-11-20T10:00:00Z')],
-      callbacks(),
-      { now: NOW }
-    );
-    expect(hero.querySelector('.project-glyph--lg')).not.toBeNull();
-    expect(hero.querySelector('.project-name')?.textContent).toBe('GT Grade Indoor');
-    const meta = hero.querySelector('.project-hero-meta')?.textContent ?? '';
-    expect(meta).toContain('Only you');
-    expect(meta).toContain('2 chats');
-    expect(meta).toContain('last chat 2h ago');
-    expect([...hero.querySelectorAll('.project-avatar')].map((a) => a.textContent)).toEqual(['JB']);
-  });
-
-  it('meta says 1 chat, and leaves out the last chat with none', () => {
-    expect(heroMetaText([chat('a', '2026-12-06T11:59:50Z')], { now: NOW })).toEqual(['1 chat', 'last chat just now']);
-    expect(heroMetaText([], { now: NOW })).toEqual([]);
+  it('the chat count follows, with 1 chat in the singular', () => {
+    renderProjectHeader(project(), 2, headerActions());
+    updateProjectChatCount(project(), 1);
+    expect(bar.querySelector('.project-meta-chats')?.textContent).toBe('1 chat');
   });
 
   it("counts every chat, not only the loaded page: the server's total when more can load", () => {
-    const loaded = [chat('a', '2026-12-06T10:00:00Z'), chat('b', '2026-12-05T10:00:00Z')];
-    expect(projectChatTotal(project({ chat_count: 30 }), { conversations: loaded, hasMore: true })).toBe(30);
-    expect(projectChatTotal(project({ chat_count: 30 }), { conversations: loaded, hasMore: false })).toBe(2);
-    expect(projectChatTotal(project({ chat_count: 1 }), { conversations: loaded, hasMore: true })).toBe(2);
-    expect(heroMetaText(loaded, { now: NOW, total: 30 })[0]).toBe('30 chats');
+    const two = loaded('a', 'b');
+    expect(projectChatTotal(project({ chat_count: 30 }), { ...two, hasMore: true })).toBe(30);
+    expect(projectChatTotal(project({ chat_count: 30 }), two)).toBe(2);
+    expect(projectChatTotal(project({ chat_count: 1 }), { ...two, hasMore: true })).toBe(2);
   });
 
-  it('avatars list every member, four at most and then +N', () => {
-    const names = ['Jiří B', 'Jana B', 'Viki B', 'Ota B', 'Eva B'];
-    const p = project({ shared: true, member_names: names, member_ids: names.map((_, i) => `u${i}`) });
-    const hero = renderProjectHero(detail(p), [], callbacks(), { now: NOW });
-    expect([...hero.querySelectorAll('.project-avatar')].map((a) => a.textContent)).toEqual(['JB', 'JB', 'VB', 'OB', '+1']);
+  it('a shared project names the other members', () => {
+    const p = project({ shared: true, member_names: ['Jiří', 'Jana', 'Viktor'], member_ids: ['user-1', 'user-2', 'user-3'] });
+    expect(projectMeta(p, membersText(p, 'user-1'), 0).textContent).toContain('Shared with Jana, Viktor');
   });
 
-  it("the owner's members line and Share open the share sheet", () => {
-    const cb = callbacks();
-    const hero = renderProjectHero(detail(project()), [], cb, { now: NOW });
-    hero.querySelector<HTMLButtonElement>('.project-members-btn')?.click();
-    hero.querySelector<HTMLButtonElement>('.project-share')?.click();
-    expect(cb.onShare).toHaveBeenCalledTimes(2);
-  });
+  it('the owner gets Share, and Share, Rename and Delete in the menu', () => {
+    const actions = headerActions();
+    renderProjectHeader(project(), 0, actions);
+    bar.querySelector<HTMLButtonElement>('.project-share')?.click();
+    expect(actions.onShare).toHaveBeenCalledTimes(1);
 
-  it('the owner gets Rename and Delete in the ⋯ menu', () => {
-    const cb = callbacks();
-    const hero = renderProjectHero(detail(project()), [], cb, { now: NOW });
-    const more = hero.querySelector<HTMLButtonElement>('.project-more');
-    expect(more?.getAttribute('aria-label')).toBe('More actions');
-    more?.click();
+    bar.querySelector<HTMLButtonElement>('.chat-header-more')?.click();
     expect(sheetActions().map((a) => [a.label, Boolean(a.danger)])).toEqual([
+      ['Share', false],
       ['Rename', false],
-      ['Delete', true],
+      ['Delete project', true],
     ]);
-    sheetActions()[1]?.onSelect();
-    expect(cb.onDelete).toHaveBeenCalled();
+    sheetActions()[2]?.onSelect();
+    expect(actions.onDelete).toHaveBeenCalled();
   });
 
-  it('the ⋯ menu is titled with the current name after a rename', () => {
-    const hero = renderProjectHero(detail(project()), [], callbacks(), { now: NOW });
+  it('the menu is titled with the current name after a rename', () => {
+    renderProjectHeader(project(), 0, headerActions());
     useStore.setState({ projects: [project({ name: 'Indoor rig' })] });
-    hero.querySelector<HTMLButtonElement>('.project-more')?.click();
+    bar.querySelector<HTMLButtonElement>('.chat-header-more')?.click();
     expect(sheet.show.mock.calls.at(-1)?.[0]).toBe('Indoor rig');
   });
 
   it('a member gets Leave in the menu and no Share', () => {
-    const cb = callbacks();
-    const hero = renderProjectHero(detail(project({ is_owner: false })), [], cb, { now: NOW });
-    expect(hero.querySelector('.project-share')).toBeNull();
-    expect(hero.querySelector('.project-members-btn')).toBeNull();
-    hero.querySelector<HTMLButtonElement>('.project-more')?.click();
-    expect(sheetActions().map((a) => a.label)).toEqual(['Leave']);
+    const actions = headerActions();
+    renderProjectHeader(project({ is_owner: false }), 0, actions);
+    expect(bar.querySelector('.project-share')).toBeNull();
+    bar.querySelector<HTMLButtonElement>('.chat-header-more')?.click();
+    expect(sheetActions().map((a) => a.label)).toEqual(['Leave project']);
     sheetActions()[0]?.onSelect();
-    expect(cb.onLeave).toHaveBeenCalled();
+    expect(actions.onLeave).toHaveBeenCalled();
   });
 });
 
-describe('the project page layout', () => {
-  beforeEach(() => {
-    useStore.setState({ user: { id: 'user-1', name: 'Jiří Brunclík' } as never });
+describe('the project page', () => {
+  const render = (p: Project, chats: ProjectChats, actions = pageActions()): HTMLElement => {
+    const el = renderProjectPage(detail(p), chats, actions);
+    document.getElementById('messages')?.replaceChildren(el);
+    return el;
+  };
+
+  it('chats come before knowledge', () => {
+    const el = render(project(), loaded('a'));
+    expect([...(el.querySelector('.project-layout')?.children ?? [])].map((c) => c.className)).toEqual(['project-chats', 'project-knowledge']);
   });
 
-  it('chats come before knowledge in the DOM, both in the layout under the hero', () => {
-    const page = renderProjectPage(detail(project()), { conversations: [chat('a', '2026-12-06T10:00:00Z')], hasMore: false }, callbacks());
-    const layout = page.querySelector('.project-layout');
-    expect(page.firstElementChild?.classList.contains('project-hero')).toBe(true);
-    expect([...(layout?.children ?? [])].map((c) => c.classList[c.classList.length - 1])).toEqual([
-      'project-chats',
-      'project-knowledge',
-    ]);
+  it('without chats, it says how to start one or bring one in', () => {
+    const el = render(project(), loaded());
+    expect(el.querySelector('.project-chats .knowledge-title')?.textContent).toBe('Start your first chat');
+    expect(el.querySelector('.project-chats')?.textContent).toContain('choose Move to project');
   });
 
-  it('no chats shows the compact empty state', () => {
-    const page = renderProjectPage(detail(project()), { conversations: [], hasMore: false }, callbacks());
-    expect(page.querySelector('.project-chats .empty-state__title')?.textContent).toBe('No chats yet');
-    expect(page.querySelector('.project-chats .empty-state__hint')?.textContent).toBe('Start one below.');
-  });
-});
-
-describe('the chat counts with more chats to load', () => {
-  beforeEach(() => {
-    useStore.setState({ user: { id: 'user-1', name: 'Jiří Brunclík' } as never });
+  it('Show more loads the next page of chats', () => {
+    const actions = pageActions();
+    render(project(), { ...loaded('a'), hasMore: true }, actions).querySelector<HTMLButtonElement>('.project-more-chats')?.click();
+    expect(actions.onLoadMoreChats).toHaveBeenCalled();
   });
 
-  it("the hero and Your chats show the server's total", () => {
-    const page = renderProjectPage(
-      detail(project({ chat_count: 30 })),
-      { conversations: [chat('a', '2026-12-06T10:00:00Z')], hasMore: true },
-      callbacks()
-    );
-    expect(page.querySelector('.project-hero-meta')?.textContent).toContain('30 chats');
-    expect(page.querySelector('.project-chats .kv-store-section-count')?.textContent).toBe('30');
+  it('only a shared project says what the others see', () => {
+    expect(render(project(), loaded()).querySelector('.project-scope')).toBeNull();
+    expect(render(project({ shared: true }), loaded()).querySelector('.project-scope')?.textContent).toContain('Chats are not.');
+  });
+
+  it('the phone switch shows one part at a time and keeps the place in each', () => {
+    const el = render(project(), loaded('a'));
+    const scroller = document.getElementById('messages') as HTMLElement;
+    const [chats, knowledge] = [...el.querySelectorAll<HTMLButtonElement>('.segment')];
+    expect(el.dataset.view).toBe('chats');
+    scroller.scrollTop = 80;
+    knowledge?.click();
+    expect([el.dataset.view, knowledge?.getAttribute('aria-pressed'), chats?.getAttribute('aria-pressed')]).toEqual(['knowledge', 'true', 'false']);
+    expect(scroller.scrollTop).toBe(0);
+    chats?.click();
+    expect(scroller.scrollTop).toBe(80);
   });
 });

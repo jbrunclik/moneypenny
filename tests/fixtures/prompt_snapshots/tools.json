@@ -1030,7 +1030,7 @@
     }
   },
   {
-    "description": "Save or update a named place (home, work, ...) for later use by name.\n\nArgs:\n    name: Short name for the place, e.g. \"home\", \"work\", \"cottage\"\n    address: Full address to geocode and store, e.g. \"Nádražní 12, Praha\"\n\nReturns:\n    Confirmation with the resolved address, or an error message.\n    Saved places work as `near`/`origin`/`destination` in\n    search_places/get_route. The user can view/delete them on the Data page.",
+    "description": "Save or update a named place (home, work, ...) for later use by name.\n\nArgs:\n    name: Short name for the place, e.g. \"home\", \"work\", \"cottage\"\n    address: Full address to geocode and store, e.g. \"Nádražní 12, Praha\"\n\nReturns:\n    Confirmation with the resolved address, or an error message.\n    Saved places work as `near`/`origin`/`destination` in\n    search_places/get_route. The user can view/delete them in the Library.",
     "name": "save_place",
     "parameters": {
       "properties": {

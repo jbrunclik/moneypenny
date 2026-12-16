@@ -10,7 +10,7 @@ const nav = vi.hoisted(() => ({
   navigateToAgents: vi.fn(() => Promise.resolve()),
   navigateToArchive: vi.fn(),
   loadDeepLinkedConversation: vi.fn(() => Promise.resolve()),
-  navigateToStorage: vi.fn(() => Promise.resolve()),
+  navigateToLibrary: vi.fn(() => Promise.resolve()),
   navigateToLanguage: vi.fn(() => Promise.resolve()),
   navigateToLanguageProgram: vi.fn(() => Promise.resolve()),
   navigateToPlanner: vi.fn(() => Promise.resolve()),
@@ -22,7 +22,7 @@ const nav = vi.hoisted(() => ({
 vi.mock('@/core/agents', () => ({ navigateToAgents: nav.navigateToAgents }));
 vi.mock('@/core/archive', () => ({ navigateToArchive: nav.navigateToArchive }));
 vi.mock('@/core/conversation-deeplink', () => ({ loadDeepLinkedConversation: nav.loadDeepLinkedConversation }));
-vi.mock('@/core/kv-store', () => ({ navigateToStorage: nav.navigateToStorage }));
+vi.mock('@/core/library', () => ({ navigateToLibrary: nav.navigateToLibrary }));
 vi.mock('@/core/language', () => ({
   navigateToLanguage: nav.navigateToLanguage,
   navigateToLanguageProgram: nav.navigateToLanguageProgram,
@@ -109,7 +109,7 @@ describe('openInitialRoute', () => {
   it.each([
     ['isPlanner', 'navigateToPlanner'],
     ['isAgents', 'navigateToAgents'],
-    ['isStorage', 'navigateToStorage'],
+    ['isStorage', 'navigateToLibrary'],
     ['isSports', 'navigateToSports'],
     ['isLanguage', 'navigateToLanguage'],
     ['isArchive', 'navigateToArchive'],

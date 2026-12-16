@@ -107,5 +107,17 @@ test.describe('Visual: Project page - Mobile', () => {
   test('project page on mobile', async ({ page }) => {
     await openProject(page);
     await expect(page.locator('.main')).toHaveScreenshot('project-page-mobile.png');
+    await page.getByRole('button', { name: 'Knowledge', exact: true }).click();
+    await expect(page.locator('.main')).toHaveScreenshot('project-knowledge-mobile.png');
+  });
+
+  test('New project on mobile', async ({ page }) => {
+    await openProject(page);
+    await page.click('#menu-btn');
+    await page.click('#user-menu-btn');
+    await page.click('#new-project-btn');
+    await page.waitForSelector('#new-project-dialog');
+    await pageSettled(page);
+    await expect(page).toHaveScreenshot('project-new-mobile.png');
   });
 });

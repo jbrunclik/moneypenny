@@ -1,7 +1,8 @@
 /**
- * "What Moneypenny knows" on the project page: the instructions (read, then
+ * "Knowledge" on the project page: the instructions (read, then
  * Edit), the memory list (five, then Show all), documents, limits shown only
- * near the cap, and one Recently deleted disclosure.
+ * near the cap, and who added what in a shared project. (The rows' own menu,
+ * delete and restore: library-page.test.ts.)
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { Project, ProjectDetail } from '@/types/api';
@@ -9,10 +10,12 @@ import type { Project, ProjectDetail } from '@/types/api';
 type ProjectMemory = ProjectDetail['memories'][number];
 type ProjectDocument = ProjectDetail['documents'][number];
 
-vi.mock('@/components/Modal', () => ({ showConfirm: vi.fn(() => Promise.resolve(true)) }));
+const sheet = vi.hoisted(() => ({ show: vi.fn() }));
+vi.mock('@/components/ActionSheet', () => ({ showActionSheet: sheet.show }));
+vi.mock('@/components/Toast', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 import { limitLabel, renderProjectKnowledge } from '@/components/project-knowledge';
-import type { ProjectPageCallbacks } from '@/components/ProjectPage';
+import type { ProjectPageActions } from '@/components/ProjectPage';
 
 function project(extra: Partial<Project> = {}): Project {
   return {
@@ -72,22 +75,19 @@ function detail(extra: Partial<ProjectDetail> = {}): ProjectDetail {
   };
 }
 
-function callbacks(): ProjectPageCallbacks {
+function callbacks(): ProjectPageActions {
   return {
     onLoadMoreChats: vi.fn(),
     onSaveInstructions: vi.fn(() => Promise.resolve()),
-    onRename: vi.fn(),
-    onShare: vi.fn(),
-    onDelete: vi.fn(),
-    onLeave: vi.fn(),
-    onDeleteMemory: vi.fn(() => Promise.resolve()),
-    onSetMemoryProtected: vi.fn(() => Promise.resolve()),
-    onRestoreMemory: vi.fn(() => Promise.resolve()),
-    onRestorePreviousMemory: vi.fn(),
-    onDeleteDocument: vi.fn(() => Promise.resolve()),
-    onRestoreDocument: vi.fn(() => Promise.resolve()),
-    onDownloadDocument: vi.fn(),
-  } as unknown as ProjectPageCallbacks;
+    memory: { remove: vi.fn(() => Promise.resolve()), restore: vi.fn(() => Promise.resolve()), setProtected: vi.fn(), restorePrevious: vi.fn() },
+    document: { remove: vi.fn(() => Promise.resolve()), restore: vi.fn(() => Promise.resolve()), download: vi.fn() },
+  };
+}
+
+function deleteFirst(root: HTMLElement, section: string): void {
+  root.querySelector<HTMLButtonElement>(`${section} .knowledge-more`)?.click();
+  const [, actions] = sheet.show.mock.calls.at(-1) as [string, { label: string; onSelect: () => void }[]];
+  actions.find((a) => a.label === 'Delete')?.onSelect();
 }
 
 function mount(d: ProjectDetail, cb = callbacks()): HTMLElement {
@@ -109,16 +109,10 @@ describe('limitLabel', () => {
   });
 });
 
-describe('what Moneypenny knows', () => {
+describe('project knowledge', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     document.body.replaceChildren();
-  });
-
-  it('is one card under the eyebrow', () => {
-    const card = mount(detail());
-    expect(card.classList.contains('project-knowledge')).toBe(true);
-    expect(card.querySelector('.project-knowledge-eyebrow')?.textContent).toBe('What Moneypenny knows');
   });
 
   it('instructions read-only, Edit opens the editor, Cancel keeps the text', () => {
@@ -163,24 +157,24 @@ describe('what Moneypenny knows', () => {
     expect(card.querySelector<HTMLTextAreaElement>('.project-instructions-input')?.value).toBe('New rules');
   });
 
-  it('Show more appears when the clamped text overflows, whatever its length', async () => {
+  it('Show all appears when the clamped text overflows, whatever its length', async () => {
     const heights = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(120);
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(88);
     const card = mount(detail({ instructions: 'x'.repeat(200) }));
     await new Promise((resolve) => requestAnimationFrame(resolve));
-    expect(button(card, 'Show more')?.hidden).toBe(false);
-    button(card, 'Show more')?.click();
+    expect(button(card, 'Show all')?.hidden).toBe(false);
+    button(card, 'Show all')?.click();
     expect(card.querySelector('.project-instructions-text')?.classList.contains('is-clamped')).toBe(false);
     heights.mockRestore();
     vi.restoreAllMocks();
   });
 
-  it('no Show more when the text fits', async () => {
+  it('no Show all when the text fits', async () => {
     vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(40);
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(40);
     const card = mount(detail({ instructions: 'x'.repeat(400) }));
     await new Promise((resolve) => requestAnimationFrame(resolve));
-    expect(button(card, 'Show more')?.hidden ?? true).toBe(true);
+    expect(button(card, 'Show all')?.hidden ?? true).toBe(true);
     vi.restoreAllMocks();
   });
 
@@ -197,7 +191,7 @@ describe('what Moneypenny knows', () => {
 
   it('no instructions shows Add, which opens the editor empty', () => {
     const card = mount(detail({ instructions: '' }));
-    expect(card.querySelector('.project-instructions-empty')?.textContent).toBe('No instructions yet');
+    expect(card.querySelector('.project-instructions .knowledge-empty')?.textContent).toContain('Set a budget');
     button(card, 'Add')?.click();
     expect(card.querySelector<HTMLTextAreaElement>('.project-instructions-input')?.value).toBe('');
   });
@@ -205,7 +199,7 @@ describe('what Moneypenny knows', () => {
   it('memory shows five, then Show all', () => {
     const memories = Array.from({ length: 7 }, (_, i) => memory(`m${i}`));
     const card = mount(detail({ memories }));
-    const visible = (): number => [...card.querySelectorAll<HTMLElement>('.memory-item')].filter((m) => !m.hidden).length;
+    const visible = (): number => card.querySelectorAll('.memory-section .knowledge-row:not(.knowledge-row--deleted)').length;
     expect(visible()).toBe(5);
     button(card, 'Show all 7')?.click();
     expect(visible()).toBe(7);
@@ -214,46 +208,44 @@ describe('what Moneypenny knows', () => {
 
   it('five or fewer memories need no Show all', () => {
     const card = mount(detail({ memories: [memory('a'), memory('b')] }));
-    expect([...card.querySelectorAll('button')].some((b) => b.textContent?.startsWith('Show all'))).toBe(false);
+    expect([...card.querySelectorAll('button')].some((b) => /^Show all \d/.test(b.textContent ?? ''))).toBe(false);
   });
 
-  it('compact memory rows drop the type chip and age but keep Protected and Until', () => {
-    const card = mount(
-      detail({ memories: [memory('a', { protected: true }), memory('b', { valid_until: '2027-01-31' })] })
-    );
-    expect(card.querySelector('.memory-category')).toBeNull();
-    expect(card.querySelector('.memory-time')).toBeNull();
-    expect(card.querySelector('.memory-protected-badge')).not.toBeNull();
-    expect(card.querySelector('.memory-until-badge')).not.toBeNull();
-    expect(card.querySelector('.memory-protect')).not.toBeNull();
-    expect(card.querySelector('.memory-delete')).not.toBeNull();
+  it('a shared project names who added a memory or a document; your own project does not', () => {
+    const items = { memories: [memory('a', { author_name: 'Jana' })], documents: [doc('d', { author_name: 'Jiří' })] };
+    const shared = mount(detail({ ...items, project: project({ shared: true }) }));
+    expect([...shared.querySelectorAll('.knowledge-meta')].map((m) => m.textContent)).toEqual([
+      expect.stringContaining('By Jana'),
+      expect.stringContaining('By Jiří'),
+    ]);
+    expect(mount(detail(items)).textContent).not.toContain('By ');
   });
 
   it('section headers show the count, and the limit only near it', () => {
     const near = Array.from({ length: 50 }, (_, i) => memory(`m${i}`));
     const card = mount(detail({ memories: near, documents: [doc('d1')] }));
-    expect(card.querySelector('.project-memory .project-section-count')?.textContent).toBe('50 of 60');
-    expect(card.querySelector('.kv-doc-section .project-section-count')?.textContent).toBe('1');
+    expect(card.querySelector('#project-memories .knowledge-count')?.textContent).toBe('50 of 60');
+    expect(card.querySelector('#project-documents .knowledge-count')?.textContent).toBe('1');
   });
 
   it('the memory count follows a delete', async () => {
     const card = mount(detail({ memories: [memory('a'), memory('b')] }));
-    card.querySelector<HTMLButtonElement>('.memory-delete')?.click();
-    await vi.waitFor(() => expect(card.querySelector('.project-memory .project-section-count')?.textContent).toBe('1'));
+    deleteFirst(card, '#project-memories');
+    await vi.waitFor(() => expect(card.querySelector('#project-memories .knowledge-count')?.textContent).toBe('1'));
   });
 
   it('the documents count follows a delete', async () => {
     const card = mount(detail({ documents: [doc('d1'), doc('d2')] }));
-    expect(card.querySelector('.kv-doc-section .project-section-count')?.textContent).toBe('2');
-    card.querySelector<HTMLButtonElement>('.kv-doc-delete')?.click();
-    await vi.waitFor(() => expect(card.querySelector('.kv-doc-section .project-section-count')?.textContent).toBe('1'));
+    expect(card.querySelector('#project-documents .knowledge-count')?.textContent).toBe('2');
+    deleteFirst(card, '#project-documents');
+    await vi.waitFor(() => expect(card.querySelector('#project-documents .knowledge-count')?.textContent).toBe('1'));
   });
 
   it('Show all follows a delete: still five shown, the label counts what is left', async () => {
     const memories = Array.from({ length: 7 }, (_, i) => memory(`m${i}`));
     const card = mount(detail({ memories }));
-    card.querySelector<HTMLButtonElement>('.memory-delete')?.click();
-    const visible = (): number => [...card.querySelectorAll<HTMLElement>('.memory-item')].filter((m) => !m.hidden).length;
+    deleteFirst(card, '#project-memories');
+    const visible = (): number => card.querySelectorAll('.memory-section .knowledge-row:not(.knowledge-row--deleted)').length;
     await vi.waitFor(() => expect(button(card, 'Show all 6')).toBeDefined());
     expect(visible()).toBe(5);
   });
@@ -261,41 +253,23 @@ describe('what Moneypenny knows', () => {
   it('Show all goes away once a delete leaves five', async () => {
     const memories = Array.from({ length: 6 }, (_, i) => memory(`m${i}`));
     const card = mount(detail({ memories }));
-    card.querySelector<HTMLButtonElement>('.memory-delete')?.click();
-    await vi.waitFor(() => expect(card.querySelectorAll('.memory-item')).toHaveLength(5));
-    await vi.waitFor(() => expect([...card.querySelectorAll('button')].some((b) => b.textContent?.startsWith('Show all'))).toBe(false));
-    expect([...card.querySelectorAll<HTMLElement>('.memory-item')].every((m) => !m.hidden)).toBe(true);
+    deleteFirst(card, '#project-memories');
+    await vi.waitFor(() => expect(card.querySelector('#project-memories .knowledge-count')?.textContent).toBe('5'));
+    expect([...card.querySelectorAll('button')].some((b) => /^Show all \d/.test(b.textContent ?? ''))).toBe(false);
   });
 
-  it('recently deleted is one collapsed disclosure', async () => {
-    const cb = callbacks();
-    const card = mount(
-      detail({
-        deleted_memories: [memory('x', { deleted_at: '2026-12-01T00:00:00Z' }), memory('y', { deleted_at: '2026-12-01T00:00:00Z' })],
-        deleted_documents: [doc('z', { deleted_at: '2026-12-01T00:00:00Z' })],
-      }),
-      cb
-    );
-    const details = card.querySelector<HTMLDetailsElement>('details.project-deleted');
+  it('recently deleted is folded under its own list', () => {
+    const card = mount(detail({ deleted_memories: [memory('x', { deleted_at: '2026-12-01T00:00:00Z' })] }));
+    const details = card.querySelector<HTMLDetailsElement>('#project-memories .knowledge-deleted');
     expect(details?.open).toBe(false);
-    expect(details?.hidden).toBe(false);
-    expect(details?.querySelector('summary')?.textContent).toBe('Recently deleted (3)');
-
-    details?.querySelector<HTMLButtonElement>('.memory-restore')?.click();
-    await flush();
-    expect(cb.onRestoreMemory).toHaveBeenCalledWith('x');
-    expect(details?.querySelector('summary')?.textContent).toBe('Recently deleted (2)');
-  });
-
-  it('no deleted items, no disclosure', () => {
-    const card = mount(detail());
-    expect(card.querySelector<HTMLDetailsElement>('details.project-deleted')?.hidden ?? true).toBe(true);
+    expect(details?.textContent).toContain('Memory x');
+    expect(card.querySelector('#project-documents .knowledge-deleted')).toBeNull();
   });
 
   it('an empty project shows one-line empties', () => {
     const card = mount(detail({ instructions: '' }));
-    expect(card.textContent).toContain('No instructions yet');
-    expect(card.textContent).toContain("What the assistant learns in this project's chats is kept here");
-    expect(card.textContent).toContain('Ask Moneypenny to keep a document you share in a chat.');
+    expect(card.textContent).toContain('Set a budget, preferences or other guidance');
+    expect(card.textContent).toContain('What Moneypenny learns in these chats is kept here');
+    expect(card.textContent).toContain('Ask Moneypenny to keep a document you share in a chat here.');
   });
 });

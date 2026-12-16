@@ -71,7 +71,7 @@ Baselines are stored in snapshot directories:
 - `web/tests/visual/mobile.visual.ts-snapshots/` - Mobile/iPad layouts
 - `web/tests/visual/error-ui.visual.ts-snapshots/` - Error UI
 - `web/tests/visual/popups.visual.ts-snapshots/` - Popups and modals
-- One `<name>.visual.ts-snapshots/` directory per spec for the rest (agents, kv-store,
+- One `<name>.visual.ts-snapshots/` directory per spec for the rest (agents, library,
   language, login, planner, quick-actions, search, sports, stream-recovery)
 
 ## When to Update Baselines

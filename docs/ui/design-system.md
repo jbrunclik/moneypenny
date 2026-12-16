@@ -18,7 +18,7 @@ web/src/styles/
     ├── lightbox.css  info-popup.css  sources-popup.css  image-gen-popup.css  cost-popups.css
     ├── compaction-popup.css  toasts.css  modal.css  version-banner.css  settings.css
     ├── login.css  action-sheet.css  mobile-sheets.css   # one per overlay (was popups.css)
-    ├── agents.css         kv-store.css   programs.css   page.css   form.css
+    ├── agents.css         knowledge.css  programs.css   page.css   form.css
     ├── quick-actions.css  quiz.css       pdf-viewer.css   grounding.css  research.css
     ├── dialog.css         # Shared dialog title + close (after the component files)
     └── glass.css          # Liquid-glass materials - imported LAST
@@ -31,8 +31,7 @@ popovers, modals) with translucent materials and must win the cascade.
 ## Style Encapsulation
 
 - Component-specific styles use prefixed class names (`.message-*`, `.sidebar-*`,
-  `.planner-*`). Generic names collide across files: the former `popups.css` and
-  `kv-store.css` once both styled `.memory-*`, so one page silently restyled the other.
+  `.planner-*`). Generic names collide across files: the former `popups.css` and `kv-store.css` once both styled `.memory-*`, so one page silently restyled the other.
 - Shared utilities use unprefixed names (`.hidden`, `.error`).
 - Every file reads the same tokens from `variables.css`; never hard-code a color that
   has a token.

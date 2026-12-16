@@ -46,7 +46,7 @@ import { getSyncManager } from '../sync/SyncManager';
 import { renderChatHeaderForConversation } from './conversation-header';
 import { switchToConversation } from './conversation-switch';
 import { updateConversationCost, updateAnonymousButtonState } from './toolbar';
-import { leaveStorageView } from './kv-store';
+import { leaveLibraryView } from './library';
 import { isTempConversation, projectDraftKey } from '../utils/conversation-id';
 
 const log = createLogger('conversation');
@@ -188,7 +188,7 @@ function leaveSpecialViewsForChat(): void {
     leaveView('agents');
   }
   if (store.isStorageView) {
-    leaveStorageView(false);
+    leaveLibraryView(false);
   }
   if (store.isSportsView) {
     leaveView('sports');

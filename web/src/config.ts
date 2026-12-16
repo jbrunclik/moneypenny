@@ -603,13 +603,6 @@ export const PROGRAMS_CACHE_MS = 5 * MS_PER_MINUTE;
 export const COMMAND_CENTER_CACHE_MS = 5 * MS_PER_MINUTE;
 
 // =============================================================================
-// Storage Configuration
-// =============================================================================
-
-/** Cache duration for K/V storage data (5 minutes) */
-export const STORAGE_CACHE_MS = 5 * MS_PER_MINUTE;
-
-// =============================================================================
 // Default Values
 // =============================================================================
 
@@ -769,6 +762,9 @@ export const SCROLL_WRITE_MIN_VERIFY_PX = 20;
  * list never hears about.
  */
 export const LIST_PRESS_RENDER_HOLD_MAX_MS = 2 * MS_PER_SECOND;
+
+/** A project's name (the server's PROJECT_NAME_MAX_CHARS default) */
+export const PROJECT_NAME_MAX_CHARS = 60;
 
 /** Project page: a section's limit shows once its count passes this share of it */
 export const PROJECT_LIMIT_SHOW_RATIO = 0.8;

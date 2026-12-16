@@ -1,16 +1,16 @@
 # Characters sent on every turn. Regenerate: make prompt-snapshots
 
 static prompt
-  standard       26718
-  anonymous      14290
-  planning       29866
-  standing       26718
+  standard       26716
+  anonymous      14288
+  planning       29864
+  standing       26716
 
 dynamic context (example user, 5 memories)    2676
   + a solo project (2 memories)      3254
   + a shared project (2 memories)    3460
 
-tool declarations (45 tools, 65720 chars)
+tool declarations (45 tools, 65718 chars)
   ask_choice                     768
   browser                       2736
   create_artifact               2499
@@ -45,7 +45,7 @@ tool declarations (45 tools, 65720 chars)
   research                      1574
   retrieve_file                 1744
   rouvy_workout                 1035
-  save_place                     650
+  save_place                     648
   schedule                      2817
   search_conversations          1987
   search_memory                  586

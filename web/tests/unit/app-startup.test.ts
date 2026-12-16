@@ -249,7 +249,7 @@ vi.mock('@/core/language', () => ({
   navigateToLanguage: h.recAsync('navigateToLanguage'),
   navigateToLanguageProgram: h.recAsync('navigateToLanguageProgram'),
 }));
-vi.mock('@/core/kv-store', () => ({ navigateToStorage: h.recAsync('navigateToStorage') }));
+vi.mock('@/core/library', () => ({ navigateToLibrary: h.recAsync('navigateToLibrary') }));
 vi.mock('@/core/projects', () => ({
   leaveProjectView: h.rec('leaveProjectView'),
   loadProjects: vi.fn(() => Promise.resolve()),
@@ -614,7 +614,7 @@ describe('app startup (signed in)', () => {
     it.each([
       ['#/planner', 'navigateToPlanner'],
       ['#/agents', 'navigateToAgents'],
-      ['#/storage', 'navigateToStorage'],
+      ['#/storage', 'navigateToLibrary'],
       ['#/sports', 'navigateToSports'],
       ['#/language', 'navigateToLanguage'],
       ['#/archive', 'navigateToArchive'],

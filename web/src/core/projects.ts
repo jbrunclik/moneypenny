@@ -5,12 +5,12 @@
  */
 import { useStore } from '../state/store';
 import { createLogger } from '../utils/logger';
+import { ApiError } from '../api/http';
 import { projects } from '../api/projects';
-import { memories } from '../api/memories';
-import { documents } from '../api/documents';
-import { downloadDocument } from './file-actions';
 import { toast } from '../components/Toast';
-import { showConfirm, showPrompt } from '../components/Modal';
+import { showConfirm } from '../components/Modal';
+import { showNewProjectDialog } from '../components/NewProjectDialog';
+import { createErrorLine, createLoadingLine, createPage } from '../components/PageParts';
 import { closeSidebar, renderConversationsList, setActiveConversation } from '../components/Sidebar';
 import {
   cleanupNewerMessagesScrollListener,
@@ -37,7 +37,9 @@ import { updateAnonymousButtonState, updateConversationCost } from './toolbar';
 import { APP_NAME } from '../config';
 import type { BulkTrashRequest, Conversation, Person, Project, ProjectDetail } from '../types/api';
 import { openShareSheet } from '../components/ShareSheet';
-import type { ProjectChats, ProjectPageCallbacks } from '../components/ProjectPage';
+import type { ProjectChats, ProjectPageActions } from '../components/ProjectPage';
+import { documentActions, memoryActions } from './knowledge';
+import type { ProjectHeaderActions } from './project-header';
 import { openProjectPicker } from '../components/ProjectPicker';
 import { renderSelectionChrome } from '../components/SidebarSelection';
 import { buildBulkTrashRequest } from '../state/slices/selection';
@@ -118,10 +120,9 @@ function enterProjectView(projectId: string, title: string): void {
   setActiveConversation(null);
   setProjectHash(projectId);
   store.setCurrentConversation(null);
-  updateChatTitle(title);
   renderModelDropdown();
   void updateConversationCost(null);
-  renderChatHeader(null);
+  renderChatHeader({ title });
   showProjectComposer(title);
   restoreDraftForConversation(projectDraftKey(projectId));
   renderConversationsList();
@@ -173,22 +174,24 @@ function watchProjectChats(detail: ProjectDetail): void {
     () => {
       const state = useStore.getState();
       if (!state.isProjectView || state.activeProjectId !== project.id) return;
-      void Promise.all([import('../components/ProjectPage'), import('../components/project-hero')]).then(
-        ([{ renderProjectChats }, { renderHeroMeta, projectChatTotal }]) => {
+      void Promise.all([import('../components/ProjectPage'), import('./project-header')]).then(
+        ([{ renderProjectChats, projectChatTotal }, { updateProjectChatCount }]) => {
           const chats = projectChats(project.id);
-          const callbacks = pageCallbacks(project);
           followChatCount(chats.conversations);
           const total = projectChatTotal({ ...project, chat_count: project.chat_count + chatCountDelta }, chats);
           document
             .querySelector('.project-page .project-chats')
-            ?.replaceWith(renderProjectChats(chats, callbacks, total));
-          document
-            .querySelector('.project-page .project-hero-meta')
-            ?.replaceWith(renderHeroMeta(detail, chats.conversations, callbacks, { total }));
+            ?.replaceWith(renderProjectChats(chats, () => void loadMoreChats(project)));
+          updateProjectChatCount(project, total);
         }
       );
     }
   );
+}
+
+/** The project was deleted, or the user is no longer in it. */
+function isGone(error: unknown): boolean {
+  return error instanceof ApiError && (error.status === 404 || error.status === 403);
 }
 
 /** Open a project's page in the main area. */
@@ -200,14 +203,18 @@ export async function navigateToProject(projectId: string): Promise<void> {
   enterProjectView(projectId, known?.name ?? 'Project');
   const container = getMessagesContainer();
   if (!container) return;
-  const { renderProjectPage, renderProjectLoading } = await import('../components/ProjectPage');
-  container.replaceChildren(renderProjectLoading());
+  container.replaceChildren(createPage('project-page', [createLoadingLine('Loading project…')]));
   let loaded: { detail: ProjectDetail; chats: ProjectChats };
   try {
     loaded = await loadPage(projectId);
   } catch (error) {
     log.error('Failed to load project', { error, projectId });
     if (!useStore.getState().isNavigationValid(navToken)) return;
+    if (!isGone(error)) {
+      const retry = createErrorLine('Project unavailable', 'It could not be loaded.', () => void navigateToProject(projectId));
+      container.replaceChildren(createPage('project-page', [retry]));
+      return;
+    }
     toast.error('This project is not available.');
     useStore.getState().removeProject(projectId);
     leaveProjectView();
@@ -215,10 +222,16 @@ export async function navigateToProject(projectId: string): Promise<void> {
   }
   if (!useStore.getState().isNavigationValid(navToken)) return;
   useStore.getState().upsertProject(loaded.detail.project);
-  updateChatTitle(loaded.detail.project.name);
   setComposerPlaceholder(`Start a chat in ${loaded.detail.project.name}…`);
   renderConversationsList();
-  container.replaceChildren(renderProjectPage(loaded.detail, loaded.chats, pageCallbacks(loaded.detail.project)));
+  const [{ renderProjectPage, projectChatTotal }, { renderProjectHeader }] = await Promise.all([
+    import('../components/ProjectPage'),
+    import('./project-header'),
+  ]);
+  if (!useStore.getState().isNavigationValid(navToken)) return;
+  const { project } = loaded.detail;
+  renderProjectHeader(project, projectChatTotal(project, loaded.chats), headerActions(project));
+  container.replaceChildren(renderProjectPage(loaded.detail, loaded.chats, pageActions(project)));
   container.scrollTop = 0;
   watchProjectChats(loaded.detail);
 }
@@ -256,19 +269,24 @@ export function leaveProjectView(clearMessages: boolean = true): void {
   }
 }
 
-/** Ask for a name and create a project; returns it, or null when cancelled or refused. */
-async function promptNewProject(): Promise<Project | null> {
-  const name = (await showPrompt({ title: 'New project', message: 'Name the project', placeholder: 'e.g. Home, Bikes, a client' }))?.trim();
-  if (!name) return null;
-  try {
-    const project = await projects.create({ name });
-    useStore.getState().upsertProject(project);
-    renderConversationsList();
-    return project;
-  } catch (error) {
-    toast.error(error instanceof Error ? error.message : 'Failed to create the project.');
-    return null;
-  }
+/** Ask for a name and create a project; resolves with it, or null when cancelled. */
+function promptNewProject(): Promise<Project | null> {
+  return new Promise((resolve) => {
+    showNewProjectDialog(
+      async (name) => {
+        try {
+          const project = await projects.create({ name });
+          useStore.getState().upsertProject(project);
+          renderConversationsList();
+          resolve(project);
+          return null;
+        } catch (error) {
+          return error instanceof Error ? error.message : 'Could not create the project. Try again.';
+        }
+      },
+      () => resolve(null)
+    );
+  });
 }
 
 /** The sidebar's New project: create it and open its page. */
@@ -285,7 +303,7 @@ async function renameProject(project: Project, name: string): Promise<void> {
     if (useStore.getState().activeProjectId === project.id) setComposerPlaceholder(`Start a chat in ${name}…`);
     renderConversationsList();
   } catch (error) {
-    toast.error(error instanceof Error ? error.message : 'Failed to rename the project.');
+    toast.error(error instanceof Error ? error.message : 'Could not rename the project. Try again.');
     // put the old name back
     await navigateToProject(project.id);
   }
@@ -348,15 +366,16 @@ async function removeMember(project: Project, person: Person): Promise<boolean> 
 async function deleteProject(project: Project): Promise<void> {
   const confirmed = await showConfirm({
     title: 'Delete project?',
-    message: 'Its chats go back to your chat list (and the other members\'), and its memory and documents can be restored for 30 days.',
-    confirmLabel: 'Delete',
+    subject: project.name,
+    message: `: its chats go back to ${project.shared ? 'everyone’s own chat lists' : 'your chat list'}. The project, its memories and documents can be restored from the Library for 30 days.`,
+    confirmLabel: 'Delete project',
     danger: true,
   });
   if (!confirmed) return;
   try {
     await projects.remove(project.id);
   } catch {
-    toast.error('Failed to delete the project.');
+    toast.error('Could not delete the project. Try again.');
     return;
   }
   useStore.getState().removeProject(project.id);
@@ -373,15 +392,16 @@ async function leaveProject(project: Project): Promise<void> {
   if (!userId) return;
   const confirmed = await showConfirm({
     title: 'Leave project?',
-    message: 'Your chats in it go back to your chat list. What you added to its memory stays with the project.',
-    confirmLabel: 'Leave',
+    subject: project.name,
+    message: ': your chats in it go back to your chat list. What you added to its memories stays with the project.',
+    confirmLabel: 'Leave project',
     danger: true,
   });
   if (!confirmed) return;
   try {
     await projects.removeMember(project.id, userId);
   } catch {
-    toast.error('Failed to leave the project.');
+    toast.error('Could not leave the project. Try again.');
     return;
   }
   useStore.getState().removeProject(project.id);
@@ -406,40 +426,28 @@ async function loadMoreChats(project: Project): Promise<void> {
   }
 }
 
-function pageCallbacks(project: Project): ProjectPageCallbacks {
+function headerActions(project: Project): ProjectHeaderActions {
   return {
+    onRename: (name) => void renameProject(project, name),
+    onShare: () => void shareProject(project),
+    onDelete: () => void deleteProject(project),
+    onLeave: () => void leaveProject(project),
+  };
+}
+
+function pageActions(project: Project): ProjectPageActions {
+  return {
+    memory: memoryActions,
+    document: documentActions,
     onLoadMoreChats: () => void loadMoreChats(project),
     onSaveInstructions: async (instructions) => {
       try {
         await projects.update(project.id, { instructions });
       } catch (error) {
-        toast.error('Failed to save the instructions.');
+        toast.error('Could not save the instructions. Try again.');
         throw error;
       }
     },
-    onRename: (name) => void renameProject(project, name),
-    onShare: () => void shareProject(project),
-    onDelete: () => void deleteProject(project),
-    onLeave: () => void leaveProject(project),
-    onDeleteMemory: async (memoryId) => {
-      await memories.delete(memoryId);
-      toast.success('Memory deleted.');
-    },
-    onSetMemoryProtected: async (memoryId, isProtected) => {
-      await memories.setProtected(memoryId, isProtected);
-    },
-    onRestoreMemory: async (memoryId) => {
-      await memories.restore(memoryId);
-    },
-    onRestorePreviousMemory: async (memoryId) => memories.restorePrevious(memoryId),
-    onDeleteDocument: async (documentId) => {
-      await documents.delete(documentId);
-      toast.success('Document deleted.');
-    },
-    onRestoreDocument: async (documentId) => {
-      await documents.restore(documentId);
-    },
-    onDownloadDocument: (documentId, fileName) => void downloadDocument(documentId, fileName),
   };
 }
 

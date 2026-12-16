@@ -12,7 +12,6 @@ import { initialPlannerData } from './planner';
 import { initialSearchData } from './search';
 import { initialSettingsData } from './settings';
 import { initialSportsData } from './sports';
-import { initialStorageData } from './storage';
 import { initialProjectsData } from './projects';
 import { initialUiSessionData } from './ui';
 
@@ -49,13 +48,13 @@ export const createAuthSlice: AppSlice<AuthSlice> = (set) => ({
       ...initialConversationsData(),
       ...initialMessagesData(),
       ...initialUiSessionData(),
+      isStorageView: false,
       ...initialSearchData(),
       ...initialPlannerData(),
       ...initialAgentsData(),
       ...initialArchiveData(),
       ...initialTrashData(),
       ...initialSelectionData(),
-      ...initialStorageData(),
       ...initialProjectsData(),
       ...initialSportsData(),
       ...initialLanguageData(),

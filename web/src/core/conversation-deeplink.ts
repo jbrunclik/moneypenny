@@ -34,7 +34,7 @@ import { switchToConversation } from './conversation-switch';
 import { navigateToArchive, leaveArchiveView } from './archive';
 import { navigateToTrash, leaveTrashView } from './trash';
 import { leavePlannerView, navigateToPlanner } from './planner';
-import { leaveStorageView, navigateToStorage } from './kv-store';
+import { leaveLibraryView, navigateToLibrary } from './library';
 import { leaveSportsView, navigateToSportsProgram, navigateToSports } from './sports';
 import { leaveLanguageView, navigateToLanguageProgram, navigateToLanguage } from './language';
 import { leaveAgentsView, navigateToAgents } from './agents';
@@ -176,7 +176,7 @@ function navigateToViewFromHash(views: DeepLinkViews): boolean {
   } else if (views.isAgents) {
     void navigateToAgents().catch((error: unknown) => log.error('Failed to open agents', { error }));
   } else if (views.isStorage) {
-    void navigateToStorage().catch((error: unknown) => log.error('Failed to open storage', { error }));
+    void navigateToLibrary().catch((error: unknown) => log.error('Failed to open the Library', { error }));
   } else if (views.isSports) {
     const sportsProgramId = getSportsProgramFromHash();
     if (sportsProgramId) {
@@ -212,7 +212,7 @@ function leaveViewsForHashNavigation(): void {
     leaveAgentsView();
   }
   if (store.isStorageView) {
-    leaveStorageView();
+    leaveLibraryView();
   }
   if (store.isSportsView) {
     leaveSportsView();

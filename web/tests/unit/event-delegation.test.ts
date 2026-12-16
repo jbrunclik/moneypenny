@@ -27,7 +27,7 @@ const m = vi.hoisted(() => ({
   navigateToAgents: vi.fn(() => Promise.resolve()),
   navigateToSports: vi.fn(),
   navigateToLanguage: vi.fn(),
-  navigateToStorage: vi.fn(() => Promise.resolve()),
+  navigateToLibrary: vi.fn(() => Promise.resolve()),
   openFileInNewTab: vi.fn(),
   downloadFile: vi.fn(),
   copyMessageContent: vi.fn(),
@@ -86,7 +86,7 @@ vi.mock('@/core/planner', () => ({ navigateToPlanner: m.navigateToPlanner }));
 vi.mock('@/core/agents', () => ({ navigateToAgents: m.navigateToAgents }));
 vi.mock('@/core/sports', () => ({ navigateToSports: m.navigateToSports }));
 vi.mock('@/core/language', () => ({ navigateToLanguage: m.navigateToLanguage }));
-vi.mock('@/core/kv-store', () => ({ navigateToStorage: m.navigateToStorage }));
+vi.mock('@/core/library', () => ({ navigateToLibrary: m.navigateToLibrary }));
 vi.mock('@/core/projects', () => ({
   createProjectAndOpen: vi.fn(),
   moveChatFromMenu: m.moveChatFromMenu,
@@ -164,16 +164,16 @@ describe('setupEventListeners', () => {
       expect(rowClicks).toBe(0);
     });
 
-    it("opens memories from a memory note: the project's page in a project chat, else the Data page", () => {
+    it("opens memories from a memory note: the project's page in a project chat, else the Library", () => {
       const chat = { id: 'c1', title: 'Chat', model: 'm', created_at: '', updated_at: '' };
       useStore.setState({ currentConversation: { ...chat, project_id: 'p1' } });
       click(messages.appendChild(el('<button class="message-memory-note"></button>')));
       expect(m.navigateToProject).toHaveBeenCalledWith('p1');
-      expect(m.navigateToStorage).not.toHaveBeenCalled();
+      expect(m.navigateToLibrary).not.toHaveBeenCalled();
 
       useStore.setState({ currentConversation: chat });
       click(messages.querySelector('.message-memory-note') as HTMLElement);
-      expect(m.navigateToStorage).toHaveBeenCalled();
+      expect(m.navigateToLibrary).toHaveBeenCalled();
     });
 
     it('opens the action sheet for a conversation and an archived one', () => {
@@ -295,7 +295,7 @@ describe('setupEventListeners', () => {
     });
 
     it.each([
-      ['memories-btn', m.navigateToStorage],
+      ['memories-btn', m.navigateToLibrary],
       ['select-chats-btn', m.enterSelectionMode],
     ])('#%s closes the menu and runs its action', (id, action) => {
       const menu = userInfo.querySelector('.user-menu') as HTMLElement;

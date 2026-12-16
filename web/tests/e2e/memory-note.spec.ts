@@ -1,6 +1,6 @@
 /**
  * E2E: the "Memory updated" note the background memory review leaves under a
- * reply, and that it opens Memories (the Data page).
+ * reply, and that it opens Memories (the Library).
  */
 import type { Page } from '@playwright/test';
 import { test, expect } from '../global-setup';
@@ -40,7 +40,7 @@ for (const [name, viewport] of [
     await expect(note).toHaveText('Memory updated: Ema - ballet on Tuesdays');
 
     await note.click();
-    await expect(page.locator('.kv-store')).toBeVisible();
+    await expect(page.locator('.library-page .memory-section')).toBeVisible();
   });
 }
 

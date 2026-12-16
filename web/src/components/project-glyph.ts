@@ -1,13 +1,12 @@
 /**
- * The project's mark and members line, shared by the project page's hero and
+ * The project's mark and members line, shared by the project page's bar and
  * the new-chat screen inside a project so the two read as one place.
  */
 import { createIconElement, FOLDER_ICON } from '../utils/icons';
 import type { Project } from '../types/api';
 
-/** The folder on the brand gradient: 'lg' for the page's hero, 'sm' for the new-chat screen. */
-export function createProjectGlyph(size: 'sm' | 'lg'): HTMLElement {
-  return createIconElement(`project-glyph project-glyph--${size}`, FOLDER_ICON);
+export function createProjectGlyph(): HTMLElement {
+  return createIconElement('project-glyph', FOLDER_ICON);
 }
 
 /** "Only you", or "Shared with" the other members (the caller left out). */

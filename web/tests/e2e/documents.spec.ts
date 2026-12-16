@@ -1,5 +1,5 @@
 /**
- * E2E: saved documents (document memory) on the Data page - a saved document
+ * E2E: saved documents (document memory) in the Library - a saved document
  * shows what it holds and when it is used, delete moves it to Recently
  * deleted, restore brings it back. Desktop and mobile.
  */
@@ -9,7 +9,7 @@ for (const [name, viewport] of [
   ['desktop', { width: 1280, height: 800 }],
   ['mobile', { width: 375, height: 812 }],
 ] as const) {
-  test(`a saved document can be deleted and restored on the Data page (${name})`, async ({ page }) => {
+  test(`a saved document can be deleted and restored in the Library (${name})`, async ({ page }) => {
     await page.setViewportSize(viewport);
     const seeded = await page.request.post('/test/seed-document', {
       data: { title: 'Flat lease', valid_until: '2099-06-30' },
@@ -17,25 +17,29 @@ for (const [name, viewport] of [
     expect(seeded.ok()).toBeTruthy();
 
     await page.goto('/#/storage');
-    const section = page.locator('.kv-doc-section');
-    const row = section.locator('.kv-doc-item', { hasText: 'Flat lease' });
-    await expect(row).toBeVisible();
-    await expect(row.locator('.kv-doc-use-for')).toHaveText('Use for: Rent and notice questions');
-    await expect(row.locator('.memory-until-badge')).toContainText('Until');
+    const section = page.locator('.document-section');
+    const row = section.locator('.knowledge-row:not(.knowledge-row--deleted)', { hasText: 'Flat lease' });
+    await expect(row.locator('.knowledge-meta')).toContainText('Keep until 30 June 2099');
 
-    await row.locator('.kv-doc-delete').click();
-    await page.locator('.modal-confirm').click();
-    await expect(section.locator('.kv-doc-item')).toHaveCount(0);
-    await expect(section).toContainText('No documents yet');
+    await row.locator('.knowledge-open').click();
+    await expect(page.locator('#document-details')).toContainText('Rent and notice questions');
+    await page.locator('#document-details .dialog-close').click();
 
-    // The deleted list is rendered on load: reopen the page to see it
-    await page.locator('.btn-refresh').click();
-    const deleted = page.locator('.kv-doc-deleted', { hasText: 'Flat lease' });
-    await expect(deleted).toBeVisible();
-    await deleted.locator('.kv-doc-restore').click();
+    await row.locator('.knowledge-more').click();
+    await page.getByRole('menuitem', { name: 'Delete' }).click();
+    await expect(row).toHaveCount(0);
+    await expect(section).toContainText('Ask Moneypenny to keep a document you share in a chat.');
+
+    // Kept on the server too: it is still there after a reload
+    await page.reload();
+    await section.locator('.knowledge-deleted summary').click();
+    const deleted = section.locator('.knowledge-row--deleted', { hasText: 'Flat lease' });
+    await deleted.getByRole('button', { name: 'Restore' }).click();
     await expect(deleted).toHaveCount(0);
+    await expect(row).toBeVisible();
 
-    await page.locator('.btn-refresh').click();
-    await expect(page.locator('.kv-doc-section .kv-doc-item', { hasText: 'Flat lease' })).toBeVisible();
+    await page.locator('.library-refresh').click();
+    await expect(page.locator('.library-refresh')).toBeEnabled();
+    await expect(row).toBeVisible();
   });
 }

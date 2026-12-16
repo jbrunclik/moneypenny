@@ -11,7 +11,7 @@ import type { InitialRoute } from '../../router/deeplink';
 import { navigateToAgents } from '../agents';
 import { navigateToArchive } from '../archive';
 import { loadDeepLinkedConversation } from '../conversation-deeplink';
-import { navigateToStorage } from '../kv-store';
+import { navigateToLibrary } from '../library';
 import { navigateToLanguage, navigateToLanguageProgram } from '../language';
 import { navigateToPlanner } from '../planner';
 import { navigateToProject } from '../projects';
@@ -65,7 +65,7 @@ export async function openInitialRoute(initialRoute: InitialRoute | null | undef
   } else if (initialRoute.isAgents) {
     await navigateToAgents();
   } else if (initialRoute.isStorage) {
-    await navigateToStorage();
+    await navigateToLibrary();
   } else if (initialRoute.isSports) {
     await openSportsRoute();
   } else if (initialRoute.isLanguage) {

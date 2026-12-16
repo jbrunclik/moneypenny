@@ -1,0 +1,137 @@
+/**
+ * What agents, programs and the Planner keep for themselves: a group per
+ * owner, its entries loaded when it opens. Deleting here can't be undone, so
+ * both deletes ask first.
+ */
+import { createElement } from '../utils/dom';
+import { DELETE_ICON, MORE_ICON, createIconButton } from '../utils/icons';
+import { createJsonBlock } from '../utils/json-highlight';
+import type { KVKeysResponse, KVNamespacesResponse } from '../types/api';
+import { showActionSheet } from './ActionSheet';
+import { createDisclosure } from './Disclosure';
+import { sectionHead, type SectionView } from './KnowledgeSection';
+import { showConfirm } from './Modal';
+import { createErrorLine, createLoadingLine } from './PageParts';
+import { toast } from './Toast';
+
+export interface AppDataActions {
+  load: (namespace: string) => Promise<KVKeysResponse>;
+  deleteKey: (namespace: string, key: string) => Promise<unknown>;
+  clear: (namespace: string) => Promise<unknown>;
+}
+
+/** Values longer than this start folded */
+const VALUE_PREVIEW_LINES = 8;
+
+function entryCount(count: number): string {
+  return `${count} ${count === 1 ? 'entry' : 'entries'}`;
+}
+
+function valueBlock(value: string): HTMLElement[] {
+  const block = createJsonBlock(value, 'app-data-value');
+  const lines = (block.textContent ?? '').split('\n').length;
+  if (lines <= VALUE_PREVIEW_LINES) return [block];
+  block.classList.add('is-clamped');
+  const toggle = createElement('button', { type: 'button', class: 'btn btn-link btn-sm' }, [`Show all ${lines} lines`]);
+  toggle.addEventListener('click', () => {
+    const clamped = block.classList.toggle('is-clamped');
+    toggle.textContent = clamped ? `Show all ${lines} lines` : 'Show less';
+  });
+  return [block, toggle];
+}
+
+function entryRow(entry: KVKeysResponse['keys'][number], onDelete: (row: HTMLElement) => void): HTMLElement {
+  const remove = createIconButton({ type: 'button', class: 'btn-icon app-data-delete', title: 'Delete', 'aria-label': `Delete ${entry.key}` }, DELETE_ICON);
+  const row = createElement('li', { class: 'page-row app-data-entry' }, [
+    createElement('div', { class: 'knowledge-body' }, [createElement('p', { class: 'app-data-key' }, [entry.key]), ...valueBlock(entry.value)]),
+    remove,
+  ]);
+  remove.addEventListener('click', () => onDelete(row));
+  return row;
+}
+
+function groupRow(namespace: string, count: number, actions: AppDataActions, onGone: () => void): HTMLElement {
+  const content = createElement('div', { class: 'app-data-entries' });
+  const disclosure = createDisclosure([createElement('span', { class: 'app-data-name' }, [namespace])], [content], { detail: entryCount(count) });
+  const detail = disclosure.querySelector('.disclosure-detail');
+
+  const deleteEntry = async (key: string, row: HTMLElement): Promise<void> => {
+    const confirmed = await showConfirm({
+      title: 'Delete entry?',
+      subject: key,
+      message: ' will be deleted for good. Whatever uses it starts without it.',
+      confirmLabel: 'Delete entry',
+      danger: true,
+    });
+    if (!confirmed) return;
+    try {
+      await actions.deleteKey(namespace, key);
+    } catch {
+      toast.error('Could not delete this entry. Try again.');
+      return;
+    }
+    row.remove();
+    const left = content.querySelectorAll('.app-data-entry').length;
+    if (detail) detail.textContent = entryCount(left);
+    if (left === 0) onGone();
+  };
+
+  const load = async (): Promise<void> => {
+    content.replaceChildren(createLoadingLine('Loading entries…'));
+    try {
+      const { keys } = await actions.load(namespace);
+      content.replaceChildren(
+        createElement('ul', { class: 'page-list' }, keys.map((entry) => entryRow(entry, (row) => void deleteEntry(entry.key, row))))
+      );
+    } catch {
+      content.replaceChildren(createErrorLine('Entries unavailable', 'They could not be loaded.', () => void load()));
+    }
+  };
+  disclosure.addEventListener('toggle', () => {
+    if (disclosure.open) void load();
+  });
+
+  const clear = async (): Promise<void> => {
+    const confirmed = await showConfirm({
+      title: 'Delete all entries?',
+      subject: namespace,
+      message: ' will lose everything it keeps here, for good.',
+      confirmLabel: 'Delete all',
+      danger: true,
+    });
+    if (!confirmed) return;
+    try {
+      await actions.clear(namespace);
+    } catch {
+      toast.error('Could not delete these entries. Try again.');
+      return;
+    }
+    toast.success('Entries deleted.');
+    onGone();
+  };
+  const more = createIconButton({ type: 'button', class: 'btn-icon app-data-more', title: 'More', 'aria-label': `More actions for ${namespace}`, 'aria-haspopup': 'menu' }, MORE_ICON);
+  more.addEventListener('click', () => {
+    showActionSheet(namespace, [{ label: 'Delete all entries', icon: DELETE_ICON, danger: true, onSelect: () => void clear() }], { anchor: more });
+  });
+  return createElement('li', { class: 'page-row app-data-group' }, [disclosure, more]);
+}
+
+export function createAppDataSection(view: SectionView, data: KVNamespacesResponse, actions: AppDataActions): HTMLElement {
+  const section = createElement('section', { class: 'knowledge-section app-data-section', id: view.id });
+  let groups = data.namespaces;
+  const render = (): void => {
+    section.replaceChildren(
+      sectionHead(view.title, view.countLabel(groups.length)),
+      groups.length > 0
+        ? createElement('ul', { class: 'page-list' }, groups.map(({ namespace, key_count: count }) =>
+            groupRow(namespace, count, actions, () => {
+              groups = groups.filter((group) => group.namespace !== namespace);
+              render();
+            })
+          ))
+        : createElement('p', { class: 'knowledge-empty' }, [view.empty])
+    );
+  };
+  render();
+  return section;
+}

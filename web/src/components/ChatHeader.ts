@@ -20,6 +20,12 @@ export interface ChatHeaderOptions {
   iconHtml?: IconHtml;
   onBack?: () => void;
   onRenameCommit?: (title: string) => void;
+  /** What is renamed, for its tooltip (default: conversation) */
+  renameNoun?: string;
+  /** A line under the title: the header is then taller, a page's own identity */
+  meta?: HTMLElement;
+  /** Links to the page's sections (a second row on phones) */
+  tabs?: HTMLElement;
   actions?: HTMLElement[];
   /** The project the chat is filed under: a link to its page before the title */
   project?: { name: string; href: string } | undefined;
@@ -90,13 +96,14 @@ export function createChatHeader(opts: ChatHeaderOptions): HTMLElement {
   title.title = shownTitle(opts.title);
   if (opts.onRenameCommit) {
     const commit = opts.onRenameCommit;
+    const noun = opts.renameNoun ?? 'conversation';
     title.classList.add('renameable');
-    title.title = 'Rename conversation';
+    title.title = `Rename ${noun}`;
     // Expose the rename affordance to keyboard + assistive tech (it was
     // mouse-only): a focusable button that also responds to Enter/Space.
     title.setAttribute('role', 'button');
     title.setAttribute('tabindex', '0');
-    title.setAttribute('aria-label', `Rename conversation: ${shownTitle(opts.title)}`);
+    title.setAttribute('aria-label', `Rename ${noun}: ${shownTitle(opts.title)}`);
     title.addEventListener('click', () => startInlineRename(title, commit));
     title.addEventListener('keydown', (e) => {
       // Only act on the title itself - ignore keys bubbling up from the inline
@@ -109,13 +116,14 @@ export function createChatHeader(opts: ChatHeaderOptions): HTMLElement {
       }
     });
   }
-  header.appendChild(title);
+  header.appendChild(opts.meta ? createElement('div', { class: 'chat-header-identity' }, [title, opts.meta]) : title);
 
   for (const [id, className] of CHIPS) header.appendChild(chip(id, className));
 
   for (const action of opts.actions ?? []) {
     header.appendChild(action);
   }
+  if (opts.tabs) header.appendChild(opts.tabs);
   return header;
 }
 

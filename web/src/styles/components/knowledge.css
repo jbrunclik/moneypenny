@@ -1,0 +1,266 @@
+/* ============================================
+   What Moneypenny keeps (components/KnowledgeSection.ts)
+   ============================================
+
+   Memories, documents and app data on the Library page, and the first two
+   beside a project's chats. Rows are .page-row (page.css).
+*/
+
+.knowledge-section {
+    min-width: 0;
+    scroll-margin-top: var(--thread-top);
+}
+
+.library-page > .knowledge-section + .knowledge-section {
+    margin-top: var(--space-10);
+}
+
+.knowledge-head {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    min-height: 36px;
+}
+
+.knowledge-title {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-family: var(--font-family-display);
+    font-size: var(--font-size-2xl);
+    font-weight: 650;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+}
+
+.knowledge-count {
+    flex-shrink: 0;
+    font-size: var(--font-size-sm);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+}
+
+.knowledge-empty {
+    margin: 0;
+    font-size: var(--font-size-ui);
+    line-height: 1.5;
+    color: var(--text-secondary);
+}
+
+/* ----------------------------------------
+   Rows
+   ---------------------------------------- */
+
+.knowledge-row {
+    gap: var(--space-1);
+}
+
+.knowledge-body {
+    display: grid;
+    flex: 1;
+    gap: 6px;
+    min-width: 0;
+}
+
+.knowledge-statement {
+    margin: 0;
+    font-size: var(--font-size-base);
+    line-height: 1.45;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+}
+
+.knowledge-open {
+    justify-self: start;
+    padding: 0;
+    background: none;
+    border: none;
+    font-family: inherit;
+    font-weight: 550;
+    text-align: left;
+    cursor: pointer;
+}
+
+.knowledge-open:hover {
+    color: var(--accent-text);
+}
+
+.knowledge-row--deleted .knowledge-statement {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: var(--font-size-ui);
+    color: var(--text-secondary);
+}
+
+.knowledge-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    font-size: var(--font-size-sm);
+    line-height: 1.4;
+    color: var(--text-secondary);
+}
+
+.knowledge-meta > span + span::before {
+    content: "·";
+    margin: 0 6px;
+}
+
+.knowledge-protected {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--accent-text);
+}
+
+.knowledge-meta-icon {
+    display: inline-flex;
+}
+
+.knowledge-meta-icon svg {
+    width: 14px;
+    height: 14px;
+}
+
+:is(.knowledge-row, .app-data-group, .app-data-entry) > .btn-icon {
+    flex-shrink: 0;
+    background: transparent;
+    border-color: transparent;
+    color: var(--text-secondary);
+}
+
+:is(.knowledge-row, .app-data-group, .app-data-entry) > .btn-icon:hover {
+    background: var(--bg-control-hover);
+    color: var(--text-primary);
+}
+
+.knowledge-show-all {
+    margin-top: var(--space-1);
+}
+
+.knowledge-deleted {
+    margin-top: var(--space-2);
+}
+
+/* The count follows the label */
+.knowledge-deleted .disclosure-detail {
+    text-align: left;
+}
+
+/* ----------------------------------------
+   Dialogs: a memory's previous text, a document's details
+   ---------------------------------------- */
+
+.knowledge-previous {
+    margin: 0;
+    font-size: var(--font-size-base);
+    line-height: 1.5;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+}
+
+.knowledge-details {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+}
+
+.knowledge-details dt {
+    font-size: var(--font-size-sm);
+    color: var(--text-secondary);
+}
+
+.knowledge-details dd {
+    margin: 0 0 var(--space-4);
+    font-size: var(--font-size-base);
+    line-height: 1.5;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+}
+
+.knowledge-details dd:last-child {
+    margin-bottom: 0;
+}
+
+/* ----------------------------------------
+   App data: a group per owner, its entries inside
+   ---------------------------------------- */
+
+.app-data-group {
+    align-items: flex-start;
+    padding: var(--space-2) 0;
+}
+
+.app-data-group > .disclosure {
+    flex: 1;
+}
+
+.app-data-name {
+    overflow-wrap: anywhere;
+    color: var(--text-primary);
+}
+
+.app-data-group .disclosure-label {
+    flex-shrink: 1;
+}
+
+.app-data-entries {
+    padding-left: var(--space-6);
+}
+
+.app-data-entry {
+    align-items: flex-start;
+}
+
+.app-data-key {
+    margin: 0;
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-sm);
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+}
+
+.app-data-value {
+    margin: 0;
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-sm);
+    line-height: 1.55;
+    color: var(--text-secondary);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.app-data-value.is-clamped {
+    max-height: calc(8 * 1.55em);
+    overflow: hidden;
+    mask-image: linear-gradient(to bottom, black 60%, transparent);
+}
+
+.app-data-value .json-string {
+    color: var(--syntax-string);
+}
+
+.app-data-value .json-number {
+    color: var(--syntax-number);
+}
+
+.app-data-value .json-keyword {
+    color: var(--syntax-keyword);
+}
+
+.app-data-entry .btn-link {
+    justify-self: start;
+}
+
+@media (max-width: 768px) {
+    .library-page > .knowledge-section + .knowledge-section {
+        margin-top: var(--space-8);
+    }
+
+    .app-data-entries {
+        padding-left: 0;
+    }
+}

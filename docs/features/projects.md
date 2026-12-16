@@ -21,7 +21,7 @@ documents, while each member's chats stay their own (Nov 2026,
   `project_id = ?` plus membership. Every personal query filters `project_id IS NULL`
   (the no-leak tests in `tests/integration/test_db_project_scope.py` list them). Three
   reaches:
-  - *personal* - the Data page, defrag, the instructions review;
+  - *personal* - the Library, defrag, the instructions review;
   - *in scope* (`get_*_in_scope`) - a chat turn's tools: personal plus the **current
     chat's** project;
   - *visible* (`get_visible_*`) - the app's routes: personal plus every live project the
@@ -113,23 +113,20 @@ keys are not enforced here, and such a column cannot be dropped on rollback).
   open); **New project** is in the user menu. Rows have a Move to project hover action
   (not the What's new chat); a project chat under Pinned or in the Archive names its
   project, as do search results (`project_name` on `SearchResultResponse`).
-- **Sharing** (`ShareSheet.ts`, the action sheet's shell): who has access - the owner,
+- **Sharing** (`ShareSheet.ts`): who has access - the owner,
   then every family member (`/api/projects/people`, with photos) with Add or Remove;
   a row flips in place and the sheet stays open (Remove confirms first). Adding pushes
   a notification to the member ("<owner> shared <project> with you", opening the
   project page), once per added member.
-- **Project page** (`#/projects/<id>`, `ProjectPage.ts` assembles it; revamped Dec
-  2026, [spec](../superpowers/specs/2026-12-06-project-page-revamp-design.md)):
-  - *Hero* (`project-hero.ts`): the folder glyph (`project-glyph.ts`, shared with the
-    new-chat screen), the name (the owner renames it in place, like a chat title: click
-    it or Rename; `inline-rename.ts`), member avatars + "Only you" / "Shared with …"
-    (for the owner a button that opens the share sheet), and "N chats · last chat …"
-    (re-rendered with the store's chats; N is the server's `chat_count` while more
-    pages can load, `projectChatTotal`, moved by the chats that left or joined the
-    list since - deletes, moves, a new send - but not by a loaded page). A rename updates the composer placeholder
-    and the ⋯ sheet's title. Share (owner) and a ⋯ button opening an action
-    sheet: Rename / Delete for the owner, Leave for a member. On mobile Share is
-    icon-only and the "last chat" part is hidden.
+- **Project page** (`#/projects/<id>`, `ProjectPage.ts`; redesigned Dec 2026):
+  - *Bar* (`core/project-header.ts`): the shared top bar, taller here, holds the name
+    (the owner renames it in place, like a chat title: click it or Rename;
+    `inline-rename.ts`), "Only you" / "Shared with …" and the chat count, Share (owner)
+    and a More menu: Share / Rename / Delete project for the owner, Leave project for a
+    member. On phones Share is only in the menu. The count follows the store's chats: it
+    is the server's `chat_count` while more pages can load (`projectChatTotal`), moved by
+    the chats that left or joined the list since - deletes, moves, a new send - but not by
+    a loaded page. A rename updates the composer placeholder and the menu's title.
   - *Composer*: the app's own composer stays on the page with the placeholder "Start a
     chat in <name>…" (`setComposerPlaceholder`; any other view restores the default).
     Sending creates a fresh chat in the project (`createConversation(id, { forSend:
@@ -138,26 +135,28 @@ keys are not enforced here, and such a column cannot be dropped on rollback).
     Unsent text is kept in the page's own draft slot (`projectDraftKey`:
     `project:<id>`); the sidebar's New Chat on the page opens a project chat
     (reusing an empty one) and carries that text into it (`carryProjectDraft`).
-  - *Layout*: two columns - the user's chats, and the "What Moneypenny knows" card
-    (340px) - once the page is ≥880px wide (a container query on `.project-page`);
-    below that they stack.
+  - *Layout*: the reading column, split in two by a hairline - the user's chats, and
+    "Knowledge" - once it is ≥680px wide (a container query on `.project-page`). Narrower,
+    a Chats | Knowledge switch shows one at a time and keeps the place in each.
   - *Your chats*: the sidebar's own rows (`projectConversationRows`: recency groups,
-    hover and swipe actions; the page re-renders them from the store).
-  - *What Moneypenny knows* (`project-knowledge.ts`): instructions as a read view
-    (long text clamped behind Show more) with Edit → textarea + Save / Cancel; project
-    memory as quiet rows (`renderMemoriesSection`'s `compact` option: no category chip
-    or age; author names when shared), the first `PROJECT_MEMORY_PREVIEW_COUNT` then
-    "Show all N" (kept in step with deletes); documents. Section headers show a plain
-    count that follows deletes and restores, and "N of limit" once past
-    `PROJECT_LIMIT_SHOW_RATIO` of the limit. Row actions take no width with a
-    pointer (they appear over the row's end on hover); on touch they stay in the row. Deleted memories and documents sit
-    behind one "Recently deleted (N)" disclosure (restorable; hidden while empty).
+    the More menu and swipe actions; the page re-renders them from the store).
+  - *Knowledge* (`project-knowledge.ts`): instructions as a read view (long text clamped
+    behind Show all) with Edit → textarea + Save / Cancel; then the Library's own memory and
+    document sections (`MemorySection.ts`, `DocumentSection.ts`; author names when shared),
+    the first `PROJECT_MEMORY_PREVIEW_COUNT` memories then "Show all N". Section heads show
+    a plain count, and "N of limit" once past `PROJECT_LIMIT_SHOW_RATIO` of the limit.
+  - *Shared project*: a note above says what the others see (instructions, memories,
+    documents) and what they don't (chats, your own memories and documents).
+  - A project that fails to load keeps its page with Try again; only one that is gone
+    (404/403) is dropped from the list.
 - **New-chat screen in a project** (`WelcomeMessage.ts`): the glyph, the project's name
   (a link to its page), the members line when shared and the greeting; once
   `projects.get` answers it adds "N memories · N documents" and the instructions' first
   line. On desktop it is anchored by its bottom edge so the lifted composer never covers
   the late stats line (`messages.css`).
-- **Recently deleted projects** are on the Data page (owner's), with Restore.
+- **New project** (`NewProjectDialog.ts`) asks for a name; one the server refuses is
+  explained in the form, which stays open.
+- **Recently deleted projects** are in the Library (owner's), with Restore.
 - **Moving chats**: the chat's menu (Move to project… / Remove from project, folder
   and folder-minus icons, with Undo),
   the row's hover action, the chat header's Move to project button, and bulk select.
@@ -165,7 +164,7 @@ keys are not enforced here, and such a column cannot be dropped on rollback).
   main list).
 - **Chat header**: a link to the chat's project (desktop; on mobile, the small link
   before the title, `#current-chat-project`). A memory note in a project chat opens
-  the project's page rather than the Data page.
+  the project's page rather than the Library.
 - **Sync**: the sync response carries `projects_version` (count, deleted count, latest
   `updated_at` of the user's projects); when it moves, the client reloads the projects.
 
@@ -199,7 +198,7 @@ regular-review check is in [regular-review.md](../regular-review.md).
   `src/agent/prompt_texts/projects.py`, `src/agent/tools/projects.py`,
   `src/agent/tools/project_scope.py`, `src/api/helpers/project_notes.py`
 - `web/src/core/projects.ts`, `web/src/components/ProjectPage.ts`,
-  `web/src/components/project-hero.ts`, `web/src/components/project-knowledge.ts`,
+  `web/src/core/project-header.ts`, `web/src/components/project-knowledge.ts`,
   `web/src/components/project-glyph.ts`, `web/src/components/WelcomeMessage.ts`,
   `web/src/components/ProjectPicker.ts`, `web/src/state/slices/projects.ts`,
   `web/src/api/projects.ts`; the draft carry in `web/src/core/conversation.ts`

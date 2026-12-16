@@ -1,6 +1,6 @@
 /**
  * The quiet "Memory updated: ..." line under a reply the background memory
- * review learned from. A click opens Memories (the Data page; delegated in
+ * review learned from. A click opens Memories (the Library; delegated in
  * core/events.ts). The merge patches it into a reply already on screen.
  */
 import { createElement } from '../../utils/dom';

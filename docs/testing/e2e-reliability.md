@@ -63,7 +63,7 @@ the test's setup, never in the baseline. Root-caused examples (Sep 2026):
   scroller before capturing. When a capture looks like values swapped, check
   the scroll offset first.
 
-- **Storage page mobile: header hidden vs visible.** `navigateToStorage`
+- **Library on mobile: header hidden vs visible.** `navigateToLibrary`
   hides the composer; the composer `ResizeObserver` saw a bottom-pinned
   (empty) list and re-pinned it in a `requestAnimationFrame`, racing the
   page's own render + `scrollTop = 0`. Fix: re-pin only when the composer

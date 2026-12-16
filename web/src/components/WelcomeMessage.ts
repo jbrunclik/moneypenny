@@ -115,7 +115,7 @@ function fillProjectKnowledge(welcome: HTMLElement, detail: ProjectDetail): void
 function projectWelcome(project: Project): HTMLDivElement {
   const welcome = createElement('div', { class: 'welcome-message welcome-message--project' }, [
     createElement('div', { class: 'welcome-head' }, [
-      createProjectGlyph('sm'),
+      createProjectGlyph(),
       createElement('a', { class: 'welcome-project-name', href: `#/projects/${project.id}` }, [project.name]),
       project.shared &&
         createElement('p', { class: 'welcome-project-members' }, [

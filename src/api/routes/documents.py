@@ -1,6 +1,6 @@
 """Saved-document routes (document memory): list, download, delete, restore.
 
-The agent saves documents from chat (manage_documents); the Data page shows
+The agent saves documents from chat (manage_documents); the Library shows
 them. Deletes are soft: a document stays restorable for
 DOCUMENTS_SOFT_DELETE_RETENTION_DAYS before the nightly purge.
 """

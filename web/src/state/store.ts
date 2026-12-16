@@ -13,7 +13,6 @@ import { createProjectsSlice, type ProjectsSlice } from './slices/projects';
 import { createSearchSlice, type SearchSlice } from './slices/search';
 import { createSettingsSlice, type SettingsSlice } from './slices/settings';
 import { createSportsSlice, type SportsSlice } from './slices/sports';
-import { createStorageSlice, type StorageSlice } from './slices/storage';
 import { createUiSlice, type UiSlice } from './slices/ui';
 
 /**
@@ -31,7 +30,6 @@ export type AppState = AuthSlice &
   ArchiveSlice &
   TrashSlice &
   SelectionSlice &
-  StorageSlice &
   ProjectsSlice &
   SportsSlice &
   LanguageSlice &
@@ -59,7 +57,6 @@ export const useStore = create<AppState>()(
         ...createArchiveSlice(...a),
         ...createTrashSlice(...a),
         ...createSelectionSlice(...a),
-        ...createStorageSlice(...a),
         ...createProjectsSlice(...a),
         ...createSportsSlice(...a),
         ...createLanguageSlice(...a),

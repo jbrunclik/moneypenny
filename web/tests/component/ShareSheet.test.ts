@@ -37,7 +37,7 @@ describe('openShareSheet', () => {
     openShareSheet(options());
 
     const sheet = document.getElementById('share-sheet') as HTMLElement;
-    expect(sheet.querySelector('.share-sheet-title')?.textContent).toBe('Share “Bikes”');
+    expect(sheet.textContent).toContain('Share Bikes');
     const names = [...sheet.querySelectorAll('.share-sheet-name')].map((n) => n.textContent);
     expect(names).toEqual(['Jiří (you)', 'Jana', 'Viktor']);
     expect(row('Jiří (you)').querySelector('.share-sheet-status')?.textContent).toBe('Owner');
@@ -74,13 +74,9 @@ describe('openShareSheet', () => {
     await vi.waitFor(() => expect(row('Jana').querySelector('button')?.textContent).toBe('Add'));
   });
 
-  it('closes on Done and on the backdrop', () => {
+  it('closes with its close button', () => {
     openShareSheet(options());
-    document.querySelector<HTMLButtonElement>('.share-sheet-done')?.click();
-    expect(document.getElementById('share-sheet')).toBeNull();
-
-    openShareSheet(options());
-    document.getElementById('share-sheet')?.click();
+    document.querySelector<HTMLButtonElement>('#share-sheet button[aria-label="Close"]')?.click();
     expect(document.getElementById('share-sheet')).toBeNull();
   });
 });

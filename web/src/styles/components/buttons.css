@@ -73,6 +73,20 @@
     background-color: var(--bg-control-hover);
 }
 
+/* Words only: an action beside the thing it acts on (Edit, Restore) */
+.btn-link {
+    background: transparent;
+    color: var(--accent-text);
+}
+
+.btn-link:hover {
+    background: var(--bg-control-hover);
+}
+
+.btn-link[hidden] {
+    display: none;
+}
+
 /* ----------------------------------------
    Compact Variant
    ----------------------------------------

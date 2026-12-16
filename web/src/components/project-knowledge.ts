@@ -1,68 +1,49 @@
 /**
- * "What Moneypenny knows" on the project page: one card with the project's
- * instructions (read, then Edit), its memory (the first few, then Show all),
- * its documents, and one Recently deleted disclosure. The memory and document
- * rows are the Data page's own (their actions and flows), shown quietly.
+ * "Knowledge" on a project's page: its instructions (read, then Edit), its
+ * memories (the first few, then Show all) and its documents. The memory and
+ * document sections are the Library's own.
  */
 import { PROJECT_LIMIT_SHOW_RATIO, PROJECT_MEMORY_PREVIEW_COUNT } from '../config';
+import type { ProjectDetail } from '../types/api';
 import { autoResizeTextarea, createElement } from '../utils/dom';
-import { BRAIN_ICON, EDIT_ICON } from '../utils/icons';
-import { renderDocumentsSections } from './kv-documents';
-import { sectionTitle } from './kv-store-parts';
-import { renderDeletedMemoriesSection, renderMemoriesSection } from './KVStorePage';
-import type { DocumentsResponse, ProjectDetail } from '../types/api';
-import type { ProjectPageCallbacks } from './ProjectPage';
+import { createDocumentSection } from './DocumentSection';
+import { sectionHead } from './KnowledgeSection';
+import { createMemorySection } from './MemorySection';
+import type { ProjectPageActions } from './ProjectPage';
 
 /** "" until the count passes PROJECT_LIMIT_SHOW_RATIO of the limit, then "54 of 60". */
 export function limitLabel(count: number, limit: number): string {
   return count > PROJECT_LIMIT_SHOW_RATIO * limit ? `${count} of ${limit}` : '';
 }
 
-/** A section heading with its quiet count, or the limit once near it. */
-function setSectionCount(section: HTMLElement, count: number, limit: number): void {
-  const title = section.querySelector('.kv-store-section-title');
-  if (!title) return;
-  title.querySelector('.project-section-count')?.remove();
-  const label = limitLabel(count, limit) || (count > 0 ? String(count) : '');
-  if (label) title.appendChild(createElement('span', { class: 'project-section-count' }, [label]));
-}
+/** A section's quiet count, or the limit once near it. */
+const countLabel =
+  (limit: number) =>
+  (count: number): string =>
+    limitLabel(count, limit) || (count > 0 ? String(count) : '');
 
 function button(label: string, variant: 'primary' | 'secondary' | 'link', onClick: () => void): HTMLButtonElement {
-  const cls = variant === 'link' ? 'project-link-btn' : `btn btn-${variant} btn-sm`;
-  const el = createElement('button', { type: 'button', class: cls }, [label]);
+  const el = createElement('button', { type: 'button', class: `btn btn-${variant} btn-sm` }, [label]);
   el.addEventListener('click', onClick);
   return el;
 }
 
-function instructionsReadView(text: string, onEdit: () => void): HTMLElement[] {
-  if (!text) {
-    return [
-      createElement('p', { class: 'project-instructions-empty' }, ['No instructions yet']),
-      button('Add', 'secondary', onEdit),
-    ];
-  }
+/** The saved text; long ones fold, with Show all when the fold cuts something. */
+function instructionsText(text: string): HTMLElement[] {
   const body = createElement('p', { class: 'project-instructions-text is-clamped' }, [text]);
-  const more = button('Show more', 'link', () => {
+  const more = button('Show all', 'link', () => {
     const clamped = body.classList.toggle('is-clamped');
-    more.textContent = clamped ? 'Show more' : 'Show less';
+    more.textContent = clamped ? 'Show all' : 'Show less';
   });
   more.hidden = true;
-  offerShowMoreWhenClamped(body, more);
-  return [body, more];
-}
-
-/**
- * The toggle shows only when the four-line clamp actually cuts the text: that
- * depends on the card's width (it changes at the layout breakpoint), so it is
- * measured once laid out and again on resize.
- */
-function offerShowMoreWhenClamped(body: HTMLElement, more: HTMLButtonElement): void {
+  // Whether it is cut depends on the column's width: measured once laid out
+  // and again on resize
   const check = (): void => {
-    if (!body.classList.contains('is-clamped')) return;
-    more.hidden = body.scrollHeight <= body.clientHeight + 1;
+    if (body.classList.contains('is-clamped')) more.hidden = body.scrollHeight <= body.clientHeight + 1;
   };
   requestAnimationFrame(check);
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(check).observe(body);
+  return [body, more];
 }
 
 function instructionsEditor(
@@ -72,8 +53,7 @@ function instructionsEditor(
   onCancel: () => void
 ): HTMLElement[] {
   const input = createElement('textarea', {
-    class: 'settings-textarea project-instructions-input',
-    placeholder: 'How the assistant should work in this project (tone, units, what to keep in mind)...',
+    class: 'field-input project-instructions-input',
     maxlength: String(limit),
     'aria-label': 'Project instructions',
   });
@@ -85,7 +65,7 @@ function instructionsEditor(
   });
   const save = button('Save', 'primary', () => {
     save.disabled = true;
-    void onSave(input.value).finally(() => {
+    void onSave(input.value.trim()).finally(() => {
       save.disabled = false;
     });
   });
@@ -93,144 +73,65 @@ function instructionsEditor(
     autoResizeTextarea(input);
     input.focus();
   });
-  return [
-    input,
-    createElement('div', { class: 'project-instructions-footer' }, [
-      count,
-      button('Cancel', 'secondary', onCancel),
-      save,
-    ]),
-  ];
+  return [input, createElement('div', { class: 'project-instructions-footer' }, [count, button('Cancel', 'secondary', onCancel), save])];
 }
 
-function renderInstructions(detail: ProjectDetail, callbacks: ProjectPageCallbacks): HTMLElement {
+function renderInstructions(detail: ProjectDetail, onSave: ProjectPageActions['onSaveInstructions']): HTMLElement {
   let saved = detail.instructions;
-  const edit = createElement('button', { type: 'button', class: 'project-link-btn project-instructions-edit' }, [
-    'Edit',
-  ]);
-  const body = createElement('div', { class: 'project-instructions-body' });
+  const section = createElement('section', { class: 'knowledge-section project-instructions' });
   const showRead = (): void => {
-    edit.hidden = !saved;
-    body.replaceChildren(...instructionsReadView(saved, showEditor));
+    const edit = button(saved ? 'Edit' : 'Add', 'link', showEditor);
+    section.replaceChildren(
+      sectionHead('Instructions', '', edit),
+      ...(saved
+        ? instructionsText(saved)
+        : [createElement('p', { class: 'knowledge-empty' }, ['Set a budget, preferences or other guidance for every chat here.'])])
+    );
   };
   const showEditor = (): void => {
-    edit.hidden = true;
-    const onSave = async (next: string): Promise<void> => {
+    const save = async (next: string): Promise<void> => {
       try {
-        await callbacks.onSaveInstructions(next);
+        await onSave(next);
       } catch {
-        return; // Surfaced by the caller; the editor keeps the text
+        return; // Said by the caller; the editor keeps the text
       }
       saved = next;
       showRead();
     };
-    body.replaceChildren(...instructionsEditor(saved, detail.instructions_limit, onSave, showRead));
+    section.replaceChildren(sectionHead('Instructions', ''), ...instructionsEditor(saved, detail.instructions_limit, save, showRead));
   };
-  edit.addEventListener('click', showEditor);
   showRead();
-  const title = sectionTitle(EDIT_ICON, 'Instructions', '');
-  title.appendChild(edit);
-  return createElement('div', { class: 'kv-store-section project-instructions' }, [title, body]);
-}
-
-/**
- * The first few memories, the rest behind "Show all N". Returns a refresh for
- * when rows go (a delete): the label counts what is left, and the button goes
- * once all fit. Once expanded, everything stays shown.
- */
-function memoryPreview(section: HTMLElement): () => void {
-  let expanded = false;
-  const all = button('', 'link', () => {
-    expanded = true;
-    refresh();
-  });
-  all.classList.add('project-memory-all');
-  const refresh = (): void => {
-    const items = [...section.querySelectorAll<HTMLElement>('.memory-item')];
-    const fold = !expanded && items.length > PROJECT_MEMORY_PREVIEW_COUNT;
-    items.forEach((item, i) => {
-      item.hidden = fold && i >= PROJECT_MEMORY_PREVIEW_COUNT;
-    });
-    if (!fold) {
-      all.remove();
-      return;
-    }
-    all.textContent = `Show all ${items.length}`;
-    if (!all.isConnected) section.appendChild(all);
-  };
-  refresh();
-  return refresh;
-}
-
-/** Keep a section's quiet count in step with its list's rows (deletes, restores). */
-function followCount(section: HTMLElement, rowSelector: string, limit: number, onChange?: () => void): void {
-  const list = section.querySelector('.kv-memories-list');
-  if (!list) return;
-  new MutationObserver(() => {
-    setSectionCount(section, list.querySelectorAll(`:scope > ${rowSelector}`).length, limit);
-    onChange?.();
-  }).observe(list, { childList: true });
-}
-
-function renderMemory(detail: ProjectDetail, callbacks: ProjectPageCallbacks): HTMLElement {
-  const authors = detail.project.shared
-    ? new Map(detail.memories.map((m) => [m.id, m.author_name ?? '']))
-    : undefined;
-  const section = renderMemoriesSection(detail.memories, callbacks, {
-    limit: detail.memory_limit,
-    emptyHint: "What the assistant learns in this project's chats is kept here, for every chat in it.",
-    authors,
-    compact: true,
-  });
-  section.classList.add('project-memory');
-  section.querySelector('.kv-store-section-title')?.replaceWith(sectionTitle(BRAIN_ICON, 'Memory', ''));
-  setSectionCount(section, detail.memories.length, detail.memory_limit);
-  const refreshPreview = memoryPreview(section);
-  followCount(section, '.memory-item', detail.memory_limit, refreshPreview);
   return section;
 }
 
-function documentsData(detail: ProjectDetail): DocumentsResponse {
-  return {
-    documents: detail.documents,
-    deleted: detail.deleted_documents,
-    limit: detail.documents_limit,
-    bytes_used: 0,
-    bytes_limit: 0,
-  };
+function authorsOf(detail: ProjectDetail, items: { id: string; author_name: string | null }[]): ReadonlyMap<string, string> | undefined {
+  return detail.project.shared ? new Map(items.map((item) => [item.id, item.author_name ?? ''])) : undefined;
 }
 
-/** Deleted memories and documents behind one disclosure; hidden while empty, its count kept live. */
-function renderDeleted(detail: ProjectDetail, callbacks: ProjectPageCallbacks, deletedDocs: HTMLElement): HTMLDetailsElement {
-  const summary = createElement('summary', { class: 'project-deleted-summary' });
-  const deletedMemories = detail.deleted_memories.length
-    ? [renderDeletedMemoriesSection(detail.deleted_memories, callbacks)]
-    : [];
-  const details = createElement('details', { class: 'project-deleted' }, [summary, ...deletedMemories, deletedDocs]);
-  const recount = (): void => {
-    const count = details.querySelectorAll('.memory-item--deleted').length;
-    const text = `Recently deleted (${count})`;
-    // Only on a change: rewriting the summary is itself a mutation it observes
-    if (summary.textContent !== text) summary.textContent = text;
-    details.hidden = count === 0;
-  };
-  recount();
-  new MutationObserver(recount).observe(details, { childList: true, subtree: true });
-  return details;
-}
-
-export function renderProjectKnowledge(detail: ProjectDetail, callbacks: ProjectPageCallbacks): HTMLElement {
-  const [documents, deletedDocs] = renderDocumentsSections(documentsData(detail), callbacks);
-  const parts: HTMLElement[] = [renderInstructions(detail, callbacks), renderMemory(detail, callbacks)];
-  if (documents) {
-    documents.querySelector('.kv-store-section-title')?.querySelector('.kv-store-section-count')?.remove();
-    setSectionCount(documents, detail.documents.length, detail.documents_limit);
-    followCount(documents, '.kv-doc-item', detail.documents_limit);
-    parts.push(documents);
-  }
-  return createElement('section', { class: 'project-knowledge', 'aria-label': 'What Moneypenny knows' }, [
-    createElement('p', { class: 'project-knowledge-eyebrow' }, ['What Moneypenny knows']),
-    ...parts,
-    ...(deletedDocs ? [renderDeleted(detail, callbacks, deletedDocs)] : []),
+export function renderProjectKnowledge(detail: ProjectDetail, actions: ProjectPageActions): HTMLElement {
+  return createElement('section', { class: 'project-knowledge', 'aria-label': 'Knowledge' }, [
+    createElement('h3', { class: 'knowledge-title project-knowledge-title' }, ['Knowledge']),
+    renderInstructions(detail, actions.onSaveInstructions),
+    createMemorySection(
+      {
+        id: 'project-memories',
+        title: 'Memories',
+        empty: 'What Moneypenny learns in these chats is kept here, for every chat in the project.',
+        countLabel: countLabel(detail.memory_limit),
+        previewCount: PROJECT_MEMORY_PREVIEW_COUNT,
+      },
+      { items: detail.memories, deleted: detail.deleted_memories, authors: authorsOf(detail, detail.memories) },
+      actions.memory
+    ),
+    createDocumentSection(
+      {
+        id: 'project-documents',
+        title: 'Documents',
+        empty: 'Ask Moneypenny to keep a document you share in a chat here.',
+        countLabel: countLabel(detail.documents_limit),
+      },
+      { items: detail.documents, deleted: detail.deleted_documents, authors: authorsOf(detail, detail.documents) },
+      actions.document
+    ),
   ]);
 }

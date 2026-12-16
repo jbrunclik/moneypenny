@@ -29,7 +29,7 @@ import { navigateToAgents } from './agents';
 import { navigateToSports } from './sports';
 import { createProjectAndOpen, moveChatFromMenu, navigateToProject, removeChatFromProject } from './projects';
 import { navigateToLanguage } from './language';
-import { navigateToStorage } from './kv-store';
+import { navigateToLibrary } from './library';
 import { openFileInNewTab, downloadFile, copyMessageContent, copyInlineContent, exportConversation } from './file-actions';
 import { chatCostNote, chatInfoActions } from './chat-info';
 import { handleQuizOptionClick, handleQuizContinue, handleQuizInputChange } from '../components/QuizBlock';
@@ -168,7 +168,7 @@ const USER_MENU_ACTIONS: ReadonlyArray<readonly [selector: string, run: () => vo
   ['#cost-history-btn', openCostHistoryFromMenu],
   [
     '#memories-btn',
-    () => void navigateToStorage().catch((error: unknown) => log.error('Failed to open storage', { error })),
+    () => void navigateToLibrary().catch((error: unknown) => log.error('Failed to open the Library', { error })),
   ],
   ['#admin-btn', openAdminFromMenu],
   ['.user-menu-archive', () => navigateToArchive()],
@@ -388,7 +388,7 @@ const MESSAGE_ACTIONS: readonly ClickAction[] = [
     run: () => {
       // A project chat's notes are about the project's memory: open its page
       const projectId = useStore.getState().currentConversation?.project_id;
-      const open = projectId ? navigateToProject(projectId) : navigateToStorage();
+      const open = projectId ? navigateToProject(projectId) : navigateToLibrary();
       void open.catch((error: unknown) => log.error('Failed to open memories', { error }));
     },
   },

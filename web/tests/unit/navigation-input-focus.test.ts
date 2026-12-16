@@ -197,8 +197,6 @@ describe('Navigation Input Visibility', () => {
       plannerConversation: null,
       commandCenterData: null,
       commandCenterLastFetch: 0,
-      storageData: null,
-      storageLastFetch: 0,
       pendingAnonymousMode: false,
       startNavigation: vi.fn(() => 1),
       isNavigationValid: vi.fn(() => true),
@@ -207,7 +205,6 @@ describe('Navigation Input Visibility', () => {
       setPlannerDashboard: vi.fn(),
       setPlannerConversation: vi.fn(),
       setCommandCenterData: vi.fn(),
-      setStorageData: vi.fn(),
       invalidatePlannerCache: vi.fn(),
       invalidateCommandCenterCache: vi.fn(),
     };

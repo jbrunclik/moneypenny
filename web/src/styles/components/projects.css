@@ -1,34 +1,22 @@
-/* Projects: the sidebar group and the project page (kv-store.css gives the
-   page its layout; these are the project's own pieces). */
+/* Projects: the sidebar group, the project page (its lists are in
+   knowledge.css) and the share dialog. */
 
-/* ---------- The project's mark (hero and new-chat screen) ---------- */
+/* ---------- The project's mark (new-chat screen) ---------- */
 
 .project-glyph {
     display: inline-grid;
     place-items: center;
     flex-shrink: 0;
-    color: var(--color-user-text);
-    background: linear-gradient(135deg, var(--color-brand-500), var(--color-purple-400));
-    box-shadow:
-        inset 0 0 0 1px var(--glass-border),
-        var(--shadow-glow-accent);
-}
-
-.project-glyph--sm {
     width: 44px;
     height: 44px;
     border-radius: var(--radius-md);
-}
-
-.project-glyph--lg {
-    width: 56px;
-    height: 56px;
-    border-radius: var(--radius-lg);
+    background: var(--accent-muted);
+    color: var(--accent-text);
 }
 
 .project-glyph svg {
-    width: 50%;
-    height: 50%;
+    width: 22px;
+    height: 22px;
 }
 
 /* ---------- Sidebar group ---------- */
@@ -96,479 +84,206 @@
     background: var(--accent);
 }
 
-/* ---------- Project page: the hero ---------- */
+/* ---------- The project page's bar: who can see it, Share ---------- */
 
-.project-hero {
+.project-meta {
     display: flex;
-    align-items: flex-start;
-    gap: var(--space-4);
-    padding-block: var(--space-4) var(--space-6);
-}
-
-.project-hero-title {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    flex: 1;
-    min-width: 0;
-}
-
-.project-name {
-    margin: 0;
-    font-family: var(--font-family-display);
-    font-size: var(--font-size-4xl);
-    font-weight: 600;
-    line-height: 1.15;
-    letter-spacing: -0.01em;
-    color: var(--text-primary);
-    overflow-wrap: anywhere;
-}
-
-/* The owner renames in place, like a chat title */
-.project-name.renameable {
-    cursor: text;
-}
-
-.project-name-input {
-    font: inherit;
-    color: inherit;
-    background: var(--bg-secondary);
-    border: 1px solid var(--accent);
-    border-radius: var(--radius-xs);
-    padding: 2px var(--space-2);
-    width: 100%;
-    max-width: 360px;
-    outline: none;
-}
-
-.project-hero-meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-    font-size: var(--font-size-sm);
-    color: var(--text-muted);
-}
-
-.project-hero-part::before {
-    content: "·";
-    margin-right: var(--space-2);
-    color: var(--border);
-}
-
-.project-members {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    font-size: var(--font-size-sm);
-    color: var(--text-secondary);
-}
-
-/* The owner's avatars + members open the share sheet */
-.project-members-btn {
-    background: none;
-    border: none;
-    padding: 0;
-    font-family: inherit;
-    cursor: pointer;
-}
-
-.project-members-btn:hover {
-    color: var(--accent-text);
-}
-
-.project-avatars {
-    display: inline-flex;
-}
-
-.project-avatar {
-    display: inline-grid;
-    place-items: center;
-    width: 24px;
-    height: 24px;
-    border-radius: var(--radius-full);
-    background-color: var(--bg-user);
-    color: var(--color-user-text);
-    font-size: 0.625rem;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    box-shadow: 0 0 0 2px var(--bg-primary);
-}
-
-.project-avatar + .project-avatar {
-    margin-left: -6px;
-}
-
-.project-avatar--more {
-    background-color: var(--bg-tertiary);
-    color: var(--text-secondary);
-}
-
-.project-hero-actions {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    flex-shrink: 0;
-}
-
-.project-share,
-.project-more {
-    display: inline-flex;
     align-items: center;
     gap: var(--space-1-5);
+    margin: 0;
+    font-size: var(--font-size-sm);
+    color: var(--text-secondary);
 }
 
-.project-more {
-    padding-inline: var(--space-2);
-}
-
-.project-share svg,
-.project-more svg {
-    width: 16px;
-    height: 16px;
+.project-meta-icon,
+.project-share-icon {
+    display: inline-flex;
     flex-shrink: 0;
 }
 
-/* Narrow: a smaller glyph and title; Share keeps only its icon */
-@media (max-width: 768px) {
-    .project-hero {
-        gap: var(--space-3);
-        padding-block: var(--space-2) var(--space-5);
-    }
-
-    .project-hero .project-glyph--lg {
-        width: 44px;
-        height: 44px;
-        border-radius: var(--radius-md);
-    }
-
-    .project-name {
-        font-size: var(--font-size-3xl);
-    }
-
-    .project-share-label,
-    .project-hero-last {
-        display: none;
-    }
-
-    .project-share {
-        padding-inline: var(--space-2);
-    }
+.project-meta-icon svg {
+    width: 14px;
+    height: 14px;
 }
 
-/* ---------- Project page: layout ---------- */
+.project-meta-members {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
 
-/* Wider than the chat column: chats and what Moneypenny knows side by side */
-.project-page.kv-store {
-    max-width: min(1040px, 100%);
+.project-meta-chats {
+    flex-shrink: 0;
+}
+
+.project-meta-chats::before {
+    content: "·";
+    margin-right: var(--space-1-5);
+}
+
+.project-share {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.project-share-icon svg {
+    width: 18px;
+    height: 18px;
+}
+
+/* ---------- The project page: chats beside knowledge ---------- */
+
+.project-page {
     container-type: inline-size;
+}
+
+.project-scope {
+    display: flex;
+    gap: var(--space-3);
+    margin-bottom: var(--space-6);
+    font-size: var(--font-size-sm);
+    line-height: 1.5;
+    color: var(--text-secondary);
+}
+
+.project-scope p {
+    margin: 0;
+}
+
+.project-scope strong {
+    font-weight: 550;
+    color: var(--text-primary);
+}
+
+.project-scope-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    padding-top: 1px;
+}
+
+.project-scope-icon svg {
+    width: 18px;
+    height: 18px;
 }
 
 .project-layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-6);
-}
-
-@container (min-width: 880px) {
-    .project-layout {
-        grid-template-columns: minmax(0, 1fr) 340px;
-        gap: var(--space-8);
-        align-items: start;
-    }
-}
-
-.project-chats {
-    margin: 0;
-    min-width: 0;
 }
 
 .project-more-chats {
     margin-top: var(--space-3);
 }
 
-/* The section's count, quiet like the card's */
-.project-chats .kv-store-section-count {
-    padding: 0;
-    background: none;
-}
-
+/* The sidebar's rows, at the page's own edge */
 .project-chat-list .conversation-group-label:first-child {
     padding-top: 0;
 }
 
-.project-chats .empty-state {
-    align-items: flex-start;
-    padding: var(--space-2) 0;
-    text-align: left;
+/* The titles start at the page's edge; the hover fill reaches past it */
+.project-chat-list {
+    margin-right: calc(-1 * var(--space-3));
+    margin-left: calc(-1 * var(--space-3));
 }
 
-.project-chats .empty-state__icon {
-    display: none;
+.project-view-switch {
+    margin-bottom: var(--space-5);
 }
 
-/* ---------- What Moneypenny knows: one raised card ---------- */
-
-.project-knowledge {
-    --knowledge-gap: var(--space-5);
-    align-self: start;
-    background: var(--bg-secondary);
-    border: 1px solid var(--border-light);
-    border-radius: var(--radius-lg);
-    padding: var(--space-5);
-    box-shadow: var(--shadow-sm);
+.project-knowledge > .knowledge-section + .knowledge-section {
+    margin-top: var(--space-6);
 }
 
-.project-knowledge-eyebrow {
-    margin: 0 0 var(--knowledge-gap);
-    font-size: var(--font-size-xs);
+/* Under the column's own title, its sections are labels */
+.project-knowledge > .knowledge-section .knowledge-title {
+    font-family: inherit;
+    font-size: var(--font-size-ui);
     font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--text-muted);
+    letter-spacing: 0;
 }
 
-/* Sub-sections: one hairline between each, the same gap above and below it */
-.project-knowledge > .kv-store-section {
-    margin: 0;
+.project-knowledge .knowledge-statement {
+    font-size: var(--font-size-ui);
 }
 
-.project-knowledge > .kv-store-section + .kv-store-section,
-.project-knowledge > .project-deleted {
-    margin-top: var(--knowledge-gap);
-    padding-top: var(--knowledge-gap);
-    border-top: 1px solid var(--border-light);
+.project-knowledge .page-row {
+    padding: var(--space-2-5) 0;
 }
 
-.project-knowledge .kv-store-section-title {
-    margin-bottom: var(--space-2-5);
-    font-size: var(--font-size-sm);
-    color: var(--text-secondary);
-}
-
-.project-knowledge .kv-store-section-title .section-icon svg {
-    width: 16px;
-    height: 16px;
-}
-
-/* The shared rows' own pill count is replaced by a quiet one */
-.project-knowledge .kv-store-section-count {
-    display: none;
-}
-
-.project-section-count {
-    font-weight: 500;
-    color: var(--text-muted);
-}
-
-/* A text button: Edit, Show more, Show all */
-.project-link-btn {
-    padding: 0;
-    background: none;
-    border: none;
-    font: inherit;
-    font-size: var(--font-size-sm);
-    font-weight: 500;
-    color: var(--accent-text);
-    cursor: pointer;
-}
-
-.project-link-btn:hover {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-}
-
-.project-instructions-edit {
-    margin-left: auto;
+.project-instructions .btn-link {
+    justify-self: start;
 }
 
 .project-instructions-text {
     margin: 0;
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-ui);
     line-height: 1.55;
-    color: var(--text-secondary);
+    color: var(--text-primary);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
 
 .project-instructions-text.is-clamped {
     display: -webkit-box;
-    -webkit-line-clamp: 4;
+    -webkit-line-clamp: 6;
     -webkit-box-orient: vertical;
     overflow: hidden;
 }
 
-.project-instructions-body {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-2);
-}
-
-.project-instructions-empty {
-    margin: 0;
-    font-size: var(--font-size-sm);
-    color: var(--text-muted);
-}
-
 .project-instructions-input {
-    width: 100%;
-    min-height: 96px;
-    box-sizing: border-box;
+    min-height: 120px;
     resize: none;
 }
 
 .project-instructions-footer {
     display: flex;
-    align-self: stretch;
     justify-content: flex-end;
     align-items: center;
     gap: var(--space-2);
-    font-size: var(--font-size-xs);
-    color: var(--text-muted);
+    margin-top: var(--space-3);
+    font-size: var(--font-size-sm);
+    color: var(--text-secondary);
+}
+
+.project-instructions-footer .btn {
+    width: auto;
 }
 
 .project-instructions-count {
     margin-right: auto;
 }
 
-/* Memory and documents: quiet rows, a bullet instead of a card each */
-.project-knowledge .kv-memories-list {
-    gap: 0;
-}
-
-.project-knowledge .memory-item {
-    position: relative;
-    gap: var(--space-1);
-    padding: var(--space-2) 0 var(--space-2) var(--space-4);
-    background: none;
-    border: none;
-    border-radius: 0;
-}
-
-.project-knowledge .memory-item:hover {
-    background: none;
-}
-
-/* Past the preview: .memory-item's display: flex would beat the attribute */
-.project-knowledge .memory-item[hidden] {
-    display: none;
-}
-
-.project-knowledge .memory-item + .memory-item {
-    border-top: 1px solid var(--border-light);
-}
-
-.project-memory .memory-item::before {
-    content: "";
-    position: absolute;
-    left: var(--space-1);
-    top: calc(var(--space-2) + 0.6em);
-    width: 5px;
-    height: 5px;
-    border-radius: var(--radius-full);
-    background: var(--accent-text);
-}
-
-.project-knowledge .kv-doc-item,
-.project-knowledge .kv-doc-deleted {
-    padding-left: 0;
-}
-
-.project-knowledge .memory-item--protected {
-    border-left: none;
-}
-
-.project-knowledge .memory-meta {
-    margin-top: 0;
-}
-
-.project-knowledge .memory-meta:empty {
-    display: none;
-}
-
-/* Row actions: on touch always shown (muted) in the row; with a pointer they
-   take no width (the text runs the full row) and appear over its end on
-   hover, on the card's own surface (a protected memory says so in its meta
-   line, so its lock needn't stay up) */
-@media (hover: hover) {
-    .project-knowledge .memory-content-row {
-        position: relative;
+@container (min-width: 680px) {
+    .project-view-switch {
+        display: none;
     }
 
-    .project-knowledge .memory-content-row > button {
-        position: absolute;
-        top: calc(-1 * var(--space-0-5));
-        opacity: 0;
-        background: var(--bg-secondary);
-        transition: opacity var(--transition-fast);
+    .project-layout {
+        grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+        gap: var(--space-8);
+        align-items: start;
     }
 
-    .project-knowledge .memory-content-row > button:nth-last-child(1) {
-        right: 0;
+    .project-knowledge {
+        padding-left: var(--space-6);
+        border-left: 1px solid var(--border-light);
     }
 
-    .project-knowledge .memory-content-row > button:nth-last-child(2) {
-        right: var(--space-6);
-    }
-
-    .project-knowledge .memory-content-row > button:nth-last-child(3) {
-        right: var(--space-12);
-    }
-
-    .project-knowledge .memory-item:hover .memory-content-row > button,
-    .project-knowledge .memory-content-row > button:focus-visible,
-    .project-knowledge .memory-history[aria-expanded="true"] {
-        opacity: 1;
+    .project-knowledge-title {
+        min-height: 36px;
     }
 }
 
-/* Empty sub-sections: the hint as one quiet line */
-.project-knowledge .empty-state {
-    align-items: flex-start;
-    padding: 0;
-    text-align: left;
-}
-
-.project-knowledge .empty-state__icon,
-.project-knowledge .empty-state__title {
-    display: none;
-}
-
-.project-knowledge .empty-state__hint {
-    max-width: none;
-    color: var(--text-muted);
-}
-
-.project-memory-all {
-    margin-top: var(--space-2);
-}
-
-/* Recently deleted: collapsed under the sub-sections */
-.project-deleted-summary {
-    font-size: var(--font-size-sm);
-    font-weight: 500;
-    color: var(--text-muted);
-    cursor: pointer;
-}
-
-.project-deleted[open] .project-deleted-summary {
-    margin-bottom: var(--space-3);
-}
-
-.project-deleted .kv-store-section {
-    margin-bottom: var(--space-3);
-}
-
-.project-deleted .kv-store-section-title {
-    font-size: var(--font-size-xs);
-    color: var(--text-muted);
-}
-
-.memory-author {
-    font-size: var(--font-size-xs);
-    font-weight: 600;
-    color: var(--text-secondary);
+/* One at a time, picked by the switch */
+@container (max-width: 679.98px) {
+    .project-page[data-view="chats"] .project-knowledge,
+    .project-page[data-view="knowledge"] .project-chats,
+    .project-knowledge-title {
+        display: none;
+    }
 }
 
 /* ---------- Chat header: the chat's project ---------- */
@@ -599,11 +314,6 @@
     height: 14px;
 }
 
-/* Sections without a count show no empty pill */
-.project-page .kv-store-section-count:empty {
-    display: none;
-}
-
 /* ---------- A chat's project, where it is not obvious (Pinned, Archive, search) ---------- */
 
 .conversation-project {
@@ -623,44 +333,13 @@
     height: 12px;
 }
 
-/* ---------- Share sheet: who has access, Add / Remove per person ---------- */
-
-.share-sheet {
-    gap: 0;
-}
-
-.share-sheet-title {
-    margin: 0;
-    padding: var(--space-3) var(--space-3) var(--space-1);
-    font-size: var(--font-size-md);
-    font-weight: 600;
-    color: var(--text-primary);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
+/* ---------- Share: who has access, Add / Remove per person ---------- */
 
 .share-sheet-hint {
-    margin: 0;
-    padding: 0 var(--space-3) var(--space-3);
-    font-size: var(--font-size-sm);
-    line-height: 1.4;
-    color: var(--text-muted);
-}
-
-.share-sheet-list {
-    display: flex;
-    flex-direction: column;
-    max-height: 60vh;
-    overflow-y: auto;
-}
-
-.share-sheet-row {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    min-height: 56px;
-    padding: var(--space-2) var(--space-3);
+    margin: 0 0 var(--space-3);
+    font-size: var(--font-size-ui);
+    line-height: 1.5;
+    color: var(--text-secondary);
 }
 
 .share-sheet-avatar {
@@ -683,42 +362,29 @@
 }
 
 .share-sheet-text {
-    display: flex;
-    flex-direction: column;
+    display: grid;
     flex: 1;
     min-width: 0;
 }
 
 .share-sheet-name {
-    color: var(--text-primary);
     overflow: hidden;
+    color: var(--text-primary);
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
 .share-sheet-status {
-    font-size: var(--font-size-xs);
-    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+    color: var(--text-secondary);
 }
 
 .share-sheet-action {
     flex-shrink: 0;
-    min-width: 76px;
-    justify-content: center;
-}
-
-.share-sheet-action--add {
-    background-color: var(--accent-muted);
-    color: var(--accent-text);
-    font-weight: 600;
-}
-
-.share-sheet-action--add:hover {
-    background-color: var(--accent);
-    color: white;
+    width: auto;
+    min-width: 84px;
 }
 
 .share-sheet-action:disabled {
-    opacity: 0.6;
     cursor: progress;
 }

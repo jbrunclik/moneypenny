@@ -46,7 +46,7 @@ class MemoryWrite:
     project_id: str | None = None
 
 
-# A memory row the user may change from the Data page or a project page: their
+# A memory row the user may change from the Library or a project page: their
 # personal one, or one of a live project they are a member of
 _VISIBLE_SQL = """((user_id = ? AND project_id IS NULL) OR project_id IN (
     SELECT pm.project_id FROM project_members pm JOIN projects p ON p.id = pm.project_id

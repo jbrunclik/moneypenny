@@ -1,5 +1,5 @@
 /**
- * Visual regression tests for K/V Store (Data Management) page.
+ * Visual: the Library - memories, documents and the app's own data.
  */
 import { test, expect } from '../global-setup';
 import { pageSettled } from '../e2e/waits';
@@ -105,11 +105,23 @@ async function seedDocuments(page: import('@playwright/test').Page): Promise<voi
   }
 }
 
+async function openLibrary(page: import('@playwright/test').Page): Promise<void> {
+  await page.goto('/#/storage');
+  await page.waitForSelector('.library-page .knowledge-section');
+  await pageSettled(page);
+}
+
 async function openDocuments(page: import('@playwright/test').Page): Promise<void> {
   await setupStoragePage(page, { memories: [], namespaces: [] });
   await seedDocuments(page);
-  await page.goto('/#/storage');
-  await page.waitForSelector('.kv-doc-item');
+  await openLibrary(page);
+}
+
+async function openAppData(page: import('@playwright/test').Page): Promise<void> {
+  await setupStoragePage(page, { memories: [] });
+  await openLibrary(page);
+  await page.locator('.app-data-group summary').first().click();
+  await page.waitForSelector('.app-data-entry');
   await pageSettled(page);
 }
 
@@ -134,136 +146,47 @@ const HISTORY_MEMORIES = [
   },
 ];
 
-async function openMemoryHistory(page: import('@playwright/test').Page): Promise<void> {
+async function openPreviousVersion(page: import('@playwright/test').Page): Promise<void> {
   await setupStoragePage(page, { memories: HISTORY_MEMORIES as typeof MOCK_MEMORIES, namespaces: [] });
-  await page.goto('/#/storage');
-  await page.waitForSelector('.kv-store');
-  await page.locator('.memory-history').click();
-  await page.waitForSelector('.memory-previous');
+  await openLibrary(page);
+  await page.locator('.knowledge-more').last().click();
+  await page.getByRole('menuitem', { name: 'Show previous version' }).click();
+  await page.waitForSelector('#memory-previous');
   await pageSettled(page);
 }
 
-test.describe('Visual: Storage Page - Desktop', () => {
-  test('memory with a last day and its previous version', async ({ page }) => {
-    await openMemoryHistory(page);
-    await expect(page.locator('.main')).toHaveScreenshot('storage-page-memory-history.png');
-  });
+for (const [name, viewport] of [
+  ['desktop', { width: 1280, height: 800 }],
+  ['mobile', { width: 375, height: 667 }],
+] as const) {
+  test.describe(`Visual: Library (${name})`, () => {
+    test.use({ viewport });
 
-  test('saved documents', async ({ page }) => {
-    await openDocuments(page);
-    await expect(page.locator('.main')).toHaveScreenshot('storage-page-documents.png');
-  });
-
-  test('storage page with data', async ({ page }) => {
-    await setupStoragePage(page);
-
-    await page.goto('/#/storage');
-    await page.waitForSelector('.kv-store');
-    await pageSettled(page);
-
-    await expect(page.locator('.main')).toHaveScreenshot('storage-page-with-data.png');
-  });
-
-  test('storage page empty state', async ({ page }) => {
-    await setupStoragePage(page, {
-      memories: [],
-      namespaces: [],
+    test('memories, documents and app data', async ({ page }) => {
+      await setupStoragePage(page);
+      await openLibrary(page);
+      await expect(page.locator('.main')).toHaveScreenshot(`library-${name}.png`);
     });
 
-    await page.goto('/#/storage');
-    await page.waitForSelector('.kv-store');
-    await pageSettled(page);
-
-    await expect(page.locator('.main')).toHaveScreenshot('storage-page-empty.png');
-  });
-
-  test('storage page memories only', async ({ page }) => {
-    await setupStoragePage(page, {
-      namespaces: [],
+    test('empty', async ({ page }) => {
+      await setupStoragePage(page, { memories: [], namespaces: [] });
+      await openLibrary(page);
+      await expect(page.locator('.main')).toHaveScreenshot(`library-empty-${name}.png`);
     });
 
-    await page.goto('/#/storage');
-    await page.waitForSelector('.kv-store');
-    await pageSettled(page);
-
-    await expect(page.locator('.main')).toHaveScreenshot('storage-page-memories-only.png');
-  });
-
-  test('storage page kv only', async ({ page }) => {
-    await setupStoragePage(page, {
-      memories: [],
+    test('saved documents', async ({ page }) => {
+      await openDocuments(page);
+      await expect(page.locator('.main')).toHaveScreenshot(`library-documents-${name}.png`);
     });
 
-    await page.goto('/#/storage');
-    await page.waitForSelector('.kv-store');
-    await pageSettled(page);
+    test("a memory's previous version", async ({ page }) => {
+      await openPreviousVersion(page);
+      await expect(page).toHaveScreenshot(`library-previous-version-${name}.png`);
+    });
 
-    await expect(page.locator('.main')).toHaveScreenshot('storage-page-kv-only.png');
+    test('an open group of app data', async ({ page }) => {
+      await openAppData(page);
+      await expect(page.locator('.main')).toHaveScreenshot(`library-app-data-${name}.png`);
+    });
   });
-
-  test('expanded namespace shows keys with JSON highlighting', async ({ page }) => {
-    await setupStoragePage(page);
-
-    await page.goto('/#/storage');
-    await page.waitForSelector('.kv-store');
-
-    // Expand the fitness namespace
-    await page.locator('.kv-namespace-title-row').first().click();
-    await page.waitForSelector('.kv-keys-list');
-    await pageSettled(page);
-
-    await expect(page.locator('.main')).toHaveScreenshot('storage-page-expanded-namespace.png');
-  });
-
-  test('memory delete confirmation dialog', async ({ page }) => {
-    await setupStoragePage(page);
-
-    await page.goto('/#/storage');
-    await page.waitForSelector('.kv-store');
-
-    // Click first memory delete button
-    await page.locator('.memory-delete').first().click();
-    await page.waitForSelector('.modal-container:not(.modal-hidden)');
-    await pageSettled(page);
-
-    await expect(page).toHaveScreenshot('storage-page-delete-confirm.png', { fullPage: true });
-  });
-});
-
-test.describe('Visual: Storage Page - Mobile', () => {
-  test.use({ viewport: { width: 375, height: 667 } });
-
-  test('memory history mobile view', async ({ page }) => {
-    await openMemoryHistory(page);
-    await expect(page.locator('.main')).toHaveScreenshot('storage-page-mobile-memory-history.png');
-  });
-
-  test('saved documents mobile view', async ({ page }) => {
-    await openDocuments(page);
-    await expect(page.locator('.main')).toHaveScreenshot('storage-page-mobile-documents.png');
-  });
-
-  test('storage page mobile view', async ({ page }) => {
-    await setupStoragePage(page);
-
-    await page.goto('/#/storage');
-    await page.waitForSelector('.kv-store');
-    await pageSettled(page);
-
-    await expect(page.locator('.main')).toHaveScreenshot('storage-page-mobile.png');
-  });
-
-  test('storage page mobile expanded namespace', async ({ page }) => {
-    await setupStoragePage(page);
-
-    await page.goto('/#/storage');
-    await page.waitForSelector('.kv-store');
-
-    // Expand the fitness namespace
-    await page.locator('.kv-namespace-title-row').first().click();
-    await page.waitForSelector('.kv-keys-list');
-    await pageSettled(page);
-
-    await expect(page.locator('.main')).toHaveScreenshot('storage-page-mobile-expanded.png');
-  });
-});
+}

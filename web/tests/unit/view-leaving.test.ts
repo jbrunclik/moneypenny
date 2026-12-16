@@ -32,7 +32,7 @@ vi.mock('@/core/conversation-switch', () => ({
   switchToConversation: vi.fn(),
   setAgentHeaderActions: vi.fn(),
 }));
-vi.mock('@/core/kv-store', () => ({ leaveStorageView: vi.fn() }));
+vi.mock('@/core/library', () => ({ leaveLibraryView: vi.fn() }));
 vi.mock('@/core/toolbar', () => ({
   updateConversationCost: vi.fn(() => Promise.resolve()),
   updateAnonymousButtonState: vi.fn(),

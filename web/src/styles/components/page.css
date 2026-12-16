@@ -20,6 +20,11 @@
     }
 }
 
+/* Jumping to the newest message is for chats */
+.main:has(#messages > .page:only-child) .scroll-to-bottom {
+    display: none;
+}
+
 /* ----------------------------------------
    Rows
    ---------------------------------------- */
@@ -40,6 +45,39 @@
 
 .page-row + .page-row {
     border-top: 1px solid var(--border-light);
+}
+
+/* ----------------------------------------
+   One of a few views, picked by a segment
+   ---------------------------------------- */
+
+.segments {
+    display: grid;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+    padding: 3px;
+    border-radius: var(--radius-md);
+    background: var(--bg-control);
+}
+
+.segment {
+    min-height: 38px;
+    padding: 0 var(--space-3);
+    background: transparent;
+    border: none;
+    border-radius: var(--radius-pill);
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: var(--font-size-ui);
+    font-weight: 550;
+    cursor: pointer;
+    transition: background-color var(--transition-fast);
+}
+
+.segment[aria-pressed="true"] {
+    background: var(--bg-segment);
+    box-shadow: var(--shadow-sm);
+    color: var(--text-primary);
 }
 
 /* ----------------------------------------

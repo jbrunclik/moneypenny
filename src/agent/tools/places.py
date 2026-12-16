@@ -153,7 +153,7 @@ def save_place(name: str, address: str) -> str:
     Returns:
         Confirmation with the resolved address, or an error message.
         Saved places work as `near`/`origin`/`destination` in
-        search_places/get_route. The user can view/delete them on the Data page.
+        search_places/get_route. The user can view/delete them in the Library.
     """
     _, user_id = get_conversation_context()
     if not user_id:

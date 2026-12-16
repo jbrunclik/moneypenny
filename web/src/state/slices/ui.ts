@@ -58,6 +58,8 @@ export interface UiSlice extends UiSessionData {
   defaultModel: string;
 
   // UI State
+  /** The Library is open (the other views' flags live in their own slices) */
+  isStorageView: boolean;
   isSidebarOpen: boolean;
   streamingEnabled: boolean;
 
@@ -248,6 +250,7 @@ export const createUiSlice: AppSlice<UiSlice> = (set, get) => ({
   ...initialUiSessionData(),
   models: [],
   defaultModel: 'fast',
+  isStorageView: false,
   isSidebarOpen: false,
   streamingEnabled: true,
   uploadConfig: DEFAULT_UPLOAD_CONFIG,

@@ -44,12 +44,12 @@ for (const viewport of [
 
       await page.click('#user-menu-btn');
       await page.click('#new-project-btn');
-      await page.locator('.modal-input').fill('Bikes');
-      await page.locator('.modal-confirm').click();
+      await page.locator('#new-project-dialog input').fill('Bikes');
+      await page.getByRole('button', { name: 'Create project' }).click();
 
       const projectPage = page.locator('.project-page');
-      await expect(projectPage.locator('.project-name')).toHaveText('Bikes');
-      await expect(projectPage).toContainText('No chats yet');
+      await expect(page.locator('#chat-header .chat-header-title')).toHaveText('Bikes');
+      await expect(projectPage).toContainText('Start your first chat');
       await expect(page).toHaveURL(/#\/projects\//);
 
       // The page's own composer starts a chat in the project
@@ -90,7 +90,7 @@ for (const viewport of [
 
       // Back on the project page: the unsaved chat has no row; New Chat brings it back
       await page.goto(`/#/projects/${id}`);
-      await expect(projectPage).toContainText('No chats yet');
+      await expect(projectPage).toContainText('Start your first chat');
       await openSidebar(page);
       await page.click('#new-chat-btn');
       await expect(page.locator('#message-input')).toHaveValue('Half-typed tyre question');
@@ -150,7 +150,7 @@ for (const viewport of [
       await page.goto(`/#/projects/${id}`);
       await appReady(page);
 
-      const name = page.locator('.project-page .project-name');
+      const name = page.locator('#chat-header .chat-header-title');
       await name.click();
       await name.locator('input').fill('Kola');
       await name.locator('input').press('Enter');
@@ -220,8 +220,8 @@ for (const viewport of [
       }
       await page.click('#selection-move');
       await page.locator('.action-sheet-item', { hasText: 'New project' }).click();
-      await page.locator('.modal-input').fill('Bikes');
-      await page.locator('.modal-confirm').click();
+      await page.locator('#new-project-dialog input').fill('Bikes');
+      await page.getByRole('button', { name: 'Create project' }).click();
 
       await expect(page.locator('#selection-bar')).toBeHidden();
       await expect(page.locator('#conversations-list [data-conv-id]')).toHaveCount(1);
@@ -237,7 +237,9 @@ for (const viewport of [
       await page.goto(`/#/projects/${id}`);
       await appReady(page);
       const knowledge = page.locator('.project-knowledge');
-      await expect(knowledge.locator('.project-instructions-empty')).toHaveText('No instructions yet');
+      // Phones show the chats first
+      if (viewport.name === 'mobile') await page.getByRole('button', { name: 'Knowledge', exact: true }).click();
+      await expect(knowledge.locator('.project-instructions')).toContainText('Set a budget, preferences');
       await knowledge.getByRole('button', { name: 'Add', exact: true }).click();
       await knowledge.locator('.project-instructions-input').fill('Metric units, prices in CZK');
       await knowledge.getByRole('button', { name: 'Save', exact: true }).click();

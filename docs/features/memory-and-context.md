@@ -71,10 +71,9 @@ The LLM can learn and remember facts about the user across conversations for per
    are in `tests/fixtures/prompt_snapshots/dynamic-standard.txt` and `sizes.txt`
 3. **Writes**: the model calls `manage_memory`, which validates the whole batch, writes it
    in one transaction, and reports the outcome so the model can correct course
-4. **Management**: users view/delete/protect memories on the **Data page**
-   ([`KVStorePage.ts`](../../web/src/components/KVStorePage.ts)), reached via the
-   "Memories & Storage" button in the sidebar. (The old `MemoriesPopup` was removed — the
-   memories UI now lives on the Data page alongside the K/V namespaces.)
+4. **Management**: users view, delete and protect memories in the **Library**
+   (`#/storage`, "Library" in the user menu), which also holds the saved documents and
+   the app's own data (the K/V namespaces)
 
 ### Memory Operations
 
@@ -195,7 +194,7 @@ Additional guards:
 - **`previous_content`**: a trigger (`user_memories_keep_previous`, migration 0099)
   keeps the text a memory had before its last content change, whoever wrote it (the
   agent, defrag, the background review, instructions moves). `search_memory` by id
-  shows it as "previous text"; the Data page has a history button on such a memory
+  shows it as "previous text"; the Library offers "Show previous version" in such a memory's menu
   with "Restore this version" (`POST /api/memories/<id>/restore-previous`). The two
   texts swap, so a restore can itself be undone. One level only.
 
@@ -282,8 +281,17 @@ outside production. Backfill for pre-existing rows, one model at a time
 - [config.py](../../src/config.py) - the settings tabled above
 
 **Frontend:**
-- [KVStorePage.ts](../../web/src/components/KVStorePage.ts) - the Data page: memory list, delete,
-  protect, and a "Recently deleted" section with restore
+- [LibraryPage.ts](../../web/src/components/LibraryPage.ts) - the Library's sections and the
+  links to them in the top bar; [core/library.ts](../../web/src/core/library.ts) opens and loads
+  it. Each part loads on its own: one that fails shows an error with Try again in its place
+- [KnowledgeSection.ts](../../web/src/components/KnowledgeSection.ts) - what the memory and the
+  document list share (a project's page shows the same two): rows with a More menu, Delete
+  without a question but with Undo, "Recently deleted" folded under the list with Restore.
+  [MemorySection.ts](../../web/src/components/MemorySection.ts) and
+  [DocumentSection.ts](../../web/src/components/DocumentSection.ts) say what a row holds;
+  [core/knowledge.ts](../../web/src/core/knowledge.ts) makes the API calls
+- [AppDataSection.ts](../../web/src/components/AppDataSection.ts) - the K/V namespaces, loaded
+  when opened; deleting there is final, so it asks first
 - [api/memories.ts](../../web/src/api/memories.ts) - `memories.*` API methods
 - [api.ts](../../web/src/types/api.ts) - `Memory`, `MemoriesResponse` types
 - [tool_display.py](../../src/agent/tool_display.py) - memory writes appear in the tool trace
@@ -437,7 +445,7 @@ opens the original when a chat needs it (Nov 24 2026). Design:
 - **Expiry is date-based only**: the nightly sweep deletes what is past its end date, and a
   replacement retires the old version. No AI judges a document stale - deleting a
   contract by mistake costs far more than keeping one too long.
-- **No expiry notification** (the user's choice): Recently deleted on the Data page is the
+- **No expiry notification** (the user's choice): Recently deleted in the Library is the
   safety net.
 - **One list, no search yet**: every live, unexpired document is listed each turn (the cap
   bounds it); no RAG or `search_documents` until libraries get big.
@@ -532,15 +540,13 @@ after the memory expiry and purge, for all users, before any LLM work (skipped w
 
 Restoring an expired document drops its past end date, or the next sweep would delete it again.
 
-### Data page and API
+### Library and API
 
-The Data page shows a **Documents** section between Memories and K/V storage
-([kv-documents.ts](../../web/src/components/kv-documents.ts)): title, file name and size,
-summary, "Use for", an Until/Expired badge, Download and Delete. Below it there is
-"Recently deleted documents" with Restore (a delete or restore moves the row between
-the two lists at once; a failed one stays put with an error toast), and an EmptyState ("No documents yet") when
-the library is empty. Uploading or editing on the page is not supported: saving goes
-through chat, where the agent writes the summary.
+The Library shows a **Documents** section between the memories and the app data
+([DocumentSection.ts](../../web/src/components/DocumentSection.ts)): title, "Keep until" /
+"Expired" or when it was saved, and the size, with Download in the row. The title opens its
+details (what it holds, what it is used for, the file name). Uploading or editing there is
+not supported: saving goes through chat, where the agent writes the summary.
 
 [routes/documents.py](../../src/api/routes/documents.py) (schemas in
 [schemas/documents.py](../../src/api/schemas/documents.py)):
@@ -591,7 +597,7 @@ user ([evals.md](../testing/evals.md#case-format)).
 - [models/documents.py](../../src/db/models/documents.py) - `DocumentMixin`: add (with replace), update, soft delete, restore, usage, expire, purge
 - [tools/documents.py](../../src/agent/tools/documents.py) - `manage_documents`, `open_document`
 - [prompt_documents.py](../../src/agent/prompt_documents.py), [prompt_texts/documents.py](../../src/agent/prompt_texts/documents.py) - list and instructions
-- [routes/documents.py](../../src/api/routes/documents.py), [api/documents.ts](../../web/src/api/documents.ts), [kv-documents.ts](../../web/src/components/kv-documents.ts)
+- [routes/documents.py](../../src/api/routes/documents.py), [api/documents.ts](../../web/src/api/documents.ts), [DocumentSection.ts](../../web/src/components/DocumentSection.ts)
 
 ### Testing
 
@@ -599,7 +605,7 @@ user ([evals.md](../testing/evals.md#case-format)).
 - [test_prompt_documents.py](../../tests/unit/test_prompt_documents.py) - the list line and its omission
 - [test_db_documents.py](../../tests/integration/test_db_documents.py), [test_routes_documents.py](../../tests/integration/test_routes_documents.py)
 - [test_defragment_memories.py](../../tests/unit/test_defragment_memories.py) - `sweep_documents`
-- [kv-documents.test.ts](../../web/tests/component/kv-documents.test.ts), [documents.spec.ts](../../web/tests/e2e/documents.spec.ts), [kv-store.visual.ts](../../web/tests/visual/kv-store.visual.ts)
+- [library-page.test.ts](../../web/tests/component/library-page.test.ts), [documents.spec.ts](../../web/tests/e2e/documents.spec.ts), [library.visual.ts](../../web/tests/visual/library.visual.ts)
 
 ---
 

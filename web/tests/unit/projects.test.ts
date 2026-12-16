@@ -50,7 +50,6 @@ vi.mock('@/components/messages', () => ({
   cleanupNewerMessagesScrollListener: vi.fn(),
 }));
 vi.mock('@/components/ModelSelector', () => ({ renderModelDropdown: vi.fn() }));
-vi.mock('@/components/ChatHeader', () => ({ renderChatHeader: vi.fn() }));
 vi.mock('@/components/WelcomeMessage', () => ({ createWelcomeMessage: vi.fn(() => document.createElement('div')) }));
 const input = vi.hoisted(() => ({ restoreDraft: vi.fn(), placeholder: vi.fn(), showArea: vi.fn(), flush: vi.fn(), clear: vi.fn() }));
 vi.mock('@/components/MessageInput', () => ({
@@ -73,12 +72,14 @@ vi.mock('@/components/ProjectPicker', () => ({ openProjectPicker: picker.open })
 vi.mock('@/utils/thumbnail-blob-urls', () => ({ setCurrentConversationForBlobs: vi.fn() }));
 
 import { useStore } from '@/state/store';
+import { ApiError } from '@/api/http';
 import { projects } from '@/api/projects';
 import { toast } from '@/components/Toast';
 import { showConfirm, showPrompt } from '@/components/Modal';
 import { setProjectHash } from '@/router/deeplink';
 import {
   bulkMoveSelectedToProject,
+  createProjectAndOpen,
   leaveProjectView,
   loadProjects,
   moveChatFromMenu,
@@ -90,7 +91,7 @@ import type { ProjectPickerOptions } from '@/components/ProjectPicker';
 
 /** Pick an action from the page's ⋯ menu (the action sheet is mocked). */
 function moreAction(label: string): void {
-  messages.querySelector<HTMLButtonElement>('.project-more')?.click();
+  header.querySelector<HTMLButtonElement>('.chat-header-more')?.click();
   const [, actions] = sheet.show.mock.calls.at(-1) as [string, Array<{ label: string; onSelect: () => void }>];
   actions.find((a) => a.label === label)?.onSelect();
 }
@@ -143,13 +144,17 @@ const page = (conversations: Conversation[], hasMore = false) => ({
 });
 
 let messages: HTMLDivElement;
+let header: HTMLElement;
 
 beforeEach(() => {
   vi.clearAllMocks();
   document.body.replaceChildren();
   messages = document.createElement('div');
   messages.id = 'messages';
-  document.body.appendChild(messages);
+  header = document.createElement('header');
+  header.id = 'chat-header';
+  header.innerHTML = '<div class="chat-header-content"></div>';
+  document.body.append(header, messages);
   useStore.setState({
     projects: [],
     projectsLimit: 0,
@@ -192,7 +197,7 @@ describe('navigateToProject', () => {
     expect(state.isProjectView).toBe(true);
     expect(state.activeProjectId).toBe('p1');
     expect(setProjectHash).toHaveBeenCalledWith('p1');
-    expect(messages.querySelector('.project-name')?.textContent).toBe('Home');
+    expect(header.querySelector('.chat-header-title')?.textContent).toBe('Home');
     expect(messages.querySelector('.project-chat-list [data-conv-id="c1"]')).not.toBeNull();
     expect(messages.querySelector('.project-instructions-text')?.textContent).toBe('Metric units');
   });
@@ -269,7 +274,7 @@ describe('navigateToProject', () => {
 
     await navigateToProject('p1');
 
-    expect(messages.querySelector('.empty-state__title')?.textContent).toBe('No chats yet');
+    expect(messages.querySelector('.project-chats .knowledge-title')?.textContent).toBe('Start your first chat');
   });
 
   it("doesn't list the project's unsaved new chat", async () => {
@@ -280,7 +285,7 @@ describe('navigateToProject', () => {
     await navigateToProject('p1');
 
     expect(messages.querySelector('[data-conv-id="temp-1"]')).toBeNull();
-    expect(messages.querySelector('.empty-state__title')?.textContent).toBe('No chats yet');
+    expect(messages.querySelector('.project-chats .knowledge-title')?.textContent).toBe('Start your first chat');
   });
 
   it('saves the instructions with Save', async () => {
@@ -289,7 +294,7 @@ describe('navigateToProject', () => {
     (projects.update as Mock).mockResolvedValue(project('p1', 'Home'));
     await navigateToProject('p1');
 
-    messages.querySelector<HTMLButtonElement>('.project-instructions-edit')?.click();
+    messages.querySelector<HTMLButtonElement>('.project-instructions .btn-link')?.click();
     const input = messages.querySelector<HTMLTextAreaElement>('.project-instructions-input');
     if (!input) throw new Error('no instructions field');
     input.value = 'Formal Czech';
@@ -299,9 +304,22 @@ describe('navigateToProject', () => {
     await vi.waitFor(() => expect(messages.querySelector('.project-instructions-text')?.textContent).toBe('Formal Czech'));
   });
 
-  it('leaves the view and drops a project it cannot load', async () => {
+  it('a project that fails to load stays, with a retry', async () => {
+    useStore.setState({ projects: [project('p1', 'Home')] });
+    (projects.get as Mock).mockRejectedValueOnce(new Error('offline')).mockResolvedValue(detail(project('p1', 'Home')));
+    (projects.conversations as Mock).mockResolvedValue(page([]));
+
+    await navigateToProject('p1');
+    expect(messages.textContent).toContain('Project unavailable');
+    expect(useStore.getState().projects).toHaveLength(1);
+
+    messages.querySelector<HTMLButtonElement>('button')?.click();
+    await vi.waitFor(() => expect(messages.querySelector('.project-instructions-text')).not.toBeNull());
+  });
+
+  it('leaves the view and drops a project that is gone', async () => {
     useStore.setState({ projects: [project('p1', 'Gone')] });
-    (projects.get as Mock).mockRejectedValue(new Error('404'));
+    (projects.get as Mock).mockRejectedValue(new ApiError('Not found', 404));
     (projects.conversations as Mock).mockResolvedValue(page([]));
 
     await navigateToProject('p1');
@@ -320,7 +338,7 @@ describe('navigateToProject', () => {
     (projects.remove as Mock).mockResolvedValue(undefined);
     await navigateToProject('p1');
 
-    moreAction('Delete');
+    moreAction('Delete project');
     await vi.waitFor(() => expect(useStore.getState().projects).toEqual([]));
 
     expect(projects.remove).toHaveBeenCalledWith('p1');
@@ -337,7 +355,7 @@ describe('navigateToProject', () => {
     (projects.remove as Mock).mockResolvedValue(undefined);
     await navigateToProject('p1');
 
-    moreAction('Delete');
+    moreAction('Delete project');
     await vi.waitFor(() => expect(useStore.getState().projects).toEqual([]));
 
     expect(useStore.getState().getConversationDraft('project:p1')).toBe('');
@@ -351,8 +369,8 @@ describe('navigateToProject', () => {
     (projects.update as Mock).mockResolvedValue(project('p1', 'Byt'));
     await navigateToProject('p1');
 
-    messages.querySelector<HTMLElement>('.project-name')?.click();
-    const field = messages.querySelector<HTMLInputElement>('.project-name input');
+    header.querySelector<HTMLElement>('.chat-header-title')?.click();
+    const field = header.querySelector<HTMLInputElement>('.chat-header-title input');
     expect(field?.value).toBe('Home');
     (field as HTMLInputElement).value = 'Byt';
     field?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
@@ -370,7 +388,7 @@ describe('navigateToProject', () => {
 
     moreAction('Rename');
 
-    expect(messages.querySelector('.project-name input')).not.toBeNull();
+    expect(header.querySelector('.chat-header-title input')).not.toBeNull();
     expect(showPrompt).not.toHaveBeenCalled();
   });
 
@@ -380,23 +398,9 @@ describe('navigateToProject', () => {
     (projects.conversations as Mock).mockResolvedValue(page([]));
     await navigateToProject('p1');
 
-    messages.querySelector<HTMLElement>('.project-name')?.click();
+    header.querySelector<HTMLElement>('.chat-header-title')?.click();
 
-    expect(messages.querySelector('.project-name input')).toBeNull();
-  });
-
-  it("the owner's members line opens the share sheet", async () => {
-    const p = project('p1', 'Home');
-    (projects.get as Mock).mockResolvedValue(detail(p));
-    (projects.conversations as Mock).mockResolvedValue(page([]));
-    (projects.people as Mock).mockResolvedValue([]);
-    await navigateToProject('p1');
-
-    const members = messages.querySelector<HTMLElement>('.project-members');
-    expect(members?.tagName).toBe('BUTTON');
-    members?.click();
-
-    await vi.waitFor(() => expect(projects.people).toHaveBeenCalled());
+    expect(header.querySelector('.chat-header-title input')).toBeNull();
   });
 
   it('offers Leave instead of Rename and Delete to a member', async () => {
@@ -408,10 +412,10 @@ describe('navigateToProject', () => {
     (showConfirm as Mock).mockResolvedValue(true);
     await navigateToProject('p1');
 
-    moreAction('Leave');
+    moreAction('Leave project');
 
     await vi.waitFor(() => expect(projects.removeMember).toHaveBeenCalled());
-    expect(messages.querySelector('.project-share')).toBeNull();
+    expect(header.querySelector('.project-share')).toBeNull();
   });
 });
 
@@ -506,7 +510,7 @@ describe('sharing', () => {
     (projects.addMember as Mock).mockResolvedValue({ ...p, member_ids: ['user-1', 'user-2', 'user-3'] });
     await navigateToProject('p1');
 
-    messages.querySelector<HTMLButtonElement>('.project-share')?.click();
+    header.querySelector<HTMLButtonElement>('.project-share')?.click();
     await vi.waitFor(() => expect(document.getElementById('share-sheet')).not.toBeNull());
 
     const actions = () => [...document.querySelectorAll('.share-sheet-action')].map((b) => b.textContent);
@@ -524,7 +528,7 @@ describe('sharing', () => {
 
     await navigateToProject('p1');
 
-    expect(messages.querySelector('.project-share')).toBeNull();
+    expect(header.querySelector('.project-share')).toBeNull();
   });
 });
 
@@ -542,16 +546,16 @@ describe('the chat list follows the store', () => {
     );
   });
 
-  it("the hero's chat count follows the store", async () => {
+  it("the bar's chat count follows the store", async () => {
     const p = project('p1', 'Home');
     (projects.get as Mock).mockResolvedValue(detail(p));
     (projects.conversations as Mock).mockResolvedValue(page([chat('c1', { project_id: 'p1' }), chat('c2', { project_id: 'p1' })]));
     await navigateToProject('p1');
-    expect(messages.querySelector('.project-hero-meta')?.textContent).toContain('2 chats');
+    expect(header.querySelector('.project-meta')?.textContent).toContain('2 chats');
 
     useStore.getState().removeConversation('c2');
 
-    await vi.waitFor(() => expect(messages.querySelector('.project-hero-meta')?.textContent).toContain('1 chat'));
+    await vi.waitFor(() => expect(header.querySelector('.project-meta')?.textContent).toContain('1 chat'));
   });
 
   it('with more pages to load, the server count follows deletes, new chats and loaded pages', async () => {
@@ -561,7 +565,7 @@ describe('the chat list follows the store', () => {
       page([chat('c1', { project_id: 'p1' }), chat('c2', { project_id: 'p1' })], true)
     );
     await navigateToProject('p1');
-    const meta = () => messages.querySelector('.project-hero-meta')?.textContent;
+    const meta = () => header.querySelector('.project-meta')?.textContent;
     expect(meta()).toContain('30 chats');
 
     useStore.getState().removeConversation('c2');
@@ -601,5 +605,39 @@ describe('recently deleted on the project page', () => {
 
     expect(messages.textContent).toContain('Recently deleted');
     expect(messages.textContent).toContain('Old fact');
+  });
+});
+
+describe('New project', () => {
+  const dialog = (): HTMLElement | null => document.getElementById('new-project-dialog');
+  const submit = (name: string): void => {
+    const field = dialog()?.querySelector('input') as HTMLInputElement;
+    field.value = name;
+    dialog()?.querySelector('form')?.dispatchEvent(new Event('submit', { cancelable: true }));
+  };
+
+  it('asks for a name, creates the project and opens it', async () => {
+    const p = project('p9', 'Garden');
+    (projects.create as Mock).mockResolvedValue(p);
+    (projects.get as Mock).mockResolvedValue(detail(p));
+    (projects.conversations as Mock).mockResolvedValue(page([]));
+    void createProjectAndOpen();
+
+    submit('   ');
+    expect(dialog()?.textContent).toContain('Enter a project name.');
+    expect(projects.create).not.toHaveBeenCalled();
+
+    submit(' Garden ');
+    await vi.waitFor(() => expect(setProjectHash).toHaveBeenCalledWith('p9'));
+    expect(projects.create).toHaveBeenCalledWith({ name: 'Garden' });
+    expect(dialog()).toBeNull();
+  });
+
+  it('a refused name is explained in the form, which keeps it', async () => {
+    (projects.create as Mock).mockRejectedValue(new Error('You already have 30 projects.'));
+    void createProjectAndOpen();
+    submit('Garden');
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain('You already have 30 projects.'));
+    expect(dialog()?.querySelector('input')?.value).toBe('Garden');
   });
 });

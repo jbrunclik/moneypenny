@@ -513,7 +513,7 @@ export function renderUserInfo(): void {
     ]),
     el('div', { class: 'user-menu hidden', role: 'menu' }, [
       menuItem({ id: 'settings-btn', class: 'user-menu-item' }, SETTINGS_ICON, 'Settings'),
-      menuItem({ id: 'memories-btn', class: 'user-menu-item' }, DATABASE_ICON, 'Data'),
+      menuItem({ id: 'memories-btn', class: 'user-menu-item' }, DATABASE_ICON, 'Library'),
       menuItem({ class: 'user-menu-item user-menu-archive hidden', 'data-route': 'archive' }, ARCHIVE_ICON, 'Archive', [
         el('span', { class: 'archive-count' }, ['0']),
       ]),

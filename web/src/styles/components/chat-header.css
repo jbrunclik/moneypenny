@@ -181,6 +181,99 @@
     height: 18px;
 }
 
+/* A page's own identity: its name and a line about it, so the bar is taller */
+.main:has(.chat-header-identity) {
+    --header-height: 76px;
+}
+
+/* Links to a page's sections: beside its title, on phones a second row */
+.chat-header-tabs {
+    display: flex;
+    gap: var(--space-1);
+}
+
+.chat-header-tab {
+    min-height: 36px;
+    padding: 0 var(--space-3);
+    background: transparent;
+    border: none;
+    border-radius: var(--radius-pill);
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: var(--font-size-ui);
+    font-weight: 550;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.chat-header-tab:hover {
+    color: var(--text-primary);
+}
+
+.chat-header-tab[aria-current] {
+    background: var(--accent-muted);
+    color: var(--accent-text);
+}
+
+.chat-header-identity {
+    display: grid;
+    flex: 1 1 0;
+    gap: 1px;
+    min-width: 0;
+}
+
+.chat-header-identity .chat-header-title {
+    font-family: var(--font-family-display);
+    font-size: var(--font-size-2xl);
+    font-weight: 650;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+}
+
+.chat-header--project .chat-header-icon {
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin-right: var(--space-1);
+    border-radius: var(--radius-md);
+    background: var(--accent-muted);
+    color: var(--accent-text);
+}
+
+/* The bar's measures follow its height (declared again: the ones on :root
+   were computed from the height there) */
+.main:has(.chat-header-identity, .chat-header-tabs) {
+    --header-bottom: calc(
+        env(safe-area-inset-top, 0px) + var(--header-inset) + var(--header-height)
+    );
+    --thread-top: calc(var(--header-bottom) + var(--space-6));
+}
+
+/* No room for a title and the links in one row */
+@media (max-width: 1000px) {
+    .main:has(.chat-header-tabs) {
+        --header-height: 104px;
+    }
+
+    .chat-header:has(.chat-header-tabs) {
+        align-items: flex-start;
+        padding-top: 5px;
+    }
+
+    .chat-header-tabs {
+        position: absolute;
+        right: var(--space-2);
+        bottom: var(--space-2);
+        left: var(--space-2);
+    }
+
+    .chat-header-tab {
+        flex: 1;
+        min-height: 44px;
+        padding: 0 var(--space-1);
+    }
+}
+
 @media (min-width: 769px) {
     /* The same column as the messages and the composer (messages.css), which
        leaves room for the avatar on narrow windows */
@@ -199,6 +292,23 @@
 }
 
 @media (max-width: 768px) {
+    .main:has(.chat-header-identity) {
+        --header-height: 64px;
+    }
+
+    .main:has(.chat-header-identity, .chat-header-tabs) {
+        --thread-top: calc(var(--header-bottom) + var(--space-4));
+    }
+
+    /* Share is in the More menu, the mark gives its room to the name */
+    .chat-header--project :is(.project-share, .chat-header-icon) {
+        display: none;
+    }
+
+    .chat-header-identity .chat-header-title {
+        font-size: var(--font-size-md);
+    }
+
     .chat-header {
         left: var(--space-4);
         right: var(--space-4);
@@ -238,7 +348,8 @@
         display: none;
     }
 
-    .chat-header:has(.chat-header-back, .chat-header-create) #header-new-chat-btn,
+    .chat-header:has(.chat-header-back, .chat-header-create, .chat-header-identity)
+        #header-new-chat-btn,
     .main:has(.welcome-message) #header-new-chat-btn {
         display: none;
     }

@@ -427,7 +427,7 @@ class TestInterjectionClearedAtTurnEnd:
     """Steering is consumed only between tool rounds. One that arrived after
     the last round was never popped: its kv slot stayed until the
     conversation's NEXT turn - forever for a deleted one (it showed up on
-    the Data page long after)."""
+    the Library long after)."""
 
     def test_stream_turn_end_clears_an_unconsumed_interjection(
         self,

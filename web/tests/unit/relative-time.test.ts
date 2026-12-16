@@ -2,7 +2,7 @@
  * Unit tests for relative-time formatting and date grouping.
  */
 import { describe, it, expect } from 'vitest';
-import { formatRelativeTime, groupForDate } from '@/utils/relative-time';
+import { formatAgo, formatCalendarDay, formatRelativeTime, groupForDate, localToday } from '@/utils/relative-time';
 
 const NOW = new Date('2026-08-18T12:00:00Z');
 
@@ -30,5 +30,29 @@ describe('groupForDate', () => {
     ['2026-01-01T12:00:00Z', 'Older'],
   ])('%s -> %s', (iso, expected) => {
     expect(groupForDate(iso, NOW)).toBe(expected);
+  });
+});
+
+describe('formatAgo', () => {
+  it.each([
+    ['2026-08-18T11:59:40Z', 'just now'],
+    ['2026-08-18T11:58:30Z', '1 minute ago'],
+    ['2026-08-18T09:00:00Z', '3 hours ago'],
+    ['2026-08-16T12:00:00Z', '2 days ago'],
+    ['2026-08-11T12:00:00Z', '1 week ago'],
+    ['2026-07-28T12:00:00Z', '3 weeks ago'],
+    ['2026-04-18T12:00:00Z', '4 months ago'],
+    ['2025-08-01T12:00:00Z', '1 year ago'],
+  ])('%s -> %s', (iso, expected) => {
+    expect(formatAgo(iso, NOW)).toBe(expected);
+  });
+});
+
+describe('calendar days', () => {
+  it('reads a date without moving it across timezones', () => {
+    expect(formatCalendarDay('2027-12-31')).toBe('31 December 2027');
+  });
+  it("gives today's local date, padded", () => {
+    expect(localToday(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05');
   });
 });

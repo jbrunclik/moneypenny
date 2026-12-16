@@ -89,6 +89,7 @@
     --bg-hover: var(--color-neutral-700);
     --bg-control: rgba(255, 255, 255, 0.065); /* quiet buttons, on any surface */
     --bg-control-hover: rgba(255, 255, 255, 0.105);
+    --bg-segment: #3a3e4c; /* the picked one of a few views */
     --bg-field: rgba(8, 10, 17, 0.24);
     --bg-assistant: transparent;
     --bg-user: var(--color-brand-600);
@@ -427,6 +428,7 @@
     --accent-text: #4844bc;
     --bg-control: rgba(29, 36, 65, 0.055);
     --bg-control-hover: rgba(29, 36, 65, 0.09);
+    --bg-segment: #ffffff;
     --bg-field: rgba(255, 255, 255, 0.72);
     --focus: #4844bc;
     --border-light: #e9ecf2;

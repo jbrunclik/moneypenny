@@ -99,7 +99,7 @@ export async function downloadFile(messageId: string, fileIndex: number, fileNam
   }
 }
 
-/** Download a saved document (Data page) with its file name. */
+/** Download a saved document (the Library) with its file name. */
 export async function downloadDocument(documentId: string, fileName: string): Promise<void> {
   try {
     await saveBlob(await documents.fetchFile(documentId), fileName);

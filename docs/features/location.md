@@ -49,7 +49,7 @@ There is no dedicated UI — the agent has full CRUD via dedicated tools:
 `save_place(name, address)` (create/update — geocodes and stores),
 `list_places()`, `delete_place(name)`, guided by `TOOLS_SYSTEM_PROMPT_PLACES`
 in [prompts.py](../../src/agent/prompts.py). Users can also view/delete
-entries on the Data page. Saved place names work directly in
+entries in the Library. Saved place names work directly in
 search_places/get_route and are listed in the user-context prompt.
 
 Note: the generic `kv_store` tool is bound only in standing chats

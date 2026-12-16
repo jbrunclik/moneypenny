@@ -3,7 +3,7 @@
    ============================================
 
    The one empty state across feature pages - Planner, Sports, Language,
-   Command Center and the Data page's sections (components/EmptyState.ts):
+   Command Center and the Library's sections (components/EmptyState.ts):
    a tinted 44px icon, a title, a muted hint and the page's single call to
    action. Before, each page had its own (icon or none, sizes 12-16px). */
 
