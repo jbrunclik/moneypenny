@@ -9,7 +9,9 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
+from src.config import Config
 from src.db.models.dataclasses import ScheduledItem
+from src.services.costs import convert_currency, format_cost
 
 if TYPE_CHECKING:
     from flask.testing import FlaskClient
@@ -90,19 +92,52 @@ def test_agent_job_titled_with_its_chat(
     assert "Friday" in job["when"]
 
 
-def test_recent_runs_newest_three(
+def test_recent_runs_newest_seven(
     client: FlaskClient, auth_headers: dict[str, str], test_database: Database, test_user: User
 ) -> None:
     agent = test_database.create_standing_chat(test_user.id, "Coach", schedule="0 20 * * *")
-    for status in ("completed", "completed", "failed", "completed"):
+    for status in (*["completed"] * 6, "failed", "completed"):
         run = test_database.create_execution(agent.id, "scheduled")
         test_database.update_execution(run.id, status=status, error_message="Garmin down")
 
     [job] = _overview(client, auth_headers)["jobs"]
 
-    assert len(job["recent_runs"]) == 3
+    assert len(job["recent_runs"]) == 7
     assert job["recent_runs"][0]["status"] == "completed"
     assert job["recent_runs"][1]["status"] == "failed"
+
+
+def test_each_run_has_its_own_cost(
+    client: FlaskClient, auth_headers: dict[str, str], test_database: Database, test_user: User
+) -> None:
+    """A cost belongs to the run it was recorded in: from its start until the next one's."""
+    agent = test_database.create_standing_chat(test_user.id, "Coach", schedule="0 20 * * *")
+
+    def run(*costs: float) -> None:
+        execution = test_database.create_execution(agent.id, "scheduled")
+        for cost in costs:
+            test_database.save_message_cost(
+                str(uuid.uuid4()),
+                agent.conversation_id,
+                test_user.id,
+                "gemini-3-flash-preview",
+                10,
+                10,
+                cost,
+                job_id=agent.id,
+            )
+        test_database.update_execution(execution.id, status="completed")
+
+    run(0.01, 0.02)
+    run()
+    run(0.05)
+
+    [job] = _overview(client, auth_headers)["jobs"]
+
+    def shown(usd: float) -> str:
+        return format_cost(convert_currency(usd, Config.COST_CURRENCY), Config.COST_CURRENCY)
+
+    assert [r["cost_display"] for r in job["recent_runs"]] == [shown(0.05), None, shown(0.03)]
 
 
 def test_needs_attention_first(

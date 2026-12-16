@@ -36,7 +36,7 @@ class RunProposalResponse(ProposalResponse):
 
 
 class PendingApprovalsResponse(ResponseModel):
-    """Runs waiting on the user's card (Command Center's "Needs you")."""
+    """Runs waiting on the user's card (the Agents page's "Needs you")."""
 
     pending_approvals: list[RunProposalResponse] = Field(default_factory=list)
 
@@ -48,6 +48,7 @@ class JobRunResponse(ResponseModel):
     trigger_type: str = Field(description="scheduled, manual, agent_trigger, approval")
     started_at: Timestamp
     error: str | None = Field(default=None, description="Why it failed, shortened")
+    cost_display: str | None = Field(default=None, description="What it cost; None: not recorded")
 
 
 class JobRunRecordResponse(ResponseModel):

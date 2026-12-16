@@ -1,7 +1,7 @@
 /**
  * The small label above an assistant turn a scheduled item delivered into its
  * chat ("Check-in · Fri 18:00", "Watcher · found"), and the kind icons the
- * chat chip and the Command Center lane share.
+ * chat chip and the Agents page's rows share.
  */
 import type { MessageDelivery } from '../../types/api';
 import { createElement } from '../../utils/dom';

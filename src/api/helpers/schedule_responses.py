@@ -1,4 +1,4 @@
-"""Scheduled items as API response data (the chat chip and the Command Center lane)."""
+"""Scheduled items as API response data (the chat chip and the Agents page lane)."""
 
 from src.agent.tools.scheduling import describe_ends, describe_when
 from src.db.models import db

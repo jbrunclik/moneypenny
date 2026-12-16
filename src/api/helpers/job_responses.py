@@ -28,6 +28,7 @@ class RunData(TypedDict):
     trigger_type: str
     started_at: str
     error: str | None
+    cost_display: str | None
 
 
 class JobData(TypedDict):
@@ -80,6 +81,7 @@ def _run(run: JobRun) -> RunData:
         "trigger_type": run.trigger_type,
         "started_at": to_api(run.started_at),
         "error": error[:_ERROR_MAX_CHARS] if error else None,
+        "cost_display": None if run.cost_usd is None else _cost(run.cost_usd),
     }
 
 

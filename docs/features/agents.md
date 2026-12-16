@@ -20,7 +20,7 @@ schedule - see [Talking to a standing chat](#talking-to-a-standing-chat). Unatte
 - **Grants**: which tools a run may use, and where it may change things (`<tool>:write`)
 - **Approvals**: a run asks before anything it may not do on its own
 - **Job-to-job handoff**: a run can start another standing job via `trigger_agent`
-- **Command Center**: one list of every job, with approvals, Run, Pause/Resume, Edit
+- **Agents page**: one list of every job, with approvals, Run, Pause/Resume, Edit
 
 ### When a prompt-only agent suffices
 
@@ -100,7 +100,7 @@ still rebuilds the agents from the chats and jobs.
 | `src/api/routes/schedules.py` | REST: a chat's items, pause/resume/run/cancel |
 | `src/api/routes/agent_assist.py` | REST: AI assist (schedule parsing, prompt enhancer) |
 | `src/api/schemas/jobs.py`, `agent_assist.py` | Request/response schemas |
-| `src/api/helpers/job_responses.py` | The Command Center overview (`jobs_overview`) |
+| `src/api/helpers/job_responses.py` | The Agents page's overview (`jobs_overview`) |
 | `src/api/helpers/standing_responses.py` | Standing chat / run / approval response dicts |
 | `src/agent/item_scheduler.py` | The scheduler pass, `run_job_now`, `hold_reason` |
 | `src/agent/item_runner.py` | `run_model_item`: one run of a watcher, recurring item or standing job |
@@ -124,11 +124,12 @@ user_id)` ([tools/__init__.py](../../src/agent/tools/__init__.py)) binds the run
 
 | Module | Purpose |
 |--------|---------|
-| `web/src/core/agents.ts` | Navigation, Command Center handlers, `handleStandingRun` (the chat header's Run) |
+| `web/src/core/agents.ts` | Navigation, the page's handlers, `handleStandingRun` (Run now in an agent's chat) |
 | `web/src/core/startup/navigation.ts` | Hands conversation selection the agents view's leaver and the header's back/edit/run actions (F1) |
-| `web/src/components/CommandCenter.ts` | The job list |
-| `web/src/components/JobEditor.ts` | Create/edit modal |
-| `web/src/components/AgentConversationHeader.ts` | The standing chat's header: back, Run now, edit |
+| `web/src/core/agent-header.ts` | The top bar: New agent on the page; back, Run now and More in an agent's chat |
+| `web/src/components/AgentsPage.ts`, `JobRow.ts` | The page and its rows |
+| `web/src/components/AgentEditor.ts`, `agent-schedule.ts`, `agent-permissions.ts` | The editor |
+| `web/src/utils/cron.ts` | Schedules in words, and the next run |
 | `web/src/api/jobs.ts` | `jobs`: overview, CRUD, run, runs, viewed, sync, approve/reject |
 | `web/src/api/assist.ts` | `aiAssist`: parse schedule, enhance prompt |
 | `web/src/state/slices/agents.ts` | The overview (`JobsOverviewResponse`) |
@@ -138,7 +139,7 @@ user_id)` ([tools/__init__.py](../../src/agent/tools/__init__.py)) binds the run
 
 | Endpoint | Method | Description |
 |----------|--------|-------------|
-| `/api/jobs` | GET | The Command Center overview (every job, approvals, stats, badge counts) |
+| `/api/jobs` | GET | The Agents page's overview (every job, approvals, stats, badge counts) |
 | `/api/jobs` | POST | Create a standing chat with its job |
 | `/api/jobs/<id>` | GET | A standing chat as the editor shows it (`JobDetailResponse`) |
 | `/api/jobs/<id>` | PATCH | Update it (only the fields sent change) |
@@ -189,7 +190,7 @@ proposal, [proposals](proposals.md); `src/agent/run_approvals.py`):
 2. `record_approval_request` posts the waiting message ("Waiting for your
    approval") with the round's cards under it and marks the run `waiting_approval`;
    the job waits (the scheduler skips it) and a push goes out.
-3. The user answers on the card - in the agent's chat or Command Center's
+3. The user answers on the card - in the agent's chat or the Agents page's
    "Needs you" - or types yes/no in the agent's chat (only the latest
    reply's unexpired cards take a typed answer). A typed answer is
    answer-only: no chat turn, the resumed run's report is the reply. Any
@@ -244,7 +245,7 @@ In production a systemd timer runs `scripts/run_agent_scheduler.py` every minute
 
 Reminders, check-ins, watchers and recurring checks set from a message by the `schedule`
 tool are jobs without grants: see [Jobs Set From Chat](scheduled-items.md). They share the
-scheduler pass, the run path (`run_model_item`) and the Command Center with standing jobs.
+scheduler pass, the run path (`run_model_item`) and the Agents page with standing jobs.
 
 ## Standing Jobs
 
@@ -304,11 +305,9 @@ A scheduled item with `grants` set is a **standing job**: a standing chat's sche
   - `*` (all tools) writes.
   - WhatsApp only messages the user, so it is a notification, not a write.
   - Migration 0081 gave existing grants their write levels, so no agent lost a power.
-  - The editor (`JobEditor.ts`) shows a "Can change things without asking" toggle under
-    Todoist and Calendar that sets and clears `<tool>:write`; a write level is only saved
-    for a tool that is itself granted. Grants the grid doesn't show (set by talking or an
-    approval) are kept on save, and a job with all tools stays unrestricted unless the
-    selection is changed.
+  - The editor's "No need to ask" for Todoist and Calendar saves `<tool>:write` with the
+    tool itself. Grants it doesn't show (set by talking or an approval) are kept on save,
+    and a job with all tools stays unrestricted unless a choice is changed.
 - **Always allow:** the run card's second option ("Always allow Todoist changes"),
   offered for a write in a writable integration the job already holds (never a delete).
   - It adds `<tool>:write` only when the job holds that tool, so a run can never gain a
@@ -376,26 +375,25 @@ item stopped after failures"; 46 recurring job-days at a median $0.071, p90 $0.1
 $0.19; all unattended spend $0.15-0.41 a day. Of 25 "Turn wrap-up notice" lines, 24 were
 cost notices (median $0.32); 7 chat turns and no job turn still stopped on `cost`.
 
-## Command Center UI
+## Agents Page
 
-Since standing chats phase 3 the Command Center is **one list of every job**: the
-reminders, check-ins, watchers and recurring checks set from chats, and the standing
-jobs (agents). It comes from `GET /api/jobs` (`src/api/routes/jobs.py`,
-`src/api/helpers/job_responses.py`), rendered by `web/src/components/CommandCenter.ts`.
+The Agents page is **one list of every job**: the reminders, check-ins, watchers and
+recurring checks set from chats, and the standing jobs (agents). It comes from
+`GET /api/jobs` (`src/api/routes/jobs.py`, `src/api/helpers/job_responses.py`), rendered by
+`AgentsPage.ts` with a `JobRow.ts` per job.
 
-- **Pending Approvals** sit at the top, as cards with approve and reject buttons and the
-  job's schedule.
-- **Week stats**: runs, success rate and cost of the jobs' own runs. Shown only when
-  there were runs.
-- **Jobs**: needs attention first (waiting for approval, paused after failing, last run
-  failed), then soonest next run.
-  - Each row shows the area or kind icon, the title (an agent's name, or the item's text),
-    a status chip, the schedule, the next run, the week's runs and cost for standing jobs,
-    and the chat for chat items.
-  - **Recent runs** expand from a summary: time, outcome and error, the last 3.
-  - Actions: **Run** (standing jobs), **Pause/Resume** (watchers, recurring, agents),
-    **Edit** (standing chats that are not built-in), **Make it an agent** (a chat's
-    watcher or recurring check), **Cancel** (chat items).
+- **Needs you**: the run cards that wait for an answer, the same cards as in the agent's
+  chat. The section is there only when something waits.
+- **Jobs**, in the server's order: needs attention first (waiting, paused after failing,
+  last run failed), then the soonest next run. Jobs the user paused go last.
+  - A row is the name, the schedule (a chat item also names its chat), the next run and
+    one button: **Run now**, or **Resume** for a paused one. A waiting or running job has
+    none. A click on the name opens the chat.
+  - The **More** menu has Open chat, Edit agent (Change in Settings for a built-in), Make
+    it an agent, Pause schedule, Cancel (chat items).
+  - **Recent runs** unfolds the last 7 (`JobRun` with its own cost, `recent_runs` in
+    `db/models/job_runs.py`): time, outcome, cost, and why one failed, with Retry on the
+    newest.
   - **Make it an agent** opens the agent editor with the item's draft
     (`GET /api/schedules/<id>/agent-draft`,
     [agent_draft.py](../../src/api/helpers/agent_draft.py)): name, instructions (its
@@ -405,17 +403,21 @@ jobs (agents). It comes from `GET /api/jobs` (`src/api/routes/jobs.py`,
     `research`) and `fresh_context` off (a watcher compares with its last report).
     Creating it with `replaces_item_id` (`POST /api/jobs`) removes the item; a failed
     create keeps it.
-  - Clicking the row opens the job's chat.
   - Pausing an agent's job disables it (`paused_reason='disabled'`), so the editor and
     the Daily Briefing's Settings toggle agree.
   - A Run is refused while the job waits for an approval or is over its daily budget. So
     are a resume and a `trigger_agent` run (`hold_reason` in `item_scheduler.py`).
 
+- **The week**: runs, failures and cost, as one line at the end. The failed count opens the
+  newest failed run.
+- The page follows the store: it shows the cached list at once, then the fresh one, and a
+  sync that brings new data updates it in place (open runs, focus and scroll stay). A
+  failed load keeps the list and says so.
+
 ### Sidebar Badge
 
-The sidebar shows:
-- Unread count badge (total new messages across agent conversations)
-- Waiting indicator (pulsing dot when agents need approval)
+The sidebar entry shows the new messages across agent chats, and how many runs wait for
+the user.
 
 ## Creating a Standing Chat
 
@@ -442,22 +444,23 @@ I feel" calls `create_standing_chat` (`src/agent/tools/standing_create.py`):
 - A one-off reminder or watcher stays with `schedule`; the two docstrings point at each
   other. Evals: `standing_create_preview`, `standing_vs_schedule`.
 
-### From the Command Center
+### From the Agents page
 
-1. Click the robot icon in the sidebar or navigate to Command Center
-2. Click "New Agent" (the chat header's edit button opens the same `JobEditor` for an
-   existing one)
-3. Fill in:
-   - **Name**: Unique per user
-   - **Description**: What it does
-   - **Schedule**: Cron expression or preset (blank = on demand only)
-   - **Timezone**: For schedule interpretation
-   - **Instructions**: Goals and behavior (a built-in shows its stock prompt until edited)
-   - **Tool Permissions**: Which integrations it may use, and for Todoist and Calendar
-     whether it "Can change things without asking"
-   - **Enabled**: Toggle to run on schedule or not (`paused_reason='disabled'`)
+**New agent** in the top bar opens the editor (`AgentEditor.ts`); Edit agent in a row's or a
+chat's More menu opens it for an existing one. It asks what the agent should do, its name,
+when, and with what; the rest is under Advanced.
 
-The standing chat's header has **Run now** (`handleStandingRun` -> `POST /api/jobs/<id>/run`);
+- **Instructions** (required for a scheduled agent); **Improve** rewrites them clearer.
+- **Schedule** (`agent-schedule.ts`): Manual, Daily, Weekly, or Custom in the user's own
+  words. Plain English is read in the browser (`utils/cron.ts`), anything else by
+  `POST /api/ai-assist/parse-schedule`. The line below always says the next run; words nobody
+  understands are not saved.
+- **Permissions** (`agent-permissions.ts`): a choice per connection - No access, Ask me first,
+  No need to ask (`<tool>:write`) for Todoist and Calendar.
+- **Advanced**: model, time zone, daily limit, description, the cron, On schedule
+  (`paused_reason='disabled'` when off), Start each run fresh.
+
+The agent's chat has **Run now** in its top bar (`handleStandingRun` -> `POST /api/jobs/<id>/run`);
 the result arrives in the chat.
 
 ## Job-to-Job Handoff
@@ -532,7 +535,7 @@ Backend tests: [test_standing_chats.py](../../tests/unit/test_standing_chats.py)
 
 ## Routing Race Condition Prevention
 
-Switching quickly between the Command Center, the planner and chats is guarded by the
+Switching quickly between the Agents page, the planner and chats is guarded by the
 navigation token pattern: see [Components](../ui/components.md#routing-race-condition-prevention).
 
 ## Future Enhancements
@@ -549,7 +552,7 @@ navigation token pattern: see [Components](../ui/components.md#routing-race-cond
 - [routes/agent_assist.py](../../src/api/routes/agent_assist.py) - AI assist endpoints, `_PROMPT_TOOL_DESCRIPTIONS`
 - [models/standing_chats.py](../../src/db/models/standing_chats.py), [job_runs.py](../../src/db/models/job_runs.py), [proposals.py](../../src/db/models/proposals.py) - storage
 - [dev_scheduler.py](../../src/agent/dev_scheduler.py) / [run_agent_scheduler.py](../../scripts/run_agent_scheduler.py) - scheduling
-- [CommandCenter.ts](../../web/src/components/CommandCenter.ts), [JobEditor.ts](../../web/src/components/JobEditor.ts), [core/agents.ts](../../web/src/core/agents.ts) - UI
+- [AgentsPage.ts](../../web/src/components/AgentsPage.ts), [AgentEditor.ts](../../web/src/components/AgentEditor.ts), [core/agents.ts](../../web/src/core/agents.ts) - UI
 
 ## See Also
 

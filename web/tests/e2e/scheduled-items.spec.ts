@@ -105,13 +105,13 @@ test.describe('Scheduled items', () => {
     await expect(page.locator('#conversation-schedules')).toBeHidden();
   });
 
-  test('the Command Center lists them as jobs; a row opens its chat', async ({ page }) => {
+  test('the Agents page lists them as jobs; a row opens its chat', async ({ page }) => {
     const convId = await seedChat(page, [WATCHER]);
     await page.goto('/#/agents');
 
     const row = page.locator('.job-row', { hasText: "the school's job board" });
-    await expect(row.locator('.job-meta')).toContainText("Dog's tail");
-    await row.locator('.job-title').click();
+    await expect(row.locator('.job-schedule')).toContainText("Dog's tail");
+    await row.locator('.job-open').click();
     await expect(page).toHaveURL(new RegExp(`#/conversations/${convId}$`));
     await expect(page.locator('#conversation-schedules')).toBeVisible();
   });
@@ -122,7 +122,7 @@ test.describe('Scheduled items', () => {
     expect(trashed.ok()).toBeTruthy();
 
     await page.goto('/#/agents');
-    await expect(page.locator('.jobs-empty')).toBeVisible();
+    await expect(page.locator('.agents-empty')).toBeVisible();
     await expect(page.locator('.job-row')).toHaveCount(0);
   });
 });
@@ -156,7 +156,11 @@ test.describe('Scheduled items in a standing chat', () => {
     const convId = await agentChat(page);
     await page.goto(`/#/conversations/${convId}`);
 
-    await expect(page.locator('#conversation-schedules')).toBeVisible();
+    // No room for the chip on a phone: it is in the menu, as in any chat
+    await expect(page.locator('#conversation-schedules')).not.toHaveClass(/hidden/); // loaded
+    await page.click('.chat-header-more');
+    await page.getByRole('menuitem', { name: /scheduled/i }).click();
+    await expect(page.locator('#schedules-popup')).toContainText('Water the tomatoes');
   });
 
   for (const [label, viewport, chipId] of [
@@ -207,14 +211,17 @@ test.describe('A chat with jobs, at a glance and as an agent', () => {
     await page.goto('/#/agents');
 
     const row = page.locator('.job-row', { hasText: "the school's job board" });
-    await row.locator('.job-make-agent').click();
+    await row.locator('.job-more').click();
+    await page.getByRole('menuitem', { name: 'Make it an agent' }).click();
     await expect(page.locator('#agent-editor-title')).toHaveText('Make it an agent');
     await expect(page.locator('#agent-name')).toHaveValue("the school's job board");
-    await expect(page.locator('#agent-system-prompt')).toHaveValue(/Stop when: a teacher job is posted/);
-    await page.click('.agent-editor-save');
+    await expect(page.locator('#agent-instructions')).toHaveValue(/Stop when: a teacher job is posted/);
+    await page.click('.agent-save');
 
     // The agent took over: its own row, and the chat's watcher is gone
-    await expect(page.locator('.job-row .job-make-agent')).toHaveCount(0);
-    await expect(page.locator('.job-row', { hasText: "the school's job board" }).locator('.job-edit')).toBeVisible();
+    await expect(row.getByRole('button', { name: /^Run now/ })).toBeVisible(); // only an agent's row has it
+    await expect(page.locator('.job-row')).toHaveCount(1);
+    await row.locator('.job-more').click();
+    await expect(page.getByRole('menuitem', { name: 'Edit agent' })).toBeVisible();
   });
 });

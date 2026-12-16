@@ -9,7 +9,7 @@ import { createLogger } from '../utils/logger';
 
 const log = createLogger('sync');
 
-/** Fetch the command center summary; the store only changes when a badge count did. */
+/** Fetch the job list; the store changes when a badge count did, or the open Agents page needs it. */
 export async function syncCommandCenter(): Promise<void> {
   try {
     const data = await jobs.overview();
@@ -19,6 +19,7 @@ export async function syncCommandCenter(): Promise<void> {
     const currentData = store.commandCenterData;
     if (
       !currentData ||
+      store.isAgentsView ||
       currentData.total_unread !== data.total_unread ||
       currentData.jobs_waiting !== data.jobs_waiting ||
       currentData.jobs_with_errors !== data.jobs_with_errors

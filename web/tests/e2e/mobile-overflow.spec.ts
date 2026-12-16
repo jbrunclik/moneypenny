@@ -74,8 +74,8 @@ test.describe('Mobile - nothing wider than the phone', () => {
   test('agents with a long name', async ({ page }) => {
     await page.request.post('/test/seed-agent', { data: { name: LONG, instructions: LONG } });
     await page.goto('/#/agents');
-    await page.waitForSelector('.command-center');
-    await expect(page.locator('.command-center')).toContainText(LONG.slice(0, 20));
+    await page.waitForSelector('.agents-page');
+    await expect(page.locator('.agents-page')).toContainText(LONG.slice(0, 20));
     await expectFitsPhone(page);
   });
 

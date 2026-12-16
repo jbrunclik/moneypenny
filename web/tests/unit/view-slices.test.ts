@@ -1,16 +1,14 @@
 /**
- * Slices behind the secondary views (agents, sports, language) and
+ * Slices behind the secondary views (sports, language) and
  * search. The views cache their data with a last-fetch timestamp: setting data
  * stamps it, setting null or invalidating clears it (forcing a refetch).
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { useStore } from '@/state/store';
-import { initialAgentsData } from '@/state/slices/agents';
 import { initialLanguageData } from '@/state/slices/language';
 import { initialSportsData } from '@/state/slices/sports';
 import { initialSearchData } from '@/state/slices/search';
 import type {
-  JobsOverviewResponse,
   LanguageProgram,
   SearchResult,
   SportsProgram,
@@ -34,15 +32,6 @@ interface CacheCase {
 const s = () => useStore.getState();
 
 const cases: CacheCase[] = [
-  {
-    name: 'agents command center',
-    set: (d) => s().setCommandCenterData(d as JobsOverviewResponse | null),
-    invalidate: () => s().invalidateCommandCenterCache(),
-    clear: () => s().clearAgentsState(),
-    data: () => s().commandCenterData,
-    lastFetch: () => s().commandCenterLastFetch,
-    initial: initialAgentsData,
-  },
   {
     name: 'sports programs',
     set: (d) => s().setSportsPrograms(d as SportsProgram[] | null),

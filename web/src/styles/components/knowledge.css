@@ -15,32 +15,6 @@
     margin-top: var(--space-10);
 }
 
-.knowledge-head {
-    display: flex;
-    align-items: baseline;
-    gap: var(--space-3);
-    min-height: 36px;
-}
-
-.knowledge-title {
-    flex: 1;
-    min-width: 0;
-    margin: 0;
-    font-family: var(--font-family-display);
-    font-size: var(--font-size-2xl);
-    font-weight: 650;
-    line-height: 1.25;
-    letter-spacing: -0.02em;
-    color: var(--text-primary);
-}
-
-.knowledge-count {
-    flex-shrink: 0;
-    font-size: var(--font-size-sm);
-    font-variant-numeric: tabular-nums;
-    color: var(--text-secondary);
-}
-
 .knowledge-empty {
     margin: 0;
     font-size: var(--font-size-ui);

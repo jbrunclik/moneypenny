@@ -148,6 +148,9 @@ export const ERROR_REPORTS_PER_PAGE_MAX = 20;
 /** Debounce for persisting the composer draft while typing */
 export const DRAFT_SAVE_DEBOUNCE_MS = 300;
 
+/** A pause in typing an agent's schedule before the server is asked what it means */
+export const SCHEDULE_PARSE_DELAY_MS = 900;
+
 /** localStorage key for the send outbox (pending/failed messages awaiting reconciliation) */
 export const OUTBOX_STORAGE_KEY = 'ai-chatbot-send-outbox-v1';
 
@@ -594,13 +597,6 @@ export const PLANNER_DASHBOARD_CACHE_MS = 5 * MS_PER_MINUTE;
 
 /** How long the sports and language program lists are kept (5 minutes) */
 export const PROGRAMS_CACHE_MS = 5 * MS_PER_MINUTE;
-
-// =============================================================================
-// Agents Configuration
-// =============================================================================
-
-/** Cache duration for command center data (5 minutes) */
-export const COMMAND_CENTER_CACHE_MS = 5 * MS_PER_MINUTE;
 
 // =============================================================================
 // Default Values

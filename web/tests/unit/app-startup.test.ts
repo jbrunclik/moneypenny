@@ -45,6 +45,7 @@ vi.mock('@/components/Toast', () => ({
 vi.mock('@/components/Modal', () => ({ initModal: h.rec('initModal') }));
 vi.mock('@/utils/popupEscapeHandler', () => ({
   initPopupEscapeListener: h.rec('initPopupEscapeListener'),
+  registerPopupEscapeHandler: vi.fn(),
 }));
 vi.mock('@/components/MessageInput', () => ({
   initMessageInput: h.rec('initMessageInput'),
@@ -95,6 +96,7 @@ vi.mock('@/core/agents', () => ({
   initAgents: h.rec('initAgents'),
   navigateToAgents: h.recAsync('navigateToAgents'),
   handleAgentEditById: h.recAsync('handleAgentEditById'),
+  openSettings: h.recAsync('openSettings'),
   handleStandingRun: h.recAsync('handleStandingRun'),
   leaveAgentsView: h.rec('leaveAgentsView'),
 }));

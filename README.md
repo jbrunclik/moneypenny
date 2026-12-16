@@ -59,10 +59,10 @@ for a few people who trust it with their data.
 - **Places and routes** near you, with your location shared per message when you opt in
 
 **Agents**
-- Cron-scheduled agents with their own conversations, a Command Center for runs and approvals, agent-to-agent triggers, and push or WhatsApp notifications
+- Cron-scheduled agents with their own conversations, one page for their runs and approvals, agent-to-agent triggers, and push or WhatsApp notifications
 
 <p align="center">
-  <img src="web/tests/visual/agents.visual.ts-snapshots/command-center-with-approvals-chromium-darwin.png" alt="Agent command center with pending approvals" width="620">
+  <img src="web/tests/visual/agents.visual.ts-snapshots/agents-page-desktop-chromium-darwin.png" alt="The Agents page with a request and recent runs" width="620">
   <br><em>Destructive actions wait for approval, showing the exact tool and arguments</em>
 </p>
 

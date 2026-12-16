@@ -1,19 +1,12 @@
 /**
- * E2E tests for Autonomous Agents feature
- *
- * Tests cover:
- * - Sidebar entry visibility and badge
- * - Navigation to Command Center
- * - Agent list display
- * - Approval handling
- * - Agent creation/editing
- * - Agent triggering
+ * Agents: the sidebar entry's badges, the page (what waits, the job rows, the
+ * editor) and an agent's chat. The job list against real jobs: job-list.spec.ts.
  */
 import { test, expect } from '../global-setup';
 import { appReady } from './waits';
 
-// Helper function to set up command center mock data
-async function setCommandCenterData(page: import('@playwright/test').Page, data: {
+/** Seed the page (GET /api/jobs) from agent-shaped fixtures. */
+async function seedAgents(page: import('@playwright/test').Page, data: {
   agents?: Array<{
     id: string;
     name: string;
@@ -100,7 +93,7 @@ test.describe('Agents - Sidebar Entry', () => {
 
   test('shows badge with total unread count', async ({ page }) => {
     // Set command center with unread messages
-    await setCommandCenterData(page, {
+    await seedAgents(page, {
       agents: [
         {
           id: 'agent-1',
@@ -127,7 +120,7 @@ test.describe('Agents - Sidebar Entry', () => {
 
   test('shows waiting indicator when agents need approval', async ({ page }) => {
     // Set command center with pending approval
-    await setCommandCenterData(page, {
+    await seedAgents(page, {
       agents: [
         {
           id: 'agent-1',
@@ -153,388 +146,111 @@ test.describe('Agents - Sidebar Entry', () => {
   });
 });
 
-test.describe('Agents - Navigation', () => {
-  test('navigates to command center via sidebar click', async ({ page }) => {
-    await setCommandCenterData(page, { agents: [] });
+const CREATED = '2026-01-17T10:00:00Z';
 
+function agent(id: string, name: string, extra: object = {}) {
+  return { id, name, enabled: true, unread_count: 0, has_pending_approval: false, timezone: 'UTC', created_at: CREATED, updated_at: CREATED, ...extra };
+}
+
+const APPROVAL = {
+  id: 'approval-1',
+  agent_id: 'agent-1',
+  agent_name: 'Test Agent',
+  tool_name: 'todoist',
+  description: 'Add task: Buy groceries',
+  status: 'pending',
+  created_at: CREATED,
+};
+
+test.describe('Agents - Page', () => {
+  test('opens from the sidebar, with New agent in the top bar and no composer', async ({ page }) => {
+    await seedAgents(page, { agents: [] });
     await page.goto('/');
     await appReady(page);
 
-    // Click agents entry
-    const agentsEntry = page.locator('.agents-entry');
-    await agentsEntry.click();
+    await page.locator('.agents-entry').click();
 
-    // Should show command center
-    const commandCenter = page.locator('.command-center');
-    await expect(commandCenter).toBeVisible();
-
-    // URL should be updated
     await expect(page).toHaveURL(/#\/agents$/);
+    await expect(page.locator('.agents-empty')).toContainText('Nothing scheduled yet');
+    await expect(page.locator('.chat-header-title')).toHaveText('Agents');
+    await expect(page.locator('#chat-header').getByRole('button', { name: 'New agent' })).toBeVisible();
+    await expect(page.locator('.input-area')).toHaveClass(/hidden/);
   });
 
-  test('navigates to command center via deep link', async ({ page }) => {
-    await setCommandCenterData(page, { agents: [] });
-
-    await page.goto('/#/agents');
-    await page.waitForSelector('.command-center');
-
-    // Should show command center
-    const commandCenter = page.locator('.command-center');
-    await expect(commandCenter).toBeVisible();
-  });
-
-  test('shows empty state when no agents', async ({ page }) => {
-    await setCommandCenterData(page, { agents: [] });
-
-    await page.goto('/#/agents');
-    await page.waitForSelector('.command-center');
-
-    // Should show empty message
-    const emptyMessage = page.locator('.jobs-empty');
-    await expect(emptyMessage).toBeVisible();
-    await expect(emptyMessage).toContainText('Nothing scheduled yet');
-  });
-});
-
-test.describe('Agents - Command Center Display', () => {
-  test('displays list of agents', async ({ page }) => {
-    await setCommandCenterData(page, {
-      agents: [
-        {
-          id: 'agent-1',
-          name: 'Daily Briefing',
-          description: 'Summarizes your schedule',
-          schedule: '0 9 * * *',
-          enabled: true,
-          unread_count: 2,
-          has_pending_approval: false,
-          timezone: 'Europe/Prague',
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        },
-        {
-          id: 'agent-2',
-          name: 'Research Assistant',
-          description: 'Finds articles',
-          enabled: true,
-          unread_count: 0,
-          has_pending_approval: false,
-          timezone: 'UTC',
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        },
-      ],
+  test('has one row per agent; a disabled one is paused, last, and offers Resume', async ({ page }) => {
+    await seedAgents(page, {
+      agents: [agent('agent-3', 'Paused', { enabled: false }), agent('agent-1', 'Daily Briefing', { unread_count: 2 }), agent('agent-2', 'Research')],
     });
-
     await page.goto('/#/agents');
-    await page.waitForSelector('.command-center');
 
-    // One row per job (each agent is its standing job)
     const rows = page.locator('.job-row');
-    await expect(rows).toHaveCount(2);
-
-    const first = rows.first();
-    await expect(first.locator('.job-title')).toHaveText('Daily Briefing');
-    await expect(first.locator('.job-unread')).toHaveText('2');
+    await expect(rows.locator('.job-name')).toHaveText([/Daily Briefing/, 'Research', 'Paused']);
+    await expect(rows.first().locator('.job-unread')).toHaveText('2');
+    await expect(rows.last().locator('.job-state')).toHaveText('Paused');
+    await expect(rows.last().getByRole('button', { name: /^Resume/ })).toBeVisible();
   });
 
-  test('displays pending approvals section', async ({ page }) => {
-    await setCommandCenterData(page, {
-      agents: [
-        {
-          id: 'agent-1',
-          name: 'Test Agent',
-          enabled: true,
-          unread_count: 0,
-          has_pending_approval: true,
-          timezone: 'UTC',
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        },
-      ],
-      pending_approvals: [
-        {
-          id: 'approval-1',
-          agent_id: 'agent-1',
-          agent_name: 'Test Agent',
-          tool_name: 'todoist',
-          description: 'Add task: Buy groceries',
-          status: 'pending',
-          created_at: new Date().toISOString(),
-        },
-      ],
+  test('asks for what waits above the jobs', async ({ page }) => {
+    await seedAgents(page, {
+      agents: [agent('agent-1', 'Test Agent', { has_pending_approval: true })],
+      pending_approvals: [APPROVAL],
       agents_waiting: 1,
     });
-
     await page.goto('/#/agents');
-    await page.waitForSelector('.command-center');
 
-    // Should show pending approvals section with highlight
-    const approvalsSection = page.locator('.command-center-section--approvals.has-approvals');
-    await expect(approvalsSection).toBeVisible();
-
-    // Should show approval card
-    const approvalCard = page.locator('.approval-card');
-    await expect(approvalCard).toBeVisible();
-    await expect(approvalCard).toContainText('Test Agent');
-    await expect(approvalCard).toContainText('todoist');
-  });
-
-  test('shows a disabled agent as a paused job', async ({ page }) => {
-    await setCommandCenterData(page, {
-      agents: [
-        {
-          id: 'agent-1',
-          name: 'Disabled Agent',
-          enabled: false,
-          unread_count: 0,
-          has_pending_approval: false,
-          timezone: 'UTC',
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        },
-      ],
-    });
-
-    await page.goto('/#/agents');
-    await page.waitForSelector('.command-center');
-
-    // A disabled agent is a paused job: it says so and offers Resume
-    const row = page.locator('.job-row');
-    await expect(row.locator('.job-status')).toHaveText('paused');
-    await expect(row.locator('.job-resume')).toBeVisible();
+    const request = page.locator('.agents-request');
+    await expect(request).toContainText('Test Agent');
+    await expect(request).toContainText('Add task: Buy groceries');
+    await expect(request.getByRole('button', { name: 'Approve' })).toBeEnabled();
+    await expect(request.getByRole('button', { name: 'Not now' })).toBeEnabled();
+    // It waits for this answer, so it can't be run meanwhile
+    await expect(page.locator('.job-row').getByRole('button', { name: /^Run now/ })).toHaveCount(0);
   });
 });
 
-test.describe('Agents - Approval Handling', () => {
-  test('can approve a pending request', async ({ page }) => {
-    await setCommandCenterData(page, {
-      agents: [
-        {
-          id: 'agent-1',
-          name: 'Test Agent',
-          enabled: true,
-          unread_count: 0,
-          has_pending_approval: true,
-          timezone: 'UTC',
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        },
-      ],
-      pending_approvals: [
-        {
-          id: 'approval-1',
-          agent_id: 'agent-1',
-          agent_name: 'Test Agent',
-          tool_name: 'todoist',
-          description: 'Add task: Buy groceries',
-          status: 'pending',
-          created_at: new Date().toISOString(),
-        },
-      ],
-      agents_waiting: 1,
-    });
-
+test.describe('Agents - Editor', () => {
+  test('a new agent: Cancel closes it, a missing name is asked for, a permission is saved', async ({ page }) => {
+    await seedAgents(page, { agents: [] });
     await page.goto('/#/agents');
-    await page.waitForSelector('.approval-card');
+    const open = page.locator('#chat-header').getByRole('button', { name: 'New agent' });
+    const editor = page.getByRole('dialog', { name: 'New agent' });
 
-    // The run's card, answered like any proposal card
-    const approveBtn = page.locator('.approval-card .proposal-card').getByRole('button', { name: 'Approve' });
-    await expect(approveBtn).toBeVisible();
-    await expect(approveBtn).toBeEnabled();
-  });
+    await open.click();
+    await expect(editor.getByLabel('Instructions')).toBeFocused();
+    await editor.getByRole('button', { name: 'Cancel' }).click();
+    await expect(editor).toBeHidden();
 
-  test('can reject a pending request', async ({ page }) => {
-    await setCommandCenterData(page, {
-      agents: [
-        {
-          id: 'agent-1',
-          name: 'Test Agent',
-          enabled: true,
-          unread_count: 0,
-          has_pending_approval: true,
-          timezone: 'UTC',
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        },
-      ],
-      pending_approvals: [
-        {
-          id: 'approval-1',
-          agent_id: 'agent-1',
-          agent_name: 'Test Agent',
-          tool_name: 'todoist',
-          description: 'Add task: Buy groceries',
-          status: 'pending',
-          created_at: new Date().toISOString(),
-        },
-      ],
-      agents_waiting: 1,
-    });
+    await open.click();
+    await editor.getByRole('button', { name: 'Create agent' }).click();
+    await expect(editor.getByLabel('Name')).toBeFocused();
+    await expect(editor.getByText('Enter an agent name.')).toBeVisible();
 
-    await page.goto('/#/agents');
-    await page.waitForSelector('.approval-card');
-
-    const rejectBtn = page.locator('.approval-card .proposal-card').getByRole('button', { name: 'Not now' });
-    await expect(rejectBtn).toBeVisible();
-    await expect(rejectBtn).toBeEnabled();
-  });
-});
-
-test.describe('Agents - Agent Creation', () => {
-  test('opens new agent modal when clicking New Agent button', async ({ page }) => {
-    await setCommandCenterData(page, { agents: [] });
-
-    await page.goto('/#/agents');
-    await page.waitForSelector('.command-center');
-
-    // Click new agent button
-    const newAgentBtn = page.locator('.btn-new-agent');
-    await newAgentBtn.click();
-
-    // Modal should open - use role selector for reliability
-    const modal = page.getByRole('dialog', { name: 'Create Agent' });
-    await expect(modal).toBeVisible();
-
-    // Should have form fields (using more reliable locators)
-    await expect(page.getByLabel('Name *')).toBeVisible();
-    await expect(page.getByLabel('Description')).toBeVisible();
-    await expect(page.getByLabel('System Prompt / Goals')).toBeVisible();
-  });
-
-  test('can close new agent modal', async ({ page }) => {
-    await setCommandCenterData(page, { agents: [] });
-
-    await page.goto('/#/agents');
-    await page.waitForSelector('.command-center');
-
-    // Open modal
-    await page.locator('.btn-new-agent').click();
-    const modal = page.getByRole('dialog', { name: 'Create Agent' });
-    await expect(modal).toBeVisible();
-
-    // Click cancel button
-    await page.getByRole('button', { name: 'Cancel' }).click();
-
-    // Modal should close
-    await expect(modal).not.toBeVisible();
-  });
-
-  test('validates required fields', async ({ page }) => {
-    await setCommandCenterData(page, { agents: [] });
-
-    await page.goto('/#/agents');
-    await page.waitForSelector('.command-center');
-
-    // Open modal
-    await page.locator('.btn-new-agent').click();
-    const modal = page.getByRole('dialog', { name: 'Create Agent' });
-    await expect(modal).toBeVisible();
-
-    // Try to save without name - the form uses HTML5 validation
-    // Scope to modal to avoid matching the CTA button in #messages
-    await modal.getByRole('button', { name: 'Create Agent' }).click();
-
-    // Name field should be invalid/focused (browser validation)
-    const nameInput = page.getByLabel('Name *');
-    await expect(nameInput).toBeFocused();
-  });
-
-  test('granting "Other agents" saves trigger_agent in the permissions', async ({ page }) => {
-    await setCommandCenterData(page, { agents: [] });
-
-    await page.goto('/#/agents');
-    await page.waitForSelector('.command-center');
-    await page.locator('.btn-new-agent').click();
-    const modal = page.getByRole('dialog', { name: 'Create Agent' });
-    await expect(modal).toBeVisible();
-
-    await page.getByLabel('Name *').fill('Coordinator');
-    await page.click('.tool-permission-card:has(input[value="trigger_agent"])');
-
+    await editor.getByLabel('Name').fill('Coordinator');
+    await editor.getByLabel('Other agents').selectOption('use');
     const createRequest = page.waitForRequest(
       (req) => req.method() === 'POST' && new URL(req.url()).pathname === '/api/jobs'
     );
-    await modal.getByRole('button', { name: 'Create Agent' }).click();
+    await editor.getByRole('button', { name: 'Create agent' }).click();
     const body = (await createRequest).postDataJSON() as { grants: string[] | null };
     expect(body.grants).toContain('trigger_agent');
   });
-});
 
-test.describe('Agents - Agent Actions', () => {
-  test('shows the edit button on an agent job', async ({ page }) => {
-    await setCommandCenterData(page, {
-      agents: [
-        {
-          id: 'agent-1',
-          name: 'Test Agent',
-          enabled: true,
-          unread_count: 0,
-          has_pending_approval: false,
-          timezone: 'UTC',
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        },
-      ],
-    });
-
+  test('a schedule says when it runs next', async ({ page }) => {
+    await seedAgents(page, { agents: [] });
     await page.goto('/#/agents');
-    await page.waitForSelector('.job-row');
+    await page.locator('#chat-header').getByRole('button', { name: 'New agent' }).click();
+    const editor = page.getByRole('dialog', { name: 'New agent' });
 
-    // Edit button should be visible
-    const editBtn = page.locator('.job-row .job-edit');
-    await expect(editBtn).toBeVisible();
+    await editor.getByRole('button', { name: 'Custom' }).click();
+    await editor.locator('#agent-custom-schedule').fill('every Friday at 17:00');
+    await expect(editor.locator('#agent-next-run')).toContainText(/Next run · Fri .*17:00/);
   });
 
-  test('shows the run button on an agent job', async ({ page }) => {
-    await setCommandCenterData(page, {
-      agents: [
-        {
-          id: 'agent-1',
-          name: 'Test Agent',
-          enabled: true,
-          unread_count: 0,
-          has_pending_approval: false,
-          timezone: 'UTC',
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        },
-      ],
-    });
-
-    await page.goto('/#/agents');
-    await page.waitForSelector('.job-row');
-
-    // Run button should be visible
-    const runBtn = page.locator('.job-row .job-run');
-    await expect(runBtn).toBeVisible();
-  });
-
-  test('opens edit modal when clicking edit button', async ({ page }) => {
-    const agentId = 'agent-edit-test-1';
-    const createdAt = new Date().toISOString();
-
-    // Set command center data with an agent
-    await setCommandCenterData(page, {
-      agents: [
-        {
-          id: agentId,
-          name: 'Test Agent',
-          description: 'Test description',
-          enabled: true,
-          unread_count: 0,
-          has_pending_approval: false,
-          timezone: 'UTC',
-          created_at: createdAt,
-          updated_at: createdAt,
-        },
-      ],
-    });
-
-    // The standing chat's editor data for GET /api/jobs/:id
+  test('edits an agent from its menu', async ({ page }) => {
+    await seedAgents(page, { agents: [agent('agent-1', 'Test Agent')] });
     await page.request.post('/test/set-job', {
       data: {
-        id: agentId,
+        id: 'agent-1',
         name: 'Test Agent',
         description: 'Test description',
         instructions: 'You are a helpful assistant.',
@@ -543,64 +259,20 @@ test.describe('Agents - Agent Actions', () => {
         schedule: null,
         timezone: 'UTC',
         conversation_id: 'conv-1',
-        created_at: createdAt,
-        updated_at: createdAt,
+        created_at: CREATED,
+        updated_at: CREATED,
       },
     });
-
     await page.goto('/#/agents');
-    await page.waitForSelector('.job-row');
 
-    // Click edit button
-    await page.locator('.job-row .job-edit').click();
+    await page.locator('.job-row .job-more').click();
+    await page.getByRole('menuitem', { name: 'Edit agent' }).click();
 
-    // Modal should open with "Edit Agent" title
-    const modal = page.getByRole('dialog', { name: 'Edit Agent' });
-    await expect(modal).toBeVisible();
-
-    // Form should be pre-filled with agent data
-    await expect(page.getByLabel('Name *')).toHaveValue('Test Agent');
-    await expect(page.getByLabel('Description')).toHaveValue('Test description');
-  });
-});
-
-test.describe('Agents - Refresh', () => {
-  test('refresh button reloads command center', async ({ page }) => {
-    await setCommandCenterData(page, { agents: [] });
-
-    await page.goto('/#/agents');
-    await page.waitForSelector('.command-center');
-
-    // Click refresh button
-    const refreshBtn = page.locator('.btn-refresh');
-    await expect(refreshBtn).toBeVisible();
-
-    // Just verify it's clickable (actual reload would need API mocking)
-    await expect(refreshBtn).toBeEnabled();
-  });
-});
-
-test.describe('Agents - Header', () => {
-  test('shows Command Center title', async ({ page }) => {
-    await setCommandCenterData(page, { agents: [] });
-
-    await page.goto('/#/agents');
-    await page.waitForSelector('.command-center');
-
-    // Title should show Command Center
-    const title = page.locator('.command-center-title h2');
-    await expect(title).toContainText('Command Center');
-  });
-
-  test('hides input area in command center', async ({ page }) => {
-    await setCommandCenterData(page, { agents: [] });
-
-    await page.goto('/#/agents');
-    await page.waitForSelector('.command-center');
-
-    // Input area should be hidden
-    const inputArea = page.locator('.input-area');
-    await expect(inputArea).toHaveClass(/hidden/);
+    const editor = page.getByRole('dialog', { name: 'Edit agent' });
+    await expect(editor.getByLabel('Name')).toHaveValue('Test Agent');
+    await expect(editor.getByLabel('Instructions')).toHaveValue('You are a helpful assistant.');
+    await editor.locator('.agent-advanced > summary').click();
+    await expect(editor.getByLabel('Description')).toHaveValue('Test description');
   });
 });
 

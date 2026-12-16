@@ -1,7 +1,7 @@
 /* ----------------------------------------
    Scheduled items: the chat sheet (ScheduleIndicator.ts) and the label on
    a turn an item delivered (messages/delivery-label.ts); the Command
-   Center's job list is in agents.css
+   Agents page's job list is in agents.css
    ---------------------------------------- */
 
 .schedules-list {
@@ -23,7 +23,7 @@
     border-bottom: none;
 }
 
-/* The kind's icon in a tinted tile, as in the Command Center's job list */
+/* The kind's icon in a tinted tile, as in the Agents page's job list */
 .schedule-item-icon {
     display: inline-flex;
     align-items: center;

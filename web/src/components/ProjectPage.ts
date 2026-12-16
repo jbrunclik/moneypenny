@@ -8,9 +8,8 @@ import { createElement } from '../utils/dom';
 import { LOCK_ICON, USERS_ICON, createIconElement } from '../utils/icons';
 import type { Conversation, Project, ProjectDetail } from '../types/api';
 import type { DocumentActions } from './DocumentSection';
-import { sectionHead } from './KnowledgeSection';
 import type { MemoryActions } from './MemorySection';
-import { createPage } from './PageParts';
+import { createPage, sectionHead } from './PageParts';
 import { renderProjectKnowledge } from './project-knowledge';
 import { projectConversationRows } from './Sidebar';
 

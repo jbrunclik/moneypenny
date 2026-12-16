@@ -1,4 +1,4 @@
-"""Runs waiting on the user's card: GET /api/approvals (Command Center).
+"""Runs waiting on the user's card: GET /api/approvals (the Agents page).
 
 A run's card is a proposal (src/agent/run_approvals.py): it is answered
 through /api/proposals/<id>/approve|decline like any card.

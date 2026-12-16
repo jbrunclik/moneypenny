@@ -1898,15 +1898,6 @@ describe('Agent State Management', () => {
 
       expect(useStore.getState().commandCenterData).toBeNull();
     });
-
-    it('clears commandCenterLastFetch timestamp on logout', () => {
-      useStore.getState().setCommandCenterData(overview());
-      expect(useStore.getState().commandCenterLastFetch).not.toBeNull();
-
-      useStore.getState().clearAgentsState();
-
-      expect(useStore.getState().commandCenterLastFetch).toBeNull();
-    });
   });
 
   describe('setCommandCenterData', () => {
@@ -1916,18 +1907,6 @@ describe('Agent State Management', () => {
       useStore.getState().setCommandCenterData(data);
 
       expect(useStore.getState().commandCenterData).toEqual(data);
-    });
-
-    it('updates timestamp when data is set', () => {
-      const before = Date.now();
-      useStore.getState().setCommandCenterData(overview());
-      expect(useStore.getState().commandCenterLastFetch).toBeGreaterThanOrEqual(before);
-    });
-
-    it('clears timestamp when data is set to null', () => {
-      useStore.getState().setCommandCenterData(overview());
-      useStore.getState().setCommandCenterData(null);
-      expect(useStore.getState().commandCenterLastFetch).toBeNull();
     });
   });
 

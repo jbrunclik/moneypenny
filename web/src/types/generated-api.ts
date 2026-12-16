@@ -9740,6 +9740,12 @@ export interface components {
              * @default null
              */
             error: string | null;
+            /**
+             * Cost Display
+             * @description What it cost; None: not recorded
+             * @default null
+             */
+            cost_display: string | null;
         };
         /**
          * JobStatsBlock
@@ -11124,7 +11130,7 @@ export interface components {
         };
         /**
          * PendingApprovalsResponse
-         * @description Runs waiting on the user's card (Command Center's "Needs you").
+         * @description Runs waiting on the user's card (the Agents page's "Needs you").
          */
         PendingApprovalsResponse: {
             /** Pending Approvals */

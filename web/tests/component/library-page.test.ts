@@ -134,7 +134,7 @@ describe('memories', () => {
       'Until 31 January 2027',
       'Protected',
     ]);
-    expect(text(page, '.memory-section .knowledge-count')).toBe('1 of 200');
+    expect(text(page, '.memory-section .page-section-note')).toBe('1 of 200');
   });
 
   it('an empty list says where memories come from', () => {
@@ -219,7 +219,7 @@ describe('documents', () => {
       expect.stringMatching(/^Saved just now/),
     ]);
     expect(text(page, '.document-section .knowledge-statement')).toBe('<b>d1</b>');
-    expect(text(page, '.document-section .knowledge-count')).toBe('3 of 50');
+    expect(text(page, '.document-section .page-section-note')).toBe('3 of 50');
   });
 
   it('the title opens what it holds and what it is used for', () => {

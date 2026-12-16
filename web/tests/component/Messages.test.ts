@@ -544,7 +544,8 @@ describe('Messages - addMessageToUI special messages', () => {
     addMessageToUI(createMessage('u1', '[Scheduled run at 2026-01-15 09:00 UTC]'), container);
     const el = container.querySelector('.trigger-message');
     expect(el?.classList.contains('trigger--scheduled')).toBe(true);
-    expect(el?.querySelector('.trigger-label')?.textContent).toBe('Scheduled');
+    expect(el?.querySelector('.trigger-label')?.textContent).toBe('Scheduled run');
+    expect(el?.querySelector('.trigger-time')?.textContent).toMatch(/15 Jan.*, \d{2}:\d{2}$/);
     expect(container.querySelector('.message-content')).toBeNull();
   });
 

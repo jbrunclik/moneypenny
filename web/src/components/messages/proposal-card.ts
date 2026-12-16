@@ -245,7 +245,7 @@ function showOutcome(card: HTMLElement, updated: Proposal): void {
   const messageEl = card.closest<HTMLElement>('.message');
   card.replaceWith(renderProposalCard(updated));
   if (messageEl) storeOutcome(messageEl, updated);
-  // Lists that summarise cards (Command Center) refresh on it
+  // Lists that summarise cards (the Agents page) refresh on it
   document.dispatchEvent(new CustomEvent('proposal:resolved', { detail: updated }));
 }
 

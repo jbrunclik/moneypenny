@@ -26,7 +26,6 @@
     .modal,
     .info-popup-content,
     .action-sheet,
-    .agent-editor,
     .claims-sheet__panel,
     .toast,
     .scroll-to-bottom {
@@ -61,7 +60,6 @@
     .modal,
     .info-popup-content,
     .action-sheet,
-    .agent-editor,
     .claims-sheet__panel,
     .toast,
     .scroll-to-bottom {
@@ -75,7 +73,6 @@
     .modal,
     .info-popup-content,
     .action-sheet,
-    .agent-editor,
     .claims-sheet__panel {
         background-color: var(--glass-bg-dialog);
         -webkit-backdrop-filter: blur(var(--glass-blur-dialog))
@@ -118,7 +115,6 @@
     .modal,
     .info-popup-content,
     .action-sheet,
-    .agent-editor,
     .claims-sheet__panel,
     .toast,
     .scroll-to-bottom,

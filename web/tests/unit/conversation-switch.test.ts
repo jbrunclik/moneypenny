@@ -40,13 +40,14 @@ const m = vi.hoisted(() => ({
   setCurrentConversationForBlobs: vi.fn(),
   setConversationHash: vi.fn(),
   markConversationRead: vi.fn(),
-  renderAgentConversationHeader: vi.fn(),
+  renderAgentHeader: vi.fn(),
   renderChatHeader: vi.fn(),
   renderChatHeaderForConversation: vi.fn(),
   updateConversationCost: vi.fn(() => Promise.resolve()),
   updateAnonymousButtonState: vi.fn(),
   navigateToAgents: vi.fn(() => Promise.resolve()),
   handleAgentEditById: vi.fn(() => Promise.resolve()),
+  openSettings: vi.fn(async () => {}),
   handleStandingRun: vi.fn(() => Promise.resolve()),
   log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
@@ -96,8 +97,8 @@ vi.mock('@/router/deeplink', () => ({ setConversationHash: m.setConversationHash
 vi.mock('@/sync/SyncManager', () => ({
   getSyncManager: () => ({ markConversationRead: m.markConversationRead }),
 }));
-vi.mock('@/components/AgentConversationHeader', () => ({
-  renderAgentConversationHeader: m.renderAgentConversationHeader,
+vi.mock('@/core/agent-header', () => ({
+  renderAgentHeader: m.renderAgentHeader,
 }));
 vi.mock('@/components/ChatHeader', () => ({ renderChatHeader: m.renderChatHeader }));
 vi.mock('@/core/conversation-header', () => ({
@@ -112,6 +113,7 @@ vi.mock('@/core/agents', () => ({
   handleAgentEditById: m.handleAgentEditById,
   handleStandingRun: m.handleStandingRun,
   leaveAgentsView: vi.fn(),
+  openSettings: m.openSettings,
 }));
 vi.mock('@/core/sports', () => ({ leaveSportsView: vi.fn() }));
 vi.mock('@/core/conversation', () => ({ setViewLeavers: vi.fn() }));
@@ -119,6 +121,8 @@ vi.mock('@/core/conversation', () => ({ setViewLeavers: vi.fn() }));
 import { useStore } from '@/state/store';
 import { switchToConversation } from '@/core/conversation-switch';
 import { initNavigation } from '@/core/startup/navigation';
+
+type HeaderActions = { onBack: () => void; onEdit: () => void; onRun: () => void };
 
 function msg(id: string): Message {
   return { id, role: 'user', content: id, created_at: '2026-10-01T00:00:00Z' };
@@ -154,7 +158,7 @@ describe('switchToConversation', () => {
     expect(m.setConversationHash).toHaveBeenCalledWith('c1');
     expect(m.renderMessages).toHaveBeenCalledWith(c.messages);
     expect(m.restoreDraftForConversation).toHaveBeenCalledWith('c1');
-    expect(m.renderAgentConversationHeader).not.toHaveBeenCalled();
+    expect(m.renderAgentHeader).not.toHaveBeenCalled();
   });
 
   it('frees the previous conversation before showing the new one', () => {
@@ -211,33 +215,24 @@ describe('switchToConversation', () => {
 
       expect(m.renderChatHeader).toHaveBeenCalledWith(null);
       expect(m.renderChatHeaderForConversation).not.toHaveBeenCalled();
-      expect(m.renderAgentConversationHeader).toHaveBeenCalledWith(
+      expect(m.renderAgentHeader).toHaveBeenCalledWith(
         'Watcher',
-        expect.any(Function),
-        expect.any(Function),
-        expect.any(Function)
+        expect.objectContaining({ builtIn: false })
       );
     });
 
     it('fall back to the conversation title when the agent is unknown', () => {
       switchToConversation(conv({ is_agent: true, job_id: 'a9', title: 'Agent chat' }));
-      expect(m.renderAgentConversationHeader).toHaveBeenCalledWith(
+      expect(m.renderAgentHeader).toHaveBeenCalledWith(
         'Agent chat',
-        expect.any(Function),
-        expect.any(Function),
-        expect.any(Function)
+        expect.objectContaining({ builtIn: false })
       );
     });
 
     it("wire the header's back, edit and run actions set at startup", () => {
       initNavigation();
       switchToConversation(conv({ is_agent: true, job_id: 'a1' }));
-      const [, onBack, onEdit, onRun] = m.renderAgentConversationHeader.mock.lastCall as [
-        string,
-        () => void,
-        () => void,
-        () => void,
-      ];
+      const [, { onBack, onEdit, onRun }] = m.renderAgentHeader.mock.lastCall as [string, HeaderActions];
 
       onBack();
       onEdit();
@@ -248,11 +243,25 @@ describe('switchToConversation', () => {
       expect(m.handleStandingRun).toHaveBeenCalledWith('a1');
     });
 
+    it('a built-in agent is set up in Settings, not in the editor', () => {
+      initNavigation();
+      useStore.setState({
+        commandCenterData: { jobs: [{ id: 'a1', title: 'Briefing', system_type: 'daily_briefing' }] } as unknown as JobsOverviewResponse,
+      });
+      m.handleAgentEditById.mockClear();
+      switchToConversation(conv({ is_agent: true, job_id: 'a1' }));
+      const [, actions] = m.renderAgentHeader.mock.lastCall as [string, HeaderActions & { builtIn: boolean }];
+      expect(actions.builtIn).toBe(true);
+      actions.onEdit();
+      expect(m.openSettings).toHaveBeenCalled();
+      expect(m.handleAgentEditById).not.toHaveBeenCalled();
+    });
+
     it('log instead of throwing when startup has not set the header actions', async () => {
       vi.resetModules();
       const fresh = await import('@/core/conversation-switch');
       fresh.switchToConversation(conv({ is_agent: true, job_id: 'a1' }));
-      const [, onBack, onEdit] = m.renderAgentConversationHeader.mock.lastCall as [string, () => void, () => void];
+      const [, { onBack, onEdit }] = m.renderAgentHeader.mock.lastCall as [string, HeaderActions];
 
       expect(() => {
         onBack();

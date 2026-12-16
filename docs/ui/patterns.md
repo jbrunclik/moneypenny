@@ -4,7 +4,7 @@ Standard interaction and visual patterns used across the app. Follow these when 
 
 ## Page/Section Layout
 
-### Feature Landing Page (Programs List, Command Center)
+### Feature Landing Page (Programs List, Agents)
 
 Every feature's main page follows the same header structure:
 

@@ -37,7 +37,7 @@ Always allow for a held writable tool) - and pause the run after the round
 message never expires a run card (only its 24 h `expires_at`); a typed
 answer in the agent's chat is **answer-only** - the batch response and the
 stream's `done` carry `answer_only` and `answered_proposals` and no reply
-(`src/api/helpers/answer_only.py`). Command Center shows the same card under
+(`src/api/helpers/answer_only.py`). The Agents page shows the same card under
 the agent's name.
 
 ## Chat changes (step 4, Nov 9 2026)

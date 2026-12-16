@@ -10,7 +10,7 @@ import { DELETE_ICON, MORE_ICON, createIconButton } from '../utils/icons';
 import { formatAgo } from '../utils/relative-time';
 import { showActionSheet, type SheetAction } from './ActionSheet';
 import { createDisclosure } from './Disclosure';
-import { createErrorLine } from './PageParts';
+import { createErrorLine, sectionHead } from './PageParts';
 import { toast } from './Toast';
 
 type Child = Node | string | null | false | undefined;
@@ -54,15 +54,6 @@ export interface KnowledgeKind<T extends KnowledgeItem> {
 function metaLine(parts: Child[]): HTMLElement | false {
   const shown = parts.filter((part): part is Node | string => !!part);
   return shown.length > 0 && createElement('div', { class: 'knowledge-meta' }, shown.map((part) => createElement('span', {}, [part])));
-}
-
-/** The head of a section: its title, the count, and an action of its own. */
-export function sectionHead(title: string, count: string, action?: HTMLElement): HTMLElement {
-  return createElement('div', { class: 'knowledge-head' }, [
-    createElement('h3', { class: 'knowledge-title' }, [title]),
-    !!count && createElement('span', { class: 'knowledge-count' }, [count]),
-    action ?? null,
-  ]);
 }
 
 /** In a section's place when it could not be loaded. */

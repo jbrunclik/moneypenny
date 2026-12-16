@@ -1853,18 +1853,12 @@ a.document-name:hover {
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
-    padding: var(--space-1-5) var(--space-4);
-    background-color: var(--bg-tertiary);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-pill);
     font-size: var(--font-size-sm);
     color: var(--text-secondary);
 }
 
 .trigger-icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    display: inline-flex;
 }
 
 .trigger-icon svg {
@@ -1873,85 +1867,16 @@ a.document-name:hover {
 }
 
 .trigger-label {
-    font-weight: 500;
-    color: var(--text-primary);
+    font-weight: 550;
 }
 
 .trigger-time {
-    color: var(--text-muted);
-    font-size: var(--font-size-xs);
+    font-variant-numeric: tabular-nums;
 }
 
 .trigger-time::before {
     content: "·";
     margin-right: var(--space-2);
-}
-
-/* Trigger type variants */
-.trigger-message.trigger--scheduled .trigger-message-content {
-    background-color: color-mix(in srgb, var(--color-brand-500) 10%, transparent);
-    border-color: color-mix(in srgb, var(--color-brand-500) 30%, transparent);
-}
-
-.trigger-message.trigger--scheduled .trigger-icon {
-    color: var(--color-brand-500);
-}
-
-.trigger-message.trigger--manual .trigger-message-content {
-    background-color: color-mix(in srgb, var(--color-success-500) 10%, transparent);
-    border-color: color-mix(in srgb, var(--color-success-500) 30%, transparent);
-}
-
-.trigger-message.trigger--manual .trigger-icon {
-    color: var(--color-success-500);
-}
-
-.trigger-message.trigger--chain .trigger-message-content {
-    background-color: color-mix(in srgb, var(--color-warning-500) 10%, transparent);
-    border-color: color-mix(in srgb, var(--color-warning-500) 30%, transparent);
-}
-
-.trigger-message.trigger--chain .trigger-icon {
-    color: var(--color-warning-500);
-}
-
-/* ----------------------------------------
-   Action Approved Messages
-   ---------------------------------------- */
-
-.message.action-approved-message {
-    /* Override default message layout - centered like trigger messages */
-    max-width: none;
-    justify-content: center;
-    padding: var(--space-2) 0;
-}
-
-.action-approved-content {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-1-5) var(--space-4);
-    background-color: var(--color-success-900);
-    border: 1px solid var(--color-success-400);
-    border-radius: var(--radius-pill);
-    font-size: var(--font-size-sm);
-    color: var(--success);
-}
-
-.action-approved-icon {
-    font-size: var(--font-size-ui);
-    line-height: 1;
-    color: var(--color-success-600);
-}
-
-.action-approved-label {
-    font-weight: 500;
-}
-
-[data-theme="dark"] .action-approved-content {
-    background-color: var(--color-success-900);
-    border-color: var(--color-success-600);
-    color: var(--color-success-400);
 }
 
 /* ----------------------------------------

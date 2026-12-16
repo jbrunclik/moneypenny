@@ -26,6 +26,36 @@
 }
 
 /* ----------------------------------------
+   A section's heading, with a note or an action at its end
+   ---------------------------------------- */
+
+.page-section-head {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    min-height: 36px;
+}
+
+.page-section-title {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-family: var(--font-family-display);
+    font-size: var(--font-size-2xl);
+    font-weight: 650;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+}
+
+.page-section-note {
+    flex-shrink: 0;
+    font-size: var(--font-size-sm);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+}
+
+/* ----------------------------------------
    Rows
    ---------------------------------------- */
 

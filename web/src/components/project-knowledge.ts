@@ -7,7 +7,7 @@ import { PROJECT_LIMIT_SHOW_RATIO, PROJECT_MEMORY_PREVIEW_COUNT } from '../confi
 import type { ProjectDetail } from '../types/api';
 import { autoResizeTextarea, createElement } from '../utils/dom';
 import { createDocumentSection } from './DocumentSection';
-import { sectionHead } from './KnowledgeSection';
+import { sectionHead } from './PageParts';
 import { createMemorySection } from './MemorySection';
 import type { ProjectPageActions } from './ProjectPage';
 
@@ -110,7 +110,7 @@ function authorsOf(detail: ProjectDetail, items: { id: string; author_name: stri
 
 export function renderProjectKnowledge(detail: ProjectDetail, actions: ProjectPageActions): HTMLElement {
   return createElement('section', { class: 'project-knowledge', 'aria-label': 'Knowledge' }, [
-    createElement('h3', { class: 'knowledge-title project-knowledge-title' }, ['Knowledge']),
+    createElement('h3', { class: 'page-section-title project-knowledge-title' }, ['Knowledge']),
     renderInstructions(detail, actions.onSaveInstructions),
     createMemorySection(
       {

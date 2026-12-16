@@ -1,6 +1,6 @@
 /**
  * Scheduled items set from chat: a chat's items (header chip) and cancel /
- * pause / resume / run. The Command Center's job list comes from api/jobs.ts.
+ * pause / resume / run. The Agents page's job list comes from api/jobs.ts.
  */
 import type { AgentDraft, ConversationSchedulesResponse, ScheduledItem } from '../types/api';
 import { request, requestWithRetry } from './http';

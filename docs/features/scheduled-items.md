@@ -70,7 +70,7 @@ message, each belonging to the chat that set it
 - **UI:** a header chip in the chat (desktop and mobile, agent and program chats too;
   `ScheduleIndicator.ts`) opens a
   sheet listing its items with cancel, and pause/resume for watchers and recurring checks;
-  the Command Center lists them with the standing jobs.
+  the Agents page lists them with the standing jobs.
   API: `GET /api/conversations/<id>/schedules`, `DELETE /api/schedules/<id>`,
   `POST /api/schedules/<id>/pause|resume`.
 - **Limits:** at most `SCHEDULE_MAX_CARDS_PER_TURN` (10) cards per message (a typed yes approves every card on the reply, so a message - or a page steering the model - cannot pile up more; Nov 14 2026), and at most `SCHEDULE_MAX_ACTIVE_PER_USER` (20) items per user, paused included
@@ -86,10 +86,10 @@ message, each belonging to the chat that set it
 **Sidebar clock.** A chat with items shows a quiet clock in its sidebar row, with the
 count from two on (`scheduled_count` on the conversation list and sync,
 `light_item_counts()`); agents' own jobs are not counted. A watcher or recurring check
-can become a full agent from Command Center ([agents.md](agents.md#command-center-ui)).
+can become a full agent from the Agents page ([agents.md](agents.md#agents-page)).
 
 ## See Also
 
-- [Standing Chats and Jobs](agents.md) - standing jobs, the Command Center, approvals
+- [Standing Chats and Jobs](agents.md) - standing jobs, the Agents page, approvals
 - [Scheduled Jobs](../architecture/scheduled-jobs.md) - how the scheduler runs in production
 - [Push Notifications](push-notifications.md) - delivery pushes

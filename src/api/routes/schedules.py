@@ -1,6 +1,6 @@
 """Scheduled item routes: a chat's items, cancel, pause, resume, and run a standing job now.
 
-Attached to conversations.api (items belong to chats). The Command Center's
+Attached to conversations.api (items belong to chats). The Agents page's
 "From chats" lane comes with its dashboard (agent_command_center.py).
 """
 

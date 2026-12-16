@@ -25,6 +25,7 @@ vi.mock('@/core/agents', () => ({
   navigateToAgents: vi.fn(() => Promise.resolve()),
   handleAgentEditById: vi.fn(() => Promise.resolve()),
   handleStandingRun: vi.fn(() => Promise.resolve()),
+  openSettings: vi.fn(() => Promise.resolve()),
 }));
 vi.mock('@/core/sports', () => ({ leaveSportsView: m.leaveSportsView }));
 vi.mock('@/core/projects', () => ({ leaveProjectView: m.leaveProjectView, moveChatFromMenu: vi.fn() }));

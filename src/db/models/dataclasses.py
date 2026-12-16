@@ -467,6 +467,7 @@ class JobRun:
     started_at: datetime
     completed_at: datetime | None
     error_message: str | None
+    cost_usd: float | None = None  # read with the job list (recent_runs); None: not recorded
 
 
 @dataclass

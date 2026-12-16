@@ -30,6 +30,18 @@ export const test = base.extend<{
           for (const el of document.querySelectorAll('.message-time')) {
             if (el.textContent !== '12:00 PM') el.textContent = '12:00 PM';
           }
+          // The day too: the welcome screen's date, and until when the trash keeps a chat
+          const date = document.querySelector('.welcome-date-text > span:first-child, p.welcome-date');
+          if (date && date.textContent !== 'Wednesday, 16 December') date.textContent = 'Wednesday, 16 December';
+          const greeting = document.querySelector('.welcome-head h2');
+          const evening = greeting?.textContent?.replace(/^Good \w+/, 'Good evening');
+          if (greeting && evening !== greeting.textContent) greeting.textContent = evening ?? '';
+          for (const el of document.querySelectorAll('.modal-message')) {
+            for (const node of el.childNodes) {
+              const pinned = node.nodeValue?.replace(/until \d{1,2} [A-Z][a-z]+/, 'until 30 December');
+              if (pinned && pinned !== node.nodeValue) node.nodeValue = pinned;
+            }
+          }
         };
         new MutationObserver(pin).observe(document, { childList: true, subtree: true });
       });

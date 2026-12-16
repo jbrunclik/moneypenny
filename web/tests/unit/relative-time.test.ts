@@ -2,7 +2,7 @@
  * Unit tests for relative-time formatting and date grouping.
  */
 import { describe, it, expect } from 'vitest';
-import { formatAgo, formatCalendarDay, formatRelativeTime, groupForDate, localToday } from '@/utils/relative-time';
+import { formatAgo, formatCalendarDay, formatMoment, formatRelativeTime, groupForDate, localToday, zoneCity } from '@/utils/relative-time';
 
 const NOW = new Date('2026-08-18T12:00:00Z');
 
@@ -54,5 +54,17 @@ describe('calendar days', () => {
   });
   it("gives today's local date, padded", () => {
     expect(localToday(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05');
+  });
+});
+
+describe('a moment ahead', () => {
+  it('is a day and a time on the given clock', () => {
+    const moment = new Date('2026-12-18T16:00:00Z');
+    expect(formatMoment(moment, 'Europe/Prague')).toBe('Fri 18 Dec, 17:00');
+    expect(formatMoment(moment, 'America/New_York')).toBe('Fri 18 Dec, 11:00');
+  });
+
+  it('names a time zone by its city', () => {
+    expect(['Europe/Prague', 'America/New_York', 'UTC'].map(zoneCity)).toEqual(['Prague', 'New York', 'UTC']);
   });
 });

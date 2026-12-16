@@ -112,7 +112,7 @@ export function renderNotificationsSection(): HTMLElement {
     createElement('div', { class: 'settings-field', 'data-section': 'briefing' }, [
       fieldLabel(SUNRISE_ICON, 'Daily Briefing'),
       helper(
-        'A morning summary of your schedule, tasks and readiness, delivered as a notification. Runs as an agent you can also find in the Command Center.'
+        'A morning summary of your schedule, tasks and readiness, delivered as a notification. Runs as an agent you can also find in the Agents page.'
       ),
       createElement('div', { class: 'settings-briefing-controls' }, [
         toggle('briefing-enabled', briefing.enabled, 'Enabled'),

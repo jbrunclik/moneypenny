@@ -366,7 +366,7 @@ class ProposalsMixin:
         )
 
     def pending_run_proposals(self, user_id: str) -> list[Proposal]:
-        """The user's runs waiting on a card (Command Center's "Needs you")."""
+        """The user's runs waiting on a card (the Agents page's "Needs you")."""
         return self._select(
             """SELECT * FROM proposals WHERE user_id = ? AND origin = 'run' AND state = 'pending'
                ORDER BY created_at, rowid""",

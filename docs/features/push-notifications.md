@@ -122,7 +122,7 @@ owns the Settings-facing lifecycle):
 - The delivery time maps to a daily cron (`M H * * *`) in the user's
   timezone; the existing agent scheduler runs it and the agent-finished
   push delivers it, deep-linking to the briefing conversation.
-- The agent is visible in Command Center (manual runs, prompt tweaks,
+- The agent is visible on the Agents page (manual runs, prompt tweaks,
   history all work). Deleting it there just disables the Settings
   toggle; re-enabling creates a fresh agent.
 

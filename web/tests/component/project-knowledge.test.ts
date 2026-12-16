@@ -224,21 +224,21 @@ describe('project knowledge', () => {
   it('section headers show the count, and the limit only near it', () => {
     const near = Array.from({ length: 50 }, (_, i) => memory(`m${i}`));
     const card = mount(detail({ memories: near, documents: [doc('d1')] }));
-    expect(card.querySelector('#project-memories .knowledge-count')?.textContent).toBe('50 of 60');
-    expect(card.querySelector('#project-documents .knowledge-count')?.textContent).toBe('1');
+    expect(card.querySelector('#project-memories .page-section-note')?.textContent).toBe('50 of 60');
+    expect(card.querySelector('#project-documents .page-section-note')?.textContent).toBe('1');
   });
 
   it('the memory count follows a delete', async () => {
     const card = mount(detail({ memories: [memory('a'), memory('b')] }));
     deleteFirst(card, '#project-memories');
-    await vi.waitFor(() => expect(card.querySelector('#project-memories .knowledge-count')?.textContent).toBe('1'));
+    await vi.waitFor(() => expect(card.querySelector('#project-memories .page-section-note')?.textContent).toBe('1'));
   });
 
   it('the documents count follows a delete', async () => {
     const card = mount(detail({ documents: [doc('d1'), doc('d2')] }));
-    expect(card.querySelector('#project-documents .knowledge-count')?.textContent).toBe('2');
+    expect(card.querySelector('#project-documents .page-section-note')?.textContent).toBe('2');
     deleteFirst(card, '#project-documents');
-    await vi.waitFor(() => expect(card.querySelector('#project-documents .knowledge-count')?.textContent).toBe('1'));
+    await vi.waitFor(() => expect(card.querySelector('#project-documents .page-section-note')?.textContent).toBe('1'));
   });
 
   it('Show all follows a delete: still five shown, the label counts what is left', async () => {
@@ -254,7 +254,7 @@ describe('project knowledge', () => {
     const memories = Array.from({ length: 6 }, (_, i) => memory(`m${i}`));
     const card = mount(detail({ memories }));
     deleteFirst(card, '#project-memories');
-    await vi.waitFor(() => expect(card.querySelector('#project-memories .knowledge-count')?.textContent).toBe('5'));
+    await vi.waitFor(() => expect(card.querySelector('#project-memories .page-section-note')?.textContent).toBe('5'));
     expect([...card.querySelectorAll('button')].some((b) => /^Show all \d/.test(b.textContent ?? ''))).toBe(false);
   });
 

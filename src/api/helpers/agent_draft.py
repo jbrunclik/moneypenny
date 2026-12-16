@@ -1,6 +1,6 @@
 """A chat's watcher or recurring check, drafted as a full agent.
 
-Command Center's "Make an agent" opens the agent editor with this draft; the
+the Agents page's "Make an agent" opens the agent editor with this draft; the
 create that names the item (replaces_item_id) removes it, so the agent takes
 over the job (docs/features/agents.md).
 """

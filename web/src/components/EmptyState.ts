@@ -1,6 +1,6 @@
 /**
  * The one empty state used across feature pages (Planner, Sports, Language,
- * Command Center, Data): a tinted icon, a title, a muted hint and an
+ * Agents, Data): a tinted icon, a title, a muted hint and an
  * optional call to action. Styles: components/empty-state.css.
  */
 import { createElement } from '../utils/dom';

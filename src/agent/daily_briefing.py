@@ -2,12 +2,12 @@
 
 The Daily Briefing is an ordinary autonomous agent - it reuses the
 scheduler, executor, dedicated conversation, push-on-completion, and
-Command Center observability. This module owns the Settings-facing
+the Agents page's record of runs. This module owns the Settings-facing
 lifecycle: deriving {enabled, time, timezone} from the agent record and
 upserting the agent when the user changes the toggle or delivery time.
 
 The user record points at its standing job via users.daily_briefing_job_id.
-If the user deletes the agent from Command Center the pointer dangles;
+If the user deletes the agent from the Agents page the pointer dangles;
 status reports disabled and the next enable creates a fresh agent.
 """
 

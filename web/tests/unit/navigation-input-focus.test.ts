@@ -104,17 +104,21 @@ vi.mock('@/utils/thumbnail-blob-urls', () => ({
 
 vi.mock('@/config', () => ({
   PLANNER_DASHBOARD_CACHE_MS: 60000,
-  COMMAND_CENTER_CACHE_MS: 60000,
   MOBILE_BREAKPOINT_PX: 768,
   APP_NAME: 'Moneypenny',
 }));
 
-vi.mock('@/components/CommandCenter', () => ({
-  renderCommandCenter: vi.fn(() => document.createElement('div')),
-  renderCommandCenterLoading: vi.fn(() => document.createElement('div')),
+vi.mock('@/components/PageParts', () => ({
+  createErrorLine: vi.fn(() => document.createElement('div')),
+  createLoadingLine: vi.fn(() => document.createElement('div')),
+  createPage: vi.fn(() => document.createElement('div')),
+}));
+vi.mock('@/core/agent-header', () => ({ renderAgentsHeader: vi.fn() }));
+vi.mock('@/components/AgentsPage', () => ({
+  createAgentsPage: vi.fn(() => document.createElement('div')),
 }));
 
-vi.mock('@/components/JobEditor', () => ({
+vi.mock('@/components/AgentEditor', () => ({
   showAgentEditor: vi.fn(),
 }));
 
@@ -196,7 +200,6 @@ describe('Navigation Input Visibility', () => {
       plannerDashboardLastFetch: 0,
       plannerConversation: null,
       commandCenterData: null,
-      commandCenterLastFetch: 0,
       pendingAnonymousMode: false,
       startNavigation: vi.fn(() => 1),
       isNavigationValid: vi.fn(() => true),
@@ -206,7 +209,6 @@ describe('Navigation Input Visibility', () => {
       setPlannerConversation: vi.fn(),
       setCommandCenterData: vi.fn(),
       invalidatePlannerCache: vi.fn(),
-      invalidateCommandCenterCache: vi.fn(),
     };
 
     (useStore.getState as Mock).mockReturnValue(mockStore);

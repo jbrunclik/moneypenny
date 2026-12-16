@@ -1,8 +1,9 @@
 /* ============================================
-   Agents Components
+   Agents (components/AgentsPage.ts, JobRow.ts, AgentEditor.ts)
    ============================================
 
-   Command center and agent-related styling.
+   The sidebar's counts, the page's jobs and approvals, and the editor's own
+   fields (the shared ones: form.css).
 */
 
 /* ----------------------------------------
@@ -57,1477 +58,517 @@
 }
 
 /* ----------------------------------------
-   Command Center Container
+   What waits for the user: whose run, then its proposal card
    ---------------------------------------- */
 
-.command-center {
-    padding: var(--space-4);
-    /* Feature pages share the chat column's width. width:100% matters: as a
-       flex-column child of #messages the page otherwise shrink-wraps its
-       content, squeezing the header actions against the title */
-    width: 100%;
-    max-width: var(--message-max-width);
-    margin: 0 auto;
+.agents-needs + .agents-jobs,
+.agents-needs + .agents-empty {
+    margin-top: var(--space-8);
 }
 
-.command-center-loading {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-}
-
-/* Skeleton of the dashboard while it loads (shimmer from sidebar.css) */
-.command-center-skeleton-card {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2-5);
-    padding: var(--space-4);
+.agents-request {
+    margin-top: var(--space-3);
+    padding: var(--space-5);
+    background-color: var(--bg-secondary);
     border: 1px solid var(--border-light);
     border-radius: var(--radius-lg);
 }
 
-.command-center-skeleton-line {
-    height: 12px;
-    width: 100%;
-    border-radius: var(--radius-xs);
-    background: linear-gradient(
-        90deg,
-        var(--bg-tertiary) 25%,
-        var(--bg-hover) 50%,
-        var(--bg-tertiary) 75%
-    );
-    background-size: 200% 100%;
-    animation: skeleton-shimmer 1.4s ease-in-out infinite;
-}
-
-.command-center-skeleton-line--heading {
-    height: 28px;
-    width: 45%;
-    margin-bottom: var(--space-4);
-}
-
-.command-center-skeleton-line--section {
-    height: 16px;
-    width: 25%;
-}
-
-.command-center-skeleton-line--title {
-    height: 16px;
-    width: 55%;
-}
-
-.command-center-skeleton-line--short {
-    width: 35%;
-}
-
-.command-center-error {
-    padding: var(--space-6);
-    text-align: center;
-}
-
-.command-center-error .error-message {
-    background: var(--color-error-900);
-    border: 2px solid var(--error-light-a30);
-    border-left: 4px solid var(--color-error-500);
-    border-radius: var(--radius-lg);
-    padding: var(--space-4);
-    color: var(--text-primary);
-}
-
-.command-center-stale-warning {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-3) var(--space-4);
-    margin-bottom: var(--space-4);
-    background: var(--color-warning-900);
-    border: 1px solid var(--color-warning-500);
-    border-radius: var(--radius-md);
-    color: var(--color-warning-600);
-    font-size: var(--font-size-sm);
-}
-
-.command-center-stale-warning .warning-icon {
-    display: flex;
-    align-items: center;
-    flex-shrink: 0;
-}
-
-.command-center-stale-warning .warning-icon svg {
-    width: 18px;
-    height: 18px;
-    color: var(--color-warning-500);
-}
-
-.command-center-stale-warning .btn-retry {
-    margin-left: auto;
-    padding: var(--space-1) var(--space-3);
-    background: transparent;
-    border: 1px solid var(--color-warning-500);
-    border-radius: var(--radius-sm);
-    color: var(--color-warning-500);
-    font-size: var(--font-size-xs);
-    font-weight: 500;
-    cursor: pointer;
-    transition: all var(--transition-fast);
-}
-
-.command-center-stale-warning .btn-retry:hover {
-    background: var(--color-warning-500);
-    color: white;
-}
-
-/* ----------------------------------------
-   Command Center Header
-   ---------------------------------------- */
-
-.command-center-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
-    margin-bottom: var(--space-6);
-    padding-bottom: var(--space-4);
-    border-bottom: 1px solid var(--border);
-}
-
-.command-center-title {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-}
-
-.command-center-title h2 {
-    font-size: var(--font-size-2xl);
-    margin: 0;
-    font-family: var(--font-family-display);
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    color: var(--text-primary);
-}
-
-.command-center-icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.command-center-icon svg {
-    width: 28px;
-    height: 28px;
-    color: var(--accent);
-}
-
-.command-center-header-actions {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-}
-
-.command-center-header .btn-refresh,
-.command-center-header .btn-new-agent {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-2);
-    padding: var(--space-2) var(--space-4);
-    background: var(--bg-tertiary);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-full);
-    color: var(--text-secondary);
-    cursor: pointer;
-    transition: all var(--transition-fast);
-    font-size: var(--font-size-ui);
-    font-weight: 500;
-}
-
-.command-center-header .btn-refresh svg,
-.command-center-header .btn-new-agent svg {
-    width: 16px;
-    height: 16px;
-}
-
-.command-center-header .btn-refresh:hover {
-    background: var(--bg-hover);
-    border-color: var(--accent);
-    color: var(--accent);
-}
-
-.command-center-header .btn-new-agent {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: white;
-}
-
-.command-center-header .btn-new-agent:hover {
-    background: var(--color-brand-600);
-    border-color: var(--color-brand-600);
-}
-
-/* ----------------------------------------
-   Command Center Sections
-   ---------------------------------------- */
-
-.command-center-section {
-    margin-bottom: var(--space-6);
-}
-
-.command-center-section:last-child {
-    margin-bottom: 0;
-}
-
-.section-title {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    font-size: var(--font-size-base);
-    font-weight: 600;
-    color: var(--text-primary);
-    margin: 0 0 var(--space-4) 0;
-}
-
-.section-icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.section-icon svg {
-    width: 20px;
-    height: 20px;
-    color: var(--accent);
-}
-
-.command-center-section--approvals .section-icon svg {
-    color: var(--color-success-500);
-}
-
-/* Approvals: a section like Jobs; only its icon and each card's edge carry
-   the warning colour (one signal, not a box inside a box) */
-.command-center-section--approvals.has-approvals {
-    margin-bottom: var(--space-6);
-}
-
-.command-center-section--approvals.has-approvals .section-icon svg {
-    color: var(--color-warning-500);
-}
-
-.approvals-empty {
-    padding: var(--space-4);
-    text-align: center;
-    color: var(--text-secondary);
-    background: var(--bg-tertiary);
-    border-radius: var(--radius-md);
-}
-
-.approvals-empty p {
-    margin: 0;
-}
-
-.approvals-empty p:first-child {
-    font-weight: 500;
-    color: var(--text-primary);
-}
-
-.approvals-empty .text-muted {
-    font-size: var(--font-size-sm);
-    margin-top: var(--space-1);
-}
-
-.badge {
-    font-size: var(--font-size-xs);
-    font-weight: 600;
-    padding: var(--space-1) var(--space-2);
-    border-radius: var(--radius-full);
-    background: var(--bg-tertiary);
-    color: var(--text-secondary);
-}
-
-.badge--warning {
-    background: var(--color-warning-900);
-    color: var(--color-warning-600);
-}
-
-/* The week's runs and cost of the jobs' own runs (shown only with runs) */
-.command-center-stats {
+.agents-request-source {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2) var(--space-4);
-    padding: var(--space-3) var(--space-4);
-    margin-bottom: var(--space-6);
-    background: var(--bg-secondary);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
+    gap: var(--space-1) var(--space-2);
+    margin-bottom: var(--space-3);
+    font-size: var(--font-size-ui);
+}
+
+.agents-request-source::before {
+    content: "";
+    flex-shrink: 0;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--warning-text);
+}
+
+.agents-request-source strong {
+    flex: 1;
+    min-width: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.agents-request-source time {
     font-size: var(--font-size-sm);
+    font-variant-numeric: tabular-nums;
     color: var(--text-secondary);
 }
 
-.command-center-stats .stats-window {
-    font-weight: 600;
-    color: var(--text-primary);
+/* The card is this box */
+.agents-request .proposal-card {
+    padding: 0;
+    background: none;
+    border: none;
+    border-radius: 0;
 }
 
-.command-center-stats .stats-item--failed {
-    color: var(--color-error-500);
-    font-weight: 500;
-}
-
-.command-center-stats .stats-item--cost {
-    margin-left: auto;
-    font-weight: 600;
-    color: var(--text-primary);
-    font-variant-numeric: tabular-nums;
+.agents-request .proposal-card__icon {
+    display: none;
 }
 
 /* ----------------------------------------
-   Job List (standing chats phase 3): one row per job - items set from
-   chats and standing jobs (agents) - with its status and recent runs
+   Jobs
    ---------------------------------------- */
 
-.jobs-list {
-    display: flex;
-    flex-direction: column;
+.agents-jobs {
+    container: jobs / inline-size;
+}
+
+.agents-zone {
+    display: inline-flex;
+    align-items: center;
     gap: var(--space-2);
+}
+
+.agents-zone-icon,
+.agents-week-icon,
+.job-run-icon,
+.agent-next-run-icon,
+.agent-improve-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+}
+
+:is(.agents-zone-icon, .agents-week-icon, .job-run-icon, .agent-next-run-icon, .agent-improve-icon)
+    svg {
+    width: 15px;
+    height: 15px;
 }
 
 .job-row {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--space-3);
-    background: var(--bg-secondary);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    padding: var(--space-3) var(--space-4);
-    cursor: pointer;
-    transition: border-color var(--transition-fast);
-}
-
-.job-row:hover {
-    border-color: var(--accent);
-}
-
-.job-row--attention {
-    border-color: var(--color-warning-500);
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    gap: 0 var(--space-3);
+    align-items: start;
 }
 
 .job-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    width: 32px;
-    height: 32px;
-    border-radius: var(--radius-md);
-    background: var(--accent-muted);
-    color: var(--accent-text);
-}
-
-.job-icon svg {
-    width: 16px;
-    height: 16px;
-}
-
-.job-body {
-    flex: 1;
-    min-width: 0;
-}
-
-.job-head {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-}
-
-.job-title {
-    font-weight: 600;
-    color: var(--text-primary);
-    overflow-wrap: anywhere;
-}
-
-.job-builtin,
-.job-unread,
-.job-status {
-    font-size: var(--font-size-xs);
-    border-radius: var(--radius-full);
-    padding: 1px var(--space-2);
-}
-
-.job-builtin {
-    color: var(--text-secondary);
-    background: var(--bg-tertiary);
-}
-
-.job-unread {
-    color: white;
-    background: var(--accent);
-}
-
-.job-status {
-    color: var(--color-warning-500);
-    background: var(--bg-tertiary);
-}
-
-.job-meta {
-    margin-top: var(--space-1);
-    font-size: var(--font-size-sm);
-    color: var(--text-secondary);
-}
-
-.job-runs {
-    margin-top: var(--space-2);
-    font-size: var(--font-size-sm);
-    color: var(--text-secondary);
-}
-
-.job-runs summary {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    cursor: pointer;
-    list-style: none;
-}
-
-.job-runs summary::-webkit-details-marker {
-    display: none;
-}
-
-.job-runs summary svg {
-    width: 14px;
-    height: 14px;
-}
-
-.job-runs ul {
-    margin: var(--space-2) 0 0;
-    padding: 0;
-    list-style: none;
-}
-
-.job-run-item {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    padding: 2px 0;
-}
-
-.job-run-item--failed .job-run-status {
-    color: var(--color-error-500);
-}
-
-.job-run-error {
-    flex-basis: 100%;
-    color: var(--text-muted);
-    overflow-wrap: anywhere;
-}
-
-/* Quiet icon actions: muted until hovered */
-.job-actions {
-    display: flex;
-    gap: var(--space-1);
-    flex-shrink: 0;
-}
-
-.job-action {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    background: transparent;
-    border: none;
-    border-radius: var(--radius-md);
-    color: var(--text-muted);
-    cursor: pointer;
-    transition:
-        color var(--transition-fast),
-        background var(--transition-fast);
-}
-
-.job-action svg {
-    width: 16px;
-    height: 16px;
-}
-
-.job-action:hover {
-    background: var(--bg-hover);
-    color: var(--text-primary);
-}
-
-.job-cancel:hover {
-    color: var(--color-error-500);
-}
-
-.job-action:focus-visible {
-    outline: 3px solid var(--accent);
-    outline-offset: 1px;
-}
-
-/* ----------------------------------------
-   Approval Cards
-   ---------------------------------------- */
-
-.approvals-list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-}
-
-.approval-card {
-    background: var(--bg-secondary);
-    border: 1px solid var(--border);
-    border-left: 3px solid var(--color-warning-500);
-    border-radius: var(--radius-lg);
-    padding: var(--space-4);
-}
-
-.approval-card-header {
-    display: flex;
-    align-items: baseline;
-    gap: var(--space-2);
-    margin-bottom: var(--space-1);
-}
-
-/* The schedule sits at the row's end; name and time stay together */
-.approval-card-header .approval-schedule {
-    margin-left: auto;
-}
-
-.approval-agent-name,
-.approval-time,
-.approval-schedule {
-    white-space: nowrap;
-}
-
-@media (max-width: 768px) {
-    /* Name and time on one line, the schedule under them */
-    .approval-card-header {
-        flex-wrap: wrap;
-        row-gap: var(--space-0-5);
-    }
-
-    .approval-card-header .approval-schedule {
-        flex-basis: 100%;
-        margin-left: 0;
-    }
-}
-
-/* The run's proposal card is the body: the Command Center card carries the
-   surface, so the inner card drops its own */
-.approval-card .proposal-card {
-    background-color: transparent;
-    border: none;
-    box-shadow: none;
-    padding: var(--space-2) 0 0;
-}
-
-.approval-agent-name {
-    font-size: var(--font-size-ui);
-    font-weight: 600;
-    color: var(--text-primary);
-}
-
-.approval-time {
-    font-size: var(--font-size-xs);
-    color: var(--text-muted);
-}
-
-.approval-schedule {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    font-size: var(--font-size-xs);
-    color: var(--text-muted);
-}
-
-.approval-schedule svg {
-    width: 12px;
-    height: 12px;
-    flex-shrink: 0;
-}
-
-.tool-args {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    margin-top: var(--space-2);
-}
-
-.tool-arg {
-    font-size: var(--font-size-xs);
-    color: var(--text-muted);
-    background: var(--bg-tertiary);
-    padding: var(--space-1) var(--space-2);
-    border-radius: var(--radius-sm);
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.tool-arg-key {
-    color: var(--text-secondary);
-    font-weight: 500;
-}
-
-.tool-args-more {
-    font-size: var(--font-size-xs);
-    color: var(--text-muted);
-    padding: var(--space-1) var(--space-2);
-}
-
-/* ----------------------------------------
-   Empty State
-   ---------------------------------------- */
-
-.command-center .empty-state .btn-create-agent {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-2);
-    padding: var(--space-2) var(--space-4);
-    background: var(--accent);
-    border: none;
-    /* Pill, like the header's "New Agent" - the same action */
-    border-radius: var(--radius-full);
-    color: white;
-    font-size: var(--font-size-ui);
-    font-weight: 500;
-    cursor: pointer;
-    transition: all var(--transition-fast);
-}
-
-.command-center .empty-state .btn-create-agent svg {
-    width: 18px;
-    height: 18px;
-}
-
-.command-center .empty-state .btn-create-agent:hover {
-    background: var(--color-brand-600);
-    transform: translateY(-1px);
-}
-
-/* ----------------------------------------
-   Mobile Responsive
-   ---------------------------------------- */
-
-@media (max-width: 768px) {
-    .command-center {
-        padding: var(--space-3);
-    }
-
-    .command-center-header {
-        flex-direction: column;
-        align-items: stretch;
-        gap: var(--space-3);
-    }
-
-    .command-center-header-actions {
-        display: flex;
-        gap: var(--space-2);
-    }
-
-    .command-center-header .btn-new-agent {
-        flex: 1;
-        justify-content: center;
-    }
-
-    .command-center-header .btn-refresh {
-        flex-shrink: 0;
-    }
-
-    .command-center-title h2 {
-        font-size: var(--font-size-xl);
-    }
-
-    /* Titles stay whole on a phone: the actions get their own row, right
-       under the meta, aligned to the card's edge */
-    .job-row {
-        flex-wrap: wrap;
-        padding: var(--space-3);
-    }
-
-    .job-actions {
-        flex-basis: 100%;
-        justify-content: flex-end;
-        margin-top: calc(-1 * var(--space-2));
-    }
-}
-
-@keyframes spin {
-    from {
-        transform: rotate(0deg);
-    }
-    to {
-        transform: rotate(360deg);
-    }
-}
-
-/* ----------------------------------------
-   Accessibility
-   ---------------------------------------- */
-
-.job-row:focus-visible {
-    outline: 3px solid var(--accent);
-    outline-offset: 2px;
-}
-
-/* Reduced motion */
-@media (prefers-reduced-motion: reduce) {
-    .agents-entry .waiting-badge {
-        animation: none;
-    }
-}
-
-/* ----------------------------------------
-   Agent Conversation Header
-   (renders via shared ChatHeader as .chat-header.agent-conversation-header)
-   ---------------------------------------- */
-
-.agent-conv-edit {
-    flex-shrink: 0;
-}
-
-.agent-conv-edit:focus-visible {
-    outline: 3px solid var(--accent);
-    outline-offset: 2px;
-}
-
-/* ----------------------------------------
-   Agent Editor Modal
-   ---------------------------------------- */
-
-.agent-editor-modal {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: var(--overlay-bg);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: var(--space-4);
-    z-index: var(--z-floating);
-    backdrop-filter: blur(4px);
-    animation: agent-editor-overlay-in var(--transition-normal) ease-out;
-}
-
-.agent-editor-modal.agent-editor-hidden {
-    display: none;
-}
-
-.agent-editor-modal.agent-editor-overlay-exit {
-    animation: agent-editor-overlay-out var(--transition-fast) ease-in forwards;
-}
-
-@keyframes agent-editor-overlay-in {
-    from {
-        opacity: 0;
-        backdrop-filter: blur(0);
-    }
-    to {
-        opacity: 1;
-        backdrop-filter: blur(4px);
-    }
-}
-
-@keyframes agent-editor-overlay-out {
-    from {
-        opacity: 1;
-    }
-    to {
-        opacity: 0;
-    }
-}
-
-.agent-editor {
-    background: var(--bg-primary);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    width: 100%;
-    max-width: var(--dialog-width-md);
-    max-height: 90vh;
-    display: flex;
-    flex-direction: column;
-    animation: agent-editor-in var(--transition-normal) ease-out;
-    box-shadow: 0 25px 50px var(--black-a25);
-}
-
-.agent-editor.agent-editor-exit {
-    animation: agent-editor-out var(--transition-fast) ease-in forwards;
-}
-
-@keyframes agent-editor-in {
-    from {
-        opacity: 0;
-        transform: scale(0.95) translateY(10px);
-    }
-    to {
-        opacity: 1;
-        transform: scale(1) translateY(0);
-    }
-}
-
-@keyframes agent-editor-out {
-    from {
-        opacity: 1;
-        transform: scale(1);
-    }
-    to {
-        opacity: 0;
-        transform: scale(0.95);
-    }
-}
-
-.agent-editor-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: var(--space-4) var(--space-5);
-    border-bottom: 1px solid var(--border);
-}
-
-.agent-editor-title-row {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-}
-
-.agent-editor-icon svg {
-    width: 24px;
-    height: 24px;
-    color: var(--accent);
-}
-
-.agent-editor-header h2 {
-    margin: 0;
-    font-size: var(--font-size-xl);
-    font-weight: 600;
-    color: var(--text-primary);
-}
-
-.agent-editor-close {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: var(--space-2);
-    background: transparent;
-    border: none;
-    border-radius: var(--radius-md);
-    color: var(--text-secondary);
-    cursor: pointer;
-    transition: all var(--transition-fast);
-}
-
-.agent-editor-close svg {
-    width: 20px;
-    height: 20px;
-}
-
-.agent-editor-close:hover {
-    background: var(--bg-hover);
-    color: var(--text-primary);
-}
-
-.agent-editor-body {
-    flex: 1;
-    overflow-y: auto;
-    overflow-x: hidden;
-    padding: var(--space-5);
-    min-height: 0; /* Allow shrinking in flex container */
-}
-
-.agent-editor-form {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-    min-width: 0;
-    overflow: hidden;
-}
-
-.form-group {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    min-width: 0;
-}
-
-.form-group label {
-    font-size: var(--font-size-sm);
-    font-weight: 500;
-    color: var(--text-primary);
-}
-
-.form-group .required {
-    color: var(--color-error-500);
-}
-
-.form-input {
-    padding: var(--space-3);
-    background: var(--bg-secondary);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    color: var(--text-primary);
-    font-size: var(--font-size-ui);
-    font-family: inherit;
-    transition: border-color var(--transition-fast);
-}
-
-.form-input:focus {
-    outline: none;
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px var(--accent-muted);
-}
-
-.form-input::placeholder {
-    color: var(--text-muted);
-}
-
-.form-textarea {
-    resize: vertical;
-    min-height: 80px;
-}
-
-.form-select {
-    cursor: pointer;
-    appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right var(--space-3) center;
-    background-size: 16px;
-    padding-right: var(--space-8);
-}
-
-.form-help {
-    font-size: var(--font-size-xs);
-    color: var(--text-muted);
-}
-
-/* Form error states */
-.form-input--error {
-    border-color: var(--color-error-500);
-}
-
-.form-input--error:focus {
-    border-color: var(--color-error-500);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-error-500) 20%, transparent);
-}
-
-.form-error {
-    font-size: var(--font-size-xs);
-    color: var(--color-error-500);
-}
-
-.form-error--hidden {
-    display: none;
-}
-
-.form-textarea--large {
-    min-height: 150px;
-    resize: vertical;
-}
-
-.custom-cron-container {
-    margin-top: var(--space-2);
-}
-
-.custom-cron-container.hidden {
-    display: none;
-}
-
-/* Tool permissions grid */
-.tool-permissions-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-3);
-    min-width: 0;
-    overflow: hidden;
-}
-
-@media (max-width: 600px) {
-    .tool-permissions-grid {
-        grid-template-columns: 1fr;
-    }
-}
-
-.tool-permission-card {
-    display: block;
-    cursor: pointer;
-}
-
-/* A tool card and, for a writable integration, its "can change things" toggle */
-.tool-permission-item {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    min-width: 0;
-}
-
-.tool-write-toggle {
-    padding: 0 var(--space-2);
-}
-
-.tool-write-toggle .toggle-text {
-    font-size: var(--font-size-xs);
-    font-weight: 400;
-    color: var(--text-secondary);
-}
-
-/* A smaller switch for an option that belongs to the card above it */
-.toggle-switch.toggle-switch--sm {
-    width: 32px;
-    height: 18px;
-    /* Off, it sits on a light panel: a darker track keeps it readable */
-    background: var(--border);
-}
-
-.toggle-switch.toggle-switch--sm::after {
-    width: 14px;
-    height: 14px;
-}
-
-.toggle-label input[type="checkbox"]:checked + .toggle-switch.toggle-switch--sm::after {
-    transform: translateX(14px);
-}
-
-/* The write level means nothing until the tool itself is granted */
-.tool-permission-item:has(.tool-permission-card input:not(:checked)) .tool-write-toggle {
-    opacity: 0.5;
-}
-
-.tool-permission-card input[type="checkbox"] {
-    position: absolute;
-    opacity: 0;
-    pointer-events: none;
-}
-
-.tool-permission-content {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-3);
-    background: var(--bg-secondary);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    transition: all var(--transition-fast);
-    min-width: 0; /* Prevent overflow in grid */
-}
-
-.tool-permission-card:hover .tool-permission-content {
-    border-color: var(--border);
-    background: var(--bg-hover);
-}
-
-.tool-permission-card input:checked + .tool-permission-content {
-    border-color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 8%, transparent);
-}
-
-.tool-icon {
     display: flex;
     align-items: center;
     justify-content: center;
     width: 40px;
     height: 40px;
-    flex-shrink: 0;
-    background: var(--bg-tertiary);
+    margin-top: var(--space-1);
     border-radius: var(--radius-md);
-    color: var(--text-secondary);
-    transition: all var(--transition-fast);
+    background: var(--bg-control);
+    color: var(--accent-text);
 }
 
-.tool-icon svg {
-    width: 20px;
-    height: 20px;
+.job-icon svg {
+    width: 19px;
+    height: 19px;
 }
 
-.tool-permission-card input:checked + .tool-permission-content .tool-icon {
-    background: var(--accent);
-    color: white;
-}
-
-.tool-details {
-    display: flex;
-    flex-direction: column;
+.job-open {
+    display: grid;
     gap: 2px;
-    flex: 1;
     min-width: 0;
-}
-
-.tool-name {
-    font-size: var(--font-size-sm);
-    font-weight: 500;
-    color: var(--text-primary);
-}
-
-.tool-description {
-    font-size: var(--font-size-xs);
-    color: var(--text-muted);
-    line-height: 1.3;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.tool-checkbox-indicator {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 20px;
-    height: 20px;
-    flex-shrink: 0;
-    border: 2px solid var(--border);
-    /* 8px radius on a 20px box reads as a radio button; these are
-       multi-select checkboxes */
-    border-radius: 4px;
-    transition: all var(--transition-fast);
-}
-
-.tool-checkbox-indicator::after {
-    content: "";
-    display: block;
-    width: 10px;
-    height: 10px;
-    border-radius: 2px;
-    background: transparent;
-    transition: background var(--transition-fast);
-}
-
-.tool-permission-card input:checked + .tool-permission-content .tool-checkbox-indicator {
-    border-color: var(--accent);
-    background: var(--accent);
-}
-
-.tool-permission-card input:checked + .tool-permission-content .tool-checkbox-indicator::after {
-    /* Checkmark using pseudo-element */
-    width: 5px;
-    height: 9px;
-    border: solid white;
-    border-width: 0 2px 2px 0;
-    border-radius: 0;
-    background: transparent;
-    transform: rotate(45deg);
-    margin-bottom: 2px;
-}
-
-/* Toggle switch */
-.form-group-inline {
-    flex-direction: row;
-    align-items: center;
-}
-
-.toggle-label {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    cursor: pointer;
-}
-
-.toggle-label input[type="checkbox"] {
-    display: none;
-}
-
-.toggle-switch {
-    position: relative;
-    /* Long labels must wrap, never squash or overlap the switch */
-    flex-shrink: 0;
-    width: 44px;
-    height: 24px;
-    background: var(--bg-tertiary);
-    border-radius: var(--radius-full);
-    transition: background-color var(--transition-fast);
-}
-
-.toggle-switch::after {
-    content: "";
-    position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 20px;
-    height: 20px;
-    background: white;
-    border-radius: 50%;
-    transition: transform var(--transition-fast);
-    box-shadow: 0 1px 3px var(--black-a20);
-}
-
-.toggle-label input[type="checkbox"]:checked + .toggle-switch {
-    background: var(--accent);
-}
-
-.toggle-label input[type="checkbox"]:checked + .toggle-switch::after {
-    transform: translateX(20px);
-}
-
-.toggle-text {
-    font-size: var(--font-size-sm);
-    font-weight: 500;
-    color: var(--text-primary);
-    /* The text labels a switch - never wrap over it */
-    white-space: nowrap;
-}
-
-/* Footer */
-.agent-editor-footer {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-4) var(--space-5);
-    border-top: 1px solid var(--border);
-}
-
-.agent-editor-footer-right {
-    /* Primary actions stay right-aligned even without the Delete button
-       (space-between alone pushed a lone group to the left) */
-    margin-left: auto;
-    display: flex;
-    gap: var(--space-3);
-}
-
-.agent-editor-footer .btn {
-    padding: var(--space-2) var(--space-4);
-    border-radius: var(--radius-md);
-    font-size: var(--font-size-sm);
-    font-weight: 500;
-    cursor: pointer;
-    transition: all var(--transition-fast);
-}
-
-.agent-editor-footer .btn-secondary {
-    background: var(--bg-tertiary);
-    border: 1px solid var(--border);
-    color: var(--text-secondary);
-}
-
-.agent-editor-footer .btn-secondary:hover {
-    background: var(--bg-hover);
-    color: var(--text-primary);
-}
-
-.agent-editor-footer .btn-primary {
-    background: var(--accent);
-    border: 1px solid var(--accent);
-    color: white;
-}
-
-.agent-editor-footer .btn-primary:hover {
-    background: var(--color-brand-600);
-    border-color: var(--color-brand-600);
-}
-
-.agent-editor-footer .btn-primary:disabled,
-.agent-editor-footer .btn-danger:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-}
-
-.agent-editor-footer .btn-danger {
-    background: color-mix(in srgb, var(--color-error-500) 10%, transparent);
-    border: 1px solid color-mix(in srgb, var(--color-error-500) 30%, transparent);
-    color: var(--color-error-500);
-}
-
-.agent-editor-footer .btn-danger:hover {
-    background: color-mix(in srgb, var(--color-error-500) 20%, transparent);
-    border-color: var(--color-error-500);
-}
-
-/* ----------------------------------------
-   Schedule Preset Chips
-   ---------------------------------------- */
-
-.schedule-presets {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    margin-bottom: var(--space-3);
-}
-
-.schedule-preset-chip {
-    padding: var(--space-2) var(--space-3);
-    background: var(--bg-secondary);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-full);
-    font-size: var(--font-size-sm);
-    font-weight: 500;
-    color: var(--text-secondary);
-    cursor: pointer;
-    transition: all var(--transition-fast);
-}
-
-.schedule-preset-chip:hover {
-    background: var(--bg-hover);
-    border-color: var(--accent);
-    color: var(--accent);
-}
-
-.schedule-preset-chip.selected {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: white;
-}
-
-/* Natural language schedule input */
-.schedule-natural-input {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    margin-bottom: var(--space-2);
-}
-
-/* Schedule result display */
-.schedule-result {
-    background: var(--bg-secondary);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    padding: var(--space-3);
-}
-
-.schedule-result.hidden {
-    display: none;
-}
-
-.schedule-result-info {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    flex-wrap: wrap;
-}
-
-#schedule-explanation {
-    font-size: var(--font-size-sm);
-    color: var(--text-primary);
-}
-
-.schedule-cron-badge {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-}
-
-.schedule-cron-badge code {
-    font-family: var(--font-family-mono);
-    font-size: var(--font-size-xs);
-    padding: var(--space-1) var(--space-2);
-    background: var(--bg-tertiary);
-    border-radius: var(--radius-sm);
-    color: var(--accent);
-}
-
-.btn-icon-tiny {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 24px;
     padding: 0;
-    background: transparent;
+    background: none;
     border: none;
     border-radius: var(--radius-sm);
-    font-size: var(--font-size-sm);
-    color: var(--text-muted);
+    color: inherit;
+    font-family: inherit;
+    text-align: left;
     cursor: pointer;
-    transition: all var(--transition-fast);
 }
 
-.btn-icon-tiny:hover {
-    background: var(--bg-hover);
+.job-open:focus-visible,
+.job-run:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.job-name {
+    font-size: var(--font-size-base);
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+}
+
+@media (hover: hover) {
+    .job-open:hover .job-name {
+        color: var(--accent-text);
+    }
+}
+
+.job-unread {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    margin-left: var(--space-2);
+    padding: 0 var(--space-1-5);
+    border-radius: var(--radius-full);
+    background: var(--accent);
+    color: white;
+    font-size: var(--font-size-xs);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    vertical-align: 1px;
+}
+
+.job-schedule,
+.job-next-label {
+    font-size: var(--font-size-sm);
+    line-height: 1.45;
+    color: var(--text-secondary);
+}
+
+.job-schedule {
+    overflow-wrap: anywhere;
+}
+
+.job-state::after {
+    content: " · ";
+    color: var(--text-secondary);
+}
+
+.job-state--warning {
+    color: var(--warning-text);
+}
+
+.job-state--error {
+    color: var(--error);
+}
+
+.job-next {
+    display: flex;
+    grid-row: 2;
+    grid-column: 2 / -1;
+    flex-wrap: wrap;
+    gap: 0 var(--space-1-5);
+    min-width: 0;
+    font-size: var(--font-size-sm);
+    font-variant-numeric: tabular-nums;
     color: var(--text-primary);
 }
 
-/* Cron edit container */
-.cron-edit-container {
-    margin-top: var(--space-3);
-    padding-top: var(--space-3);
-    border-top: 1px solid var(--border);
-}
-
-.cron-edit-container.hidden {
-    display: none;
-}
-
-.cron-edit-container .form-input {
-    margin-bottom: var(--space-1);
-}
-
-/* ----------------------------------------
-   Enhance Prompt Button
-   ---------------------------------------- */
-
-.form-help-row {
+.job-actions {
     display: flex;
+    grid-row: 1;
+    grid-column: 3;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    flex-wrap: wrap;
-}
-
-.btn-with-icon {
-    display: inline-flex;
-    align-items: center;
+    justify-content: flex-end;
     gap: var(--space-1);
 }
 
-.btn-with-icon svg {
-    width: 14px;
-    height: 14px;
+.job-actions .btn {
+    min-width: 80px;
+    white-space: nowrap;
 }
 
-.form-input-sm {
-    padding: var(--space-2);
+/* ----------------------------------------
+   Recent runs, under the job they belong to
+   ---------------------------------------- */
+
+.job-runs {
+    grid-column: 2 / -1;
+}
+
+.job-runs-failed {
+    margin-left: var(--space-2);
+    font-weight: 400;
+    color: var(--error);
+}
+
+.job-runs[open] .job-runs-failed {
+    display: none;
+}
+
+.job-run-log {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
     font-size: var(--font-size-sm);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
 }
 
-/* Mobile responsive */
-@media (max-width: 768px) {
-    .agent-editor-modal {
-        padding: 0;
-        align-items: flex-end;
-    }
-
-    .agent-editor {
-        max-width: none;
-        max-height: 95vh;
-        border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-    }
-
-    .schedule-presets {
-        gap: var(--space-1);
-    }
-
-    .schedule-preset-chip {
-        padding: var(--space-1) var(--space-2);
-        font-size: var(--font-size-xs);
-    }
-
-    .schedule-natural-input {
-        flex-direction: column;
-    }
-
-    .schedule-result-info {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: var(--space-2);
-    }
-
-    .form-help-row {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: var(--space-2);
-    }
+.job-run {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) auto;
+    gap: 2px var(--space-3);
+    align-items: center;
+    border-radius: var(--radius-sm);
 }
 
-/* Mobile: the mobile header already shows "Command Center" */
-@media (max-width: 768px) {
-    .command-center-title {
+.job-run-result {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.job-run--failed .job-run-result {
+    color: var(--error);
+}
+
+.job-run-cost {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.job-run-reason {
+    display: flex;
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--space-1);
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.job-runs-none {
+    margin: 0;
+    font-size: var(--font-size-sm);
+    color: var(--text-secondary);
+}
+
+/* Room for everything on one line: the runs' fold moves up beside the actions */
+@container jobs (min-width: 700px) {
+    .job-row {
+        grid-template-columns: 40px minmax(0, 1fr) minmax(0, 0.7fr) 116px 126px;
+        align-items: center;
+    }
+
+    .job-icon {
+        margin-top: 0;
+    }
+
+    .job-next {
+        display: grid;
+        grid-row: 1;
+        grid-column: 3;
+        gap: 2px;
+        font-size: var(--font-size-ui);
+    }
+
+    .job-actions {
+        grid-column: 5;
+    }
+
+    .job-runs {
+        display: contents;
+    }
+
+    .job-runs > .disclosure-summary {
+        grid-row: 1;
+        grid-column: 4;
+    }
+
+    .job-runs::details-content {
+        grid-row: 2;
+        grid-column: 2 / -1;
+    }
+
+    .job-runs[open]::details-content {
+        padding: var(--space-3) 0 var(--space-2);
+    }
+
+    .job-runs-failed {
         display: none;
     }
+}
 
-    .command-center-header {
-        justify-content: flex-end;
+/* ----------------------------------------
+   The week in a line
+   ---------------------------------------- */
+
+.agents-week {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    min-height: 44px;
+    margin-top: var(--space-2);
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--border-light);
+    font-size: var(--font-size-sm);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+}
+
+.agents-week > span {
+    display: inline-flex;
+    align-items: center;
+}
+
+.agents-week > span + span::before {
+    content: "·";
+    margin: 0 var(--space-2);
+    color: var(--text-muted);
+}
+
+.agents-week-failed {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1-5);
+    min-height: 36px;
+    padding: 0;
+    background: none;
+    border: none;
+    color: var(--error);
+    font: inherit;
+    cursor: pointer;
+}
+
+.agents-week-failed:hover {
+    text-decoration: underline;
+}
+
+/* ----------------------------------------
+   The editor's own fields
+   ---------------------------------------- */
+
+.agent-field-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    min-height: 28px;
+}
+
+.agent-improve {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1-5);
+    min-height: 28px;
+    padding: 0 var(--space-2);
+}
+
+.agent-schedule,
+.agent-permissions {
+    display: grid;
+    gap: var(--space-3);
+    margin-top: var(--space-5);
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--border-light);
+}
+
+.agent-form h4 {
+    margin: 0;
+}
+
+.agent-when {
+    display: flex;
+    gap: var(--space-3);
+}
+
+.agent-when:empty {
+    display: none;
+}
+
+.agent-when > .field {
+    flex: 1;
+    margin: 0;
+}
+
+.agent-next-run {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 20px;
+    margin: 0;
+    font-size: var(--font-size-sm);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+}
+
+.agent-next-run.field-error {
+    color: var(--error);
+}
+
+.agent-next-run strong {
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.agent-permission {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    gap: var(--space-1) var(--space-3);
+    align-items: center;
+}
+
+.agent-permission .field-hint {
+    grid-column: 1 / -1;
+}
+
+.agent-permission .field-hint:empty {
+    display: none;
+}
+
+.agent-advanced {
+    margin-top: var(--space-5);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--border-light);
+}
+
+.agent-cron-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin: var(--space-5) 0 var(--space-2);
+}
+
+.agent-cron {
+    font-size: var(--font-size-sm);
+    color: var(--text-secondary);
+}
+
+@media (max-width: 768px) {
+    .agents-request {
+        padding: var(--space-4);
+    }
+
+    .job-row {
+        grid-template-columns: 32px minmax(0, 1fr) auto;
+        gap: 0 var(--space-2);
+    }
+
+    .job-icon {
+        width: 32px;
+        height: 32px;
+        border-radius: var(--radius-pill);
+    }
+
+    .job-icon svg {
+        width: 17px;
+        height: 17px;
+    }
+
+    .job-actions {
+        gap: 0;
+    }
+}
+
+/* Too narrow for the name and the buttons side by side */
+@media (max-width: 359px) {
+    .job-open {
+        grid-column: 2 / -1;
+    }
+
+    .job-actions {
+        grid-row: 3;
+        grid-column: 2 / -1;
+    }
+
+    .agent-permission {
+        grid-template-columns: minmax(0, 1fr);
     }
 }

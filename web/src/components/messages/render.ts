@@ -18,7 +18,8 @@ import { countVisibleImagesForScroll } from './image-load-scroll';
 import { beginProgrammaticScroll, endProgrammaticScroll } from '../../utils/programmatic-scroll';
 import { checkScrollButtonVisibility, clearNewMessagesPill } from '../ScrollToBottom';
 import { createWelcomeMessage } from '../WelcomeMessage';
-import { AI_AVATAR, CHAIN_ICON, CLOCK_ICON, PLAY_ICON, createIconElement, setIcon, type IconHtml } from '../../utils/icons';
+import { AI_AVATAR, CLOCK_ICON, PLAY_ICON, ROBOT_ICON, createIconElement, setIcon, type IconHtml } from '../../utils/icons';
+import { formatDayTime } from '../../utils/relative-time';
 import { createLogger } from '../../utils/logger';
 import { createMessageActions } from './actions';
 import { appendStoppedEarlyNote } from './stopped-early';
@@ -431,7 +432,7 @@ function renderMessageContent(message: Message): HTMLDivElement {
 
 /**
  * Add a trigger message (agent execution notification) to the UI.
- * These are displayed as centered system notifications, not as chat bubbles.
+ * A quiet line across the chat - who started the run and when - not a bubble.
  */
 function addTriggerMessageToUI(message: Message, container: HTMLElement): void {
   const parsed = parseTriggerMessage(message.content);
@@ -441,9 +442,9 @@ function addTriggerMessageToUI(message: Message, container: HTMLElement): void {
 
   // Map trigger types to display text, icons, and CSS classes
   const triggerDisplayMap: Record<string, { icon: IconHtml; label: string; cssClass: string }> = {
-    'Scheduled run': { icon: CLOCK_ICON, label: 'Scheduled', cssClass: 'trigger--scheduled' },
-    'Manual trigger': { icon: PLAY_ICON, label: 'Manual', cssClass: 'trigger--manual' },
-    'Triggered by another agent': { icon: CHAIN_ICON, label: 'Agent chain', cssClass: 'trigger--chain' },
+    'Scheduled run': { icon: CLOCK_ICON, label: 'Scheduled run', cssClass: 'trigger--scheduled' },
+    'Manual trigger': { icon: PLAY_ICON, label: 'Run by hand', cssClass: 'trigger--manual' },
+    'Triggered by another agent': { icon: ROBOT_ICON, label: 'Run by another agent', cssClass: 'trigger--chain' },
   };
 
   // [System: <action>] markers render as a plain system chip
@@ -463,28 +464,15 @@ function addTriggerMessageToUI(message: Message, container: HTMLElement): void {
 
   messageEl.className = `message trigger-message ${display.cssClass}`;
 
-  // Format timestamp for display (e.g., "Jan 15, 2026 at 9:00 AM")
-  let formattedTime = '';
-  if (parsed?.timestamp) {
-    try {
-      const date = new Date(parsed.timestamp.replace(' ', 'T') + ':00Z');
-      formattedTime = date.toLocaleString(undefined, {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-        hour: 'numeric',
-        minute: '2-digit',
-      });
-    } catch {
-      formattedTime = parsed.timestamp + ' UTC';
-    }
-  }
+  // "2026-01-15 09:00", in UTC
+  const started = parsed?.timestamp ? new Date(parsed.timestamp.replace(' ', 'T') + ':00Z') : null;
+  const when = started && !Number.isNaN(started.getTime()) ? formatDayTime(started.toISOString()) : null;
 
   messageEl.append(
     createElement('div', { class: 'trigger-message-content' }, [
       createIconElement('trigger-icon', display.icon),
       createElement('span', { class: 'trigger-label' }, [display.label]),
-      !!formattedTime && createElement('span', { class: 'trigger-time' }, [formattedTime]),
+      !!when && createElement('span', { class: 'trigger-time' }, [`${when.day}, ${when.time}`]),
     ])
   );
 

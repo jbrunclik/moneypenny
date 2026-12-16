@@ -158,7 +158,7 @@ describe('the project page', () => {
 
   it('without chats, it says how to start one or bring one in', () => {
     const el = render(project(), loaded());
-    expect(el.querySelector('.project-chats .knowledge-title')?.textContent).toBe('Start your first chat');
+    expect(el.querySelector('.project-chats .page-section-title')?.textContent).toBe('Start your first chat');
     expect(el.querySelector('.project-chats')?.textContent).toContain('choose Move to project');
   });
 

@@ -9,9 +9,9 @@ import { createJsonBlock } from '../utils/json-highlight';
 import type { KVKeysResponse, KVNamespacesResponse } from '../types/api';
 import { showActionSheet } from './ActionSheet';
 import { createDisclosure } from './Disclosure';
-import { sectionHead, type SectionView } from './KnowledgeSection';
+import type { SectionView } from './KnowledgeSection';
 import { showConfirm } from './Modal';
-import { createErrorLine, createLoadingLine } from './PageParts';
+import { createErrorLine, createLoadingLine, sectionHead } from './PageParts';
 import { toast } from './Toast';
 
 export interface AppDataActions {

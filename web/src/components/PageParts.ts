@@ -30,3 +30,12 @@ export function createLoadingLine(text: string): HTMLElement {
 export function createPage(className: string, children: (Node | null | false)[]): HTMLElement {
   return createElement('div', { class: `page ${className}` }, children);
 }
+
+/** The head of a section: its title, the count, and an action of its own. */
+export function sectionHead(title: string, note: string | HTMLElement, action?: HTMLElement): HTMLElement {
+  return createElement('div', { class: 'page-section-head' }, [
+    createElement('h3', { class: 'page-section-title' }, [title]),
+    !!note && createElement('span', { class: 'page-section-note' }, [note]),
+    action ?? null,
+  ]);
+}

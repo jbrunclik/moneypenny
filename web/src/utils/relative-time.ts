@@ -76,3 +76,22 @@ export function localToday(now: Date = new Date()): string {
   const pad = (n: number): string => String(n).padStart(2, '0');
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
+
+/** A moment to come, on a zone's clock (the device's without one): "Fri 18 Dec, 17:00". */
+export function formatMoment(moment: Date | string, timeZone?: string): string {
+  return new Date(moment)
+    .toLocaleString('en-GB', {
+      ...(timeZone ? { timeZone } : {}),
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+    .replace(/^(\w+),/, '$1');
+}
+
+/** A time zone by its city: "Prague", "New York". */
+export function zoneCity(timeZone: string): string {
+  return timeZone.split('/').pop()?.replaceAll('_', ' ') ?? timeZone;
+}

@@ -198,7 +198,7 @@
 }
 
 /* Under the column's own title, its sections are labels */
-.project-knowledge > .knowledge-section .knowledge-title {
+.project-knowledge > .knowledge-section .page-section-title {
     font-family: inherit;
     font-size: var(--font-size-ui);
     font-weight: 600;

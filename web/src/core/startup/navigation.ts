@@ -4,7 +4,7 @@
  * them back (F1). They get the views' functions here instead, before
  * anything can navigate.
  */
-import { handleAgentEditById, handleStandingRun, leaveAgentsView, navigateToAgents } from '../agents';
+import { handleAgentEditById, handleStandingRun, leaveAgentsView, navigateToAgents, openSettings } from '../agents';
 import { setViewLeavers } from '../conversation';
 import { setAgentHeaderActions } from '../conversation-switch';
 import { leaveProjectView } from '../projects';
@@ -24,5 +24,6 @@ export function initNavigation(): void {
     openAgents: () => navigateToAgents(),
     editAgent: handleAgentEditById,
     runAgent: handleStandingRun,
+    openSettings,
   });
 }

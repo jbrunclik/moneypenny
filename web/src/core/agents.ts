@@ -1,6 +1,6 @@
 /**
  * Agents module.
- * Handles agents navigation and command center management.
+ * The Agents page: opening it, keeping it current, and what its jobs' buttons do.
  */
 
 import { useStore } from '../state/store';
@@ -22,8 +22,8 @@ import {
   cleanupNewerMessagesScrollListener,
 } from '../components/messages';
 import { renderModelDropdown } from '../components/ModelSelector';
-import { getElementById, clearElement, createElement } from '../utils/dom';
-import { WARNING_ICON, createIconElement } from '../utils/icons';
+import { createErrorLine, createLoadingLine, createPage } from '../components/PageParts';
+import { getElementById } from '../utils/dom';
 import {
   clearConversationHash,
   setAgentsHash,
@@ -34,30 +34,29 @@ import {
   focusMessageInput,
   shouldAutoFocusInput,
 } from '../components/MessageInput';
-import type { Job } from '../types/api';
+import type { AgentDraft, Job, JobDetail, JobsOverviewResponse } from '../types/api';
 
 import { renderChatHeader } from '../components/ChatHeader';
 import { createWelcomeMessage } from '../components/WelcomeMessage';
+import { renderAgentsHeader } from './agent-header';
 import { updateConversationCost, updateAnonymousButtonState } from './toolbar';
 import { selectConversation } from './conversation';
-import { APP_NAME, COMMAND_CENTER_CACHE_MS } from '../config';
+import { APP_NAME } from '../config';
 
 const log = createLogger('agents');
-
-/**
- * Flag to prevent concurrent refresh operations.
- * Ensures only one refresh can be in progress at a time.
- */
-// UI-local (F2): an in-flight guard
-let isRefreshing = false;
 
 /**
  * Initialize the agents module.
  * Call this once during app initialization.
  */
 export function initAgents(): void {
-
-  // Subscribe to command center data changes to update sidebar badges
+  // An open page shows the store's jobs: what it loads, and what the sync brings
+  useStore.subscribe(
+    (state) => state.commandCenterData,
+    (data) => {
+      if (data && useStore.getState().isAgentsView) void showPage(data);
+    }
+  );
   useStore.subscribe(
     (state) => ({ unread: state.commandCenterData?.total_unread, waiting: state.commandCenterData?.jobs_waiting }),
     () => {
@@ -87,194 +86,126 @@ function hideChatChrome(): void {
   }
 }
 
-/**
- * Navigate to the agents command center.
- * The command center is rendered in the messages container.
- *
- * Uses the navigation token pattern for race condition prevention:
- * 1. Call startNavigation() to get a token before async operations
- * 2. After async completes, check isNavigationValid(token) before rendering
- * 3. If invalid, another navigation started - abort without rendering
- */
-export async function navigateToAgents(forceRefresh: boolean = false): Promise<void> {
-  log.info('Navigating to agents', { forceRefresh });
-  const store = useStore.getState();
+const PAGE_SELECTOR = '.agents-page';
 
-  // Get navigation token to detect if user navigates away during async operations
-  // See docs/features/agents.md section "Routing Race Condition Prevention"
-  const navToken = store.startNavigation();
+/** Put the page on screen: the same unfolded runs, scroll place and focus as before. */
+async function showPage(data: JobsOverviewResponse, stale = false): Promise<void> {
+  // Lazy-load the view (keeps it out of the main chunk)
+  const { createAgentsPage } = await import('../components/AgentsPage');
+  const messages = getElementById<HTMLDivElement>('messages');
+  if (!messages || !useStore.getState().isAgentsView) return;
+
+  const before = messages.querySelector<HTMLElement>(PAGE_SELECTOR);
+  const jobOf = (el: Element): string => el.closest<HTMLElement>('[data-job-id]')?.dataset.jobId ?? '';
+  const openRuns = new Set([...(before?.querySelectorAll('details.job-runs[open]') ?? [])].map(jobOf));
+  const focused = before?.contains(document.activeElement) ? document.activeElement : null;
+  const { scrollTop } = messages;
+
+  const page = createAgentsPage(
+    data,
+    {
+      onNewAgent: () => void editAgent(() => Promise.resolve([])),
+      onRetryLoad: () => void refreshAgents(),
+      onOpenChat: (job) => void selectConversation(job.conversation_id),
+      onRun: (job) => void handleJobRun(job),
+      onPause: (job) => void handleJobAction(job, () => schedules.pause(job.id), 'Schedule paused.'),
+      onResume: (job) => void handleJobAction(job, () => schedules.resume(job.id), 'Schedule resumed.'),
+      onCancel: (job) => void handleJobAction(job, () => schedules.remove(job.id), 'Cancelled.'),
+      onEdit: (job) => void handleAgentEditById(job.id),
+      onSettings: () => void openSettings(),
+      // Creating the agent removes the item it takes over
+      onMakeAgent: (job) => void editAgent(async () => [undefined, await schedules.agentDraft(job.id)]),
+    },
+    { stale, openRuns }
+  );
+  messages.replaceChildren(page);
+  if (!before) return;
+  messages.scrollTop = scrollTop;
+  if (focused) {
+    const selector = `[data-job-id="${CSS.escape(jobOf(focused))}"] ${focused.tagName.toLowerCase()}.${[...focused.classList].join('.')}`;
+    if (jobOf(focused)) page.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true });
+  }
+}
+
+/** Load the jobs (an open page shows them); what is on screen stays when that fails. */
+async function refreshAgents(): Promise<void> {
+  try {
+    useStore.getState().setCommandCenterData(await jobs.overview());
+  } catch (error) {
+    log.error('Failed to load the jobs', { error });
+    const { commandCenterData, isAgentsView } = useStore.getState();
+    if (!isAgentsView) return;
+    if (commandCenterData) await showPage(commandCenterData, true);
+    else showPlaceholder(createErrorLine('Couldn’t load the agents', 'Check the connection and try again.', () => void navigateToAgents()));
+  }
+}
+
+function showPlaceholder(line: HTMLElement): void {
+  getElementById<HTMLDivElement>('messages')?.replaceChildren(createPage('agents-page', [line]));
+}
+
+/**
+ * Open the Agents page: the jobs as they were last seen at once, then as they
+ * are now. What finishes loading after the user moved on only fills the store
+ * (showPage checks the view is still open).
+ */
+export async function navigateToAgents(): Promise<void> {
+  log.info('Navigating to agents');
+  const store = useStore.getState();
+  store.startNavigation(); // other views' loads still under way are dropped
 
   // Clean up UI state from previous conversation
   setCurrentConversationForBlobs('agents-loading');
   cleanupNewerMessagesScrollListener();
-  if (hasActiveStreamingContext()) {
-    cleanupStreamingContext();
-  }
+  if (hasActiveStreamingContext()) cleanupStreamingContext();
+
   // Update state — atomically clear all other views
   store.setActiveView('agents');
   setActiveConversation(null);
   setAgentsActive(true);
   setAgentsHash();
-
-  // Clear current conversation
   store.setCurrentConversation(null);
 
-  // Update header title and clear stale UI state
-  updateChatTitle('Command Center');
   renderModelDropdown(); // Update model selector (will show default since no conversation)
   void updateConversationCost(null); // Clear cost display
-  renderChatHeader(null);
-
+  renderAgentsHeader(() => void editAgent(() => Promise.resolve([])));
   hideChatChrome();
-
-  // Get messages container
-  const messagesContainer = getElementById<HTMLDivElement>('messages');
-  if (!messagesContainer) {
-    log.error('Messages container not found');
-    return;
-  }
-
-  // Lazy-load the Command Center view (keeps it out of the main chunk)
-  const { renderCommandCenter, renderCommandCenterLoading } = await import(
-    '../components/CommandCenter'
-  );
-
-  // Clear messages and show loading state
-  clearElement(messagesContainer);
-  messagesContainer.appendChild(renderCommandCenterLoading());
-
   closeSidebar();
 
-  // Load command center data (fresh state: the view chunk was awaited above)
-  const cached = useStore.getState();
-  const cacheAge = Date.now() - (cached.commandCenterLastFetch || 0);
-  const needsRefresh = !cached.commandCenterData || cacheAge > COMMAND_CENTER_CACHE_MS || forceRefresh;
-
-  let commandCenterData = cached.commandCenterData;
-  let fetchFailed = false;
-
-  if (needsRefresh) {
-    try {
-      commandCenterData = await jobs.overview();
-      store.setCommandCenterData(commandCenterData);
-    } catch (error) {
-      log.error('Failed to fetch command center data', { error });
-      fetchFailed = true;
-      // Keep using cached data if available
-    }
-  }
-
-  // Check if user navigated away during the async fetch
-  // This prevents a race condition where agents data renders on planner view
-  // Uses navigation token pattern - if token changed, another navigation started
-  if (!useStore.getState().isNavigationValid(navToken)) {
-    log.info('User navigated away from agents during load, aborting render', { navToken });
-    return;
-  }
-
-  // Clear loading state
-  clearElement(messagesContainer);
-
-  if (!commandCenterData) {
-    // No cached data and fetch failed (or never fetched)
-    const errorEl = document.createElement('div');
-    errorEl.className = 'command-center-error';
-    errorEl.innerHTML = `
-      <div class="error-message">
-        <strong>Error:</strong> Failed to load agents. Please try again.
-      </div>
-    `;
-    messagesContainer.appendChild(errorEl);
-    toast.error('Failed to load agents.');
-    return;
-  }
-
-  // Render command center (with stale warning if fetch failed)
-  const commandCenterEl = renderCommandCenter(commandCenterData, {
-    onRefresh: handleAgentsRefresh,
-    onOpenChat: selectConversation,
-    onRun: handleJobRun,
-    onPause: (job) => handleJobAction(job, () => schedules.pause(job.id), 'Paused.'),
-    onResume: (job) => handleJobAction(job, () => schedules.resume(job.id), 'Resumed.'),
-    onCancel: (job) => handleJobAction(job, () => schedules.remove(job.id), 'Cancelled.'),
-    onEdit: (job) => void handleAgentEditById(job.id),
-    onMakeAgent: (job) => void handleMakeAgent(job.id),
-    onNewAgent: () => void handleNewAgent().catch((error: unknown) => log.error('Failed to create agent', { error })),
-  });
-
-  // Add stale data warning banner if fetch failed but we have cached data
-  if (fetchFailed) {
-    const retryBtn = createElement('button', { class: 'btn-retry' }, ['Retry']);
-    const warningBanner = createElement('div', { class: 'command-center-stale-warning' }, [
-      createIconElement('warning-icon', WARNING_ICON),
-      createElement('span', {}, ['Unable to refresh. Showing cached data.']),
-      retryBtn,
-    ]);
-    retryBtn.addEventListener('click', () => {
-      void navigateToAgents(true).catch((error: unknown) => log.error('Failed to open agents', { error }));
-    });
-    // Insert warning at the beginning of the command center
-    commandCenterEl.insertBefore(warningBanner, commandCenterEl.firstChild);
-    toast.warning('Showing cached data - could not refresh.');
-  }
-
-  messagesContainer.appendChild(commandCenterEl);
-
-  // Scroll to top
-  messagesContainer.scrollTop = 0;
+  const { commandCenterData } = useStore.getState();
+  showPlaceholder(createLoadingLine('Loading the agents…'));
+  const messages = getElementById<HTMLDivElement>('messages');
+  if (messages) messages.scrollTop = 0;
+  if (commandCenterData) await showPage(commandCenterData);
+  await refreshAgents();
 }
 
-/**
- * Handle refresh button click in command center.
- * Prevents concurrent refresh operations to avoid race conditions.
- */
-async function handleAgentsRefresh(): Promise<void> {
-  // Prevent concurrent refreshes
-  if (isRefreshing) {
-    log.debug('Refresh skipped - already in progress');
-    return;
-  }
-
-  log.debug('Agents refresh clicked');
-  isRefreshing = true;
-
-  try {
-    const store = useStore.getState();
-    store.invalidateCommandCenterCache();
-    await navigateToAgents(true);
-  } catch (error) {
-    log.error('Failed to refresh agents', { error });
-  } finally {
-    isRefreshing = false;
-  }
-}
-
-// A card answered from Command Center: the list and the sidebar badges follow
+// A card answered on the page: the list and the sidebar badges follow
 document.addEventListener('proposal:resolved', () => {
   if (!useStore.getState().isAgentsView) return;
-  void navigateToAgents(true);
-  renderConversationsList();
+  void refreshAgents();
 });
 
-/**
- * Run a standing job now: a toast while it runs, its outcome after.
- */
+/** Run a standing job now: its row says so while it runs, its runs unfold with the outcome. */
 async function handleJobRun(job: Job): Promise<void> {
   log.debug('Job run triggered', { jobId: job.id });
-  const loadingToast = toast.loading(`Running "${job.title}"...`);
+  document.querySelector(`[data-job-id="${CSS.escape(job.id)}"] details.job-runs`)?.setAttribute('open', '');
+  const { commandCenterData, setCommandCenterData } = useStore.getState();
+  if (commandCenterData) {
+    const running = commandCenterData.jobs.map((j) => (j.id === job.id ? { ...j, status: 'running' as const } : j));
+    setCommandCenterData({ ...commandCenterData, jobs: running });
+  }
   try {
     const { status } = await schedules.run(job.id);
-    loadingToast.dismiss();
-    if (status === 'failed') toast.error('The run failed.');
-    else if (status === 'approval') toast.warning('Waiting for your approval in the chat.');
-    else toast.success(status === 'silent' ? 'Ran: nothing new.' : 'Done.');
-    await navigateToAgents(true);
+    if (status === 'failed') toast.error(`“${job.title}” couldn’t finish.`);
+    else if (status === 'approval') toast.warning(`“${job.title}” needs your yes.`);
+    else toast.success(status === 'silent' ? `“${job.title}” ran: nothing new.` : `“${job.title}” is done.`);
   } catch (error) {
     log.error('Failed to run job', { error });
-    loadingToast.dismiss();
     // The server says why (over budget, waiting for approval, running)
     toast.error(error instanceof ApiError ? error.message : 'Could not run it right now.');
   }
+  await refreshAgents();
 }
 
 /**
@@ -282,7 +213,7 @@ async function handleJobRun(job: Job): Promise<void> {
  * arrives in the chat (its sync picks it up); the toast says what happened.
  */
 export async function handleStandingRun(jobId: string): Promise<void> {
-  const loadingToast = toast.loading('Running...');
+  const loadingToast = toast.loading('Running…');
   try {
     const { run, message } = await jobs.run(jobId);
     loadingToast.dismiss();
@@ -301,7 +232,7 @@ async function handleJobAction(job: Job, action: () => Promise<unknown>, done: s
   try {
     await action();
     toast.success(done);
-    await navigateToAgents(true);
+    await refreshAgents();
   } catch (error) {
     log.error('Job action failed', { jobId: job.id, error });
     toast.error(error instanceof ApiError ? error.message : 'That did not work - try again.');
@@ -309,59 +240,35 @@ async function handleJobAction(job: Job, action: () => Promise<unknown>, done: s
 }
 
 /**
- * Handle new agent creation.
- * Opens the agent editor modal to create a new agent.
+ * The editor: a new agent, a chat's check becoming one, or the agent being
+ * edited, whichever `load` brings. The page (or, from the agent's own chat,
+ * the job list in the store) then follows; a deleted agent's chat closes.
  */
-async function handleNewAgent(): Promise<void> {
-  log.debug('New agent button clicked');
-
-  const { showAgentEditor } = await import('../components/JobEditor');
-  const result = await showAgentEditor();
-  if (result) {
-    log.info('Agent created', { agentId: result.id });
-    // Refresh command center to show the new agent
-    await navigateToAgents(true);
+async function editAgent(load: () => Promise<[agent?: JobDetail | undefined, draft?: AgentDraft]>): Promise<void> {
+  try {
+    const { showAgentEditor } = await import('../components/AgentEditor');
+    const result = await showAgentEditor(...(await load()));
+    if (!result) return;
+    log.info('Agent saved', { agentId: result === 'deleted' ? null : result.id, deleted: result === 'deleted' });
+    if (useStore.getState().isAgentsView) await refreshAgents();
+    else if (result === 'deleted') await navigateToAgents();
+    else useStore.getState().setCommandCenterData(await jobs.overview());
     renderConversationsList();
+  } catch (error) {
+    log.error('Failed to open the agent editor', { error });
+    toast.error(error instanceof ApiError ? error.message : 'Couldn’t load the agent. Try again.');
   }
 }
 
-/**
- * A chat's watcher or recurring check becomes a full agent: the editor opens
- * with its draft, and creating the agent removes the item.
- */
-async function handleMakeAgent(itemId: string): Promise<void> {
-  try {
-    const draft = await schedules.agentDraft(itemId);
-    const { showAgentEditor } = await import('../components/JobEditor');
-    const result = await showAgentEditor(undefined, draft);
-    if (result) {
-      log.info('Chat item became an agent', { agentId: result.id });
-      await navigateToAgents(true);
-      renderConversationsList();
-    }
-  } catch (error) {
-    log.error('Making an agent failed', { error });
-    toast.error(error instanceof ApiError ? error.message : 'That did not work - try again.');
-  }
+/** Built-in agents are set up in Settings. */
+export async function openSettings(): Promise<void> {
+  const { openSettingsPopup } = await import('../components/SettingsPopup');
+  await openSettingsPopup();
 }
 
-/**
- * Edit an agent by its id (the job list's Edit, the agent chat's header).
- */
-export async function handleAgentEditById(agentId: string): Promise<void> {
-  try {
-    const fullAgent = await jobs.get(agentId);
-    const { showAgentEditor } = await import('../components/JobEditor');
-    const result = await showAgentEditor(fullAgent);
-    if (result) {
-      log.info('Agent updated', { agentId: result.id });
-      await navigateToAgents(true);
-      renderConversationsList();
-    }
-  } catch (error) {
-    log.error('Failed to load agent for editing', { error });
-    toast.error('Failed to load agent.');
-  }
+/** Edit an agent by its id (the job's menu, the agent chat's menu). */
+export function handleAgentEditById(agentId: string): Promise<void> {
+  return editAgent(async () => [await jobs.get(agentId)]);
 }
 
 /**

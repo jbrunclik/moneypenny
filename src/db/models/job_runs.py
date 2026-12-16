@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 import uuid
+from dataclasses import replace
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
@@ -107,25 +108,34 @@ class JobRunMixin:
             )
             conn.commit()
 
-    def recent_runs(self, job_ids: list[str], per_job: int = 3) -> dict[str, list[JobRun]]:
-        """Each job's newest runs (one query), newest first."""
+    def recent_runs(self, job_ids: list[str], per_job: int = 7) -> dict[str, list[JobRun]]:
+        """Each job's newest runs (one query), newest first, each with what it
+        cost: the job's own costs from its start until the next run's."""
         if not job_ids:
             return {}
         marks = ", ".join("?" for _ in job_ids)
         with self._pool.get_connection() as conn:
             rows = self._execute_with_timing(
                 conn,
-                f"""SELECT * FROM (
-                        SELECT *, ROW_NUMBER() OVER (
-                            PARTITION BY item_id ORDER BY started_at DESC, rowid DESC
-                        ) AS rank
+                f"""SELECT r.*, (
+                        SELECT SUM(mc.cost_usd) FROM message_costs mc
+                        WHERE mc.job_id = r.item_id AND mc.created_at >= r.started_at
+                          AND (r.next_started_at IS NULL OR mc.created_at < r.next_started_at)
+                    ) AS cost_usd FROM (
+                        SELECT *, ROW_NUMBER() OVER newest AS rank,
+                               LAG(started_at) OVER newest AS next_started_at
                         FROM job_runs WHERE item_id IN ({marks})
-                    ) WHERE rank <= ? ORDER BY item_id, rank""",
+                        WINDOW newest AS (
+                            PARTITION BY item_id ORDER BY started_at DESC, rowid DESC
+                        )
+                    ) r WHERE rank <= ? ORDER BY item_id, rank""",
                 (*job_ids, per_job),
             ).fetchall()
         runs: dict[str, list[JobRun]] = {}
         for row in rows:
-            runs.setdefault(row["item_id"], []).append(row_to_job_run(row))
+            runs.setdefault(row["item_id"], []).append(
+                replace(row_to_job_run(row), cost_usd=row["cost_usd"])
+            )
         return runs
 
     def get_job_runs(self, item_id: str, limit: int = 20) -> list[JobRun]:

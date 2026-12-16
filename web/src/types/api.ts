@@ -549,7 +549,7 @@ export type CreateJobRequest = Schemas['CreateJobRequest'];
 
 export type UpdateJobRequest = Schemas['UpdateJobRequest'];
 
-/** A run waiting on the user's card, with its job (Command Center's "Needs you") */
+/** A run waiting on the user's card, with its job (the Agents page's "Needs you") */
 export type RunProposal = Schemas['JobsOverviewResponse.RunProposalResponse'];
 
 export type JobRunsListResponse = Schemas['JobRunsListResponse'];

@@ -494,7 +494,7 @@
    Press Feedback
    ---------------------------------------- */
 
-:is(.btn-primary, .btn-send, .btn-stop, .btn-new-agent):active {
+:is(.btn-primary, .btn-send, .btn-stop):active {
     transform: scale(0.97);
 }
 

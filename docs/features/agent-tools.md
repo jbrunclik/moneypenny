@@ -551,7 +551,7 @@ If Playwright or Chromium is not installed, the tool returns a graceful error me
 
 ## See Also
 
-- [Standing Chats and Jobs](agents.md) - scheduling, approvals, Command Center
+- [Standing Chats and Jobs](agents.md) - scheduling, approvals, the Agents page
 - [Agent Graph](../architecture/agent-graph.md) - tool node, self-correction, tool rounds
 - [Integrations](integrations.md) - integration tools and not-connected results
 - [File Handling](file-handling.md) - `generate_image`, `execute_code`, `retrieve_file`

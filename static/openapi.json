@@ -9045,13 +9045,27 @@
             "default": null,
             "description": "Why it failed, shortened",
             "title": "Error"
+          },
+          "cost_display": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "What it cost; None: not recorded",
+            "title": "Cost Display"
           }
         },
         "required": [
           "status",
           "trigger_type",
           "started_at",
-          "error"
+          "error",
+          "cost_display"
         ],
         "title": "JobRunResponse",
         "type": "object"
@@ -11693,7 +11707,7 @@
         "type": "object"
       },
       "PendingApprovalsResponse": {
-        "description": "Runs waiting on the user's card (Command Center's \"Needs you\").",
+        "description": "Runs waiting on the user's card (the Agents page's \"Needs you\").",
         "properties": {
           "pending_approvals": {
             "items": {

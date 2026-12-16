@@ -51,7 +51,7 @@ function pausedNote(item: ScheduledItem): string {
   return item.paused_reason === 'failures' ? ' · paused after failing' : ' · paused';
 }
 
-/** A quiet, labelled icon action, as in the Command Center's job list */
+/** A quiet, labelled icon action, as in the Agents page's job list */
 function actionButton(className: string, label: string, icon: IconHtml, attrs: Record<string, string>): HTMLButtonElement {
   return createIconButton({ type: 'button', class: `schedule-item-action ${className}`, title: label, 'aria-label': label, ...attrs }, icon);
 }
