@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import json
-from datetime import date
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -13,6 +12,7 @@ from flask.testing import FlaskClient
 from src.agent import program_review
 from src.services import program_setup as ps
 from src.services.program_setup import ProgramRef
+from src.utils.clock import local_today
 
 if TYPE_CHECKING:
     from src.db.models import Database, User
@@ -56,7 +56,7 @@ def model_suggests(monkeypatch: pytest.MonkeyPatch) -> None:
         label="Plan week",
         body="Plan my week.",
         summary="Add a weekly plan",
-        evidence=[f"{date.today().isoformat()}: 'plan my week'"],
+        evidence=[f"{local_today().isoformat()}: 'plan my week'"],
     )
     monkeypatch.setattr(
         program_review,
@@ -213,7 +213,7 @@ def _suggest_patch(
         key="routine",
         patch_json=json.dumps(patch),
         summary="Update GTG",
-        evidence=[f"{date.today().isoformat()}: 'plan my week'"],
+        evidence=[f"{local_today().isoformat()}: 'plan my week'"],
     )
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr(

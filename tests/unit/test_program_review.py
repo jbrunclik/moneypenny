@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Generator
-from datetime import date, timedelta
+from datetime import timedelta
 from typing import Any
 
 import pytest
@@ -15,6 +15,7 @@ from src.db.models import Database, User, use_database
 from src.enums import MessageRole
 from src.services import program_setup as ps
 from src.services.program_setup import ProgramRef
+from src.utils.clock import local_today
 
 REF = ProgramRef("sports", "cycling")
 _NEXT = {
@@ -24,7 +25,7 @@ _NEXT = {
     "body": "What is my next workout?",
     "fields": [],
 }
-TODAY = date.today().isoformat()
+TODAY = local_today().isoformat()
 
 
 @pytest.fixture
@@ -138,7 +139,7 @@ def test_invalid_and_declined_items_are_dropped(
         },
     )
     ps.record_decline(test_user.id, REF, declined_change, "Add Old idea")  # type: ignore[arg-type]
-    yesterday = (date.today() - timedelta(days=1)).isoformat()
+    yesterday = (local_today() - timedelta(days=1)).isoformat()
     _returns(
         monkeypatch,
         [
@@ -179,7 +180,7 @@ def test_evidence_must_cite_days_the_user_wrote(
     program: Database, test_user: User, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Final review #4: a made-up date drops the suggestion."""
-    made_up = (date.today() - timedelta(days=9)).isoformat()
+    made_up = (local_today() - timedelta(days=9)).isoformat()
     _returns(monkeypatch, [_item(evidence=[f"{made_up}: never said"]), _item(label="Real")])
     [kept] = review.review_setup(test_user.id, REF)
     assert "Real" in kept["after"]

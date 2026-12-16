@@ -12,6 +12,7 @@ import pytest
 from src.db.models import Database, User, use_database
 from src.services import program_setup as ps
 from src.services.program_setup import ProgramRef, SetupChangeError
+from src.utils.clock import local_today
 
 REF = ProgramRef("sports", "cycling")
 
@@ -302,7 +303,7 @@ class TestReviewFixes:
         """Final review #4: dates are checked against the chat, not taken on the model's word."""
         conv = db.get_or_create_program_conversation("sports", test_user.id, "cycling")
         db.add_message(conv.id, "user", "plan my week")
-        today = date.today()
+        today = local_today()
         days = ps.chat_dates(conv.id)
 
         assert today in days

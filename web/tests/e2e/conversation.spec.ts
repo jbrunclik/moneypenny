@@ -670,17 +670,10 @@ test.describe('Scroll to bottom behavior', () => {
     const lastMessage = page.locator('.message').last();
     await expect(lastMessage).toBeInViewport();
 
-    // Also verify the scroll position is near the bottom
-    const scrollInfo = await messagesContainer.evaluate((el) => ({
-      scrollTop: el.scrollTop,
-      scrollHeight: el.scrollHeight,
-      clientHeight: el.clientHeight,
-    }));
-
-    // Should be within 100px of the bottom (accounting for threshold)
-    const distanceFromBottom =
-      scrollInfo.scrollHeight - scrollInfo.scrollTop - scrollInfo.clientHeight;
-    expect(distanceFromBottom).toBeLessThan(100);
+    // Near the bottom (the scroll follows the messages by two frames)
+    await expect
+      .poll(() => messagesContainer.evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight))
+      .toBeLessThan(100);
   });
 
   test('scrolls to bottom when loading conversation with many messages', async ({ page }) => {

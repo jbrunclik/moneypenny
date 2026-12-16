@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterator
-from datetime import date, timedelta
+from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -19,7 +19,7 @@ from src.db.models import use_database
 from src.enums import MessageRole
 from src.services import program_setup as ps
 from src.services.program_setup import ProgramRef
-from src.utils.clock import utc_now
+from src.utils.clock import local_today, utc_now
 
 if TYPE_CHECKING:
     from src.db.models import Conversation, Database, Proposal, User
@@ -40,7 +40,7 @@ _ADD = {
 
 
 def _today(offset: int = 0) -> str:
-    return (date.today() + timedelta(days=offset)).isoformat()
+    return (local_today() + timedelta(days=offset)).isoformat()
 
 
 @pytest.fixture
