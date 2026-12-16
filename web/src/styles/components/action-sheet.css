@@ -92,4 +92,27 @@
         border-radius: var(--radius-md);
         max-width: 360px;
     }
+
+    /* Beside the button that opened it (ActionSheet.ts places it): the page
+       stays lit, and a click outside closes it */
+    .action-sheet-overlay.anchored {
+        display: block;
+        background-color: transparent;
+    }
+
+    .anchored .action-sheet {
+        position: fixed;
+        width: 260px;
+        max-height: calc(100vh - 2 * var(--space-2));
+        overflow-y: auto;
+    }
+
+    .anchored .action-sheet-item {
+        min-height: 40px;
+        padding: var(--space-2) var(--space-3);
+    }
+
+    .anchored .action-sheet-cancel {
+        display: none;
+    }
 }

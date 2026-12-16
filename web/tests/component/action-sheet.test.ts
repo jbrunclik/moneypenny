@@ -74,4 +74,21 @@ describe('ActionSheet', () => {
     expect(document.querySelectorAll('#action-sheet')).toHaveLength(1);
     expect(sheet()!.querySelector('.action-sheet-title')!.textContent).toBe('Second');
   });
+
+  it('opens beside its button on desktop, inside the window, and as a sheet on phones', () => {
+    const button = document.body.appendChild(document.createElement('button'));
+    button.getBoundingClientRect = () => new DOMRect(240, window.innerHeight - 40, 32, 32);
+    showActionSheet('Chat', actions(), { anchor: button });
+    const overlay = document.getElementById('action-sheet') as HTMLElement;
+    const sheet = overlay.querySelector('.action-sheet') as HTMLElement;
+    expect(overlay.classList.contains('anchored')).toBe(true);
+    expect(sheet.style.left).toBe('240px');
+    // No room below: it opens upwards (jsdom lays nothing out, so height is 0)
+    expect(parseFloat(sheet.style.top)).toBeLessThan(window.innerHeight - 40);
+
+    vi.stubGlobal('innerWidth', 390);
+    showActionSheet('Chat', actions(), { anchor: button });
+    expect(document.getElementById('action-sheet')?.classList.contains('anchored')).toBe(false);
+    vi.unstubAllGlobals();
+  });
 });

@@ -2,10 +2,195 @@
    Sidebar Components
    ============================================
 
+   - List of places (new chat, planner, agents...)
    - Conversations list
    - Conversation items (with swipe actions)
    - User info section
 */
+
+/* ----------------------------------------
+   Places: one full-width row each, above the chats
+   ---------------------------------------- */
+
+.sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    padding: 0 var(--space-2) var(--space-2);
+}
+
+.sidebar-nav.hidden {
+    display: none;
+}
+
+.nav-entry {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    width: 100%;
+    min-height: 40px;
+    padding: 0 var(--space-3);
+    background: transparent;
+    border: none;
+    border-radius: var(--radius-md);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: var(--font-size-ui);
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color var(--transition-fast);
+    -webkit-tap-highlight-color: var(--white-a10);
+}
+
+.nav-entry-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    color: var(--text-secondary);
+}
+
+.nav-entry-icon svg {
+    width: 18px;
+    height: 18px;
+}
+
+.nav-entry-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* New Chat stands out by its colour alone: a tint marks the open place. Solid
+   accent stays with send and the user's bubble */
+.nav-entry--new,
+.nav-entry--new .nav-entry-icon {
+    color: var(--accent-text);
+}
+
+/* The open place or chat (an open project: projects.css): tinted, with a mark on its edge */
+#app:has(.welcome-message) .nav-entry--new,
+.nav-entry.active,
+.conversation-item-wrapper.active .conversation-item {
+    background-color: var(--accent-muted);
+    box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.nav-entry.active .nav-entry-icon {
+    color: var(--accent-text);
+}
+
+@media (hover: hover) {
+    .nav-entry:not(.active):hover {
+        background-color: var(--bg-hover);
+    }
+}
+
+.nav-entry:focus-visible,
+.sidebar-section-toggle:focus-visible,
+.sidebar-section-add:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+}
+
+@media (pointer: coarse) {
+    .nav-entry {
+        min-height: 44px;
+    }
+}
+
+/* A phone on its side: the places become one row of icons (each has its title)
+   and the brand goes, so the chats keep some height */
+@media (max-height: 480px) {
+    .sidebar-nav {
+        flex-direction: row;
+    }
+
+    .sidebar-nav .nav-entry {
+        flex: 1;
+        gap: var(--space-1);
+        justify-content: center;
+        padding: 0;
+    }
+
+    .sidebar-nav .nav-entry-label,
+    .sidebar-brand {
+        display: none;
+    }
+}
+
+/* ----------------------------------------
+   Projects heading (folds the group)
+   ---------------------------------------- */
+
+.sidebar-section {
+    display: flex;
+    align-items: center;
+    min-height: 36px;
+}
+
+.sidebar-section-toggle {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-width: 0;
+    align-self: stretch;
+    padding: 0 var(--space-3);
+    background: none;
+    border: none;
+    border-radius: var(--radius-sm);
+    color: var(--text-muted);
+    font: inherit;
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+}
+
+.sidebar-section-chevron {
+    display: inline-flex;
+    transition: transform var(--transition-fast);
+}
+
+.sidebar-section-chevron svg {
+    width: 14px;
+    height: 14px;
+}
+
+.sidebar-section-toggle[aria-expanded="false"] .sidebar-section-chevron {
+    transform: rotate(-90deg);
+}
+
+.sidebar-section-add {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    padding: 0;
+    background: none;
+    border: none;
+    border-radius: var(--radius-sm);
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.sidebar-section-add svg {
+    width: 16px;
+    height: 16px;
+}
+
+.sidebar-section-toggle:hover,
+.sidebar-section-add:hover {
+    color: var(--text-primary);
+}
+
+.sidebar.selecting .sidebar-section-add {
+    display: none;
+}
 
 /* ----------------------------------------
    Conversations List
@@ -13,8 +198,12 @@
 
 .conversations-list {
     flex: 1;
+    min-height: 0;
     overflow-y: auto;
+    overscroll-behavior: contain;
     padding: var(--space-2);
+    /* Only this part scrolls: rules mark its two edges */
+    border-top: 1px solid var(--border);
     -webkit-overflow-scrolling: touch;
 }
 
@@ -39,8 +228,8 @@
 
 /* Skeleton rows shown while the conversation list loads */
 .conversation-skeleton {
-    height: 40px;
-    margin: var(--space-1) var(--space-2);
+    height: 44px;
+    margin: 2px 0;
     border-radius: var(--radius-sm);
     background: linear-gradient(
         90deg,
@@ -64,23 +253,19 @@
 
 .conversation-item-wrapper {
     position: relative;
-    margin-bottom: var(--space-1);
+    margin-bottom: 2px;
     overflow: hidden;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
 }
 
 .conversation-group-label {
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    font-size: var(--font-size-xs);
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
+    font-size: var(--font-size-sm);
+    font-weight: 500;
     color: var(--text-muted);
-    /* Extra headroom so groups read as sections, not rows - the two-line
-       previews made plain labels blend into the list */
-    padding: var(--space-4) var(--space-3) var(--space-1);
+    padding: var(--space-3) var(--space-3) var(--space-1);
     /* NOT sticky, and deliberately no background. Pinning the label would make
        rows scroll underneath it, which only looks right if the label is opaque
        - and no fixed color can stay hidden on this sidebar, because the dark
@@ -93,18 +278,9 @@
        docs/ui/patterns.md. */
 }
 
-/* Hairline rule filling the rest of the label row: turns the label into
-   an unmistakable separator */
-.conversation-group-label::after {
-    content: "";
-    flex: 1;
-    height: 1px;
-    background: var(--border);
-}
-
-/* The first group needs no extra headroom - it sits right under the nav */
+/* The first group needs no extra headroom: the list has its own */
 .conversation-group-label:first-child {
-    padding-top: var(--space-2);
+    padding-top: var(--space-1);
 }
 
 .conversation-time {
@@ -139,10 +315,13 @@
     height: 13px;
 }
 
-/* Hover swaps the timestamp (and the clock) for the action buttons */
-.conversation-item:hover .conversation-time,
-.conversation-item:hover .conversation-jobs {
-    display: none;
+/* Hover puts the More button where the timestamp, clock and count are. They
+   keep their room, so the title never changes width */
+@media (hover: hover) {
+    .conversation-item:is(:hover, :focus-within):has(.conversation-actions)
+        :is(.conversation-time, .conversation-jobs, .unread-badge) {
+        visibility: hidden;
+    }
 }
 
 .conversation-item:focus-visible {
@@ -151,8 +330,9 @@
 }
 
 .conversation-item {
-    padding: var(--space-3);
-    border-radius: var(--radius-sm);
+    min-height: 44px;
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-md);
     cursor: pointer;
     transition:
         background-color var(--transition-fast),
@@ -176,12 +356,9 @@
     box-sizing: border-box;
 }
 
-.conversation-item:hover {
+/* The open row keeps its tint under the pointer */
+.conversation-item-wrapper:not(.active) .conversation-item:hover {
     background-color: var(--bg-hover);
-}
-
-.conversation-item-wrapper.active .conversation-item {
-    background-color: var(--bg-tertiary);
 }
 
 .conversation-text {
@@ -217,7 +394,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    margin-top: 2px;
+    margin-top: 1px;
 }
 
 /* ----------------------------------------
@@ -230,7 +407,7 @@
     opacity: 0;
     transition: opacity var(--transition-fast);
     position: absolute;
-    right: var(--space-3);
+    right: var(--space-1);
 }
 
 .conversation-item:hover .conversation-actions,
@@ -240,10 +417,9 @@
     opacity: 1;
 }
 
-.conversation-rename,
-.conversation-move,
-.conversation-delete,
-.conversation-archive {
+.conversation-more,
+.conversation-unarchive,
+.conversation-delete {
     background: none;
     border: none;
     color: var(--text-muted);
@@ -257,23 +433,24 @@
     flex-shrink: 0;
 }
 
-.conversation-rename svg,
-.conversation-move svg,
-.conversation-delete svg,
-.conversation-archive svg {
+.conversation-more svg,
+.conversation-unarchive svg,
+.conversation-delete svg {
     width: 16px;
     height: 16px;
 }
 
-.conversation-rename:hover {
-    color: var(--accent);
-    background-color: var(--accent-muted);
+.conversation-more {
+    width: 32px;
+    height: 32px;
 }
 
-.conversation-move:hover,
-.conversation-archive:hover {
-    color: var(--text-secondary);
-    background-color: var(--bg-hover);
+.conversation-more:hover {
+    color: var(--text-primary);
+}
+
+.conversation-unarchive:hover {
+    color: var(--accent);
 }
 
 .conversation-delete:hover {
@@ -281,21 +458,10 @@
     background-color: var(--error-a10);
 }
 
-/* Five hover actions (pin, rename, move, archive, delete) in 108px: compact
-   20px targets, so the strip stays right of the row's middle (a click there
-   opens the chat) */
-.conversation-actions > button {
-    padding: var(--space-0-5);
-}
-
 /* The hovered row is already --bg-hover, so a hovered action takes a tint of
    its own hover colour (accent, grey, red) - visible on the row in both themes */
 .conversation-actions > button:hover {
     background-color: color-mix(in srgb, currentColor 22%, transparent);
-}
-
-.conversation-item:hover .conversation-text {
-    margin-right: 108px;
 }
 
 /* ----------------------------------------
@@ -537,18 +703,6 @@
     margin-right: var(--space-2);
 }
 
-/* Hide unread badge when hovering (show actions instead on desktop) */
-.conversation-item:hover .unread-badge {
-    display: none;
-}
-
-@media (hover: none) {
-    /* On touch devices, always show the badge (no hover actions) */
-    .conversation-item:hover .unread-badge {
-        display: inline-flex;
-    }
-}
-
 /* ----------------------------------------
    Load More Indicator (Infinite Scroll)
    ---------------------------------------- */
@@ -574,7 +728,8 @@
    ---------------------------------------- */
 
 .search-container {
-    padding: 0 var(--space-3) var(--space-2);
+    flex-shrink: 0;
+    padding: 0 var(--space-2) var(--space-1);
 }
 
 .search-input-wrapper {
@@ -594,20 +749,22 @@
 }
 
 .search-icon svg {
-    width: 16px;
-    height: 16px;
+    width: 18px;
+    height: 18px;
 }
 
 .search-input {
     width: 100%;
+    min-height: 40px;
     padding: var(--space-2) var(--space-3);
-    padding-left: calc(var(--space-3) + 16px + var(--space-2));
+    /* The text starts where the rows' labels do */
+    padding-left: calc(var(--space-3) + 18px + var(--space-3));
     padding-right: calc(var(--space-3) + 20px + var(--space-2));
     background-color: var(--bg-tertiary);
     border: 1px solid transparent;
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-md);
     color: var(--text-primary);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-ui);
     transition:
         border-color var(--transition-fast),
         box-shadow var(--transition-fast),
@@ -890,31 +1047,6 @@
     margin-top: var(--space-1);
 }
 
-/* Unarchive button in archived items */
-.conversation-unarchive {
-    background: none;
-    border: none;
-    color: var(--text-muted);
-    cursor: pointer;
-    padding: var(--space-1);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: var(--radius-sm);
-    transition: all var(--transition-fast);
-    flex-shrink: 0;
-}
-
-.conversation-unarchive svg {
-    width: 16px;
-    height: 16px;
-}
-
-.conversation-unarchive:hover {
-    color: var(--accent);
-    background-color: var(--accent-muted);
-}
-
 /* Swipe actions for archived items */
 @media (hover: none) {
     .conversation-unarchive-swipe {
@@ -937,30 +1069,6 @@
         width: 20px;
         height: 20px;
     }
-}
-
-.conversation-pin {
-    background: none;
-    border: none;
-    color: var(--text-muted);
-    cursor: pointer;
-    padding: var(--space-1);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: var(--radius-sm);
-    transition: all var(--transition-fast);
-    flex-shrink: 0;
-}
-
-.conversation-pin svg {
-    width: 16px;
-    height: 16px;
-}
-
-.conversation-pin:hover {
-    color: var(--accent);
-    background-color: var(--accent-muted);
 }
 
 /* Bulk delete selection mode (SidebarSelection.ts): the bar and footer
@@ -1012,25 +1120,15 @@
 .sidebar.selecting .sidebar-header,
 .sidebar.selecting #search-container,
 .sidebar.selecting .sidebar-footer,
-.sidebar.selecting .sidebar-nav-row,
-.sidebar.selecting .sidebar-nav-row + .sidebar-divider,
+.sidebar.selecting .sidebar-nav,
 .sidebar.selecting .conversation-actions,
 .sidebar.selecting .conversation-actions-swipe {
     display: none;
 }
 
-/* No action buttons to make room for while selecting: hover keeps the
-   row as it is (timestamp, unread badge, full title width) */
-.sidebar.selecting .conversation-item:hover .conversation-time {
-    display: inline;
-}
-
-.sidebar.selecting .conversation-item:hover .unread-badge {
-    display: inline-flex;
-}
-
-.sidebar.selecting .conversation-item:hover .conversation-text {
-    margin-right: 0;
+/* No button takes the timestamp's place while selecting */
+.sidebar.selecting .conversation-item :is(.conversation-time, .conversation-jobs, .unread-badge) {
+    visibility: visible;
 }
 
 .conversation-select {

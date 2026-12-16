@@ -38,17 +38,18 @@
     gap: var(--space-1);
 }
 
-/* Toggle text labels only appear in the mobile popover */
+/* Toggle text labels only appear in the popover */
 .toolbar-toggle-label {
     display: none;
 }
 
-/* Options button only exists on mobile */
+/* Options button: phones, and windows where the sidebar leaves the message box
+   too narrow for a row of toggles */
 #toolbar-options-btn {
     display: none;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 960px) {
     #toolbar-options-btn {
         display: inline-flex;
     }

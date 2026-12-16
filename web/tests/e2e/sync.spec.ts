@@ -8,6 +8,7 @@
  */
 import { test, expect } from '../global-setup';
 import { appReady, nextFrames } from './waits';
+import { rowAction } from './row-menu';
 
 // Extend Window type for test helpers exposed by the app
 declare global {
@@ -267,9 +268,7 @@ test.describe('Sync - Conversation Deletion Detection', () => {
 
     // Delete the conversation via UI
     const convItem = convItems.first();
-    await convItem.hover();
-    const deleteBtn = convItem.locator('.conversation-delete');
-    await deleteBtn.click();
+    await rowAction(convItem, 'Delete');
 
     // Confirm deletion
     const modal = page.locator('.modal-container:not(.modal-hidden)');
@@ -302,9 +301,7 @@ test.describe('Sync - Conversation Deletion Detection', () => {
 
     // Delete the current (active) conversation
     const activeItem = page.locator('.conversation-item-wrapper.active');
-    await activeItem.hover();
-    const deleteBtn = activeItem.locator('.conversation-delete');
-    await deleteBtn.click();
+    await rowAction(activeItem, 'Delete');
 
     // Confirm deletion
     const modal = page.locator('.modal-container:not(.modal-hidden)');
@@ -451,9 +448,7 @@ test.describe('Sync - Multiple Tabs Simulation', () => {
 
     // Delete one conversation via UI
     const activeItem = page.locator('.conversation-item-wrapper.active');
-    await activeItem.hover();
-    const deleteBtn = activeItem.locator('.conversation-delete');
-    await deleteBtn.click();
+    await rowAction(activeItem, 'Delete');
 
     // Confirm deletion
     const modal = page.locator('.modal-container:not(.modal-hidden)');
@@ -481,9 +476,7 @@ test.describe('Sync - Multiple Tabs Simulation', () => {
 
     // Rename via UI
     const convItem = page.locator('.conversation-item-wrapper').first();
-    await convItem.hover();
-    const renameBtn = convItem.locator('.conversation-rename');
-    await renameBtn.click();
+    await rowAction(convItem, 'Rename');
 
     // Fill in new title
     const modal = page.locator('.modal-container:not(.modal-hidden)');

@@ -135,6 +135,7 @@ describe('setupEventListeners', () => {
     document.body.innerHTML = `<main id="root">
       <button id="new-chat-btn"></button>
       <button id="menu-btn"></button>
+      <nav id="sidebar-nav"></nav>
       <div id="conversations-list"></div>
       <div id="messages"></div>
       <div id="user-info">
@@ -151,13 +152,11 @@ describe('setupEventListeners', () => {
 
   describe('conversation list clicks', () => {
     it.each([
-      ['data-rename-id', m.renameConversation],
       ['data-archive-id', m.archiveConversation],
       ['data-unarchive-id', m.unarchiveConversation],
       ['data-restore-id', m.restoreConversation],
       ['data-delete-forever-id', m.deleteConversationForever],
       ['data-delete-id', m.deleteConversation],
-      ['data-move-id', m.moveChatFromMenu],
     ])('%s closes swipes, acts on the id and stops the click', (attr, action) => {
       const btn = list.appendChild(el(`<button ${attr}="c1"></button>`));
       click(btn);
@@ -178,25 +177,21 @@ describe('setupEventListeners', () => {
       expect(m.navigateToStorage).toHaveBeenCalled();
     });
 
-    it('pins without closing swipes', () => {
-      click(list.appendChild(el('<button data-pin-id="c1"></button>')));
-      expect(m.togglePinConversation).toHaveBeenCalledWith('c1');
-      expect(m.resetSwipeStates).not.toHaveBeenCalled();
-    });
-
     it('opens the action sheet for a conversation and an archived one', () => {
       useStore.setState({
         conversations: [{ id: 'c1', title: 'Chat', model: 'm', created_at: '', updated_at: '' }],
         archivedConversations: [],
       });
       click(list.appendChild(el('<button data-more-id="c1"></button>')));
-      expect(m.showActionSheet).toHaveBeenLastCalledWith('Chat', expect.any(Array), undefined);
+      expect(m.showActionSheet).toHaveBeenLastCalledWith('Chat', expect.any(Array), { note: undefined, anchor: expect.any(HTMLElement) });
       const labels = (m.showActionSheet.mock.lastCall?.[1] as { label: string }[]).map((a) => a.label);
       expect(labels).toEqual(['Pin', 'Rename', 'Move to project…', 'Export as Markdown', 'Archive', 'Delete']);
+      (m.showActionSheet.mock.lastCall?.[1] as { onSelect: () => void }[])[0]?.onSelect();
+      expect(m.togglePinConversation).toHaveBeenCalledWith('c1');
 
       click(list.appendChild(el('<button data-more-archived-id="z1"></button>')));
       const archived = (m.showActionSheet.mock.lastCall?.[1] as { label: string }[]).map((a) => a.label);
-      expect(m.showActionSheet).toHaveBeenLastCalledWith('Conversation', expect.any(Array), undefined);
+      expect(m.showActionSheet).toHaveBeenLastCalledWith('Conversation', expect.any(Array), { note: undefined, anchor: expect.any(HTMLElement) });
       expect(archived).toEqual(['Rename', 'Unarchive', 'Delete']);
     });
 
@@ -216,7 +211,8 @@ describe('setupEventListeners', () => {
       ['sports-entry', m.navigateToSports],
       ['language-entry', m.navigateToLanguage],
     ])('the %s opens its view and lets the click through', (cls, open) => {
-      click(list.appendChild(el(`<div class="${cls}"><span>x</span></div>`)).firstElementChild as Element);
+      const nav = document.getElementById('sidebar-nav') as HTMLElement;
+      click(nav.appendChild(el(`<div class="nav-entry ${cls}"><span>x</span></div>`)).firstElementChild as Element);
       expect(m.resetSwipeStates).toHaveBeenCalled();
       expect(open).toHaveBeenCalled();
       expect(rowClicks).toBe(1);
@@ -453,7 +449,7 @@ describe('setupEventListeners', () => {
       });
       click(list.appendChild(el('<button data-more-archived-id="z1"></button>')));
 
-      expect(m.showActionSheet).toHaveBeenLastCalledWith('Old chat', expect.any(Array), undefined);
+      expect(m.showActionSheet).toHaveBeenLastCalledWith('Old chat', expect.any(Array), { note: undefined, anchor: expect.any(HTMLElement) });
       select('Unarchive');
       expect(m.unarchiveConversation).toHaveBeenCalledWith('z1');
       expect(rowClicks).toBe(0);
@@ -502,7 +498,7 @@ describe('setupEventListeners', () => {
     });
 
     it('activates a sidebar entry on Space', () => {
-      const entry = list.appendChild(el('<div class="planner-entry" tabindex="0"></div>'));
+      const entry = list.appendChild(el('<div class="nav-entry planner-entry" tabindex="0"></div>'));
       const event = key(entry, ' ');
       expect(event.defaultPrevented).toBe(true);
       expect(m.navigateToPlanner).toHaveBeenCalled();

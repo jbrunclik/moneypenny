@@ -3,6 +3,7 @@
  */
 import { test, expect } from '../global-setup';
 import { appReady, nextFrames, scrollSettled } from './waits';
+import { rowAction } from './row-menu';
 
 test.describe('Conversations Pagination', () => {
   test.beforeEach(async ({ page }) => {
@@ -404,9 +405,7 @@ test.describe('Pagination Edge Cases', () => {
 
     // Delete one
     const firstConv = convItems.first();
-    await firstConv.hover();
-    const deleteBtn = firstConv.locator('.conversation-delete');
-    await deleteBtn.click();
+    await rowAction(firstConv, 'Delete');
 
     // Confirm deletion
     const modal = page.locator('.modal-container:not(.modal-hidden)');
@@ -426,9 +425,7 @@ test.describe('Pagination Edge Cases', () => {
 
     // Delete it
     const convItem = page.locator('.conversation-item-wrapper').first();
-    await convItem.hover();
-    const deleteBtn = convItem.locator('.conversation-delete');
-    await deleteBtn.click();
+    await rowAction(convItem, 'Delete');
 
     const modal = page.locator('.modal-container:not(.modal-hidden)');
     await expect(modal).toBeVisible();

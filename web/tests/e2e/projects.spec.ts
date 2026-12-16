@@ -5,6 +5,7 @@
  */
 import type { Page } from '@playwright/test';
 import { test, expect } from '../global-setup';
+import { rowAction } from './row-menu';
 import { appReady, serverReplySaved } from './waits';
 
 async function seedChats(page: Page, titles: string[]): Promise<void> {
@@ -176,7 +177,7 @@ for (const viewport of [
       await openSidebar(page);
 
       const row = page.locator('[data-conv-id]', { hasText: 'Wallbox hookup' });
-      await row.locator('[data-more-id]').evaluate((el) => (el as HTMLElement).click());
+      await row.locator('.conversation-more').evaluate((el) => (el as HTMLElement).click());
       await page.locator('.action-sheet-item', { hasText: 'Move to project' }).click();
       await page.locator('.action-sheet-item', { hasText: 'Home' }).click();
 
@@ -198,8 +199,7 @@ for (const viewport of [
 
       const row = page.locator('.project-page .project-chat-list [data-conv-id]', { hasText: 'Wallbox hookup' });
       await expect(row).toBeVisible();
-      // the row's Move to project action (a hover button on desktop)
-      await row.locator('[data-move-id]').evaluate((el) => (el as HTMLElement).click());
+      await rowAction(row, 'Move to project…');
       await page.locator('.action-sheet-item', { hasText: 'Remove from project' }).click();
 
       await expect(row).toHaveCount(0);

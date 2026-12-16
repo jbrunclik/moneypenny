@@ -7,6 +7,7 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../global-setup';
 import { appReady, pageSettled } from '../e2e/waits';
+import { rowAction } from '../e2e/row-menu';
 
 test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
@@ -49,9 +50,7 @@ test.describe('Visual: Dark theme', () => {
   test('confirm dialog over a conversation', async ({ page }) => {
     await newChat(page);
     await sendAndWait(page, 'Something to delete');
-    const item = page.locator('.conversation-item').first();
-    await item.hover();
-    await item.locator('.conversation-delete').click({ force: true });
+    await rowAction(page.locator('.conversation-item').first(), 'Delete');
     await page.waitForSelector('.modal-container:not(.modal-hidden)');
     await page.locator('#message-input').blur();
     await pageSettled(page);

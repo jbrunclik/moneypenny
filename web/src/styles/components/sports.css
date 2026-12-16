@@ -5,56 +5,6 @@
    Sports training programs and program chat styling.
 */
 
-/* ----------------------------------------
-   Sports Sidebar Entry
-   ---------------------------------------- */
-
-.sports-entry {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-3);
-    cursor: pointer;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--border);
-    color: var(--text-primary);
-    transition:
-        background-color var(--transition-fast),
-        border-color var(--transition-fast);
-    background-color: var(--bg-secondary);
-}
-
-.sports-entry:hover {
-    background-color: var(--bg-hover);
-}
-
-.sports-entry.active {
-    background-color: var(--accent-muted);
-}
-
-.sports-icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-}
-
-.sports-icon svg {
-    width: 20px;
-    height: 20px;
-    color: var(--accent);
-}
-
-.sports-label {
-    font-size: var(--font-size-ui);
-    font-weight: 500;
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
 /* Nav list layout lives in planner.css (shared by all entries) */
 
 /* ----------------------------------------
@@ -593,12 +543,6 @@
 /* ----------------------------------------
    Accessibility
    ---------------------------------------- */
-
-.sports-entry:focus-visible {
-    outline: 3px solid var(--accent);
-    outline-offset: 2px;
-    background-color: var(--bg-hover);
-}
 
 .sports-program-card:focus-visible {
     outline: 3px solid var(--accent);

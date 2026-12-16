@@ -8,6 +8,9 @@ import {
   renderConversationsList,
   renderUserInfo,
   setActiveConversation,
+  setPlannerActive,
+  setSportsActive,
+  toggleProjectsGroup,
   toggleSidebar,
   closeSidebar,
   initSidebarTimeRefresh,
@@ -86,7 +89,7 @@ describe('Sidebar', () => {
     document.body.innerHTML = `
       <div id="app">
         <aside id="sidebar">
-          <div id="conversations-list"></div>
+          <nav id="sidebar-nav"></nav><div id="conversations-list"></div>
           <div id="user-info"></div>
         </aside>
       </div>
@@ -216,15 +219,14 @@ describe('Sidebar', () => {
       expect(container?.innerHTML).toContain('New Conversation');
     });
 
-    it('includes delete buttons with correct data attributes', () => {
-      useStore.setState({
-        conversations: [createConversation('conv-123', 'Test')],
-      });
-
+    it('gives every row one More button and its swipe actions', () => {
+      useStore.setState({ conversations: [createConversation('a', 'First'), createConversation('b', 'Second')] });
       renderConversationsList();
-
-      const deleteBtn = document.querySelector('.conversation-delete');
-      expect(deleteBtn?.getAttribute('data-delete-id')).toBe('conv-123');
+      const ids = (selector: string, attribute: string) =>
+        [...document.querySelectorAll(selector)].map((el) => el.getAttribute(attribute));
+      expect(ids('.conversation-more', 'data-more-id')).toEqual(['a', 'b']);
+      expect(ids('.conversation-more-swipe', 'data-more-id')).toEqual(['a', 'b']);
+      expect(ids('.conversation-archive-swipe', 'data-archive-id')).toEqual(['a', 'b']);
     });
 
     it('shows load more indicator when hasMore is true', () => {
@@ -317,17 +319,6 @@ describe('Sidebar', () => {
       expect(loadMoreDone?.classList.contains('loading')).toBe(false);
     });
 
-    it('includes archive button with correct data-archive-id attribute', () => {
-      useStore.setState({
-        conversations: [createConversation('conv-456', 'Archivable Chat')],
-      });
-
-      renderConversationsList();
-
-      const archiveBtn = document.querySelector('.conversation-archive');
-      expect(archiveBtn?.getAttribute('data-archive-id')).toBe('conv-456');
-    });
-
     it('keeps a conversation id with quotes inside its attributes', () => {
       const id = 'c1" data-evil="1';
       useStore.setState({ conversations: [createConversation(id, 'Quoted')] });
@@ -336,7 +327,7 @@ describe('Sidebar', () => {
 
       expect(document.querySelector('[data-evil]')).toBeNull();
       expect(document.querySelector<HTMLElement>('.conversation-item-wrapper')?.dataset.convId).toBe(id);
-      expect(document.querySelector('.conversation-archive')?.getAttribute('data-archive-id')).toBe(id);
+      expect(document.querySelector('.conversation-more')?.getAttribute('data-more-id')).toBe(id);
       expect(document.querySelector('.conversation-more-swipe')?.getAttribute('data-more-id')).toBe(id);
     });
 
@@ -351,26 +342,8 @@ describe('Sidebar', () => {
       renderConversationsList();
 
       expect(document.querySelector('[data-evil]')).toBeNull();
-      expect(document.querySelector('.conversation-unarchive')?.getAttribute('data-unarchive-id')).toBe(id);
+      expect(document.querySelector('.conversation-more')?.getAttribute('data-more-archived-id')).toBe(id);
       expect(document.querySelector('.conversation-more-swipe')?.getAttribute('data-more-archived-id')).toBe(id);
-    });
-
-    it('renders archive button for every conversation item', () => {
-      useStore.setState({
-        conversations: [
-          createConversation('a', 'First'),
-          createConversation('b', 'Second'),
-          createConversation('c', 'Third'),
-        ],
-      });
-
-      renderConversationsList();
-
-      const archiveBtns = document.querySelectorAll('.conversation-archive');
-      expect(archiveBtns.length).toBe(3);
-      expect(archiveBtns[0]?.getAttribute('data-archive-id')).toBe('a');
-      expect(archiveBtns[1]?.getAttribute('data-archive-id')).toBe('b');
-      expect(archiveBtns[2]?.getAttribute('data-archive-id')).toBe('c');
     });
 
     it('shows archive menu item when archivedPagination.totalCount > 0', () => {
@@ -492,29 +465,9 @@ describe('Sidebar', () => {
       expect(header).not.toBeNull();
       const backBtn = document.querySelector('.archive-back-btn');
       expect(backBtn).not.toBeNull();
-      const unarchiveBtn = document.querySelector('.conversation-unarchive');
+      const unarchiveBtn = document.querySelector('.conversation-unarchive-swipe');
       expect(unarchiveBtn).not.toBeNull();
       expect(unarchiveBtn?.getAttribute('data-unarchive-id')).toBe('arch-1');
-    });
-
-    it('renders rename button on archived items in archive view', () => {
-      useStore.setState({
-        conversations: [createConversation('1', 'Active')],
-        archivedConversations: [createConversation('arch-1', 'Archived Chat')],
-        archivedPagination: {
-          nextCursor: null,
-          hasMore: false,
-          totalCount: 1,
-          isLoadingMore: false,
-        },
-        isArchiveView: true,
-      });
-
-      renderConversationsList();
-
-      const renameBtn = document.querySelector('.conversation-rename');
-      expect(renameBtn).not.toBeNull();
-      expect(renameBtn?.getAttribute('data-rename-id')).toBe('arch-1');
     });
 
     it('renders unarchive button for each archived item in archive view', () => {
@@ -535,7 +488,7 @@ describe('Sidebar', () => {
 
       renderConversationsList();
 
-      const unarchiveBtns = document.querySelectorAll('.conversation-unarchive');
+      const unarchiveBtns = document.querySelectorAll('.conversation-unarchive-swipe');
       expect(unarchiveBtns.length).toBe(2);
       expect(unarchiveBtns[0]?.getAttribute('data-unarchive-id')).toBe('a1');
       expect(unarchiveBtns[1]?.getAttribute('data-unarchive-id')).toBe('a2');
@@ -561,7 +514,7 @@ describe('Sidebar', () => {
       // Archive shows as a user-menu item but items should not be visible
       const archiveItem = document.querySelector('.user-menu-archive');
       expect(archiveItem?.classList.contains('hidden')).toBe(false);
-      const unarchiveBtn = document.querySelector('.conversation-unarchive');
+      const unarchiveBtn = document.querySelector('.conversation-unarchive-swipe');
       expect(unarchiveBtn).toBeNull();
     });
 
@@ -629,7 +582,6 @@ describe('Sidebar', () => {
     }
 
     it('shows a single badge - waiting approvals win over unread', () => {
-      // Two badges side by side truncated the label to "A..." in the nav grid
       const entry = renderWithCounts(5, 1);
       expect(entry?.querySelectorAll('.unread-badge, .waiting-badge')).toHaveLength(1);
       expect(entry?.querySelector('.waiting-badge')?.textContent).toBe('1');
@@ -897,7 +849,7 @@ describe('Sidebar', () => {
 describe('sidebar message previews toggle', () => {
   beforeEach(() => {
     localStorage.clear();
-    document.body.innerHTML = '<div id="conversations-list"></div>';
+    document.body.innerHTML = '<nav id="sidebar-nav"></nav><div id="conversations-list"></div>';
     useStore.setState({
       conversations: [
         {
@@ -954,18 +906,21 @@ describe('Sidebar list layout', () => {
   };
 
   beforeEach(() => {
-    document.body.innerHTML = '<div id="conversations-list"></div>';
+    document.body.innerHTML = '<nav id="sidebar-nav"></nav><div id="conversations-list"></div>';
     resetStore();
   });
 
-  it('shows the navigation row only to a signed-in user, with the planner once connected', () => {
+  const nav = (): HTMLElement => document.getElementById('sidebar-nav') as HTMLElement;
+
+  it('shows the list of places only to a signed-in user, with the planner once connected', () => {
     useStore.setState({ conversations: [conv('a')] });
     renderConversationsList();
-    expect(document.querySelector('.sidebar-nav-row')).toBeNull();
+    expect(nav().classList.contains('hidden')).toBe(true);
 
     useStore.setState({ user: createUser() });
     renderConversationsList();
-    const row = document.querySelector('.sidebar-nav-row') as HTMLElement;
+    const row = nav();
+    expect(row.classList.contains('hidden')).toBe(false);
     expect(row.querySelector('.planner-entry')).toBeNull();
     expect(row.querySelector('.agents-entry')).not.toBeNull();
     expect(row.querySelector('.sports-entry')).not.toBeNull();
@@ -973,7 +928,7 @@ describe('Sidebar list layout', () => {
 
     useStore.setState({ user: { ...createUser(), todoist_connected: true } });
     renderConversationsList();
-    expect(document.querySelector('.sidebar-nav-row .planner-entry')).not.toBeNull();
+    expect(nav().querySelector('.planner-entry')).not.toBeNull();
   });
 
   it('draws the nav row of the list kept on the device before sign-in finishes', () => {
@@ -982,13 +937,14 @@ describe('Sidebar list layout', () => {
     useStore.setState({ conversations: [conv('a')], isLoading: true });
     showCachedNav({ planner: true });
     renderConversationsList();
-    const row = document.querySelector('.sidebar-nav-row') as HTMLElement;
+    const row = nav();
+    expect(row.classList.contains('hidden')).toBe(false);
     expect(row.querySelector('.planner-entry')).not.toBeNull();
     expect(row.querySelector('.agents-entry')).not.toBeNull();
     expect(document.querySelector('[data-conv-id="a"]')).not.toBeNull();
     clearListCache();
     renderConversationsList();
-    expect(document.querySelector('.sidebar-nav-row')).toBeNull();
+    expect(nav().classList.contains('hidden')).toBe(true);
   });
 
   it('puts pinned conversations in their own group first', () => {
@@ -1000,7 +956,6 @@ describe('Sidebar list layout', () => {
     expect(labels[0]).toBe('Pinned');
     const ids = [...list.querySelectorAll<HTMLElement>('[data-conv-id]')].map((el) => el.dataset.convId);
     expect(ids).toEqual(['b', 'a']);
-    expect(list.querySelector('[data-pin-id="b"]')?.getAttribute('aria-label')).toBe('Unpin');
   });
 
   it('hides unpinned project chats and keeps a pinned one in Pinned', () => {
@@ -1039,38 +994,57 @@ describe('Sidebar list layout', () => {
     renderConversationsList();
 
     const list = document.getElementById('conversations-list') as HTMLElement;
-    const labels = [...list.querySelectorAll('.conversation-group-label')].map((l) => l.textContent);
-    expect(labels[0]).toBe('Projects');
+    expect(list.querySelector('.sidebar-section-toggle')?.textContent).toContain('Projects');
+    expect(list.querySelector('.sidebar-section-toggle')?.getAttribute('aria-expanded')).toBe('true');
     const rows = [...list.querySelectorAll<HTMLElement>('.project-item')];
     expect(rows.map((r) => r.dataset.projectId)).toEqual(['p1', 'p2']);
     expect(rows[0]?.classList.contains('active')).toBe(true);
     expect(rows[0]?.querySelector('.project-item-shared')).not.toBeNull();
     expect(rows[0]?.querySelector('.project-item-unread')).toBeNull();
     expect(rows[1]?.querySelector('.project-item-unread')).not.toBeNull();
+
+    // Folded: the heading keeps the unread dot, and the choice is remembered
+    toggleProjectsGroup();
+    expect(list.querySelectorAll('.project-item')).toHaveLength(0);
+    expect(list.querySelector('.sidebar-section-toggle .project-item-unread')).not.toBeNull();
+    expect(localStorage.getItem('sidebar_projects_folded')).toBe('true');
+    toggleProjectsGroup();
+    expect(list.querySelectorAll('.project-item')).toHaveLength(2);
     useStore.setState({ projects: [], isProjectView: false, activeProjectId: null });
   });
 
-  it("offers Move to project on rows but not on What's new, and Pinned names a chat's project", () => {
+  it('hides the places while the archive takes the whole height', () => {
+    useStore.setState({ user: createUser(), conversations: [conv('a')] });
+    renderConversationsList();
+    expect(nav().classList.contains('hidden')).toBe(false);
+    useStore.setState({ isArchiveView: true });
+    renderConversationsList();
+    expect(nav().classList.contains('hidden')).toBe(true);
+    useStore.setState({ isArchiveView: false });
+    renderConversationsList();
+    expect(nav().classList.contains('hidden')).toBe(false);
+  });
+
+  it('marks one place at a time, and none once a chat opens', () => {
+    useStore.setState({ user: { ...createUser(), todoist_connected: true }, conversations: [conv('a')] });
+    renderConversationsList();
+    const marked = () => [...document.querySelectorAll<HTMLElement>('.nav-entry.active')].map((el) => el.dataset.route);
+    setPlannerActive(true);
+    setSportsActive(true);
+    expect(marked()).toEqual(['sports']);
+    setActiveConversation('a');
+    expect(marked()).toEqual([]);
+  });
+
+  it("names a pinned chat's project", () => {
     useStore.setState({
-      conversations: [conv('a', { project_id: 'p1', pinned: true }), conv('w', { is_whats_new: true })],
+      conversations: [conv('a', { project_id: 'p1', pinned: true })],
       projects: [bikes],
     });
     renderConversationsList();
 
-    expect(document.querySelector('[data-conv-id="a"] [data-move-id="a"]')).not.toBeNull();
-    expect(document.querySelector('[data-conv-id="w"] [data-move-id]')).toBeNull();
     expect(document.querySelector('[data-conv-id="a"] .conversation-project')?.textContent?.trim()).toBe('Bikes');
     useStore.setState({ projects: [] });
-  });
-
-  it('offers no Move to project on an anonymous chat', () => {
-    useStore.setState({ conversations: [conv('n')] });
-    useStore.getState().setAnonymousMode('n', true);
-    renderConversationsList();
-
-    expect(document.querySelector('[data-conv-id="n"] .conversation-item')).not.toBeNull();
-    expect(document.querySelector('[data-conv-id="n"] [data-move-id]')).toBeNull();
-    useStore.getState().setAnonymousMode('n', false);
   });
 
   it("marks the open chat's project in the Projects group, not while another view is open", () => {

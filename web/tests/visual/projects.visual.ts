@@ -51,7 +51,7 @@ test.describe('Visual: Project page - Desktop', () => {
     await expect(page.locator('.main')).toHaveScreenshot('project-page.png');
   });
 
-  test('a hovered chat row shows its actions, Move to project among them', async ({ page }) => {
+  test('a hovered chat row shows its More button', async ({ page }) => {
     const conv = await page.request.post('/api/conversations', { data: {} });
     const { id } = (await conv.json()) as { id: string };
     await page.request.patch(`/api/conversations/${id}`, { data: { title: 'Problémy s kůží a vlasy' } });
@@ -72,19 +72,27 @@ test.describe('Visual: Project page - Desktop', () => {
     const row = page.locator(`#conversations-list [data-conv-id="${id}"] .conversation-item`);
     await row.hover();
     const rowBg = await row.evaluate((el) => getComputedStyle(el).backgroundColor);
-    for (const name of ['pin', 'rename', 'move', 'archive', 'delete']) {
-      const button = row.locator(`.conversation-${name}`);
-      await button.hover();
-      await expect(button, name).not.toHaveCSS('background-color', rowBg);
-      await expect(button, name).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-    }
-    await row.locator('.conversation-move').hover();
+    const button = row.locator('.conversation-more');
+    await button.hover();
+    await expect(button).not.toHaveCSS('background-color', rowBg);
+    await expect(button).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await expect(row).toHaveScreenshot('sidebar-row-action-hover.png');
   });
 
   test('sidebar with projects', async ({ page }) => {
     await openProject(page);
     await expect(page.locator('#sidebar')).toHaveScreenshot('project-sidebar.png');
+  });
+
+  test("a row's menu opens beside its button", async ({ page }) => {
+    const conv = await page.request.post('/api/conversations', { data: {} });
+    const { id } = (await conv.json()) as { id: string };
+    await page.request.patch(`/api/conversations/${id}`, { data: { title: 'Wallbox' } });
+    await openProject(page);
+    const row = page.locator(`#conversations-list [data-conv-id="${id}"] .conversation-item`);
+    await row.hover();
+    await row.locator('.conversation-more').click();
+    await expect(page).toHaveScreenshot('sidebar-row-menu.png');
   });
 });
 

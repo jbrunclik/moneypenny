@@ -9,7 +9,7 @@ import { toast } from '../components/Toast';
 import { openCostHistory } from '../components/CostHistoryPopup';
 import { logout } from '../auth/google';
 import { showConfirm } from '../components/Modal';
-import { toggleSidebar } from '../components/Sidebar';
+import { toggleProjectsGroup, toggleSidebar } from '../components/Sidebar';
 import { getElementById } from '../utils/dom';
 import { resetSwipeStates } from '../gestures/swipe';
 import { showActionSheet, type SheetAction } from '../components/ActionSheet';
@@ -50,12 +50,13 @@ function projectActions(convId: string): SheetAction[] {
 }
 
 /**
- * Bottom sheet with all conversation actions - replaces the crammed
- * multi-button swipe row on touch devices.
+ * Every action for a conversation: a bottom sheet on phones, a menu by
+ * `anchor` on desktop.
  */
 function openConversationActionSheet(
   convId: string,
   archived: boolean,
+  anchor?: Element,
   info: SheetAction[] = [],
   note?: string
 ): void {
@@ -94,7 +95,7 @@ function openConversationActionSheet(
         },
       ];
 
-  showActionSheet(title, [...info, ...actions], note);
+  showActionSheet(title, [...info, ...actions], { note, anchor });
 }
 
 /** Open the project the chat is filed under (phones show no project link in the bar). */
@@ -108,7 +109,8 @@ function openProjectAction(convId: string): SheetAction | null {
 function openChatHeaderMenu(convId: string): void {
   const info = [openProjectAction(convId), schedulesMenuAction(), factsMenuAction(), compactionMenuAction()].filter((a) => a !== null);
   const cost = getOpenChatCost(convId);
-  openConversationActionSheet(convId, false, info, cost ? `This chat has cost ${cost}` : undefined);
+  const anchor = document.querySelector('.chat-header-more') ?? undefined;
+  openConversationActionSheet(convId, false, anchor, info, cost ? `This chat has cost ${cost}` : undefined);
 }
 
 /** Close the user footer menu. */
@@ -219,8 +221,9 @@ function handleConversationListKeydown(e: KeyboardEvent): void {
   const target = e.target as HTMLElement;
 
   if (e.key === 'Enter' || e.key === ' ') {
+    if (target.closest('button')) return; // a button in a row acts for itself
     const actionable = target.closest<HTMLElement>(
-      '.conversation-item, .planner-entry, .agents-entry, .sports-entry, .language-entry'
+      '.conversation-item, .nav-entry'
     );
     if (actionable) {
       e.preventDefault();
@@ -287,29 +290,19 @@ function onEntry(open: () => unknown): ClickAction['run'] {
 }
 
 const CONVERSATION_LIST_ACTIONS: readonly ClickAction[] = [
-  { selector: '[data-rename-id]', stop: true, run: onRowId('renameId', renameConversation) },
   {
     // The "more" button: all actions in a sheet
     selector: '[data-more-id], [data-more-archived-id]',
     stop: true,
     run: (el) => {
       if (el.dataset.moreId) {
-        openConversationActionSheet(el.dataset.moreId, false);
+        openConversationActionSheet(el.dataset.moreId, false, el);
       } else if (el.dataset.moreArchivedId) {
-        openConversationActionSheet(el.dataset.moreArchivedId, true);
+        openConversationActionSheet(el.dataset.moreArchivedId, true, el);
       }
     },
   },
-  {
-    selector: '[data-pin-id]',
-    stop: true,
-    run: (el) => {
-      const id = el.dataset.pinId;
-      if (id) void togglePinConversation(id);
-    },
-  },
   { selector: '[data-archive-id]', stop: true, run: onRowId('archiveId', archiveConversation) },
-  { selector: '[data-move-id]', stop: true, run: onRowId('moveId', moveChatFromMenu) },
   { selector: '[data-unarchive-id]', stop: true, run: onRowId('unarchiveId', unarchiveConversation) },
   // Trash view: restore, delete forever, empty, back
   { selector: '[data-restore-id]', stop: true, run: onRowId('restoreId', restoreConversation) },
@@ -324,6 +317,8 @@ const CONVERSATION_LIST_ACTIONS: readonly ClickAction[] = [
     run: onEntry(() => navigateToAgents().catch((error: unknown) => log.error('Failed to open agents', { error }))),
   },
   { selector: '.sports-entry', run: onEntry(navigateToSports) },
+  { selector: '[data-projects-toggle]', run: () => toggleProjectsGroup() },
+  { selector: '[data-new-project]', run: () => void createProjectAndOpen() },
   {
     selector: '.project-item[data-project-id]',
     run: (el) => {
@@ -437,12 +432,13 @@ export function setupEventListeners(): void {
     }
   });
 
-  getElementById('conversations-list')?.addEventListener('keydown', handleConversationListKeydown);
-
-  // Conversation list clicks
-  getElementById('conversations-list')?.addEventListener('click', (e) => {
-    runClickAction(CONVERSATION_LIST_ACTIONS, e);
-  });
+  // The list of places and the chats under it
+  for (const id of ['sidebar-nav', 'conversations-list']) {
+    getElementById(id)?.addEventListener('keydown', handleConversationListKeydown);
+    getElementById(id)?.addEventListener('click', (e) => {
+      runClickAction(CONVERSATION_LIST_ACTIONS, e);
+    });
+  }
 
   // A project page lists its chats with the sidebar's rows: same actions
   getElementById('messages')?.addEventListener('click', (e) => {

@@ -6,6 +6,7 @@
  */
 import { test, expect } from '../global-setup';
 import { appReady } from './waits';
+import { rowAction } from './row-menu';
 
 test.describe('Deep Linking', () => {
   test.beforeEach(async ({ page }) => {
@@ -103,9 +104,7 @@ test.describe('Deep Linking', () => {
 
     // Delete the conversation
     const convItem = page.locator('.conversation-item-wrapper').first();
-    await convItem.hover();
-    const deleteBtn = convItem.locator('.conversation-delete');
-    await deleteBtn.click();
+    await rowAction(convItem, 'Delete');
 
     // Confirm deletion
     const modal = page.locator('.modal-container:not(.modal-hidden)');

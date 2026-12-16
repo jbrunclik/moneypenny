@@ -4,6 +4,7 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../global-setup';
 import { appReady, pageSettled } from './waits';
+import { rowAction } from './row-menu';
 
 /**
  * Open the sidebar and wait until its slide-in has finished. The row actions
@@ -30,7 +31,10 @@ for (const [device, width] of [['phone', 390], ['tablet', 820], ['laptop', 1280]
         const { left, right } = el.getBoundingClientRect();
         return [Math.round(left), Math.round(right)];
       });
-    expect(await edges('#chat-header')).toEqual(await edges('#input-container'));
+    const box = await edges('#input-container');
+    expect(await edges('#chat-header')).toEqual(box);
+    // and its own buttons fit inside it
+    expect((await edges('#send-btn'))[1]).toBeLessThan(box[1] as number);
   });
 }
 
@@ -78,9 +82,7 @@ test.describe('Mobile - iPhone', () => {
 
     // Delete the conversation from the sidebar
     await openSidebar(page);
-    await page.locator('.conversation-item-wrapper').first().hover();
-    page.once('dialog', (d) => void d.accept());
-    await page.locator('[data-delete-id]').first().click({ force: true });
+    await rowAction(page.locator('.conversation-item-wrapper').first(), 'Delete');
     await page.locator('.modal-confirm, .btn-danger').first().click();
 
     // Back on the welcome screen nothing may act on the deleted chat
@@ -127,8 +129,7 @@ test.describe('Mobile - iPhone', () => {
     await page.waitForSelector('.message.assistant:not(.streaming)', { timeout: 15000 });
 
     await openSidebar(page);
-    await page.locator('.conversation-item-wrapper').first().hover();
-    await page.locator('[data-delete-id]').first().click({ force: true });
+    await rowAction(page.locator('.conversation-item-wrapper').first(), 'Delete');
     await page.locator('.modal-container:not(.modal-hidden) .modal-confirm').click();
     await expect(page.locator('.conversation-item-wrapper[data-conv-id]')).toHaveCount(0);
 

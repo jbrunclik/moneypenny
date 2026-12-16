@@ -51,10 +51,10 @@ test.describe('Visual: Sports Sidebar Entry', () => {
 
   test('sidebar nav row with three entries', async ({ page }) => {
     await page.goto('/');
-    await page.waitForSelector('.sidebar-nav-row');
+    await page.waitForSelector('.sidebar-nav .sports-entry');
     await pageSettled(page);
 
-    await expect(page.locator('.sidebar-nav-row')).toHaveScreenshot(
+    await expect(page.locator('.sidebar-nav')).toHaveScreenshot(
       'sidebar-nav-row-three-entries.png',
     );
   });

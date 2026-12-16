@@ -3,7 +3,8 @@
  */
 import { test, expect } from '../global-setup';
 import type { Page } from '@playwright/test';
-import { appReady, nextFrames, pageSettled } from '../e2e/waits';
+import { appReady, pageSettled } from '../e2e/waits';
+import { rowAction } from '../e2e/row-menu';
 
 /**
  * Helper to dismiss any overlays that might interfere with tests
@@ -318,16 +319,7 @@ test.describe('Visual: Modal Dialogs', () => {
     // Wait for conversation to appear in sidebar
     await page.waitForSelector('.conversation-item-wrapper', { timeout: 5000 });
 
-    // Hover over the conversation item (the inner .conversation-item) to reveal delete button
-    const convItemWrapper = page.locator('.conversation-item-wrapper').first();
-    const convItem = convItemWrapper.locator('.conversation-item');
-    await convItem.hover();
-    await nextFrames(page);
-
-    // Click delete button - it's .conversation-delete inside .conversation-item
-    const deleteBtn = convItem.locator('.conversation-delete');
-    // A checked click: a forced one fired at a re-rendered row once and no modal opened
-    await deleteBtn.click();
+    await rowAction(page.locator('.conversation-item-wrapper').first(), 'Delete');
 
     // Wait for our custom modal to appear (not native dialog)
     await page.waitForSelector('.modal-container:not(.modal-hidden)', { timeout: 5000 });
@@ -358,16 +350,7 @@ test.describe('Visual: Modal Dialogs', () => {
     // Wait for conversation to appear in sidebar
     await page.waitForSelector('.conversation-item-wrapper', { timeout: 5000 });
 
-    // Hover over the conversation item to reveal delete button
-    const convItemWrapper = page.locator('.conversation-item-wrapper').first();
-    const convItem = convItemWrapper.locator('.conversation-item');
-    await convItem.hover();
-    await nextFrames(page);
-
-    // Click delete button
-    const deleteBtn = convItem.locator('.conversation-delete');
-    // A checked click: a forced one fired at a re-rendered row once and no modal opened
-    await deleteBtn.click();
+    await rowAction(page.locator('.conversation-item-wrapper').first(), 'Delete');
 
     // Wait for our custom modal to appear
     await page.waitForSelector('.modal-container:not(.modal-hidden)', { timeout: 5000 });

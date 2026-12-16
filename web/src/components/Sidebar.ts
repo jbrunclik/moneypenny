@@ -1,11 +1,11 @@
 import { createElement, getElementById, clearElement } from '../utils/dom';
 import { formatRelativeTime, groupForDate } from '../utils/relative-time';
 import { createUserAvatarElement } from '../utils/avatar';
-import { isSidebarPreviewsEnabled, getSwipeQuickAction } from '../utils/preferences';
-import { ACTIVITY_ICON, ARCHIVE_ICON, CHECK_ICON, CHEVRON_RIGHT_ICON, CLOCK_ICON, COST_ICON, DATABASE_ICON, DELETE_ICON, EDIT_ICON, FOLDER_ICON, LANGUAGE_ICON, LOGOUT_ICON, PIN_ICON, PLANNER_ICON, ROBOT_ICON, SETTINGS_ICON, SPARKLES_ICON, SPORTS_ICON, UNARCHIVE_ICON, UNPIN_ICON, createIconButton, createIconElement, iconNodes, type IconHtml } from '../utils/icons';
+import { isProjectsFolded, isSidebarPreviewsEnabled, getSwipeQuickAction, setProjectsFolded } from '../utils/preferences';
+import { ACTIVITY_ICON, ARCHIVE_ICON, CHECK_ICON, CHEVRON_DOWN_ICON, CHEVRON_RIGHT_ICON, CLOCK_ICON, COST_ICON, DATABASE_ICON, DELETE_ICON, FOLDER_ICON, LANGUAGE_ICON, LOGOUT_ICON, MORE_ICON, PLANNER_ICON, PLUS_ICON, ROBOT_ICON, SETTINGS_ICON, SPARKLES_ICON, SPORTS_ICON, UNARCHIVE_ICON, createIconButton, createIconElement, iconNodes, type IconHtml } from '../utils/icons';
 import { useStore } from '../state/store';
 import { cachedNavShown } from '../state/list-cache';
-import { canJoinProject, isTempConversation } from '../utils/conversation-id';
+import { isTempConversation } from '../utils/conversation-id';
 import { DEFAULT_CONVERSATION_TITLE } from '../types/api';
 import type { Conversation, JobsOverviewResponse, Project, User } from '../types/api';
 import { conversations as conversationsApi } from '../api/conversations';
@@ -46,17 +46,17 @@ function shouldShowPlanner(user: User | null): boolean {
 
 const el = createElement;
 
-/** A nav row entry (planner, agents, sports, language): icon, label, extras. */
+/** A row in the list of places (planner, agents, sports, language): icon, label, extras. */
 function navEntry(name: string, label: string, icon: IconHtml, isActive: boolean, title: string, extras: HTMLElement[] = []): HTMLElement {
-  return el('div', { class: `${name}-entry ${isActive ? 'active' : ''}`, 'data-route': name, title, role: 'button', tabindex: '0' }, [
-    createIconElement(`${name}-icon`, icon),
-    el('span', { class: `${name}-label` }, [label]),
+  return el('div', { class: `nav-entry ${name}-entry ${isActive ? 'active' : ''}`, 'data-route': name, title, role: 'button', tabindex: '0' }, [
+    createIconElement('nav-entry-icon', icon),
+    el('span', { class: 'nav-entry-label' }, [label]),
     ...extras,
   ]);
 }
 
 /**
- * The agents entry in the sidebar nav row. Shows three types of indicators:
+ * The agents entry in the sidebar's list of places. Shows three types of indicators:
  * - Purple unread badge: number of unread assistant messages
  * - Amber waiting badge: number of agents waiting for approval
  * - Red error dot: agents with failed last execution
@@ -65,8 +65,8 @@ function agentsEntry(isActive: boolean, unreadCount: number, waitingCount: numbe
   const unreadTooltip = unreadCount === 1 ? '1 unread message' : `${unreadCount} unread messages`;
   const waitingTooltip = waitingCount === 1 ? '1 agent waiting for approval' : `${waitingCount} agents waiting for approval`;
   const count = (n: number): string => (n > 99 ? '99+' : String(n));
-  // One badge only: two side by side truncated the label in the nav grid.
-  // Waiting approvals need action, so they win; the tooltip carries both.
+  // One badge only: waiting approvals need action, so they win; the tooltip
+  // carries both.
   const badge =
     waitingCount > 0
       ? el('span', { class: 'waiting-badge', title: waitingTooltip }, [count(waitingCount)])
@@ -137,7 +137,7 @@ function agentsEntryWithCounts(isAgentsView: boolean, commandCenterData: JobsOve
   );
 }
 
-/** Navigation entries row (planner + agents + sports + language side by side) and its divider; none when none show. */
+/** The places above the chats: planner, agents, sports, language; none when none show. */
 function navEntries(): HTMLElement[] {
   const { user, isPlannerView, isAgentsView, isSportsView, isLanguageView, commandCenterData } = useStore.getState();
   // Before sign-in finishes, the row the chat list kept on the device implies
@@ -149,20 +149,27 @@ function navEntries(): HTMLElement[] {
   const showSports = showAgents;
   const showLanguage = showAgents;
   document.getElementById('header-planner-btn')?.classList.toggle('hidden', !showPlanner);
-  if (!showPlanner && !showAgents && !showSports && !showLanguage) return [];
-
-  // Count visible entries for layout
-  const visibleCount = [showPlanner, showAgents, showSports, showLanguage].filter(Boolean).length;
-  const rowClass = visibleCount === 1 ? ' single' : '';
   return [
-    el('div', { class: `sidebar-nav-row${rowClass}` }, [
-      showPlanner && navEntry('planner', 'Planner', PLANNER_ICON, isPlannerView, 'Planner'),
-      showAgents && agentsEntryWithCounts(isAgentsView, commandCenterData),
-      showSports && navEntry('sports', 'Sports', SPORTS_ICON, isSportsView, 'Sports'),
-      showLanguage && navEntry('language', 'Language', LANGUAGE_ICON, isLanguageView, 'Language'),
-    ]),
-    el('div', { class: 'sidebar-divider' }),
-  ];
+    showPlanner && navEntry('planner', 'Planner', PLANNER_ICON, isPlannerView, 'Planner'),
+    showAgents && agentsEntryWithCounts(isAgentsView, commandCenterData),
+    showSports && navEntry('sports', 'Sports', SPORTS_ICON, isSportsView, 'Sports'),
+    showLanguage && navEntry('language', 'Language', LANGUAGE_ICON, isLanguageView, 'Language'),
+  ].filter((entry): entry is HTMLElement => !!entry);
+}
+
+/**
+ * Draw the list of places above the chats (outside their scroller, so it
+ * stays in view). Skips the DOM write when nothing changed, like the list.
+ */
+function renderNav(visible: boolean): void {
+  const container = getElementById<HTMLElement>('sidebar-nav');
+  if (!container) return;
+  watchListPresses(container);
+  const entries = navEntries();
+  container.classList.toggle('hidden', !visible || entries.length === 0);
+  const unchanged =
+    entries.length === container.children.length && entries.every((entry, i) => entry.isEqualNode(container.children[i] ?? null));
+  if (!unchanged) container.replaceChildren(...entries);
 }
 
 function groupLabel(text: string): HTMLElement {
@@ -201,12 +208,32 @@ function activeProjectOf(): string | null {
   return inOtherView ? null : currentConversation?.project_id ?? null;
 }
 
-/** The Projects group (none until the user has a project; New project is in the user menu). */
+/** The Projects group, foldable (none until the user has a project; New project is in the user menu too). */
 function projectGroup(conversations: Conversation[]): HTMLElement[] {
   const { projects } = useStore.getState();
   if (projects.length === 0) return [];
   const active = activeProjectOf();
-  return [groupLabel('Projects'), ...projects.map((p) => projectItem(p, p.id === active, conversations))];
+  const rows = projects.map((p) => projectItem(p, p.id === active, conversations));
+  const open = !isProjectsFolded();
+  // Folded, the heading carries the rows' unread dot
+  const unread = !open && rows.some((row) => row.querySelector('.project-item-unread'));
+  return [
+    el('div', { class: 'sidebar-section' }, [
+      el('button', { type: 'button', class: 'sidebar-section-toggle', 'data-projects-toggle': '', 'aria-expanded': String(open) }, [
+        'Projects',
+        createIconElement('sidebar-section-chevron', CHEVRON_DOWN_ICON),
+        unread && el('span', { class: 'project-item-unread', 'aria-label': 'Unread messages' }),
+      ]),
+      createIconButton({ type: 'button', class: 'sidebar-section-add', 'data-new-project': '', 'aria-label': 'New project', title: 'New project' }, PLUS_ICON),
+    ]),
+    ...(open ? rows : []),
+  ];
+}
+
+/** Fold or unfold the Projects group (remembered on this device). */
+export function toggleProjectsGroup(): void {
+  setProjectsFolded(!isProjectsFolded());
+  renderConversationsList();
 }
 
 /** The conversation rows: a Pinned group, then recency groups with labels. */
@@ -276,7 +303,10 @@ export function renderConversationsList(): void {
   // A row replaced mid-press would swallow the click
   if (holdRenderWhilePressed(renderConversationsList)) return;
 
-  if (renderAlternateList(container)) {
+  // Search results, the archive and the trash use the whole height
+  const alternate = renderAlternateList(container);
+  renderNav(!alternate);
+  if (alternate) {
     lastRenderedList = null;
     return;
   }
@@ -287,7 +317,6 @@ export function renderConversationsList(): void {
   renderTrashEntry();
 
   const { conversations: all, isLoading, conversationsPagination } = useStore.getState();
-  const nav = navEntries();
   // The unsaved new chat is the "no active chat" home state: it gets a row
   // once its first message saves it (and doesn't cut the loading skeleton short)
   const conversations = all.filter((c) => !isTempConversation(c.id));
@@ -295,7 +324,6 @@ export function renderConversationsList(): void {
   if (isLoading && conversations.length === 0) {
     lastRenderedList = null;
     container.replaceChildren(
-      ...nav,
       el('div', { class: 'conversations-loading' }, [
         el('div', { class: 'conversation-skeleton' }),
         el('div', { class: 'conversation-skeleton' }),
@@ -308,7 +336,6 @@ export function renderConversationsList(): void {
   if (conversations.length === 0) {
     lastRenderedList = null;
     container.replaceChildren(
-      ...nav,
       ...projectGroup(conversations),
       el('div', { class: 'conversations-empty' }, [
         el('p', {}, ['No conversations yet']),
@@ -320,7 +347,6 @@ export function renderConversationsList(): void {
 
   const list = document.createDocumentFragment();
   list.append(
-    ...nav,
     ...projectGroup(conversations),
     ...conversationGroups(conversations),
     // Loading indicator for "load more" if there are more pages
@@ -409,23 +435,16 @@ function conversationItem(conv: Conversation, isActive: boolean): HTMLElement {
       unread > 0 && el('span', { class: 'unread-badge' }, [unread > 99 ? '99+' : String(unread)]),
       conversationJobs(conv),
       conversationTime(conv),
-      rowActions(conv),
+      rowMenuButton('data-more-id', id),
     ]),
     swipeActions(id),
   ]);
 }
 
-/** A row's hover actions: pin, rename, move to a project, archive, delete. */
-function rowActions(conv: Conversation): HTMLElement {
-  const id = conv.id;
-  const pinLabel = conv.pinned ? 'Unpin' : 'Pin';
+/** A row's hover button: every action in one menu, in the timestamp's place. */
+function rowMenuButton(dataAttribute: string, id: string): HTMLElement {
   return el('div', { class: 'conversation-actions' }, [
-    createIconButton({ class: 'conversation-pin', 'data-pin-id': id, 'aria-label': pinLabel, title: pinLabel }, conv.pinned ? UNPIN_ICON : PIN_ICON),
-    createIconButton({ class: 'conversation-rename', 'data-rename-id': id, 'aria-label': 'Rename' }, EDIT_ICON),
-    canJoinProject(conv, useStore.getState().getAnonymousMode(id)) &&
-      createIconButton({ class: 'conversation-move', 'data-move-id': id, 'aria-label': 'Move to project', title: 'Move to project' }, FOLDER_ICON),
-    createIconButton({ class: 'conversation-archive', 'data-archive-id': id, 'aria-label': 'Archive' }, ARCHIVE_ICON),
-    createIconButton({ class: 'conversation-delete', 'data-delete-id': id, 'aria-label': 'Delete' }, DELETE_ICON),
+    createIconButton({ class: 'conversation-more', [dataAttribute]: id, 'aria-label': 'More actions', title: 'More actions' }, MORE_ICON),
   ]);
 }
 
@@ -453,7 +472,7 @@ export function swipeActions(convId: string): HTMLElement {
 }
 
 /**
- * A single archived conversation item (with rename + unarchive + delete actions)
+ * A single archived conversation item
  */
 function archivedConversationItem(conv: Conversation): HTMLElement {
   const id = conv.id;
@@ -464,11 +483,7 @@ function archivedConversationItem(conv: Conversation): HTMLElement {
         projectLabel(conv),
       ]),
       conversationTime(conv),
-      el('div', { class: 'conversation-actions' }, [
-        createIconButton({ class: 'conversation-rename', 'data-rename-id': id, 'aria-label': 'Rename' }, EDIT_ICON),
-        createIconButton({ class: 'conversation-unarchive', 'data-unarchive-id': id, 'aria-label': 'Unarchive' }, UNARCHIVE_ICON),
-        createIconButton({ class: 'conversation-delete', 'data-delete-id': id, 'aria-label': 'Delete' }, DELETE_ICON),
-      ]),
+      rowMenuButton('data-more-archived-id', id),
     ]),
     el('div', { class: 'conversation-actions-swipe' }, [
       moreButton('data-more-archived-id', id),
@@ -594,25 +609,7 @@ export function setActiveConversation(convId: string | null): void {
     .querySelectorAll<HTMLDivElement>('.conversation-item-wrapper.active')
     .forEach((el) => el.classList.remove('active'));
 
-  // Remove active from planner entry
-  document
-    .querySelectorAll<HTMLDivElement>('.planner-entry.active')
-    .forEach((el) => el.classList.remove('active'));
-
-  // Remove active from agents entry
-  document
-    .querySelectorAll<HTMLDivElement>('.agents-entry.active')
-    .forEach((el) => el.classList.remove('active'));
-
-  // Remove active from sports entry
-  document
-    .querySelectorAll<HTMLDivElement>('.sports-entry.active')
-    .forEach((el) => el.classList.remove('active'));
-
-  // Remove active from language entry
-  document
-    .querySelectorAll<HTMLDivElement>('.language-entry.active')
-    .forEach((el) => el.classList.remove('active'));
+  clearActiveNavEntry();
 
   // Add active to current conversation
   if (convId) {
@@ -623,99 +620,25 @@ export function setActiveConversation(convId: string | null): void {
   }
 }
 
-/**
- * Set planner entry as active in sidebar
- */
-export function setPlannerActive(active: boolean): void {
-  const plannerEntry = document.querySelector<HTMLDivElement>('.planner-entry');
-  if (!plannerEntry) return;
-
-  if (active) {
-    document.querySelectorAll<HTMLDivElement>('.conversation-item-wrapper.active').forEach((el) => el.classList.remove('active'));
-    document.querySelectorAll<HTMLDivElement>('.agents-entry.active').forEach((el) => el.classList.remove('active'));
-    document.querySelectorAll<HTMLDivElement>('.sports-entry.active').forEach((el) => el.classList.remove('active'));
-    document.querySelectorAll<HTMLDivElement>('.language-entry.active').forEach((el) => el.classList.remove('active'));
-    plannerEntry.classList.add('active');
-  } else {
-    plannerEntry.classList.remove('active');
-  }
+function clearActiveNavEntry(): void {
+  document.querySelectorAll('.nav-entry.active').forEach((entry) => entry.classList.remove('active'));
 }
 
-/**
- * Set agents entry as active in sidebar
- */
-export function setAgentsActive(active: boolean): void {
-  const agentsEntry = document.querySelector<HTMLDivElement>('.agents-entry');
-  if (!agentsEntry) return;
-
+/** Mark one place as the open one; marking it clears the other marks. */
+function setNavEntryActive(name: 'planner' | 'agents' | 'sports' | 'language', active: boolean): void {
+  const entry = document.querySelector<HTMLElement>(`.${name}-entry`);
+  if (!entry) return;
   if (active) {
-    document.querySelectorAll<HTMLDivElement>('.conversation-item-wrapper.active').forEach((el) => el.classList.remove('active'));
-    document.querySelectorAll<HTMLDivElement>('.planner-entry.active').forEach((el) => el.classList.remove('active'));
-    document.querySelectorAll<HTMLDivElement>('.sports-entry.active').forEach((el) => el.classList.remove('active'));
-    document.querySelectorAll<HTMLDivElement>('.language-entry.active').forEach((el) => el.classList.remove('active'));
-    agentsEntry.classList.add('active');
-  } else {
-    agentsEntry.classList.remove('active');
+    document.querySelectorAll('.conversation-item-wrapper.active').forEach((row) => row.classList.remove('active'));
+    clearActiveNavEntry();
   }
+  entry.classList.toggle('active', active);
 }
 
-/**
- * Set sports entry as active in sidebar
- */
-export function setSportsActive(active: boolean): void {
-  const sportsEntry = document.querySelector<HTMLDivElement>('.sports-entry');
-  if (!sportsEntry) return;
-
-  if (active) {
-    // Remove active from all conversations
-    document
-      .querySelectorAll<HTMLDivElement>('.conversation-item-wrapper.active')
-      .forEach((el) => el.classList.remove('active'));
-    // Remove active from planner, agents, and language
-    document
-      .querySelectorAll<HTMLDivElement>('.planner-entry.active')
-      .forEach((el) => el.classList.remove('active'));
-    document
-      .querySelectorAll<HTMLDivElement>('.agents-entry.active')
-      .forEach((el) => el.classList.remove('active'));
-    document
-      .querySelectorAll<HTMLDivElement>('.language-entry.active')
-      .forEach((el) => el.classList.remove('active'));
-    // Set sports as active
-    sportsEntry.classList.add('active');
-  } else {
-    sportsEntry.classList.remove('active');
-  }
-}
-
-/**
- * Set language entry as active in sidebar
- */
-export function setLanguageActive(active: boolean): void {
-  const languageEntry = document.querySelector<HTMLDivElement>('.language-entry');
-  if (!languageEntry) return;
-
-  if (active) {
-    // Remove active from all conversations
-    document
-      .querySelectorAll<HTMLDivElement>('.conversation-item-wrapper.active')
-      .forEach((el) => el.classList.remove('active'));
-    // Remove active from planner, agents, and sports
-    document
-      .querySelectorAll<HTMLDivElement>('.planner-entry.active')
-      .forEach((el) => el.classList.remove('active'));
-    document
-      .querySelectorAll<HTMLDivElement>('.agents-entry.active')
-      .forEach((el) => el.classList.remove('active'));
-    document
-      .querySelectorAll<HTMLDivElement>('.sports-entry.active')
-      .forEach((el) => el.classList.remove('active'));
-    // Set language as active
-    languageEntry.classList.add('active');
-  } else {
-    languageEntry.classList.remove('active');
-  }
-}
+export const setPlannerActive = (active: boolean): void => setNavEntryActive('planner', active);
+export const setAgentsActive = (active: boolean): void => setNavEntryActive('agents', active);
+export const setSportsActive = (active: boolean): void => setNavEntryActive('sports', active);
+export const setLanguageActive = (active: boolean): void => setNavEntryActive('language', active);
 
 /**
  * Toggle sidebar visibility (mobile)

@@ -416,7 +416,7 @@ test.describe('Planner - UI State Management', () => {
       await page.click('.chat-header-more');
       const cost = page.locator('.action-sheet-note');
       const shown = await cost.isVisible();
-      await page.locator('.action-sheet-cancel').click();
+      await page.keyboard.press('Escape');
       expect(shown).toBe(true);
     }).toPass();
 

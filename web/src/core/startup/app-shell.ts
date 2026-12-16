@@ -53,7 +53,10 @@ function sidebar(): HTMLElement {
         el('img', { class: 'sidebar-logo', src: '/static/icon-192.png', alt: '', width: '28', height: '28' }),
         el('h1', {}, [APP_NAME]),
       ]),
-      iconTextButton({ id: 'new-chat-btn', class: 'btn btn-primary btn-new-chat' }, PLUS_ICON, ' New Chat'),
+      el('button', { id: 'new-chat-btn', type: 'button', class: 'nav-entry nav-entry--new' }, [
+        createIconElement('nav-entry-icon', PLUS_ICON),
+        el('span', { class: 'nav-entry-label' }, ['New Chat']),
+      ]),
     ]),
     el('div', { id: 'selection-bar', class: 'selection-bar hidden', role: 'toolbar', 'aria-label': 'Select chats' }, [
       el('button', { id: 'selection-cancel', type: 'button', class: 'selection-bar-btn' }, ['Cancel']),
@@ -61,6 +64,7 @@ function sidebar(): HTMLElement {
       el('button', { id: 'selection-all', type: 'button', class: 'selection-bar-btn' }, ['Select all']),
     ]),
     el('div', { id: 'search-container', class: 'search-container' }),
+    el('nav', { id: 'sidebar-nav', class: 'sidebar-nav hidden', 'aria-label': 'Places' }),
     el('div', { id: 'conversations-list', class: 'conversations-list' }),
     el('div', { class: 'sidebar-footer' }, [el('div', { id: 'user-info', class: 'user-info' })]),
     el('div', { id: 'selection-footer', class: 'selection-footer hidden' }, [

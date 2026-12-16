@@ -1,8 +1,10 @@
 /**
- * Bottom action sheet (mobile) / centered menu (desktop): a list of actions
+ * Bottom action sheet (mobile) / menu by the button that opened it, or
+ * centered without one (desktop): a list of actions
  * for one subject, replacing crammed multi-button swipe rows. One instance
  * at a time; backdrop tap and Escape dismiss.
  */
+import { MENU_GAP_PX, MOBILE_BREAKPOINT_PX } from '../config';
 import { createElement } from '../utils/dom';
 import { hapticTick } from '../utils/haptics';
 import { createIconElement, type IconHtml } from '../utils/icons';
@@ -16,19 +18,39 @@ export interface SheetAction {
   onSelect: () => void;
 }
 
+interface ActionSheetOptions {
+  /** A quiet line under the title (what the chat has cost, say) */
+  note?: string | undefined;
+  /** The button that opened it: the desktop menu opens beside it */
+  anchor?: Element | undefined;
+}
+
 const SHEET_ID = 'action-sheet';
 
 function closeActionSheet(): void {
   document.getElementById(SHEET_ID)?.remove();
 }
 
-/** `note` is a quiet line under the title (what the chat has cost, say). */
-export function showActionSheet(title: string, actions: SheetAction[], note?: string): void {
+/** Place the menu by its button, inside the window: under it, or above when there is no room. */
+function placeByAnchor(sheet: HTMLElement, anchor: DOMRect): void {
+  const { offsetWidth: width, offsetHeight: height } = sheet;
+  const alignRight = anchor.left > window.innerWidth / 2;
+  const left = alignRight ? anchor.right - width : anchor.left;
+  const below = anchor.bottom + MENU_GAP_PX;
+  const top = below + height + MENU_GAP_PX > window.innerHeight ? anchor.top - MENU_GAP_PX - height : below;
+  const clamp = (value: number, size: number, limit: number): number =>
+    Math.max(MENU_GAP_PX, Math.min(value, limit - size - MENU_GAP_PX));
+  sheet.style.left = `${clamp(left, width, window.innerWidth)}px`;
+  sheet.style.top = `${clamp(top, height, window.innerHeight)}px`;
+}
+
+export function showActionSheet(title: string, actions: SheetAction[], { note, anchor }: ActionSheetOptions = {}): void {
   closeActionSheet();
+  const anchorRect = window.innerWidth > MOBILE_BREAKPOINT_PX ? anchor?.getBoundingClientRect() : undefined;
 
   const overlay = document.createElement('div');
   overlay.id = SHEET_ID;
-  overlay.className = 'action-sheet-overlay';
+  overlay.className = `action-sheet-overlay${anchorRect ? ' anchored' : ''}`;
   const items = actions.map((action, index) =>
     createElement(
       'button',
@@ -61,6 +83,7 @@ export function showActionSheet(title: string, actions: SheetAction[], note?: st
 
   document.body.appendChild(overlay);
   const sheet = overlay.querySelector<HTMLElement>('.action-sheet');
+  if (sheet && anchorRect) placeByAnchor(sheet, anchorRect);
   if (sheet) attachSheetDismiss(sheet, closeActionSheet);
   hapticTick();
 }

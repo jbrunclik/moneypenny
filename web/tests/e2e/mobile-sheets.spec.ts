@@ -5,6 +5,7 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../global-setup';
 import { appReady, pageSettled } from './waits';
+import { rowAction } from './row-menu';
 
 test.use({ viewport: { width: 375, height: 812 } });
 
@@ -25,13 +26,10 @@ async function openRenamePrompt(page: Page): Promise<void> {
   await pageSettled(page);
   const row = page.locator('.conversation-item-wrapper').first();
   await expect(row).toBeInViewport();
-  await row.hover();
   // No force: a forced click lands on whatever is at the button's old spot -
   // the row re-renders when the chat's title arrives, and it once hit Pin
   // instead of Rename (run 43637956355). A normal click checks the target.
-  const rename = row.locator('.conversation-actions [data-rename-id]');
-  await expect(rename).toBeVisible();
-  await rename.click();
+  await rowAction(row, 'Rename');
   await expect(page.locator('.modal-container:not(.modal-hidden) .modal')).toBeVisible();
 }
 

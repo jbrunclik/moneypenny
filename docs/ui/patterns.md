@@ -169,14 +169,22 @@ For creating new items, use an overlay modal (not a separate page):
 
 ## Navigation
 
-### Sidebar Nav Row
+### Sidebar
 
-Multiple feature entries share a flex row in the sidebar:
+On desktop an inset glass panel, level with the floating top bar; on phones a drawer.
+Top to bottom: brand, New Chat, search, the list of places, the chats, the user menu.
 
-- **Single entry**: Shows icon + label, `flex: 1`
-- **Multiple entries**: Labels hidden, icon-only buttons, centered in equal flex cells
-- **Active state**: `accent-muted` background via `.active` class
-- **Hover**: `bg-hover` background
+- **Places** (`#sidebar-nav`, `.nav-entry`): planner, agents, sports and language, one
+  full-width row each. They sit outside the chats' scroller, so only the chats scroll.
+  Search results, the archive, the trash and selection mode hide them to use the height.
+- **Open place, project or chat**: `--accent-muted` with a 3px accent mark on the edge.
+  Nothing else in the sidebar is tinted, so it is the only highlight.
+- **Projects** fold under their heading (`sidebar_projects_folded`, per device). Folded,
+  the heading carries the unread dot.
+- **Chat rows**: hovering shows one More button where the time is; the time keeps its room,
+  so the title never changes width. More opens every action in a menu beside the button
+  (`showActionSheet` with `anchor`); phones swipe and get the bottom sheet. Tests pick an
+  action with `rowAction()` from `web/tests/e2e/row-menu.ts`.
 
 ### Sidebar Conversation List Invariants
 

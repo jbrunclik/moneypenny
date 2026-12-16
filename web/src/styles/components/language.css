@@ -5,56 +5,6 @@
    Language learning programs and program chat styling.
 */
 
-/* ----------------------------------------
-   Language Sidebar Entry
-   ---------------------------------------- */
-
-.language-entry {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-3);
-    cursor: pointer;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--border);
-    color: var(--text-primary);
-    transition:
-        background-color var(--transition-fast),
-        border-color var(--transition-fast);
-    background-color: var(--bg-secondary);
-}
-
-.language-entry:hover {
-    background-color: var(--bg-hover);
-}
-
-.language-entry.active {
-    background-color: var(--accent-muted);
-}
-
-.language-icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-}
-
-.language-icon svg {
-    width: 20px;
-    height: 20px;
-    color: var(--accent);
-}
-
-.language-label {
-    font-size: var(--font-size-ui);
-    font-weight: 500;
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
 /* Nav list layout lives in planner.css (shared by all entries) */
 
 /* ----------------------------------------
@@ -535,12 +485,6 @@
 /* ----------------------------------------
    Accessibility
    ---------------------------------------- */
-
-.language-entry:focus-visible {
-    outline: 3px solid var(--accent);
-    outline-offset: 2px;
-    background-color: var(--bg-hover);
-}
 
 .language-program-card:focus-visible {
     outline: 3px solid var(--accent);

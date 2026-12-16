@@ -6,6 +6,7 @@ import { test, expect } from '../global-setup';
 import { TEST_IMAGES } from '../fixtures/test-images';
 import { attachScrollLog, installScrollLog } from './chat/fixtures';
 import { appReady, nextFrames, scrollSettled } from './waits';
+import { rowAction } from './row-menu';
 
 /**
  * Generate a minimal valid PNG image buffer programmatically.
@@ -361,31 +362,33 @@ test.describe('Conversation deletion', () => {
     await page.waitForSelector('.message.assistant', { timeout: 20000 });
   });
 
-  test('delete button appears on hover', async ({ page }) => {
-    const convItem = page.locator('.conversation-item-wrapper').first();
-    const actionsContainer = convItem.locator('.conversation-actions');
+  test('hovering a row shows its More button without moving the title', async ({ page }) => {
+    const row = page.locator('.conversation-item-wrapper').first();
+    const actions = row.locator('.conversation-actions');
+    const titleWidth = (): Promise<number> =>
+      row.locator('.conversation-text').evaluate((el) => el.getBoundingClientRect().width);
 
-    // Initially not visible (opacity: 0) - actions container controls visibility
-    await expect(actionsContainer).toHaveCSS('opacity', '0');
+    await expect(actions).toHaveCSS('opacity', '0');
+    const before = await titleWidth();
+    await row.hover();
+    await expect(actions).toHaveCSS('opacity', '1');
+    await expect(row.locator('.conversation-time')).toBeHidden();
+    expect(await titleWidth()).toBe(before);
 
-    // Hover on the conversation item to reveal buttons
-    await convItem.hover();
-
-    // Actions container should now be visible (opacity: 1)
-    await expect(actionsContainer).toHaveCSS('opacity', '1');
-
-    // Delete button should be visible
-    const deleteBtn = convItem.locator('.conversation-delete');
-    await expect(deleteBtn).toBeVisible();
+    // The menu opens beside the button, and a click outside closes it
+    await row.locator('.conversation-more').click();
+    const menu = page.locator('.action-sheet-overlay.anchored .action-sheet');
+    await expect(menu).toBeInViewport({ ratio: 1 });
+    const button = (await row.locator('.conversation-more').boundingBox())!;
+    const box = (await menu.boundingBox())!;
+    expect(Math.abs(box.x - button.x)).toBeLessThan(12);
+    await page.mouse.click(1000, 600);
+    await expect(menu).toHaveCount(0);
   });
 
   test('clicking delete removes conversation', async ({ page }) => {
-    // Hover to reveal delete button, then click
     const convItem = page.locator('.conversation-item-wrapper').first();
-    await convItem.hover();
-
-    const deleteBtn = convItem.locator('.conversation-delete');
-    await deleteBtn.click();
+    await rowAction(convItem, 'Delete');
 
     // Wait for custom modal to appear and click confirm (Delete button)
     const modal = page.locator('.modal-container:not(.modal-hidden)');
@@ -402,12 +405,8 @@ test.describe('Conversation deletion', () => {
   });
 
   test('can cancel deletion', async ({ page }) => {
-    // Hover to reveal delete button, then click
     const convItem = page.locator('.conversation-item-wrapper').first();
-    await convItem.hover();
-
-    const deleteBtn = convItem.locator('.conversation-delete');
-    await deleteBtn.click();
+    await rowAction(convItem, 'Delete');
 
     // Wait for custom modal to appear and click cancel
     const modal = page.locator('.modal-container:not(.modal-hidden)');
@@ -421,8 +420,7 @@ test.describe('Conversation deletion', () => {
 
   test('delete moves to trash and Undo restores', async ({ page }) => {
     const convItem = page.locator('.conversation-item-wrapper').first();
-    await convItem.hover();
-    await convItem.locator('.conversation-delete').click();
+    await rowAction(convItem, 'Delete');
     const modal = page.locator('.modal-container:not(.modal-hidden)');
     await expect(modal).toContainText('Move this conversation to the trash');
     await modal.locator('.modal-confirm').click();
@@ -439,8 +437,7 @@ test.describe('Conversation deletion', () => {
       page.locator('.modal-container:not(.modal-hidden) .modal-confirm').click();
     const deleteFirstLive = async () => {
       const remaining = await liveRows.count();
-      await liveRows.first().hover();
-      await liveRows.first().locator('.conversation-delete').click();
+      await rowAction(liveRows.first(), 'Delete');
       await confirmModal();
       await expect(liveRows).toHaveCount(remaining - 1);
     };
@@ -505,31 +502,9 @@ test.describe('Conversation rename', () => {
     await page.waitForSelector('.message.assistant', { timeout: 20000 });
   });
 
-  test('rename button appears on hover', async ({ page }) => {
-    const convItem = page.locator('.conversation-item-wrapper').first();
-    const actionsContainer = convItem.locator('.conversation-actions');
-
-    // Initially not visible (opacity: 0)
-    await expect(actionsContainer).toHaveCSS('opacity', '0');
-
-    // Hover on the conversation item to reveal buttons
-    await convItem.hover();
-
-    // Actions container should now be visible (opacity: 1)
-    await expect(actionsContainer).toHaveCSS('opacity', '1');
-
-    // Rename button should be visible
-    const renameBtn = convItem.locator('.conversation-rename');
-    await expect(renameBtn).toBeVisible();
-  });
-
   test('clicking rename opens prompt modal', async ({ page }) => {
-    // Hover to reveal rename button, then click
     const convItem = page.locator('.conversation-item-wrapper').first();
-    await convItem.hover();
-
-    const renameBtn = convItem.locator('.conversation-rename');
-    await renameBtn.click();
+    await rowAction(convItem, 'Rename');
 
     // Wait for prompt modal to appear
     const modal = page.locator('.modal-container:not(.modal-hidden)');
@@ -545,12 +520,8 @@ test.describe('Conversation rename', () => {
   });
 
   test('can rename a conversation', async ({ page }) => {
-    // Hover to reveal rename button, then click
     const convItem = page.locator('.conversation-item-wrapper').first();
-    await convItem.hover();
-
-    const renameBtn = convItem.locator('.conversation-rename');
-    await renameBtn.click();
+    await rowAction(convItem, 'Rename');
 
     // Wait for prompt modal to appear
     const modal = page.locator('.modal-container:not(.modal-hidden)');
@@ -582,11 +553,7 @@ test.describe('Conversation rename', () => {
     const convTitle = convItem.locator('.conversation-title');
     const originalTitle = await convTitle.textContent();
 
-    // Hover to reveal rename button, then click
-    await convItem.hover();
-
-    const renameBtn = convItem.locator('.conversation-rename');
-    await renameBtn.click();
+    await rowAction(convItem, 'Rename');
 
     // Wait for prompt modal to appear
     const modal = page.locator('.modal-container:not(.modal-hidden)');
@@ -613,9 +580,7 @@ test.describe('Conversation rename', () => {
     await expect(convItem).toHaveClass(/active/);
 
     // Rename the conversation
-    await convItem.hover();
-    const renameBtn = convItem.locator('.conversation-rename');
-    await renameBtn.click();
+    await rowAction(convItem, 'Rename');
 
     const modal = page.locator('.modal-container:not(.modal-hidden)');
     const input = modal.locator('.modal-input');
@@ -629,12 +594,8 @@ test.describe('Conversation rename', () => {
   });
 
   test('rejects empty name', async ({ page }) => {
-    // Hover to reveal rename button, then click
     const convItem = page.locator('.conversation-item-wrapper').first();
-    await convItem.hover();
-
-    const renameBtn = convItem.locator('.conversation-rename');
-    await renameBtn.click();
+    await rowAction(convItem, 'Rename');
 
     // Wait for prompt modal to appear
     const modal = page.locator('.modal-container:not(.modal-hidden)');
@@ -1665,8 +1626,7 @@ test.describe('Pinned conversations', () => {
     });
     const lastRow = page.locator('.conversation-item-wrapper').last();
     const pinnedId = await lastRow.getAttribute('data-conv-id');
-    await lastRow.hover();
-    await lastRow.locator('[data-pin-id]').click();
+    await rowAction(lastRow, 'Pin');
 
     // A Pinned group appears at the top containing that conversation
     await expect(page.locator('.conversation-group-label').first()).toHaveText('Pinned', {
@@ -1688,8 +1648,7 @@ test.describe('Pinned conversations', () => {
 
     // Unpin returns it to the regular list
     const pinnedRow = page.locator('.conversation-item-wrapper').first();
-    await pinnedRow.hover();
-    await pinnedRow.locator('[data-pin-id]').click();
+    await rowAction(pinnedRow, 'Unpin');
     await expect(page.locator('.conversation-group-label').first()).not.toHaveText('Pinned', {
       timeout: 10000,
     });
