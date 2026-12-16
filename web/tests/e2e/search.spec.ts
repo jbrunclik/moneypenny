@@ -15,7 +15,7 @@ test.describe('Search - Input', () => {
   test('search input is visible in sidebar', async ({ page }) => {
     const searchInput = page.locator('#search-input');
     await expect(searchInput).toBeVisible();
-    await expect(searchInput).toHaveAttribute('placeholder', 'Search conversations...');
+    await expect(searchInput).toHaveAttribute('placeholder', 'Search chats');
   });
 
   test('focusing search input activates search mode', async ({ page }) => {
