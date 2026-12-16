@@ -22,13 +22,13 @@ import {
 } from '../components/messages';
 import { renderModelDropdown } from '../components/ModelSelector';
 import { checkScrollButtonVisibility } from '../components/ScrollToBottom';
-import { getElementById, clearElement } from '../utils/dom';
+import { getElementById, clearElement, createElement } from '../utils/dom';
 import {
   clearConversationHash,
   setPlannerHash,
 } from '../router/deeplink';
 import type { Conversation, Message, PlannerConversation, PlannerDashboard, Proposal } from '../types/api';
-import { createDashboardElement, createDashboardLoadingElement } from '../components/PlannerDashboard';
+import { createDashboardElement, createDashboardLoadingElement, errorLine } from '../components/PlannerDashboard';
 import { APP_NAME, PLANNER_DASHBOARD_CACHE_MS } from '../config';
 import { setCurrentConversationForBlobs } from '../utils/thumbnail-blob-urls';
 import { getSyncManager } from '../sync/SyncManager';
@@ -43,6 +43,7 @@ import {
 import { sendAppMessage } from './messaging';
 import { renderChatHeader } from '../components/ChatHeader';
 import { createWelcomeMessage } from '../components/WelcomeMessage';
+import { renderPlannerHeader } from './planner-header';
 import { updateConversationCost, updateAnonymousButtonState } from './toolbar';
 
 const log = createLogger('planner');
@@ -58,10 +59,9 @@ function cleanUpPreviousConversation(): void {
 
 /** Header title, model selector, cost and anonymous toggle for the planner. */
 function resetChatHeaderForPlanner(): void {
-  updateChatTitle('Planner');
+  renderPlannerHeader({ onRefresh: () => void handlePlannerRefresh(), onClearChat: () => void handlePlannerReset() });
   renderModelDropdown(); // Update model selector to show planner's model
   void updateConversationCost(null); // Clear cost display (planner has no cost yet)
-  renderChatHeader(null);
 
   // Update anonymous button state (planner doesn't use anonymous mode)
   const anonymousBtn = getElementById<HTMLButtonElement>('anonymous-btn');
@@ -102,12 +102,7 @@ function renderPlannerContent(
 ): void {
   clearElement(messagesContainer);
 
-  // Create dashboard element with refresh and reset callbacks
-  const dashboardEl = createDashboardElement(
-    dashboard,
-    () => void handlePlannerRefresh(),
-    () => void handlePlannerReset(),
-  );
+  const dashboardEl = createDashboardElement(dashboard, () => void handlePlannerRefresh());
   messagesContainer.appendChild(dashboardEl);
 
   // Render messages after dashboard
@@ -125,15 +120,11 @@ function renderPlannerContent(
 /** Show the load failure in the dashboard area. */
 function showPlannerLoadError(messagesContainer: HTMLDivElement): void {
   clearElement(messagesContainer);
-  const errorEl = document.createElement('div');
-  errorEl.className = 'planner-dashboard-message';
-  errorEl.innerHTML = `
-    <div class="dashboard-error">
-      <strong>Error:</strong> Failed to load your schedule. Please try again.
-    </div>
-  `;
-  messagesContainer.appendChild(errorEl);
-  toast.error('Failed to load planner.');
+  messagesContainer.appendChild(
+    createElement('div', { class: 'planner-dashboard-message' }, [
+      errorLine('Planner unavailable', 'Your day could not be loaded.', () => void handlePlannerRefresh()),
+    ])
+  );
 }
 
 /**
@@ -228,7 +219,7 @@ export async function navigateToPlanner(forceRefresh: boolean = false): Promise<
 
     // If was_reset is true, the conversation was auto-reset
     if (convResponse.was_reset) {
-      toast.info('Planning session has been reset for a new day.');
+      toast.info('A new day: the planner chat starts fresh.');
     }
 
     // Trigger proactive analysis if conversation is empty
@@ -269,7 +260,7 @@ async function triggerProactiveAnalysis(convResponse: { id: string; model: strin
 }
 
 /**
- * Handle refresh button click in planner dashboard.
+ * Load the planner's data again, past every cache.
  */
 async function handlePlannerRefresh(): Promise<void> {
   log.debug('Planner refresh clicked');
@@ -333,7 +324,7 @@ export function leavePlannerView(): void {
 
 /**
  * Reset the planner conversation (clear all messages) and trigger fresh analysis.
- * Called when user clicks the reset button in the dashboard header.
+ * Called from the top bar's menu, confirmed there.
  */
 async function handlePlannerReset(): Promise<void> {
   const store = useStore.getState();
@@ -348,12 +339,12 @@ async function handlePlannerReset(): Promise<void> {
     // Invalidate dashboard cache
     store.invalidatePlannerCache();
 
-    toast.success('Planning session cleared.');
+    toast.success('Planner chat cleared.');
 
     // Re-navigate to planner (will fetch fresh data and trigger proactive analysis)
     await navigateToPlanner();
   } catch (error) {
     log.error('Failed to reset planner', { error });
-    toast.error('Failed to clear planning session.');
+    toast.error('Couldn’t clear the planner chat.');
   }
 }

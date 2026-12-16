@@ -30,6 +30,7 @@
 
 /* Components */
 @import "./components/buttons.css";
+@import "./components/disclosure.css";
 @import "./components/messages.css";
 @import "./components/release-card.css";
 @import "./components/proposals.css";

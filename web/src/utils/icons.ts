@@ -805,39 +805,6 @@ export const HEART_ICON = icon(`<svg viewBox="0 0 24 24" fill="none" stroke="cur
 </svg>`);
 
 /**
- * Battery icon (for body battery - simple bold outline with charge level)
- */
-export const BATTERY_ICON = icon(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <rect x="2" y="6" width="18" height="12" rx="2"/>
-  <line x1="22" y1="10" x2="22" y2="14"/>
-  <rect x="5" y="9" width="8" height="6" rx="1" fill="currentColor"/>
-</svg>`);
-
-/**
- * Stress icon (single pulse/heartbeat line - clean at small sizes)
- */
-export const STRESS_ICON = icon(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <polyline points="2 12 6 12 9 4 12 20 15 12 18 12 22 12"/>
-</svg>`);
-
-/**
- * Zap/lightning icon (for training readiness - energy to train)
- */
-export const READINESS_ICON = icon(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M13 2L4 13h7l-1 9 9-11h-7l1-9z"/>
-</svg>`);
-
-/**
- * Footprints icon (for step count - two simple shoe prints, offset diagonally)
- */
-export const STEPS_ICON = icon(`<svg viewBox="0 0 24 24" fill="currentColor" stroke="none">
-  <ellipse cx="8" cy="5" rx="2.5" ry="4" transform="rotate(10 8 5)"/>
-  <ellipse cx="8" cy="12" rx="1.8" ry="1.2" transform="rotate(10 8 12)"/>
-  <ellipse cx="16" cy="12" rx="2.5" ry="4" transform="rotate(-10 16 12)"/>
-  <ellipse cx="16" cy="19" rx="1.8" ry="1.2" transform="rotate(-10 16 19)"/>
-</svg>`);
-
-/**
  * Bell icon (notifications)
  */
 export const BELL_ICON = icon(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

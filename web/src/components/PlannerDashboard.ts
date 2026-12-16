@@ -1,6 +1,7 @@
 import { createElement } from '../utils/dom';
-import { COPY_ICON, CHECK_ICON, REFRESH_ICON, CLEAR_ICON, CALENDAR_ICON, MAP_PIN_ICON, HEART_ICON, MOON_ICON, BATTERY_ICON, STRESS_ICON, READINESS_ICON, STEPS_ICON, createIconButton, createIconElement, getWeatherIcon, iconNodes, setIcon, type IconHtml } from '../utils/icons';
+import { COPY_ICON, CHECK_ICON, HEART_ICON, WARNING_ICON, createIconButton, createIconElement, getWeatherIcon, setIcon } from '../utils/icons';
 import { createLogger } from '../utils/logger';
+import { createDisclosure } from './Disclosure';
 import { createEmptyState } from './EmptyState';
 import type { PlannerDashboard, PlannerDay, PlannerEvent, PlannerTask, PlannerHealthSummary } from '../types/api';
 
@@ -8,266 +9,152 @@ const log = createLogger('planner-dashboard');
 const el = createElement;
 
 /**
- * Create a dashboard element that can be inserted into the messages container.
- * Renders a text-forward agenda: day sections with display-face headings,
- * a fixed time column for events, and compact checkbox-ring task rows.
+ * The agenda above the planner chat: today from now on, its tasks and health,
+ * tomorrow, and the days after. What is over or further away is folded.
+ * The page's actions are in the top bar (core/planner-header.ts).
+ * @param onRefresh - Load again, offered next to a source that did not answer
  */
-export function createDashboardElement(
-  dashboard: PlannerDashboard,
-  onRefresh: () => void,
-  onReset: () => void
-): HTMLElement {
+export function createDashboardElement(dashboard: PlannerDashboard, onRefresh: () => void): HTMLElement {
   log.debug('Creating dashboard element', {
     days: dashboard.days.length,
     overdueTasks: dashboard.overdue_tasks.length,
   });
 
-  const element = document.createElement('div');
-  element.className = 'planner-dashboard-message';
-  element.id = 'planner-dashboard';
-
-  const serverNow = new Date(dashboard.server_time);
-  const todayLine = serverNow.toLocaleDateString(undefined, {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-  });
-
-  const labeledButton = (className: string, title: string, icon: IconHtml, label: string): HTMLButtonElement =>
-    el('button', { class: className, title }, [iconNodes(icon), el('span', {}, [label])]);
-  element.append(
-    el('div', { class: 'dashboard-header' }, [
-      el('div', { class: 'dashboard-title' }, [
-        el('span', { class: 'dashboard-title-text' }, ['Your Schedule']),
-        el('span', { class: 'dashboard-date' }, [todayLine]),
-      ]),
-      el('div', { class: 'dashboard-actions' }, [
-        labeledButton('planner-refresh-btn', 'Fetch latest data from Todoist and Google Calendar', REFRESH_ICON, 'Refresh'),
-        labeledButton(
-          'planner-reset-btn',
-          'Clear all messages and start fresh (triggers new proactive analysis)',
-          CLEAR_ICON,
-          'Reset'
-        ),
-      ]),
-    ]),
-    el('div', { class: 'dashboard-content' }, buildDashboardContent(dashboard))
-  );
-
-  const refreshBtn = element.querySelector('.planner-refresh-btn');
-  if (refreshBtn) {
-    refreshBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      onRefresh();
-    });
-  }
-
-  const resetBtn = element.querySelector('.planner-reset-btn');
-  if (resetBtn) {
-    resetBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      onReset();
-    });
-  }
-
+  const now = new Date(dashboard.server_time);
+  const element = el('div', { class: 'planner-dashboard-message', id: 'planner-dashboard' }, [
+    ...unavailableSources(dashboard, onRefresh),
+    ...agenda(dashboard, now),
+    el('div', { class: 'planner-chat-divider' }, [`Planner chat · ${shortDay(now)}`]),
+  ]);
   setupCopyHandlers(element);
-
-  log.debug('Dashboard element created');
   return element;
 }
 
 type Child = Node | string | null | false | undefined;
 
-/**
- * Build the inner content (health strip, errors, overdue, days, week).
- */
-function buildDashboardContent(dashboard: PlannerDashboard): Child[] {
-  const content: Child[] = [];
+/** The days, or one calm line when there is nothing in any of them. */
+function agenda(dashboard: PlannerDashboard, now: Date): Child[] {
+  const { overdue_tasks: overdue, days } = dashboard;
+  const health = dashboard.garmin_connected && dashboard.health_summary ? healthSection(dashboard.health_summary) : null;
 
-  // Health summary strip (if Garmin connected)
-  if (dashboard.health_summary && dashboard.garmin_connected) {
-    content.push(healthSummary(dashboard.health_summary));
-  }
-
-  // Errors if any
-  if (dashboard.todoist_error || dashboard.calendar_error || dashboard.garmin_error || dashboard.weather_error) {
-    content.push(...errorLines(dashboard));
-  }
-
-  // Nothing at all scheduled (and every source answered): the empty state
-  // alone says so - per-day "Nothing scheduled" lines above it repeated it.
   // Never "all clear" when a task or calendar source failed: its items are
   // unknown, not absent.
   const allClear =
     !dashboard.todoist_error &&
     !dashboard.calendar_error &&
-    dashboard.days.every((day) => day.events.length === 0 && day.tasks.length === 0) &&
-    dashboard.overdue_tasks.length === 0;
+    overdue.length === 0 &&
+    days.every((day) => day.events.length === 0 && day.tasks.length === 0);
   if (allClear) {
-    content.push(
-      createEmptyState({
-        icon: CHECK_ICON,
-        title: 'No events or tasks scheduled',
-        hint: 'Your calendar and task list are clear!',
-        variant: 'success',
-        className: 'dashboard-empty',
-      })
-    );
-    return content;
+    const empty = createEmptyState({
+      icon: CHECK_ICON,
+      title: 'No events or tasks scheduled',
+      hint: 'Your calendar and task list are clear!',
+      variant: 'success',
+      className: 'dashboard-empty',
+    });
+    return [empty, health];
   }
 
-  // Overdue tasks section (if any)
-  if (dashboard.overdue_tasks.length > 0) {
-    content.push(overdueSection(dashboard.overdue_tasks));
-  }
-
-  // Today and Tomorrow - always expanded
-  const [today, tomorrow] = dashboard.days;
-  if (today) {
-    const serverNow = new Date(dashboard.server_time);
-    content.push(daySection(today, true, serverNow)); // Today
-
-    if (tomorrow) {
-      content.push(daySection(tomorrow)); // Tomorrow
-    }
-  }
-
-  // Rest of the week - collapsible
-  if (dashboard.days.length > 2) {
-    const weekDays = dashboard.days.slice(2);
-    const weekItemCount = weekDays.reduce(
-      (count, day) => count + day.events.length + day.tasks.length,
-      0
-    );
-    content.push(weekSection(weekDays, weekItemCount));
-  }
-
-  return content;
+  // An empty day speaks only for the source that answered
+  const nothing = dashboard.todoist_error ? 'No events' : dashboard.calendar_error ? 'No tasks' : 'Nothing scheduled';
+  const [today, tomorrow, ...later] = days;
+  return [
+    !!today && daySection(today, nothing, { now, overdue, health }),
+    !!tomorrow && daySection(tomorrow, nothing),
+    later.length > 0 && laterSection(later, nothing),
+  ];
 }
 
-/**
- * Error messages for failed integrations.
- */
-function errorLines(dashboard: PlannerDashboard): HTMLElement[] {
-  const errors: Array<[string, string | null | undefined]> = [
+/** A source that did not answer, with a way to ask again. */
+function unavailableSources(dashboard: PlannerDashboard, onRefresh: () => void): HTMLElement[] {
+  const sources: Array<[string, string | null | undefined]> = [
     ['Todoist', dashboard.todoist_error],
-    ['Calendar', dashboard.calendar_error],
+    ['Google Calendar', dashboard.calendar_error],
     ['Garmin', dashboard.garmin_error],
     ['Weather', dashboard.weather_error],
   ];
-
-  return errors
-    .filter(([, message]) => message)
-    .map(([source, message]) =>
-      el('div', { class: 'dashboard-error' }, [el('strong', {}, [`${source}:`]), ` ${message ?? ''}`])
-    );
+  return sources.flatMap(([source, message]) => (message ? [errorLine(`${source} unavailable`, message, onRefresh)] : []));
 }
 
-/**
- * The overdue tasks section.
- */
-function overdueSection(tasks: PlannerTask[]): HTMLElement {
-  return el('div', { class: 'dashboard-section overdue' }, [
-    el('h3', {}, [`Overdue (${tasks.length})`]),
-    el('div', { class: 'dashboard-tasks' }, tasks.map(taskItem)),
+/** A problem in the agenda's place: what is missing, why, and Retry. */
+export function errorLine(title: string, message: string, onRetry: () => void): HTMLElement {
+  const retry = el('button', { type: 'button', class: 'btn btn-secondary btn-sm' }, ['Retry']);
+  retry.addEventListener('click', onRetry);
+  return el('div', { class: 'dashboard-error', role: 'alert' }, [
+    createIconElement('dashboard-error-icon', WARNING_ICON),
+    el('div', { class: 'dashboard-error-text' }, [el('strong', {}, [title]), el('span', {}, [message])]),
+    retry,
   ]);
 }
 
-/**
- * A day's events in order; today's get past events dimmed and the time
- * indicator between past and future timed events (all-day events skipped).
- */
-function dayEvents(events: PlannerDay['events'], isToday: boolean, now: Date): HTMLElement[] {
-  const items: HTMLElement[] = [];
-  let timeIndicatorInserted = false;
-  for (const event of events) {
-    const isPast = isToday && isEventPast(event, now);
-
-    // Insert time indicator between past and future timed events (skip all-day)
-    if (isToday && !timeIndicatorInserted && !event.is_all_day && !isPast) {
-      items.push(timeIndicator(now));
-      timeIndicatorInserted = true;
-    }
-
-    items.push(eventItem(event, isPast));
-  }
-
-  // If all timed events are past, insert time indicator after the last one
-  const hasTimedEvents = events.some((e) => !e.is_all_day);
-  if (isToday && !timeIndicatorInserted && hasTimedEvents) {
-    items.push(timeIndicator(now));
-  }
-  return items;
+interface TodayParts {
+  now: Date;
+  overdue: PlannerTask[];
+  health: HTMLElement | null;
 }
 
-/**
- * A day section (Today, Tomorrow, or a weekday).
- * @param isToday - If true, adds time indicator and dims past events
- */
-function daySection(day: PlannerDay, isToday = false, now = new Date()): HTMLElement {
-  const hasContent = day.events.length > 0 || day.tasks.length > 0;
-  const header = dayHeader(day);
-
-  if (!hasContent) {
-    return el('section', { class: 'dashboard-day' }, [
-      header,
-      el('div', { class: 'dashboard-day-empty' }, [el('p', {}, ['Nothing scheduled'])]),
-    ]);
-  }
-
-  const content: Child[] = [];
-
-  // Events
-  if (day.events.length > 0) {
-    content.push(
-      el('div', { class: 'dashboard-events' }, [
-        el('div', { class: 'dashboard-events-header' }, ['Events']),
-        ...dayEvents(day.events, isToday, now),
-      ])
-    );
-  } else if (isToday) {
-    // No events but still today - show time indicator before tasks
-    content.push(timeIndicator(now));
-  }
-
-  // Tasks
-  if (day.tasks.length > 0) {
-    content.push(
+/** A day: its events, then its tasks. Today also has the Now line, what is overdue, and health. */
+function daySection(day: PlannerDay, nothing: string, today?: TodayParts): HTMLElement {
+  const tasks: HTMLElement[] = [
+    ...(today?.overdue ?? []).map((task) => taskItem(task, task.due_date ? `Due ${shortDate(task.due_date)}` : 'Overdue', true)),
+    ...day.tasks.map((task) => taskItem(task, today ? 'Due today' : '')),
+  ];
+  return el('section', { class: 'dashboard-day' }, [
+    dayHeader(day),
+    ...(today ? todayEvents(day.events, today.now) : [day.events.length > 0 && eventList(day.events.map((e) => eventItem(e)))]),
+    day.events.length === 0 && tasks.length === 0 && el('p', { class: 'dashboard-day-empty' }, [nothing]),
+    tasks.length > 0 &&
       el('div', { class: 'dashboard-tasks' }, [
-        el('div', { class: 'dashboard-tasks-header' }, ['Tasks']),
-        ...day.tasks.map(taskItem),
-      ])
-    );
-  }
-
-  return el('section', { class: 'dashboard-day' }, [header, ...content]);
-}
-
-/**
- * A day heading: display-face day name, muted date, weather at right.
- */
-function dayHeader(day: PlannerDay): HTMLElement {
-  const date = new Date(day.date);
-  const weekday = date.toLocaleDateString(undefined, { weekday: 'long' });
-  const isNamedDay = day.day_name === 'Today' || day.day_name === 'Tomorrow';
-  const meta = isNamedDay ? `${weekday} · ${formatDate(day.date)}` : formatDate(day.date);
-
-  return el('header', { class: 'dashboard-day-header' }, [
-    el('span', { class: 'dashboard-day-name' }, [day.day_name]),
-    el('span', { class: 'dashboard-day-meta' }, [meta]),
-    weatherBadge(day),
+        el('div', { class: 'dashboard-tasks-header' }, [el('h3', {}, ['Tasks']), el('span', {}, ['Todoist'])]),
+        ...tasks,
+      ]),
+    today?.health,
   ]);
 }
 
+function eventList(items: HTMLElement[]): HTMLElement {
+  return el('div', { class: 'dashboard-events' }, items);
+}
+
+/** The days after tomorrow, folded. */
+function laterSection(days: PlannerDay[], nothing: string): HTMLElement {
+  const count = days.reduce((sum, day) => sum + day.events.length + day.tasks.length, 0);
+  const range = [...new Set([days[0], days.at(-1)])].flatMap((day) => (day ? [shortDay(day.date)] : [])).join(' – ');
+  return createDisclosure([`Coming up (${count})`], days.map((day) => daySection(day, nothing)), {
+    detail: range,
+    className: 'dashboard-later',
+  });
+}
+
 /**
- * The collapsible "This Week" section.
+ * Today from now on: all-day events, the Now line, what is under way or ahead.
+ * What is over is folded below.
  */
-function weekSection(days: PlannerDay[], itemCount: number): HTMLElement {
-  return el('div', { class: 'dashboard-section week' }, [
-    el('details', {}, [
-      el('summary', {}, [`This Week (${itemCount} ${itemCount === 1 ? 'item' : 'items'})`]),
-      el('div', {}, days.map((day) => daySection(day))),
+function todayEvents(events: PlannerEvent[], now: Date): Child[] {
+  const allDay = events.filter((event) => event.is_all_day);
+  const timed = events.filter((event) => !event.is_all_day);
+  const past = timed.filter((event) => isEventPast(event, now));
+  const ahead = timed.filter((event) => !isEventPast(event, now));
+  return [
+    eventList([
+      ...allDay.map((event) => eventItem(event)),
+      ...(timed.length > 0 || events.length === 0 ? [timeIndicator(now)] : []),
+      ...ahead.map((event) => eventItem(event, new Date(event.start ?? '') <= now)),
     ]),
+    past.length > 0 &&
+      createDisclosure([`Earlier today (${past.length})`], [eventList(past.map((event) => eventItem(event)))], {
+        className: 'dashboard-earlier',
+      }),
+  ];
+}
+
+/** "Today · Wed 16 Dec", the weather beside it. */
+function dayHeader(day: PlannerDay): HTMLElement {
+  const named = day.day_name === 'Today' || day.day_name === 'Tomorrow';
+  return el('header', { class: 'dashboard-day-header' }, [
+    el('h2', { class: 'dashboard-day-name' }, [day.day_name]),
+    el('span', { class: 'dashboard-day-meta' }, [named ? shortDay(day.date) : shortDate(day.date)]),
+    weatherBadge(day),
   ]);
 }
 
@@ -280,16 +167,13 @@ function copyButton(): HTMLButtonElement {
 }
 
 /**
- * A single event item as a timeline row: fixed time column,
- * title with optional calendar/location chips, copy affordance at the end.
- * @param isPast - If true, dims the event (for today's past events)
+ * An event: its time, what it is and where, and whose calendar it is from.
+ * @param isCurrent - Under way now
  */
-function eventItem(event: PlannerEvent, isPast = false): HTMLElement {
-  const time = event.is_all_day
-    ? 'All day'
-    : formatEventTime(event.start, event.end);
-
-  const locationChip =
+function eventItem(event: PlannerEvent, isCurrent = false): HTMLElement {
+  const time = event.is_all_day ? 'All day' : formatEventTime(event.start, event.end);
+  const isPrimaryCalendar = !event.calendar_id || event.calendar_id === 'primary';
+  const location =
     !!event.location &&
     el(
       'a',
@@ -299,95 +183,79 @@ function eventItem(event: PlannerEvent, isPast = false): HTMLElement {
         target: '_blank',
         rel: 'noopener noreferrer',
       },
-      [createIconElement('location-icon', MAP_PIN_ICON), event.location]
+      [event.location]
     );
-
-  // Show calendar name for non-primary calendars
-  const isPrimaryCalendar = !event.calendar_id || event.calendar_id === 'primary';
-  const calendarChip =
-    !isPrimaryCalendar && !!event.calendar_summary && el('span', { class: 'planner-item-calendar' }, [event.calendar_summary]);
-
   return el(
     'div',
     {
-      class: `planner-item planner-item-event ${event.is_all_day ? 'all-day' : ''}`,
-      ...(isPast ? { 'data-past': 'true' } : {}),
+      class: 'planner-item planner-item-event',
+      ...(isCurrent ? { 'data-current': 'true' } : {}),
       'data-copy-text': buildEventCopyText(event),
     },
     [
       el('span', { class: 'planner-item-time' }, [time]),
-      el('div', { class: 'planner-item-body' }, [
-        el('span', { class: 'planner-item-title' }, [event.summary]),
-        calendarChip,
-        locationChip,
-      ]),
+      el('div', { class: 'planner-item-body' }, [el('span', { class: 'planner-item-title' }, [event.summary]), location]),
+      !isPrimaryCalendar && !!event.calendar_summary && el('span', { class: 'planner-item-source' }, [event.calendar_summary]),
       copyButton(),
     ]
   );
 }
 
-/**
- * A single task as a compact checkbox-ring row; the ring color
- * carries the Todoist priority.
- */
-function taskItem(task: PlannerTask): HTMLElement {
+/** A task: its ring (the colour is the Todoist priority), and when it is due. */
+function taskItem(task: PlannerTask, due: string, isOverdue = false): HTMLElement {
   return el(
     'div',
-    { class: 'planner-item planner-item-task', 'data-priority': String(task.priority), 'data-copy-text': buildTaskCopyText(task) },
+    {
+      class: 'planner-item planner-item-task',
+      'data-priority': String(task.priority),
+      ...(isOverdue ? { 'data-overdue': 'true' } : {}),
+      'data-copy-text': buildTaskCopyText(task),
+    },
     [
       el('span', { class: 'planner-task-ring', 'aria-hidden': 'true' }),
-      el('div', { class: 'planner-item-body' }, [
-        el('span', { class: 'planner-item-title' }, [task.content]),
+      el('span', { class: 'planner-item-title' }, [task.content]),
+      el('span', { class: 'planner-item-source' }, [
         !!task.project_name && el('span', { class: 'planner-item-project' }, [task.project_name]),
+        !!due && el('span', { class: 'planner-item-due' }, [due]),
       ]),
       copyButton(),
     ]
   );
 }
 
-/**
- * The health summary strip (null with no metrics).
- */
-function healthSummary(health: PlannerHealthSummary): HTMLElement | null {
-  const metrics: HTMLElement[] = [];
-
-  if (health.training_readiness?.score != null) {
-    const level = health.training_readiness.level || '';
-    metrics.push(healthMetric(READINESS_ICON, String(Math.round(health.training_readiness.score)), `Readiness${level ? ` (${level})` : ''}`));
+/** Garmin's numbers, folded; the two that set the day are on the row itself. */
+function healthSection(health: PlannerHealthSummary): HTMLElement | null {
+  const readiness = health.training_readiness;
+  const rows: Array<[string, string]> = [];
+  const summary: string[] = [];
+  if (readiness?.score != null) {
+    const score = String(Math.round(readiness.score));
+    rows.push(['Readiness', withLevel(score, readiness.level)]);
+    summary.push(`Readiness ${score}`);
   }
-
   if (health.sleep?.duration_hours != null) {
-    const quality = health.sleep.quality || '';
-    metrics.push(healthMetric(MOON_ICON, `${health.sleep.duration_hours}h`, `Sleep${quality ? ` (${quality})` : ''}`));
+    const hours = `${health.sleep.duration_hours} h`;
+    rows.push(['Sleep', withLevel(hours, health.sleep.quality)]);
+    summary.push(`Sleep ${hours}`);
   }
+  if (health.resting_hr != null) rows.push(['Resting heart rate', `${health.resting_hr} bpm`]);
+  if (health.body_battery != null) rows.push(['Body Battery', String(health.body_battery)]);
+  if (health.stress_avg != null) rows.push(['Stress', String(Math.round(health.stress_avg))]);
+  if (health.steps_today != null) rows.push(['Steps', health.steps_today.toLocaleString()]);
+  if (rows.length === 0) return null;
 
-  if (health.resting_hr != null) {
-    metrics.push(healthMetric(HEART_ICON, String(health.resting_hr), 'Resting HR'));
-  }
-
-  if (health.body_battery != null) {
-    metrics.push(healthMetric(BATTERY_ICON, String(health.body_battery), 'Body Battery'));
-  }
-
-  if (health.stress_avg != null) {
-    metrics.push(healthMetric(STRESS_ICON, String(Math.round(health.stress_avg)), 'Stress'));
-  }
-
-  if (health.steps_today != null) {
-    metrics.push(healthMetric(STEPS_ICON, health.steps_today.toLocaleString(), 'Steps'));
-  }
-
-  if (metrics.length === 0) return null;
-
-  return el('div', { class: 'health-summary-strip' }, metrics);
+  const list = el('dl', { class: 'dashboard-health-list' }, rows.map(([label, value]) => el('div', {}, [el('dt', {}, [label]), el('dd', {}, [value])])));
+  return createDisclosure([createIconElement('dashboard-health-icon', HEART_ICON), 'Health'], [list], {
+    detail: summary.join(' · ') || 'Garmin',
+    className: 'dashboard-health',
+  });
 }
 
-function healthMetric(icon: IconHtml, value: string, label: string): HTMLElement {
-  return el('div', { class: 'health-metric' }, [
-    createIconElement('health-metric-icon', icon),
-    el('span', { class: 'health-metric-value' }, [value]),
-    el('span', { class: 'health-metric-label' }, [label]),
-  ]);
+/** "74 · High": the level as a word, however the source writes it. */
+function withLevel(value: string, level: string | null | undefined): string {
+  if (!level) return value;
+  const words = level.toLowerCase().replaceAll('_', ' ');
+  return `${value} · ${words.charAt(0).toUpperCase()}${words.slice(1)}`;
 }
 
 /**
@@ -401,7 +269,7 @@ function weatherBadge(day: PlannerDay): HTMLElement | null {
   const tempLow = w.temperature_low != null ? `${Math.round(w.temperature_low)}°` : '';
   const tempHigh = w.temperature_high != null ? `${Math.round(w.temperature_high)}°` : '';
   const tempRange = tempLow && tempHigh ? `${tempLow}/${tempHigh}` : tempLow || tempHigh;
-  const precip = w.precipitation > 0 ? ` ${w.precipitation.toFixed(1)}mm` : '';
+  const precip = w.precipitation > 0 ? ` ${w.precipitation.toFixed(1)} mm` : '';
 
   return el('span', { class: 'weather-badge' }, [
     createIconElement('weather-badge-icon', getWeatherIcon(w.symbol_code)),
@@ -432,12 +300,14 @@ function isEventPast(event: PlannerEvent, now: Date): boolean {
   return endDate < now;
 }
 
-/**
- * Format a date for display (e.g., "Jan 15").
- */
-function formatDate(dateStr: string): string {
-  const date = new Date(dateStr);
-  return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+/** "16 Dec" */
+function shortDate(date: string | Date): string {
+  return new Date(date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+
+/** "Wed 16 Dec" */
+function shortDay(date: string | Date): string {
+  return `${new Date(date).toLocaleDateString(undefined, { weekday: 'short' })} ${shortDate(date)}`;
 }
 
 /**
@@ -540,23 +410,10 @@ function setupCopyHandlers(container: HTMLElement): void {
   });
 }
 
-/**
- * Create a loading element for the dashboard.
- */
+/** The line shown while the sources answer. */
 export function createDashboardLoadingElement(): HTMLElement {
-  const element = document.createElement('div');
-  element.className = 'planner-dashboard-message loading';
-  element.id = 'planner-dashboard';
-  element.appendChild(
-    createElement('div', { class: 'dashboard-loading' }, [
-      createIconElement('dashboard-loading-icon', CALENDAR_ICON, 'div'),
-      createElement('div', { class: 'dashboard-loading-dots' }, [
-        createElement('span'),
-        createElement('span'),
-        createElement('span'),
-      ]),
-      createElement('p', { class: 'dashboard-loading-text' }, ['Loading your schedule...']),
-    ])
-  );
-  return element;
+  return el('div', { class: 'planner-dashboard-message loading', id: 'planner-dashboard', role: 'status' }, [
+    el('span', { class: 'dashboard-loading-light', 'aria-hidden': 'true' }),
+    'Loading your day…',
+  ]);
 }

@@ -1,0 +1,62 @@
+/**
+ * The planner's top bar: Today and Planner chat jump within the page, More
+ * holds what acts on it.
+ */
+import { showActionSheet } from '../components/ActionSheet';
+import { renderChatHeader } from '../components/ChatHeader';
+import { showConfirm } from '../components/Modal';
+import { createElement, getElementById } from '../utils/dom';
+import { CHAT_ICON, DELETE_ICON, MORE_ICON, REFRESH_ICON, createIconButton, createIconElement } from '../utils/icons';
+import { programmaticScrollToPosition } from '../utils/programmatic-scroll';
+
+interface PlannerHeaderActions {
+  onRefresh: () => void;
+  onClearChat: () => void;
+}
+
+/** Bring an element's top to where the first message stands, or go to the very top. */
+function scrollTo(target: HTMLElement | null): void {
+  const container = getElementById('messages');
+  if (!container) return;
+  const inset = parseFloat(getComputedStyle(container).scrollPaddingTop) || 0;
+  const top = target ? target.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop - inset : 0;
+  programmaticScrollToPosition(container, Math.max(0, top));
+}
+
+async function clearChat(onClearChat: () => void): Promise<void> {
+  const confirmed = await showConfirm({
+    title: 'Clear planner chat?',
+    message: 'Today’s planner messages will be deleted. Your calendar and tasks stay as they are.',
+    confirmLabel: 'Clear chat',
+    danger: true,
+  });
+  if (confirmed) onClearChat();
+}
+
+export function renderPlannerHeader({ onRefresh, onClearChat }: PlannerHeaderActions): void {
+  const today = createElement('button', { type: 'button', class: 'btn planner-header-link' }, ['Today']);
+  today.addEventListener('click', () => scrollTo(null));
+
+  const chat = createElement('button', { type: 'button', class: 'btn planner-header-link planner-chat-link', 'aria-label': 'Jump to planner chat' }, [
+    createIconElement('planner-header-icon', CHAT_ICON),
+    createElement('span', {}, ['Planner chat']),
+  ]);
+  chat.addEventListener('click', () => scrollTo(document.querySelector('.planner-chat-divider')));
+
+  const more = createIconButton(
+    { class: 'btn-icon chat-header-more', title: 'More', 'aria-label': 'More planner actions', 'aria-haspopup': 'menu' },
+    MORE_ICON
+  );
+  more.addEventListener('click', () => {
+    showActionSheet(
+      'Planner',
+      [
+        { label: 'Refresh planner', icon: REFRESH_ICON, onSelect: onRefresh },
+        { label: 'Clear planner chat', icon: DELETE_ICON, danger: true, startsGroup: true, onSelect: () => void clearChat(onClearChat) },
+      ],
+      { anchor: more }
+    );
+  });
+
+  renderChatHeader({ title: 'Planner', extraClass: 'chat-header--planner', actions: [today, chat, more] });
+}

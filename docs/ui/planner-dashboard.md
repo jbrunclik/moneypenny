@@ -8,58 +8,40 @@ tasks, weather and Garmin health metrics rendered above the planner conversation
 `createDashboardElement()` in [PlannerDashboard.ts](../../web/src/components/PlannerDashboard.ts)
 builds a `.planner-dashboard-message` element that is inserted at the top of
 `#messages`. It is deliberately **not** a `.message`, so message pagination and
-message-count logic ignore it. While data loads, the same container renders with a
-`loading` class and the bouncing-dots loader (`.dashboard-loading`).
+message-count logic ignore it. While data loads, the same container holds one line
+("Loading your day…").
 
-Content order (`buildDashboardContent`):
+The page's actions are in the floating top bar ([planner-header.ts](../../web/src/core/planner-header.ts)):
+**Today** and **Planner chat** jump within the page, More holds Refresh planner (past every
+cache) and Clear planner chat (confirmed; deletes the day's messages and starts a new
+analysis).
 
-1. **Health summary strip** (`.health-summary-strip`) - resting HR, Body Battery, stress,
-   steps; only when Garmin is connected and returned data
-2. **Errors** (`.dashboard-error`) - Todoist, Calendar, Garmin or weather errors
-3. **Overdue** (`.dashboard-section.overdue`) - only when there are overdue tasks
-4. **Today** and **Tomorrow** (`.dashboard-day`) - always expanded; today gets the
-   "Now" line (`.time-indicator`) and dims past events (`data-past="true"`)
-5. **Rest of the week** (`.dashboard-section.week`) - a collapsible `<details>`
-6. **Empty state** (`.dashboard-empty`) - no events, tasks or overdue items
+Content order (`agenda`):
 
-## CSS Classes
+1. **Sources that did not answer** (`.dashboard-error`) - which one, why, and Retry. An
+   empty day then says only what the other source knows ("No events" / "No tasks"), and
+   the all-clear state is never shown
+2. **Today** (`.dashboard-day`) - all-day events, the Now line (`.time-indicator`), the event
+   under way (`data-current`) and what is ahead. What is over is folded in "Earlier today (N)".
+   Then the tasks, overdue first (`data-overdue`, with their date), and **Health**: one folded
+   row with readiness and sleep on it, the rest inside
+3. **Tomorrow** - events and tasks
+4. **Coming up (N)** (`.dashboard-later`) - the days after, folded, their range at the right
+5. **Planner chat** divider (`.planner-chat-divider`), then the messages
 
-- **Header**: `.dashboard-header`, `.dashboard-title` (`.dashboard-title-text` in the
-  display face, `.dashboard-date`), `.dashboard-actions` with `.planner-refresh-btn`
-  (refetch, bypassing the cache) and `.planner-reset-btn` (clear the conversation and
-  trigger a new proactive analysis)
-- **Days**: `.dashboard-day`, `.dashboard-day-header` (`.dashboard-day-name`,
-  `.dashboard-day-meta`, `.weather-badge`), `.dashboard-day-empty`,
-  `.dashboard-events` / `.dashboard-tasks` groups
-- **Items**: `.planner-item` plus `.planner-item-event` (with `.all-day`) or
-  `.planner-item-task`; `.planner-item-time` (events), `.planner-task-ring` (tasks),
-  `.planner-item-body` holding `.planner-item-title` and chips
-  (`.planner-item-calendar`, `.planner-item-project`, `.planner-item-location`), and
-  `.planner-item-copy`
+With nothing scheduled at all, one empty state (`.dashboard-empty`) replaces the days.
 
-## Visual Patterns
+Folds are [Disclosure.ts](../../web/src/components/Disclosure.ts) (`disclosure.css`), shared with
+other pages.
 
-- **Priority** is carried by the task ring's color, a checkbox-like 14px circle:
-  muted (P1), info blue (P2), warning amber (P3), error red with a 2px border (P4) -
-  `.planner-item[data-priority="N"] .planner-task-ring` in `planner.css`.
-- **Chips**: calendar name (non-primary calendars only), Todoist project and location
-  are small inline chips in the row body (`--font-size-xs`, `--bg-tertiary`,
-  `--radius-xs`); location links open Google Maps in a new tab and use `--accent-hover`
-  text instead of a filled pill.
-- **Copy button**: every item carries `data-copy-text`; `.planner-item-copy` is hidden
-  (`opacity: 0`) until row hover or focus, and shows a success-colored `.copied` state.
-- **Past events** dim to `opacity: 0.45`.
+## Rows
 
-## Mobile Responsive
-
-Under 768px:
-
-- Items wrap: the event time stacks above the title (`.planner-item-body` takes the
-  full row)
-- The event copy button is pinned to the row's top-right corner
-- Copy buttons stay discoverable on touch (`opacity: 0.55`, 32px target)
-- Refresh / Reset become icon-only 40px touch targets
-- Reduced padding; smaller weather badge
+- **Events**: a fixed time column (7rem, 5.5rem on phones), the title with the location under
+  it (opens Google Maps), and the calendar's name at the right when it is not the user's own
+- **Tasks**: the ring's colour is the Todoist priority (muted, blue, amber, red with a 2px
+  border); project and due date at the right, under the title on phones
+- **Copy** (`.planner-item-copy`, from `data-copy-text`): over the row's end on hover or
+  focus. Not on phones, where a long press selects the text
 
 ## Scroll Behavior
 
@@ -73,9 +55,8 @@ messagesContainer.scrollTop = 0; // NOT scrollToBottom()
 
 ## Accessibility
 
-- `:focus-visible` outlines on the refresh/reset buttons, copy buttons, location links
-  and the week `<summary>`
-- `aria-label` on icon-only copy buttons; the task ring is `aria-hidden`
+- The task ring is `aria-hidden`; icon-only buttons carry an `aria-label`
+- A source that did not answer is `role="alert"`, loading is `role="status"`
 - Animations follow the global `prefers-reduced-motion` rule in `base.css`
 
 ## Testing

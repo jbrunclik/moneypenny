@@ -344,7 +344,7 @@ test.describe('Visual: Planner Dashboard - Desktop', () => {
     await page.waitForSelector('.dashboard-section details');
 
     // Click to expand
-    await page.locator('.dashboard-section details summary').click();
+    await page.locator('.dashboard-later > summary').click();
     await page.waitForTimeout(400); // Wait for expand animation
 
     await expect(page.locator('#planner-dashboard')).toHaveScreenshot('week-expanded.png');
@@ -502,7 +502,7 @@ test.describe('Visual: Planner Dashboard - Desktop', () => {
     await page.goto('/#/planner');
     await page.waitForSelector('.planner-item');
 
-    await page.locator('.planner-item').first().hover();
+    await page.locator('.planner-item:visible').first().hover();
     await pageSettled(page);
 
     await expect(page.locator('.dashboard-day').first()).toHaveScreenshot('item-hover.png');
@@ -787,41 +787,16 @@ test.describe('Visual: Planner Dashboard - Desktop', () => {
     });
   }
 
-  test('action buttons default state', async ({ page }) => {
+  test('top bar and its menu', async ({ page }) => {
     await setFixedDateDashboard(page);
     await page.goto('/#/planner');
-    await page.waitForSelector('#planner-dashboard');
+    await page.waitForSelector('.planner-chat-divider');
     await pageSettled(page);
 
-    await expect(page.locator('.dashboard-header')).toHaveScreenshot('buttons-default.png', {
-      mask: [page.locator('.dashboard-date')],
-    });
-  });
-
-  test('refresh button hover', async ({ page }) => {
-    await setFixedDateDashboard(page);
-    await page.goto('/#/planner');
-    await page.waitForSelector('.planner-refresh-btn');
-
-    await page.locator('.planner-refresh-btn').hover();
+    await expect(page.locator('#chat-header')).toHaveScreenshot('planner-bar.png');
+    await page.click('.chat-header-more');
     await pageSettled(page);
-
-    await expect(page.locator('.dashboard-header')).toHaveScreenshot('refresh-hover.png', {
-      mask: [page.locator('.dashboard-date')],
-    });
-  });
-
-  test('reset button hover', async ({ page }) => {
-    await setFixedDateDashboard(page);
-    await page.goto('/#/planner');
-    await page.waitForSelector('.planner-reset-btn');
-
-    await page.locator('.planner-reset-btn').hover();
-    await pageSettled(page);
-
-    await expect(page.locator('.dashboard-header')).toHaveScreenshot('reset-hover.png', {
-      mask: [page.locator('.dashboard-date')],
-    });
+    await expect(page.locator('.action-sheet')).toHaveScreenshot('planner-menu.png');
   });
 });
 
@@ -894,9 +869,6 @@ test.describe('Visual: Planner Dashboard - Mobile', () => {
   });
 
   test('mobile action buttons layout', async ({ page }) => {
-    // Seed a FIXED date: masking .dashboard-date hides its pixels but not the
-    // layout shift a different-width real date causes to the buttons next to
-    // it - this snapshot broke at midnight when the date string changed width
     await page.request.post('/test/set-planner-dashboard', {
       data: {
         dashboard: {
@@ -917,12 +889,10 @@ test.describe('Visual: Planner Dashboard - Mobile', () => {
     });
 
     await page.goto('/#/planner');
-    await page.waitForSelector('.dashboard-actions');
+    await page.waitForSelector('.planner-chat-divider');
     await pageSettled(page);
 
-    await expect(page.locator('.dashboard-header')).toHaveScreenshot('mobile-buttons.png', {
-      mask: [page.locator('.dashboard-date')],
-    });
+    await expect(page.locator('#chat-header')).toHaveScreenshot('mobile-buttons.png');
   });
 });
 
@@ -1057,10 +1027,10 @@ test.describe('Visual: Health Summary Strip', () => {
     });
 
     await page.goto('/#/planner');
-    await page.waitForSelector('.health-summary-strip');
+    await page.locator('.dashboard-health > summary').click();
     await pageSettled(page);
 
-    await expect(page.locator('.health-summary-strip')).toHaveScreenshot('health-summary-full.png');
+    await expect(page.locator('.dashboard-health')).toHaveScreenshot('health-summary-full.png');
   });
 
   test('health summary with partial values', async ({ page }) => {
@@ -1091,10 +1061,10 @@ test.describe('Visual: Health Summary Strip', () => {
     });
 
     await page.goto('/#/planner');
-    await page.waitForSelector('.health-summary-strip');
+    await page.locator('.dashboard-health > summary').click();
     await pageSettled(page);
 
-    await expect(page.locator('.health-summary-strip')).toHaveScreenshot('health-summary-partial.png');
+    await expect(page.locator('.dashboard-health')).toHaveScreenshot('health-summary-partial.png');
   });
 
   test('health summary hidden when garmin not connected', async ({ page }) => {
@@ -1117,12 +1087,11 @@ test.describe('Visual: Health Summary Strip', () => {
     });
 
     await page.goto('/#/planner');
-    await page.waitForSelector('#planner-dashboard');
-    // Loaded (the loading state has no header)
-    await expect(page.locator('.dashboard-header')).toBeVisible();
+    // Loaded (the loading state has no chat divider)
+    await expect(page.locator('.planner-chat-divider')).toBeVisible();
 
     // Health strip should not be present
-    const healthStrip = page.locator('.health-summary-strip');
+    const healthStrip = page.locator('.dashboard-health');
     await expect(healthStrip).toHaveCount(0);
   });
 
@@ -1156,10 +1125,10 @@ test.describe('Visual: Health Summary Strip', () => {
     });
 
     await page.goto('/#/planner');
-    await page.waitForSelector('.health-summary-strip');
+    await page.locator('.dashboard-health > summary').click();
     await pageSettled(page);
 
-    await expect(page.locator('.health-summary-strip')).toHaveScreenshot('health-summary-mobile.png');
+    await expect(page.locator('.dashboard-health')).toHaveScreenshot('health-summary-mobile.png');
   });
 });
 
@@ -1247,9 +1216,8 @@ test.describe('Visual: Weather Badges', () => {
     });
 
     await page.goto('/#/planner');
-    await page.waitForSelector('#planner-dashboard');
-    // Loaded (the loading state has no header)
-    await expect(page.locator('.dashboard-header')).toBeVisible();
+    // Loaded (the loading state has no chat divider)
+    await expect(page.locator('.planner-chat-divider')).toBeVisible();
 
     // No weather badges should be present
     const badges = page.locator('.weather-badge');

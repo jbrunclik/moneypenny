@@ -2,7 +2,14 @@
  * E2E tests for Planner feature
  */
 import { test, expect } from '../global-setup';
+import type { Page } from '@playwright/test';
 import { appReady } from './waits';
+
+/** Pick an action from the top bar's More menu. */
+async function plannerMenu(page: Page, label: string): Promise<void> {
+  await page.click('.chat-header-more');
+  await page.locator('.action-sheet-item', { hasText: label }).click();
+}
 
 test.describe('Planner - Sidebar Entry Visibility', () => {
   test('shows planner entry when todoist connected', async ({ page }) => {
@@ -173,10 +180,9 @@ test.describe('Planner - Dashboard Display', () => {
     const dashboard = page.locator('#planner-dashboard');
     await expect(dashboard).toBeVisible();
 
-    // Should show overdue section (mock data has one overdue task when todoist connected)
-    const overdueSection = page.locator('.dashboard-section.overdue');
-    await expect(overdueSection).toBeVisible();
-    await expect(overdueSection).toContainText('Overdue');
+    // First in today's tasks (mock data has one overdue task when todoist connected)
+    const first = page.locator('.dashboard-day').first().locator('.planner-item-task').first();
+    await expect(first).toHaveAttribute('data-overdue', 'true');
   });
 
   test('shows dashboard with partial integrations', async ({ page }) => {
@@ -214,8 +220,9 @@ test.describe('Planner - Actions', () => {
     await expect(page.locator('.dashboard-day').first()).toBeVisible();
 
     // Click refresh
-    const refreshBtn = page.locator('.planner-refresh-btn');
-    await refreshBtn.click();
+    const reload = page.waitForResponse((r) => r.url().includes('/api/planner') && r.request().method() === 'GET');
+    await plannerMenu(page, 'Refresh planner');
+    await reload;
 
     // Should show loading state briefly or just update (mock is fast)
     // Verify dashboard is still visible after refresh
@@ -228,9 +235,10 @@ test.describe('Planner - Actions', () => {
     // Wait for dashboard to load
     await expect(page.locator('#planner-dashboard')).toBeVisible();
 
-    // Click reset button
-    const resetBtn = page.locator('.planner-reset-btn');
-    await resetBtn.click();
+    await plannerMenu(page, 'Clear planner chat');
+    const reset = page.waitForResponse((r) => r.url().includes('/api/planner/reset'));
+    await page.click('.modal-confirm');
+    await reset;
 
     // Dashboard should still be visible after reset
     await expect(page.locator('#planner-dashboard')).toBeVisible();
@@ -250,12 +258,10 @@ test.describe('Planner - Week Section', () => {
     // Wait for dashboard to load
     await expect(page.locator('#planner-dashboard')).toBeVisible();
 
-    // Find the "This Week" details element
-    const weekSection = page.locator('.dashboard-section details');
+    const weekSection = page.locator('.dashboard-later');
     const summary = weekSection.locator('summary');
 
-    // Should show week summary
-    await expect(summary).toContainText('This Week');
+    await expect(summary).toContainText('Coming up');
 
     // Click to expand/collapse (default is collapsed)
     if (await weekSection.evaluate((el) => !(el as HTMLDetailsElement).open)) {
@@ -282,10 +288,10 @@ test.describe('Planner - Copy to Clipboard', () => {
     await page.goto('/#/planner');
 
     // Wait for dashboard to load
-    await expect(page.locator('.planner-item').first()).toBeVisible();
+    const eventItem = page.locator('.planner-item:visible').first();
+    await expect(eventItem).toBeVisible();
 
     // Hover over an event item to reveal copy button
-    const eventItem = page.locator('.planner-item').first();
     await eventItem.hover();
 
     // Click copy button

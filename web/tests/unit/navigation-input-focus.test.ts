@@ -80,8 +80,11 @@ vi.mock('@/components/ScrollToBottom', () => ({
 vi.mock('@/utils/dom', () => ({
   getElementById: vi.fn(),
   clearElement: vi.fn(),
+  createElement: vi.fn((tag: string) => document.createElement(tag)),
   escapeHtml: vi.fn((text: string) => text),
 }));
+
+vi.mock('@/core/planner-header', () => ({ renderPlannerHeader: vi.fn() }));
 
 vi.mock('@/router/deeplink', () => ({
   clearConversationHash: vi.fn(),
@@ -92,6 +95,7 @@ vi.mock('@/router/deeplink', () => ({
 vi.mock('@/components/PlannerDashboard', () => ({
   createDashboardElement: vi.fn(() => document.createElement('div')),
   createDashboardLoadingElement: vi.fn(() => document.createElement('div')),
+  errorLine: vi.fn(() => document.createElement('div')),
 }));
 
 vi.mock('@/utils/thumbnail-blob-urls', () => ({

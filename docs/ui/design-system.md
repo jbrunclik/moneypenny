@@ -14,7 +14,7 @@ web/src/styles/
 ├── layout.css         # App shell structure, responsive breakpoints
 └── components/        # One file per major component or feature area
     ├── chat-header.css    buttons.css    messages.css   sidebar.css
-    ├── input.css          thinking.css   planner.css
+    ├── input.css          thinking.css   planner.css    disclosure.css
     ├── lightbox.css  info-popup.css  sources-popup.css  image-gen-popup.css  cost-popups.css
     ├── compaction-popup.css  toasts.css  modal.css  version-banner.css  settings.css
     ├── login.css  action-sheet.css  mobile-sheets.css   # one per overlay (was popups.css)

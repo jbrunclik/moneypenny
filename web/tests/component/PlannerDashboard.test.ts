@@ -1,7 +1,7 @@
 /**
  * Tests for the planner dashboard rendering.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { createDashboardElement } from '@/components/PlannerDashboard';
 import type { PlannerDashboard, PlannerDay, PlannerTask } from '@/types/api';
 
@@ -29,7 +29,7 @@ function dashboard(overrides: Partial<PlannerDashboard> = {}): PlannerDashboard 
 }
 
 function render(d: PlannerDashboard): HTMLElement {
-  return createDashboardElement(d, () => {}, () => {});
+  return createDashboardElement(d, () => {});
 }
 
 describe('PlannerDashboard empty state', () => {
@@ -55,7 +55,43 @@ describe('PlannerDashboard empty state', () => {
   });
 });
 
-describe('PlannerDashboard week section', () => {
+describe('PlannerDashboard sources', () => {
+  it('offers Retry next to a source that did not answer', () => {
+    const onRefresh = vi.fn();
+    const el = createDashboardElement(dashboard({ todoist_error: 'Token expired' }), onRefresh);
+    const line = el.querySelector('.dashboard-error')!;
+    expect(line.querySelector('strong')!.textContent).toBe('Todoist unavailable');
+    expect(line.textContent).toContain('Token expired');
+    line.querySelector('button')!.click();
+    expect(onRefresh).toHaveBeenCalledOnce();
+  });
+
+  it('an empty day speaks only for the source that answered', () => {
+    const empty = (errors: Partial<PlannerDashboard>) => render(dashboard(errors)).querySelector('.dashboard-day-empty')!.textContent;
+    expect(empty({ todoist_error: 'x' })).toBe('No events');
+    expect(empty({ calendar_error: 'x' })).toBe('No tasks');
+  });
+
+  it('puts health on one folded row, with the two numbers that set the day', () => {
+    const el = render(
+      dashboard({
+        garmin_connected: true,
+        health_summary: {
+          training_readiness: { score: 74, level: 'HIGH' },
+          sleep: { duration_hours: 7.2, quality: 'GOOD' },
+          resting_hr: 51,
+        } as unknown as PlannerDashboard['health_summary'],
+        todoist_error: 'x',
+      })
+    );
+    const health = el.querySelector<HTMLDetailsElement>('.dashboard-health')!;
+    expect(health.open).toBe(false);
+    expect(health.querySelector('.disclosure-detail')!.textContent).toBe('Readiness 74 · Sleep 7.2 h');
+    expect([...health.querySelectorAll('dd')].map((dd) => dd.textContent)).toEqual(['74 · High', '7.2 h · Good', '51 bpm']);
+  });
+});
+
+describe('PlannerDashboard tasks', () => {
   const task: PlannerTask = {
     id: 't1',
     content: 'Pay rent',
@@ -70,12 +106,25 @@ describe('PlannerDashboard week section', () => {
     url: null,
   };
 
-  it('uses the singular for one item', () => {
+  it('lists overdue tasks first, in today, with their date', () => {
+    const d = dashboard({
+      days: [day('2026-10-09', { tasks: [task] }), day('2026-10-10')],
+      overdue_tasks: [{ ...task, id: 't0', content: 'Send the form', due_date: '2026-10-07', project_name: 'Admin' }],
+    });
+    const rows = [...render(d).querySelector('.dashboard-day')!.querySelectorAll<HTMLElement>('.planner-item-task')];
+    expect(rows.map((row) => row.querySelector('.planner-item-title')!.textContent)).toEqual(['Send the form', 'Pay rent']);
+    expect(rows[0]!.dataset.overdue).toBe('true');
+    expect(rows[0]!.querySelector('.planner-item-due')!.textContent).toMatch(/^Due .*7/);
+    expect(rows[1]!.querySelector('.planner-item-due')!.textContent).toBe('Due today');
+  });
+
+  it('folds the days after tomorrow under one row with their count', () => {
     const d = dashboard({
       days: [day('2026-10-09'), day('2026-10-10'), day('2026-10-11', { tasks: [task] })],
     });
-    expect(render(d).querySelector('.week summary')?.textContent).toContain('1 item');
-    expect(render(d).querySelector('.week summary')?.textContent).not.toContain('1 items');
+    const later = render(d).querySelector<HTMLDetailsElement>('.dashboard-later')!;
+    expect(later.open).toBe(false);
+    expect(later.querySelector('.disclosure-label')!.textContent).toBe('Coming up (1)');
   });
 });
 
@@ -91,36 +140,36 @@ describe('PlannerDashboard today timeline', () => {
       location: null,
     }) as unknown as PlannerDay['events'][number];
 
-  /** The order of event rows and the "Now" line in today's section */
+  /** Today's event rows and the Now line in order; what is over, behind a bar. */
   function timeline(events: PlannerDay['events']): string[] {
     const el = render(dashboard({ days: [day('2026-10-09', { events }), day('2026-10-10')] }));
-    const section = el.querySelector('.dashboard-events') as HTMLElement;
-    return [...section.querySelectorAll<HTMLElement>('.planner-item-event, .time-indicator')].map((n) =>
-      n.classList.contains('time-indicator')
-        ? 'NOW'
-        : `${n.dataset.past ? 'past:' : ''}${n.querySelector('.planner-item-title')?.textContent ?? ''}`
-    );
+    const today = el.querySelector('.dashboard-day')!;
+    return [...today.querySelectorAll<HTMLElement>('.planner-item-event, .time-indicator')].map((n) => {
+      if (n.classList.contains('time-indicator')) return 'NOW';
+      const title = n.querySelector('.planner-item-title')!.textContent!;
+      if (n.closest('.dashboard-earlier')) return `earlier:${title}`;
+      return n.dataset.current ? `current:${title}` : title;
+    });
   }
 
-  it('puts the Now line between past and upcoming events and dims the past ones', () => {
+  it('shows what is ahead under the Now line and folds what is over', () => {
     const order = timeline([
       event('Standup', '2026-10-09T07:00:00', '2026-10-09T07:30:00'),
       event('Lunch', '2026-10-09T12:00:00', '2026-10-09T13:00:00'),
     ]);
-    expect(order).toEqual(['past:Standup', 'NOW', 'Lunch']);
+    expect(order).toEqual(['NOW', 'Lunch', 'earlier:Standup']);
   });
 
-  it('skips all-day events when placing the Now line', () => {
+  it('marks the event under way', () => {
+    expect(timeline([event('Swim', '2026-10-09T07:30:00', '2026-10-09T08:30:00')])).toEqual(['NOW', 'current:Swim']);
+  });
+
+  it('keeps all-day events above the Now line', () => {
     const order = timeline([
       event('Holiday', '2026-10-09', '2026-10-10', true),
       event('Lunch', '2026-10-09T12:00:00', '2026-10-09T13:00:00'),
     ]);
     expect(order).toEqual(['Holiday', 'NOW', 'Lunch']);
-  });
-
-  it('puts the Now line last when every timed event is over', () => {
-    const order = timeline([event('Standup', '2026-10-09T07:00:00', '2026-10-09T07:30:00')]);
-    expect(order).toEqual(['past:Standup', 'NOW']);
   });
 
   it('shows no Now line among only all-day events', () => {
