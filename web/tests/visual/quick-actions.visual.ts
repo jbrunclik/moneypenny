@@ -48,9 +48,9 @@ test.describe('Visual: Quick actions', () => {
 
   test('editor list', async ({ page }) => {
     await open(page);
-    await page.locator('.program-quick-actions-btn').click();
+    await page.locator('.quick-action-edit-chip').click();
     await pageSettled(page);
-    await expect(page.locator('.qa-editor')).toHaveScreenshot('quick-actions-editor.png');
+    await expect(page.locator('.qa-editor .info-popup-content')).toHaveScreenshot('quick-actions-editor.png');
   });
 });
 
@@ -70,6 +70,6 @@ test.describe('Visual: Quick actions mobile', () => {
     await page.locator('.quick-action-edit-chip').click();
     await page.locator('.qa-editor-edit').first().click();
     await pageSettled(page);
-    await expect(page.locator('.qa-editor')).toHaveScreenshot('quick-actions-editor-detail-mobile.png');
+    await expect(page.locator('.qa-editor .info-popup-content')).toHaveScreenshot('quick-actions-editor-detail-mobile.png');
   });
 });

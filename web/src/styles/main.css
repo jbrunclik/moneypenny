@@ -31,6 +31,8 @@
 /* Components */
 @import "./components/buttons.css";
 @import "./components/disclosure.css";
+@import "./components/page.css";
+@import "./components/form.css";
 @import "./components/messages.css";
 @import "./components/release-card.css";
 @import "./components/proposals.css";
@@ -61,8 +63,7 @@
 @import "./components/projects.css";
 @import "./components/admin.css";
 @import "./components/device-checks.css";
-@import "./components/sports.css";
-@import "./components/language.css";
+@import "./components/programs.css";
 @import "./components/quick-actions.css";
 @import "./components/empty-state.css";
 @import "./components/dialog.css";

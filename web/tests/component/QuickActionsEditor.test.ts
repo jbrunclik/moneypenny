@@ -3,6 +3,7 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { showQuickActionsEditor, closeQuickActionsEditor } from '@/components/QuickActionsEditor';
+import { initPopupEscapeListener } from '@/utils/popupEscapeHandler';
 import type { QuickAction } from '@/types/api';
 
 function at<T>(items: ArrayLike<T>, i: number): T {
@@ -21,6 +22,11 @@ const a: QuickAction = {
 const b: QuickAction = { id: 'b', emoji: '📊', label: 'Log', body: 'Log.', fields: [] };
 
 const q = <T extends Element>(sel: string): T => document.querySelector<T>(sel)!;
+/** Delete is in the action's own form */
+const deleteFirst = (): void => {
+  q<HTMLButtonElement>('.qa-editor-edit').click();
+  q<HTMLButtonElement>('.qa-editor-delete').click();
+};
 const ids = (list: QuickAction[]): string[] => list.map((x) => x.id);
 
 describe('QuickActionsEditor', () => {
@@ -29,13 +35,13 @@ describe('QuickActionsEditor', () => {
   });
   afterEach(() => closeQuickActionsEditor());
 
-  it('lists actions in order with edit/delete/move controls and no Save footer', () => {
+  it('lists actions in order with edit and move controls and no Save footer', () => {
     showQuickActionsEditor({ actions: [a, b], onChange: vi.fn() });
     const rows = document.querySelectorAll('.qa-editor-row');
     expect(rows.length).toBe(2);
     expect(rows[0]?.querySelector('.qa-editor-row-label')!.textContent).toBe('Plan today');
     expect(at(rows, 0).querySelector('.qa-editor-move-up')).not.toBeNull();
-    expect(at(rows, 0).querySelector('.qa-editor-delete')).not.toBeNull();
+    expect(at(rows, 0).querySelector('.qa-editor-edit')).not.toBeNull();
     expect(document.querySelector('.qa-editor-save')).toBeNull();
   });
 
@@ -50,7 +56,7 @@ describe('QuickActionsEditor', () => {
   it('delete removes the row and autosaves', async () => {
     const onChange = vi.fn().mockResolvedValue(undefined);
     showQuickActionsEditor({ actions: [a, b], onChange });
-    (document.querySelectorAll('.qa-editor-delete')[0] as HTMLButtonElement).click();
+    deleteFirst();
     expect(document.querySelectorAll('.qa-editor-row').length).toBe(1);
     expect(q('.qa-editor-row-label').textContent).toBe('Log');
     await vi.waitFor(() => expect(onChange).toHaveBeenCalledTimes(1));
@@ -83,7 +89,7 @@ describe('QuickActionsEditor', () => {
     q<HTMLButtonElement>('.qa-editor-add').click();
     q<HTMLInputElement>('.qa-detail-label').value = 'Evaluate';
     q<HTMLTextAreaElement>('.qa-detail-body').value = 'Evaluate my session.';
-    q<HTMLButtonElement>('.qa-editor-close').click();
+    q<HTMLButtonElement>('.dialog-close').click();
     await vi.waitFor(() => expect(onChange).toHaveBeenCalledTimes(1));
     const saved = onChange.mock.calls[0]?.[0] as QuickAction[];
     expect(saved.map((x) => x.label)).toEqual(['Evaluate']);
@@ -95,7 +101,7 @@ describe('QuickActionsEditor', () => {
     showQuickActionsEditor({ actions: [a], onChange });
     q<HTMLButtonElement>('.qa-editor-add').click();
     q<HTMLInputElement>('.qa-detail-label').value = 'No body';
-    q<HTMLButtonElement>('.qa-editor-close').click();
+    q<HTMLButtonElement>('.dialog-close').click();
     expect(onChange).not.toHaveBeenCalled();
   });
 
@@ -135,7 +141,7 @@ describe('QuickActionsEditor', () => {
   it('accepts any typed emoji for the icon, keeping only the first character', () => {
     showQuickActionsEditor({ actions: [], onChange: vi.fn().mockResolvedValue(undefined) });
     q<HTMLButtonElement>('.qa-editor-add').click();
-    const emojiInput = q<HTMLInputElement>('.qa-detail-emoji-input');
+    const emojiInput = q<HTMLInputElement>('.emoji-field-input');
     emojiInput.value = '🧗‍♂️🔥';
     emojiInput.dispatchEvent(new Event('input', { bubbles: true }));
     q<HTMLInputElement>('.qa-detail-label').value = 'Climb';
@@ -144,11 +150,14 @@ describe('QuickActionsEditor', () => {
     expect(q('.qa-editor-row-emoji').textContent).toBe('🧗‍♂️');
   });
 
-  it('Done with an empty label or body shows an inline error and stays open', () => {
+  it('Done without a name or message shows an inline error and stays open', () => {
     showQuickActionsEditor({ actions: [], onChange: vi.fn() });
     q<HTMLButtonElement>('.qa-editor-add').click();
     q<HTMLButtonElement>('.qa-detail-done').click();
-    expect(q('.qa-detail-error').textContent).toContain('Label and body are required');
+    expect(q('.qa-detail-error').textContent).toBe('Enter a name.');
+    q<HTMLInputElement>('.qa-detail-label').value = 'Plan';
+    q<HTMLButtonElement>('.qa-detail-done').click();
+    expect(q('.qa-detail-error').textContent).toBe('Enter a message.');
     expect(document.querySelector('.qa-detail')).not.toBeNull();
   });
 
@@ -170,7 +179,7 @@ describe('QuickActionsEditor', () => {
   it('a failed autosave shows an error and keeps the editor open with the draft', async () => {
     const onChange = vi.fn().mockRejectedValue(new Error('boom'));
     showQuickActionsEditor({ actions: [a, b], onChange });
-    (document.querySelectorAll('.qa-editor-delete')[0] as HTMLButtonElement).click();
+    deleteFirst();
     await vi.waitFor(() => expect(onChange).toHaveBeenCalled());
     await Promise.resolve();
     expect(document.querySelector('.qa-editor')).not.toBeNull();
@@ -212,13 +221,13 @@ describe('QuickActionsEditor detail form', () => {
     const onChange = vi.fn().mockResolvedValue(undefined);
     showQuickActionsEditor({ actions: [], onChange });
     q<HTMLButtonElement>('.qa-editor-add').click();
-    q<HTMLInputElement>('.qa-detail-emoji-input').focus();
-    expect(q('.qa-detail-emoji-popover').classList.contains('open')).toBe(true);
-    const option = at(document.querySelectorAll<HTMLButtonElement>('.qa-detail-emoji-option'), 2);
+    q<HTMLInputElement>('.emoji-field-input').focus();
+    expect(q('.emoji-field').classList.contains('open')).toBe(true);
+    const option = at(document.querySelectorAll<HTMLButtonElement>('.emoji-field-option'), 2);
     const picked = option.dataset.emoji;
     option.click();
-    expect(q<HTMLInputElement>('.qa-detail-emoji-input').value).toBe(picked);
-    expect(q('.qa-detail-emoji-popover').classList.contains('open')).toBe(false);
+    expect(q<HTMLInputElement>('.emoji-field-input').value).toBe(picked);
+    expect(q('.emoji-field').classList.contains('open')).toBe(false);
 
     q<HTMLInputElement>('.qa-detail-label').value = 'Stretch';
     q<HTMLTextAreaElement>('.qa-detail-body').value = 'Stretch with me.';
@@ -256,12 +265,13 @@ describe('QuickActionsEditor detail form', () => {
   });
 
   it('closes on Escape and on a backdrop click', () => {
+    initPopupEscapeListener();
     showQuickActionsEditor({ actions: [a], onChange: vi.fn() });
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(document.querySelector('.qa-editor')).toBeNull();
 
     showQuickActionsEditor({ actions: [a], onChange: vi.fn() });
-    q<HTMLElement>('.qa-editor-overlay').click();
+    q<HTMLElement>('#qa-editor').click();
     expect(document.querySelector('.qa-editor')).toBeNull();
   });
 });

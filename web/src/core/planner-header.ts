@@ -34,11 +34,11 @@ async function clearChat(onClearChat: () => void): Promise<void> {
 }
 
 export function renderPlannerHeader({ onRefresh, onClearChat }: PlannerHeaderActions): void {
-  const today = createElement('button', { type: 'button', class: 'btn planner-header-link' }, ['Today']);
+  const today = createElement('button', { type: 'button', class: 'btn chat-header-link' }, ['Today']);
   today.addEventListener('click', () => scrollTo(null));
 
-  const chat = createElement('button', { type: 'button', class: 'btn planner-header-link planner-chat-link', 'aria-label': 'Jump to planner chat' }, [
-    createIconElement('planner-header-icon', CHAT_ICON),
+  const chat = createElement('button', { type: 'button', class: 'btn chat-header-link planner-chat-link', 'aria-label': 'Jump to planner chat' }, [
+    createIconElement('chat-header-link-icon', CHAT_ICON),
     createElement('span', {}, ['Planner chat']),
   ]);
   chat.addEventListener('click', () => scrollTo(document.querySelector('.planner-chat-divider')));

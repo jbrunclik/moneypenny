@@ -1,0 +1,103 @@
+/* ============================================
+   Pages in the reading column (components/PageParts.ts)
+   ============================================
+
+   The column, its rows between hairlines, and the loading and error lines.
+   A page's title and its main action are in the floating top bar.
+*/
+
+.page {
+    flex-shrink: 0;
+    width: 100%;
+    max-width: var(--message-max-width);
+    margin: 0 auto;
+}
+
+@media (min-width: 769px) {
+    /* The messages' column (messages.css) */
+    .page {
+        max-width: min(var(--message-max-width), 100% - 2 * var(--message-gutter));
+    }
+}
+
+/* ----------------------------------------
+   Rows
+   ---------------------------------------- */
+
+.page-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.page-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-width: 0;
+    padding: var(--space-3) 0;
+}
+
+.page-row + .page-row {
+    border-top: 1px solid var(--border-light);
+}
+
+/* ----------------------------------------
+   Loading and errors
+   ---------------------------------------- */
+
+.loading-line {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: 36px;
+    font-size: var(--font-size-ui);
+    color: var(--text-secondary);
+}
+
+.loading-line-light {
+    width: 3px;
+    height: 16px;
+    border-radius: var(--radius-full);
+    background: var(--accent-line);
+    animation: thinking-breathe 1.4s var(--ease-in-out) infinite;
+}
+
+.error-line {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+}
+
+.error-line-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    color: var(--warning-text);
+}
+
+.error-line-icon svg {
+    width: 18px;
+    height: 18px;
+}
+
+.error-line-text {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    font-size: var(--font-size-sm);
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
+}
+
+.error-line-text strong {
+    font-size: var(--font-size-ui);
+    font-weight: 550;
+    color: var(--warning-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .loading-line-light {
+        animation: none;
+    }
+}

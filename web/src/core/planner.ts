@@ -28,7 +28,8 @@ import {
   setPlannerHash,
 } from '../router/deeplink';
 import type { Conversation, Message, PlannerConversation, PlannerDashboard, Proposal } from '../types/api';
-import { createDashboardElement, createDashboardLoadingElement, errorLine } from '../components/PlannerDashboard';
+import { createDashboardElement, createDashboardLoadingElement } from '../components/PlannerDashboard';
+import { createErrorLine } from '../components/PageParts';
 import { APP_NAME, PLANNER_DASHBOARD_CACHE_MS } from '../config';
 import { setCurrentConversationForBlobs } from '../utils/thumbnail-blob-urls';
 import { getSyncManager } from '../sync/SyncManager';
@@ -122,7 +123,7 @@ function showPlannerLoadError(messagesContainer: HTMLDivElement): void {
   clearElement(messagesContainer);
   messagesContainer.appendChild(
     createElement('div', { class: 'planner-dashboard-message' }, [
-      errorLine('Planner unavailable', 'Your day could not be loaded.', () => void handlePlannerRefresh()),
+      createErrorLine('Planner unavailable', 'Your day could not be loaded.', () => void handlePlannerRefresh()),
     ])
   );
 }

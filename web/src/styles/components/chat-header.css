@@ -156,6 +156,31 @@
     color: var(--text-primary);
 }
 
+/* An action in words: a page's own (New program), or a jump within it */
+.chat-header-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1-5);
+    flex-shrink: 0;
+    padding: 0 var(--space-2-5);
+    background: transparent;
+    color: var(--text-secondary);
+}
+
+.chat-header-link:hover {
+    background: var(--bg-control-hover);
+    color: var(--text-primary);
+}
+
+.chat-header-link-icon {
+    display: inline-flex;
+}
+
+.chat-header-link-icon svg {
+    width: 18px;
+    height: 18px;
+}
+
 @media (min-width: 769px) {
     /* The same column as the messages and the composer (messages.css), which
        leaves room for the avatar on narrow windows */
@@ -189,6 +214,17 @@
         height: 44px;
     }
 
+    .chat-header-link {
+        min-width: 44px;
+        min-height: 44px;
+        justify-content: center;
+        padding: 0 var(--space-2);
+    }
+
+    .chat-header-create span:last-child {
+        display: none;
+    }
+
     /* The title gets the room: the chips are in the More menu. A standing or
        program chat has no More menu, so its chips stay, and its own actions
        take the place of New chat. */
@@ -202,7 +238,7 @@
         display: none;
     }
 
-    .chat-header:has(.chat-header-back) #header-new-chat-btn,
+    .chat-header:has(.chat-header-back, .chat-header-create) #header-new-chat-btn,
     .main:has(.welcome-message) #header-new-chat-btn {
         display: none;
     }

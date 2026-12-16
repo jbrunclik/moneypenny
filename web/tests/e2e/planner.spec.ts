@@ -370,7 +370,7 @@ test.describe('Planner - Error States', () => {
     await page.goto('/#/planner');
 
     // Should show error message
-    const errorMsg = page.locator('.dashboard-error');
+    const errorMsg = page.locator('.error-line');
     await expect(errorMsg).toBeVisible();
     await expect(errorMsg).toContainText('Todoist');
     await expect(errorMsg).toContainText('Token expired');

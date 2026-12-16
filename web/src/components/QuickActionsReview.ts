@@ -70,7 +70,7 @@ function resultState(title: string, hint: string, className: string): HTMLElemen
 function leaveButton(leave: ReviewTexts['leave'], back: () => void): HTMLButtonElement {
   const button =
     leave === 'back'
-      ? createElement('button', { type: 'button', class: 'qa-detail-back qa-review-back' }, ['Back'])
+      ? createElement('button', { type: 'button', class: 'btn btn-secondary btn-sm qa-review-back' }, ['Back'])
       : createElement('button', {
           type: 'button',
           class: 'qa-review-back qa-review-close',
@@ -217,7 +217,7 @@ export function renderSetupReview<T = QuickAction[]>(
   texts: ReviewTexts = QUICK_ACTION_TEXTS
 ): void {
   clearElement(container);
-  const title = createElement('span', { class: 'qa-detail-section-title qa-review-title' }, ['Suggestions']);
+  const title = createElement('span', { class: 'field-label qa-review-title' }, ['Suggestions']);
   // Opened in place (Settings): the title reads like the section's own labels
   const heading =
     texts.leave === 'close'

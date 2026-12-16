@@ -18,7 +18,7 @@ analysis).
 
 Content order (`agenda`):
 
-1. **Sources that did not answer** (`.dashboard-error`) - which one, why, and Retry. An
+1. **Sources that did not answer** (`.error-line`) - which one, why, and Retry. An
    empty day then says only what the other source knows ("No events" / "No tasks"), and
    the all-clear state is never shown
 2. **Today** (`.dashboard-day`) - all-day events, the Now line (`.time-indicator`), the event

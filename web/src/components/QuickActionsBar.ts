@@ -1,8 +1,7 @@
 /**
  * Quick-actions chip bar: horizontally scrolling row of one-tap prompts
- * rendered above the composer in program conversations, plus a trailing
- * gear chip that opens the editor (the only entry point on mobile, where the
- * program header is hidden). Presentation only; core/quick-actions.ts decides
+ * inside the message box of program conversations, with the pencil that opens
+ * the editor pinned at its end. Presentation only; core/quick-actions.ts decides
  * when it is mounted/visible and what a tap does.
  */
 import type { QuickAction } from '../types/api';
@@ -31,7 +30,7 @@ export function renderQuickActionsBar(
   scroller.className = 'quick-actions-scroller';
   const editChip = createElement('button', {
     type: 'button',
-    class: 'quick-action-edit-chip',
+    class: 'btn-toolbar quick-action-edit-chip',
     title: 'Edit quick actions',
     'aria-label': 'Edit quick actions',
   });
@@ -42,10 +41,9 @@ export function renderQuickActionsBar(
         createElement('span', { class: 'quick-action-chip-emoji', 'aria-hidden': 'true' }, [a.emoji]),
         createElement('span', { class: 'quick-action-chip-label' }, [a.label]),
       ])
-    ),
-    editChip
+    )
   );
-  container.appendChild(scroller);
+  container.append(scroller, editChip);
 
   if (!handlers.has(container)) {
     container.addEventListener('click', (e) => {

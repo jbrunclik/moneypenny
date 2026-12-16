@@ -68,6 +68,23 @@ class TestListPrograms:
         assert data["programs"][0]["id"] == "spanish"
         assert data["programs"][0]["has_conversation"] is True
 
+    def test_last_session_and_session_count(
+        self,
+        client: FlaskClient,
+        auth_headers: dict[str, str],
+        test_database: Database,
+        test_user: User,
+    ) -> None:
+        """The days practised in the chat, and when the last one was."""
+        _setup_program(test_database, test_user.id)
+        conv = test_database.get_or_create_program_conversation("language", test_user.id, "spanish")
+        test_database.add_message(conv.id, "user", "Hola")
+
+        response = client.get("/api/language/programs", headers=auth_headers)
+        program = json.loads(response.data)["programs"][0]
+        assert program["session_count"] == 1
+        assert program["last_session_at"] is not None
+
     def test_program_without_conversation(
         self,
         client: FlaskClient,

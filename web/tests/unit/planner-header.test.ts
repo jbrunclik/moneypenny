@@ -24,7 +24,7 @@ beforeEach(() => {
 describe('planner top bar', () => {
   it('shows the page title with its two places and the menu', () => {
     expect(document.querySelector('.chat-header-title')!.textContent).toBe('Planner');
-    expect([...document.querySelectorAll('.planner-header-link')].map((b) => b.textContent!.trim())).toEqual(['Today', 'Planner chat']);
+    expect([...document.querySelectorAll('.chat-header-link')].map((b) => b.textContent!.trim())).toEqual(['Today', 'Planner chat']);
   });
 
   it('refreshes at once', () => {

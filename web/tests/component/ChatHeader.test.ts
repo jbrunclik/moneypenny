@@ -80,20 +80,20 @@ describe('ChatHeader', () => {
       title: 'Pushups',
       emoji: '🤼',
       onBack,
-      extraClass: 'sports-program-header',
+      extraClass: 'some-header',
     });
     const header = document.getElementById('chat-header')!;
-    expect(header.classList.contains('sports-program-header')).toBe(true);
+    expect(header.classList.contains('some-header')).toBe(true);
     expect(header.querySelector('.chat-header-emoji')!.textContent).toBe('🤼');
     header.querySelector<HTMLElement>('.chat-header-back')!.click();
     expect(onBack).toHaveBeenCalled();
   });
 
   it('clears variant class when re-rendered without it', () => {
-    renderChatHeader({ title: 'Pushups', extraClass: 'sports-program-header' });
+    renderChatHeader({ title: 'Pushups', extraClass: 'some-header' });
     renderChatHeader({ title: 'Plain chat' });
     const header = document.getElementById('chat-header')!;
-    expect(header.classList.contains('sports-program-header')).toBe(false);
+    expect(header.classList.contains('some-header')).toBe(false);
   });
 
   it('updates title in place', () => {

@@ -34,7 +34,14 @@ Every feature's main page follows the same header structure:
   header button is not rendered while the list is empty). `variant: 'success'` for an
   "all clear", `compact: true` for an empty section inside a page. Don't hand-roll one.
 
-**Reference**: `CommandCenter.ts` (agents), `SportsDashboard.ts` (sports)
+**Reference**: `CommandCenter.ts` (agents)
+
+Redesigned pages (Dec 2026: Planner, Sports, Language) have no title row or cards: the title
+and the create button are in the top bar (`.chat-header-title`, `.chat-header-create`, only an
+icon on phones), and the page is `createPage()` (`components/PageParts.ts`, `page.css`) with
+rows between hairlines (`.page-list`, `.page-row`). `createLoadingLine()` and
+`createErrorLine(title, message, onRetry)` are its loading and error states; what is already on
+screen stays.
 
 ### Empty Conversation (Welcome)
 
@@ -52,22 +59,12 @@ slides down when the first message replaces the welcome: transform only, so
 
 ### Detail View Header (Program Chat, Agent Conversation)
 
-When drilling into a specific item's conversation/detail view, add a sticky header:
+`renderChatHeader()` (`ChatHeader.ts`) fills the same floating top bar every page has: back to
+the list, the name, and the More menu. The menu holds what the chat has gathered
+(`chatInfoActions()` in `core/chat-info.ts`: schedules, facts, shortened history), the
+chat's own actions, and its cost as a note.
 
-```
-┌────────────────────────────────────────────┐
-│  [←] [Icon] Item Name         [Actions]    │  ← sticky, stays visible on scroll
-└────────────────────────────────────────────┘
-```
-
-- **Back button**: Chevron-left SVG, bordered, returns to parent list view
-- **Item identity**: Emoji/icon + name (truncated with ellipsis)
-- **Actions**: Right-aligned action buttons (Reset, Edit, etc.) using `btn-icon` class
-- **Sticky**: `position: sticky; top: 0; z-index: 10;` — always visible when scrolling through messages
-- **Background**: `var(--bg-secondary)` with bottom border to separate from content
-- **Prepend**: Header element is prepended to the messages container (before messages)
-
-**Reference**: `renderSportsProgramHeader()` (sports), `renderLanguageProgramHeader()` (language), `renderAgentConversationHeader()` (agents) - all delegate to `renderChatHeader()` in `ChatHeader.ts`
+**Reference**: `core/program-header.ts`, `renderAgentConversationHeader()` (agents)
 
 ### Don't Make Anything Sticky Inside a Glass Panel
 
@@ -115,7 +112,7 @@ Cards are clickable containers that navigate to a detail view:
   - Destructive action (Delete): `DELETE_ICON`, hover turns red
 - **Click handling**: Card click = navigate; action button clicks use `stopPropagation()`
 
-**Reference**: `agents.css` (`.agent-card`, `.btn-icon`), `sports.css` (`.sports-program-card`)
+**Reference**: `agents.css` (`.agent-card`, `.btn-icon`)
 
 ### Button Styles on Cards
 
@@ -123,7 +120,7 @@ Cards are clickable containers that navigate to a detail view:
 |------|-------|-------|-----|
 | Primary action | `btn-icon` + specific class | Grey bg, border | Continue, Run, Edit |
 | Destructive | `btn-icon` + delete class | Grey bg, red on hover | Delete |
-| Header action | Feature-specific | Accent bg, white text | New Program, Refresh |
+| Header action | Feature-specific | Accent bg, white text | New agent |
 
 ## Modals and Dialogs
 
@@ -146,34 +143,16 @@ The title asks, the button repeats the verb. `quiet` is for a step the user can 
 
 Never use browser `confirm()` or `alert()`.
 
-### Creation Modal (New Program, New Agent)
+### Form dialogs (New program, quick actions)
 
-For creating new items, use an overlay modal (not a separate page):
+`openDialog({ id, title, body, footer, className, onClose })` (`components/Dialog.ts`) is the one
+frame for a dialog with a form: centred on desktop, the bottom sheet on phones. It owns Escape, the
+click outside, the focus and its return. `show()` swaps what is in it in place (a list and
+its item's form). Fields come from `form.css`: `.field`, `.field-label` (always visible, no
+placeholder instead of it), `.field-hint`, `.field-input`, `.field-error`; buttons go in the
+footer, Cancel before the action, a Delete first with `.dialog-footer-aside`.
 
-```
-┌─ Overlay (rgba(0,0,0,0.5)) ──────────────┐
-│                                            │
-│  ┌─ Modal ──────────────────────────────┐  │
-│  │  [Icon] Title              [×]       │  │
-│  │──────────────────────────────────────│  │
-│  │                                      │  │
-│  │  [Form fields]                       │  │
-│  │                                      │  │
-│  │──────────────────────────────────────│  │
-│  │               [Cancel] [Create]      │  │
-│  └──────────────────────────────────────┘  │
-│                                            │
-└────────────────────────────────────────────┘
-```
-
-- **Overlay**: Fixed inset, z-index 1000, click outside closes
-- **Modal**: Max-width ~440px, bg-secondary, border, box-shadow
-- **Header**: Icon + title + close button
-- **Footer**: Cancel (grey, border) + Submit (accent bg, white)
-- **Keyboard**: Escape closes, auto-focus first input
-- **Animation**: Scale 0.95→1 + opacity fade in, reverse on close
-
-**Reference**: `JobEditor.ts`, `SportsDashboard.ts` (`showNewProgramModal`)
+**Reference**: `NewProgramDialog.ts`, `QuickActionsEditor.ts`
 
 ## Navigation
 
@@ -254,16 +233,12 @@ Cost tracking is built into the messaging system and works for all conversation 
 
 ## Emoji Picker
 
-For user-selectable icons (program emoji, etc.), use the popover pattern:
-
-- **Trigger**: Large button (44px) showing current emoji
-- **Popover**: Absolute-positioned grid (6 columns), opens on click
-- **Close**: Click outside or select an emoji
-- **Z-index**: 50+ to float above form content
+`createEmojiField(initial, suggestions)` (`components/emoji-field.ts`): a field that takes any
+typed or pasted emoji (the first one counts) and opens a grid of suggestions on focus.
 
 ## Loading States
 
-- **Page loading**: Centered spinner + text (`.sports-loading`, `.planner-loading`)
+- **Page loading**: `createLoadingLine()` (spinner + what is loading)
 - **Button loading**: Disable button, optionally show spinner
 - **Skeleton**: Not currently used, but consider for card grids
 

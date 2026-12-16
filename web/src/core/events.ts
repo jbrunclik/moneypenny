@@ -31,10 +31,7 @@ import { createProjectAndOpen, moveChatFromMenu, navigateToProject, removeChatFr
 import { navigateToLanguage } from './language';
 import { navigateToStorage } from './kv-store';
 import { openFileInNewTab, downloadFile, copyMessageContent, copyInlineContent, exportConversation } from './file-actions';
-import { schedulesMenuAction } from '../components/ScheduleIndicator';
-import { factsMenuAction } from '../components/FactsIndicator';
-import { compactionMenuAction } from '../components/CompactionIndicator';
-import { getOpenChatCost } from './toolbar';
+import { chatCostNote, chatInfoActions } from './chat-info';
 import { handleQuizOptionClick, handleQuizContinue, handleQuizInputChange } from '../components/QuizBlock';
 
 const log = createLogger('events');
@@ -109,10 +106,9 @@ function openProjectAction(convId: string): SheetAction | null {
 
 /** The top bar's More menu: what the chat has gathered, then the row's actions. */
 function openChatHeaderMenu(convId: string): void {
-  const info = [openProjectAction(convId), schedulesMenuAction(), factsMenuAction(), compactionMenuAction()].filter((a) => a !== null);
-  const cost = getOpenChatCost(convId);
+  const info = [openProjectAction(convId), ...chatInfoActions()].filter((a) => a !== null);
   const anchor = document.querySelector('.chat-header-more') ?? undefined;
-  openConversationActionSheet(convId, false, anchor, info, cost ? `This chat has cost ${cost}` : undefined);
+  openConversationActionSheet(convId, false, anchor, info, chatCostNote(convId));
 }
 
 /** Close the user footer menu. */

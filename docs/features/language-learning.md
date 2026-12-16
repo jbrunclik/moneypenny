@@ -103,10 +103,10 @@ The AI generates interactive quizzes using ` ```quiz ` fenced code blocks with J
 
 1. The `marked` renderer intercepts `lang === 'quiz'` code blocks
 2. `renderQuizBlock()` in `QuizBlock.ts` parses the JSON and returns HTML (`core/startup/message-ui.ts` hands it to `utils/markdown.ts` via `setQuizRenderer`, since utils never imports UI)
-3. Event delegation on `#messages` handles `.quiz-option`, `.quiz-submit`, and `.quiz-continue` clicks
-4. User clicks/submits answers — UI locks them in with neutral "submitted" styling (no correct/incorrect)
-5. After all questions are answered, a "Continue" button appears
-6. Clicking "Continue" sends all answers to the LLM in a structured format:
+3. Event delegation on `#messages` handles `.quiz-option` and `.quiz-continue` clicks
+4. Picking an answer selects it; it can be changed until sent. A batch numbers its questions and counts them ("2 of 3 answered", with a bar)
+5. "Send answer(s)" is enabled once everything is answered; trying to send earlier (Enter in a field) shakes the unanswered questions
+6. Sending locks the quiz and posts all answers to the LLM in a structured format:
    ```
    My quiz answers:
 
@@ -130,16 +130,17 @@ The LLM evaluates all quiz types (including multiple-choice) for a single, consi
 
 ### Program Creation
 
-Programs are created via a dropdown that shows flag emoji + language name from a predefined list. Languages that already have programs are filtered out to prevent duplicates.
+New program (`NewProgramDialog.ts`) picks a language from a predefined list. Languages that already have programs are filtered out to prevent duplicates.
 
 ### Key Files
 
 | File | Purpose |
 |------|---------|
-| `web/src/core/language.ts` | Navigation, CRUD, auto-trigger first message |
-| `web/src/components/LanguageDashboard.ts` | Programs list, language dropdown modal, chat header |
+| `web/src/core/programs.ts` | Navigation, CRUD, auto-trigger first message, shared with Sports (`core/language.ts` configures it) |
+| `web/src/core/program-header.ts` | Top bar: New program, or back and the More menu in a program |
+| `web/src/components/ProgramsPage.ts` | Programs list: last session, Start or Continue |
 | `web/src/components/QuizBlock.ts` | Quiz rendering and answer collection |
-| `web/src/styles/components/language.css` | Language UI styles |
+| `web/src/styles/components/programs.css` | Programs list styles |
 | `web/src/styles/components/quiz.css` | Quiz block styles |
 
 ### Routing

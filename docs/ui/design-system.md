@@ -18,7 +18,7 @@ web/src/styles/
     ├── lightbox.css  info-popup.css  sources-popup.css  image-gen-popup.css  cost-popups.css
     ├── compaction-popup.css  toasts.css  modal.css  version-banner.css  settings.css
     ├── login.css  action-sheet.css  mobile-sheets.css   # one per overlay (was popups.css)
-    ├── agents.css         kv-store.css   sports.css     language.css
+    ├── agents.css         kv-store.css   programs.css   page.css   form.css
     ├── quick-actions.css  quiz.css       pdf-viewer.css   grounding.css  research.css
     ├── dialog.css         # Shared dialog title + close (after the component files)
     └── glass.css          # Liquid-glass materials - imported LAST
@@ -96,7 +96,7 @@ when current), so nothing competes with the composer.
 `--glass-highlight`, `--glass-shadow`) are consumed by `glass.css`.
 
 **Dialogs and sheets share one material** (Oct 2026): `.modal`, `.info-popup-content`,
-`.action-sheet`, `.agent-editor`, `.qa-editor`, `.sports-modal` and `.language-modal` all
+`.action-sheet` and `.agent-editor` all
 get `--glass-bg-dialog` in `glass.css`, and every scrim is `--overlay-bg` with **no
 backdrop blur** - iOS alerts dim, the dialog is the glass. A blurred scrim becomes the
 dialog's backdrop root (Filter Effects), so the dialog's own glass sees only the scrim

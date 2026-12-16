@@ -23,7 +23,7 @@ export function renderQuickActionComposer(
   const { action } = opts;
   const cancel = createElement('button', {
     type: 'button',
-    class: 'qa-mode-cancel',
+    class: 'btn-toolbar qa-mode-cancel',
     'aria-label': `Cancel ${action.label}`,
     title: 'Cancel',
   });
@@ -43,7 +43,7 @@ export function renderQuickActionComposer(
           createElement('span', { class: 'qa-mode-field-label' }, [f]),
           createElement('input', {
             type: 'text',
-            class: 'qa-mode-field-input',
+            class: 'field-input qa-mode-field-input',
             'data-field': f,
             'data-index': String(i),
             autocomplete: 'off',

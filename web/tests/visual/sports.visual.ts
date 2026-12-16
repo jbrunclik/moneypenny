@@ -63,7 +63,7 @@ test.describe('Visual: Sports Sidebar Entry', () => {
 test.describe('Visual: Sports Programs List', () => {
   test('programs empty state', async ({ page }) => {
     await page.goto('/#/sports');
-    await page.waitForSelector('.sports-programs-container');
+    await page.waitForSelector('.programs-page .empty-state');
     await pageSettled(page);
 
     await expect(page.locator('.main')).toHaveScreenshot('programs-empty.png');
@@ -75,21 +75,21 @@ test.describe('Visual: Sports Programs List', () => {
     });
 
     await page.goto('/#/sports');
-    await page.waitForSelector('.sports-program-card');
+    await page.waitForSelector('.program-row');
     await pageSettled(page);
 
     await expect(page.locator('.main')).toHaveScreenshot('programs-with-data.png');
   });
 
-  test('program card hover state', async ({ page }) => {
+  test('program row hover state', async ({ page }) => {
     await page.request.post('/test/set-sports-programs', {
       data: { programs: SAMPLE_PROGRAMS },
     });
 
     await page.goto('/#/sports');
-    await page.waitForSelector('.sports-program-card');
+    await page.waitForSelector('.program-row');
 
-    await page.locator('.sports-program-card').first().hover();
+    await page.locator('.program-open').first().hover();
     await pageSettled(page);
 
     await expect(page.locator('.main')).toHaveScreenshot('program-card-hover.png');
@@ -99,30 +99,30 @@ test.describe('Visual: Sports Programs List', () => {
 test.describe('Visual: New Program Modal', () => {
   test('new program modal', async ({ page }) => {
     await page.goto('/#/sports');
-    await page.waitForSelector('.sports-add-btn');
+    await page.waitForSelector('.programs-page .btn-primary');
 
-    await page.locator('.sports-add-btn').first().click();
-    await page.waitForSelector('.sports-modal-overlay');
+    await page.locator('.programs-page .btn-primary').click();
+    await page.waitForSelector('#new-program-dialog');
     await pageSettled(page);
 
-    await expect(page.locator('.sports-modal-overlay')).toHaveScreenshot('new-program-modal.png');
+    await expect(page.locator('#new-program-dialog')).toHaveScreenshot('new-program-modal.png');
   });
 
   test('new program modal filled with emoji', async ({ page }) => {
     await page.goto('/#/sports');
-    await page.waitForSelector('.sports-add-btn');
+    await page.waitForSelector('.programs-page .btn-primary');
 
-    await page.locator('.sports-add-btn').first().click();
-    await page.waitForSelector('.sports-modal-overlay');
+    await page.locator('.programs-page .btn-primary').click();
+    await page.waitForSelector('#new-program-dialog');
 
     // Open emoji popover and select a different emoji
-    await page.locator('.sports-emoji-trigger').click();
-    await page.waitForSelector('.sports-emoji-popover.open');
-    await page.locator('.sports-emoji-option').nth(2).click();
-    await page.locator('.sports-add-name').fill('Cycling');
+    await page.locator('.emoji-field-input').click();
+    await page.waitForSelector('.emoji-field.open');
+    await page.locator('.emoji-field-option').nth(2).click();
+    await page.locator('#new-program-dialog input[name=name]').fill('Cycling');
     await pageSettled(page);
 
-    await expect(page.locator('.sports-modal-overlay')).toHaveScreenshot('new-program-filled.png');
+    await expect(page.locator('#new-program-dialog')).toHaveScreenshot('new-program-filled.png');
   });
 });
 
@@ -133,28 +133,25 @@ test.describe('Visual: Program Chat Header', () => {
     });
 
     await page.goto('/#/sports/pushups');
-    await page.waitForSelector('.sports-program-header');
+    await page.waitForSelector('.chat-header-more');
     await pageSettled(page);
 
-    await expect(page.locator('.sports-program-header')).toHaveScreenshot(
+    await expect(page.locator('#chat-header')).toHaveScreenshot(
       'program-header-default.png',
     );
   });
 
-  test('program header reset hover', async ({ page }) => {
+  test('program menu', async ({ page }) => {
     await page.request.post('/test/set-sports-programs', {
       data: { programs: SAMPLE_PROGRAMS },
     });
 
     await page.goto('/#/sports/pushups');
-    await page.waitForSelector('.sports-program-header');
 
-    await page.locator('.sports-reset-btn').hover();
+    await page.locator('.chat-header-more').click();
     await pageSettled(page);
 
-    await expect(page.locator('.sports-program-header')).toHaveScreenshot(
-      'program-header-reset-hover.png',
-    );
+    await expect(page.locator('.action-sheet')).toHaveScreenshot('program-menu.png');
   });
 });
 
@@ -167,7 +164,7 @@ test.describe('Visual: Sports Mobile', () => {
     });
 
     await page.goto('/#/sports');
-    await page.waitForSelector('.sports-program-card');
+    await page.waitForSelector('.program-row');
     await pageSettled(page);
 
     await expect(page.locator('.main')).toHaveScreenshot('programs-mobile.png');
@@ -179,10 +176,6 @@ test.describe('Visual: Sports Mobile', () => {
     });
 
     await page.goto('/#/sports/pushups');
-    // The dedicated program header is display:none on mobile by design -
-    // the layout's top bar carries the program title instead, so capture
-    // the whole program view
-    await page.waitForSelector('.sports-program-header', { state: 'attached' });
     await page.waitForSelector('.message.assistant');
     await pageSettled(page);
 

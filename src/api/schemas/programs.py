@@ -81,8 +81,8 @@ class SetupChangeRequest(RequestModel):
     evidence: list[str] = Field(default_factory=list, max_length=5)
 
 
-class SportsProgramItem(ResponseModel):
-    """A single sports training program."""
+class ProgramItem(ResponseModel):
+    """A single program, sports or language."""
 
     id: str
     name: str
@@ -97,6 +97,10 @@ class SportsProgramItem(ResponseModel):
     session_count: int = Field(
         default=0, description="Local days the user wrote in the program's chat"
     )
+
+
+class SportsProgramItem(ProgramItem):
+    """A single sports training program."""
 
 
 class SportsProgramsResponse(ResponseModel):
@@ -131,15 +135,8 @@ class SportsResetResponse(ResponseModel):
     message: str
 
 
-class LanguageProgramItem(ResponseModel):
+class LanguageProgramItem(ProgramItem):
     """A single language learning program."""
-
-    id: str
-    name: str
-    emoji: str
-    created_at: Timestamp
-    has_conversation: bool = False
-    quick_actions: list[QuickActionResponse] = Field(default_factory=list)
 
 
 class LanguageProgramsResponse(ResponseModel):

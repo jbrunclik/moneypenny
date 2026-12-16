@@ -1,8 +1,9 @@
 import { createElement } from '../utils/dom';
-import { COPY_ICON, CHECK_ICON, HEART_ICON, WARNING_ICON, createIconButton, createIconElement, getWeatherIcon, setIcon } from '../utils/icons';
+import { COPY_ICON, CHECK_ICON, HEART_ICON, createIconButton, createIconElement, getWeatherIcon, setIcon } from '../utils/icons';
 import { createLogger } from '../utils/logger';
 import { createDisclosure } from './Disclosure';
 import { createEmptyState } from './EmptyState';
+import { createErrorLine, createLoadingLine } from './PageParts';
 import type { PlannerDashboard, PlannerDay, PlannerEvent, PlannerTask, PlannerHealthSummary } from '../types/api';
 
 const log = createLogger('planner-dashboard');
@@ -73,18 +74,7 @@ function unavailableSources(dashboard: PlannerDashboard, onRefresh: () => void):
     ['Garmin', dashboard.garmin_error],
     ['Weather', dashboard.weather_error],
   ];
-  return sources.flatMap(([source, message]) => (message ? [errorLine(`${source} unavailable`, message, onRefresh)] : []));
-}
-
-/** A problem in the agenda's place: what is missing, why, and Retry. */
-export function errorLine(title: string, message: string, onRetry: () => void): HTMLElement {
-  const retry = el('button', { type: 'button', class: 'btn btn-secondary btn-sm' }, ['Retry']);
-  retry.addEventListener('click', onRetry);
-  return el('div', { class: 'dashboard-error', role: 'alert' }, [
-    createIconElement('dashboard-error-icon', WARNING_ICON),
-    el('div', { class: 'dashboard-error-text' }, [el('strong', {}, [title]), el('span', {}, [message])]),
-    retry,
-  ]);
+  return sources.flatMap(([source, message]) => (message ? [createErrorLine(`${source} unavailable`, message, onRefresh)] : []));
 }
 
 interface TodayParts {
@@ -412,8 +402,5 @@ function setupCopyHandlers(container: HTMLElement): void {
 
 /** The line shown while the sources answer. */
 export function createDashboardLoadingElement(): HTMLElement {
-  return el('div', { class: 'planner-dashboard-message loading', id: 'planner-dashboard', role: 'status' }, [
-    el('span', { class: 'dashboard-loading-light', 'aria-hidden': 'true' }),
-    'Loading your day…',
-  ]);
+  return el('div', { class: 'planner-dashboard-message', id: 'planner-dashboard' }, [createLoadingLine('Loading your day…')]);
 }

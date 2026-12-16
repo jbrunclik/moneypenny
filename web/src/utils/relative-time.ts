@@ -33,3 +33,17 @@ export function groupForDate(iso: string, now: Date = new Date()): string {
   if (date >= new Date(startOfToday.getTime() - 30 * DAY_MS)) return 'Previous 30 days';
   return 'Older';
 }
+
+/** A past moment as its day ("Today", "Yesterday", "Mon 14 Dec") and its time. */
+export function formatDayTime(iso: string, now: Date = new Date()): { day: string; time: string } {
+  const date = new Date(iso);
+  const group = groupForDate(iso, now);
+  const year = date.getFullYear() === now.getFullYear() ? undefined : 'numeric';
+  return {
+    day:
+      group === 'Today' || group === 'Yesterday'
+        ? group
+        : date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year }).replace(',', ''),
+    time: date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
+  };
+}

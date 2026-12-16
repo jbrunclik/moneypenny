@@ -49,7 +49,7 @@ describe('PlannerDashboard empty state', () => {
       { calendar_error: 'API rate limit exceeded' },
     ]) {
       const el = render(dashboard(errors));
-      expect(el.querySelector('.dashboard-error')).not.toBeNull();
+      expect(el.querySelector('.error-line')).not.toBeNull();
       expect(el.querySelector('.dashboard-empty')).toBeNull();
     }
   });
@@ -59,7 +59,7 @@ describe('PlannerDashboard sources', () => {
   it('offers Retry next to a source that did not answer', () => {
     const onRefresh = vi.fn();
     const el = createDashboardElement(dashboard({ todoist_error: 'Token expired' }), onRefresh);
-    const line = el.querySelector('.dashboard-error')!;
+    const line = el.querySelector('.error-line')!;
     expect(line.querySelector('strong')!.textContent).toBe('Todoist unavailable');
     expect(line.textContent).toContain('Token expired');
     line.querySelector('button')!.click();

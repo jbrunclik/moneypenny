@@ -305,7 +305,7 @@ describe('```quiz blocks', () => {
   it('render as the interactive quiz component', () => {
     const html = renderMarkdown('```quiz\n' + QUIZ + '\n```');
     expect(html).toContain('quiz-block quiz-multiple-choice');
-    expect(html).toContain('<button class="quiz-option" data-index="1">2</button>');
+    expect(html).toMatch(/<button[^>]*class="quiz-option"[^>]*>2<\/button>/);
     expect(html).not.toContain('code-block-wrapper');
   });
 

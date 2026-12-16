@@ -3,8 +3,8 @@
    ============================================
 
    One title and one close button for every dialog: Modal, info popups
-   (sources, cost, settings, ...), the agent editor, the quick-actions editor
-   and the sports/language "New Program" modals. The material, scrim, widths
+   (sources, cost, settings, ...), form dialogs (Dialog.ts) and the agent
+   editor. The material, scrim, widths
    and radius live in glass.css / variables.css; this is the header.
 
    Imported after the component stylesheets; the title selector matches the

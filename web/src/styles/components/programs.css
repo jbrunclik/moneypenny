@@ -1,0 +1,91 @@
+/* ============================================
+   Programs (components/ProgramsPage.ts)
+   ============================================
+
+   Sports and language programs: an icon tile, the name over its last session,
+   then the row's button and menu.
+*/
+
+.program-open {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--space-4);
+    min-width: 0;
+    padding: 0;
+    background: none;
+    border: none;
+    border-radius: var(--radius-md);
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.program-open:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.program-glyph {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: var(--radius-md);
+    background: var(--bg-control);
+    font-size: var(--font-size-3xl);
+    line-height: 1;
+}
+
+.program-text {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+}
+
+.program-name {
+    font-size: var(--font-size-base);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.program-open:hover .program-name {
+    color: var(--accent-text);
+}
+
+.program-detail {
+    font-size: var(--font-size-sm);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+}
+
+.program-start {
+    flex-shrink: 0;
+    min-width: 88px;
+}
+
+.program-more {
+    flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+    .program-open {
+        gap: var(--space-3);
+    }
+
+    .program-glyph {
+        width: 40px;
+        height: 40px;
+        font-size: var(--font-size-2xl);
+    }
+
+    .program-detail-more {
+        display: none;
+    }
+
+    .program-row {
+        gap: var(--space-1);
+    }
+}

@@ -104,33 +104,38 @@ function renderQuiz(quiz: Quiz, insideBatch = false): string {
 
 // Continue buttons start disabled and are enabled once every question in
 // the block has an answer (see updateQuizContinueState)
-const CONTINUE_BUTTON_HTML = '<button class="quiz-continue" disabled>Send answer</button>';
+const CONTINUE_BUTTON_HTML = '<button class="btn btn-primary quiz-continue" disabled>Send answer</button>';
+
+/** Longer answers than this stand one under another instead of side by side */
+const SHORT_OPTION_MAX_CHARS = 28;
 
 function renderMultipleChoice(quiz: MultipleChoiceQuiz, insideBatch = false): string {
   const optionsHtml = quiz.options
     .map((opt, i) => {
-      return `<button class="quiz-option" data-index="${i}">${escapeHtml(opt)}</button>`;
+      return `<button class="quiz-option" role="radio" aria-checked="false" data-index="${i}">${escapeHtml(opt)}</button>`;
     })
     .join('');
   const buttonHtml = insideBatch ? '' : CONTINUE_BUTTON_HTML;
+  const stacked = quiz.options.some((opt) => opt.length > SHORT_OPTION_MAX_CHARS) ? ' quiz-options--stacked' : '';
 
   return `
     <div class="quiz-block quiz-multiple-choice" data-correct="${Number(quiz.correct)}">
       <div class="quiz-question">${escapeHtml(quiz.question)}</div>
-      <div class="quiz-options">${optionsHtml}</div>
+      <div class="quiz-options${stacked}" role="radiogroup" aria-label="${escapeHtml(quiz.question)}">${optionsHtml}</div>
       ${buttonHtml}
     </div>
   `;
 }
 
 function renderFillBlank(quiz: FillBlankQuiz, insideBatch = false): string {
-  const hintAttr = quiz.hint ? ` placeholder="${escapeHtml(quiz.hint)}"` : ' placeholder="Type your answer..."';
+  const hintHtml = quiz.hint ? `<div class="quiz-hint">${escapeHtml(quiz.hint)}</div>` : '';
   const buttonHtml = insideBatch ? '' : CONTINUE_BUTTON_HTML;
 
   return `
     <div class="quiz-block quiz-fill-blank">
       <div class="quiz-question">${escapeHtml(quiz.question)}</div>
-      <input type="text" class="quiz-text-input"${hintAttr} autocomplete="off" />
+      ${hintHtml}
+      <input type="text" class="field-input quiz-text-input" aria-label="Your answer" autocomplete="off" autocapitalize="off" />
       ${buttonHtml}
     </div>
   `;
@@ -142,25 +147,30 @@ function renderTranslate(quiz: TranslateQuiz, insideBatch = false): string {
   return `
     <div class="quiz-block quiz-translate">
       <div class="quiz-question">${escapeHtml(quiz.question)}</div>
-      <input type="text" class="quiz-text-input" placeholder="Type your translation..." autocomplete="off" />
+      <input type="text" class="field-input quiz-text-input" aria-label="Your translation" autocomplete="off" autocapitalize="off" />
       ${buttonHtml}
     </div>
   `;
 }
 
+function progressText(answered: number, total: number): string {
+  return `${answered} of ${total} answered`;
+}
+
 function renderBatch(quiz: BatchQuiz): string {
   const titleHtml = quiz.title ? `<div class="quiz-batch-title">${escapeHtml(quiz.title)}</div>` : '';
   // Kept current by updateQuizContinueState as answers come in
-  const progressHtml = `<span class="quiz-batch-progress" aria-live="polite">0/${quiz.questions.length} answered</span>`;
+  const progressHtml = `<div class="quiz-batch-progress" aria-live="polite">${progressText(0, quiz.questions.length)}</div><div class="quiz-batch-meter" aria-hidden="true"></div>`;
   const questionsHtml = quiz.questions.map((q, i) => {
     return `<div class="quiz-batch-item" data-batch-index="${i}">${renderQuiz(q, true)}</div>`;
   }).join('');
 
   return `
     <div class="quiz-block quiz-batch">
-      <div class="quiz-batch-header">${titleHtml}${progressHtml}</div>
+      ${titleHtml}
       <div class="quiz-batch-questions">${questionsHtml}</div>
-      <button class="quiz-continue" disabled>Send answers</button>
+      ${progressHtml}
+      <button class="btn btn-primary quiz-continue" disabled>Send answers</button>
     </div>
   `;
 }
@@ -179,8 +189,10 @@ export function handleQuizOptionClick(optionBtn: HTMLButtonElement): void {
 
   // Deselect siblings, select this one
   const siblings = quizBlock.querySelectorAll('.quiz-option');
-  for (const sib of siblings) sib.classList.remove('selected');
-  optionBtn.classList.add('selected');
+  for (const sib of siblings) {
+    sib.classList.toggle('selected', sib === optionBtn);
+    sib.setAttribute('aria-checked', String(sib === optionBtn));
+  }
 
   updateQuizContinueState(quizBlock);
 }
@@ -217,7 +229,8 @@ function updateQuizContinueState(blockEl: HTMLElement): void {
   const answered = Array.from(blocks).filter((b) => isBlockAnswered(b as HTMLElement)).length;
   continueBtn.disabled = answered < blocks.length;
   const progress = root.querySelector('.quiz-batch-progress');
-  if (progress) progress.textContent = `${answered}/${blocks.length} answered`;
+  if (progress) progress.textContent = progressText(answered, blocks.length);
+  root.style.setProperty('--quiz-answered', String(answered / blocks.length));
 }
 
 /**

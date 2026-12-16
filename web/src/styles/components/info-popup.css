@@ -76,6 +76,17 @@
     overscroll-behavior: contain;
 }
 
+/* A row of buttons under it brings its own space */
+.info-popup-body:has(+ .dialog-footer:not(:empty)) {
+    padding-bottom: var(--space-2);
+}
+
+/* An open icon grid (emoji-field.ts) needs room the sheet would clip */
+.info-popup-content:has(.emoji-field.open),
+.info-popup-content:has(.emoji-field.open) .info-popup-body {
+    overflow: visible;
+}
+
 /* Mobile adjustments for info popup */
 @media (max-width: 768px) {
     /* Bottom-sheet shape: see "Mobile sheets (shared)" at the end of this file */

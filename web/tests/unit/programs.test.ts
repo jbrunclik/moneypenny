@@ -1,19 +1,19 @@
 /**
- * Language learning view: the programs list (served from the cache while
- * it is fresh, refetched when stale or forced, an error state on failure,
- * dropped when the user navigated away meanwhile), program CRUD from the
- * list, a program's chat (messages rendered, quick actions mounted, an
- * empty conversation started with the session-start message) and leaving
- * the view back to the welcome screen.
+ * Sports and Language (core/programs.ts, through the language area): the
+ * programs list (served from the cache while it is fresh, refetched when
+ * stale or forced, an error with Retry on failure, dropped when the user
+ * navigated away meanwhile), creating and deleting, a program's chat
+ * (messages, quick actions, an empty one started by the tutor) and leaving
+ * back to the start page.
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { LanguageProgram, Message } from '@/types/api';
 
-type ProgramsCallbacks = [
-  onAdd: (data: { name: string; emoji: string }) => void,
-  onDelete: (id: string) => void,
-  onSelect: (id: string) => void,
-];
+interface PageHandlers {
+  onCreate: () => void;
+  onDelete: (id: string) => void;
+  onOpen: (id: string) => void;
+}
 
 const h = vi.hoisted(() => ({
   api: {
@@ -25,7 +25,7 @@ const h = vi.hoisted(() => ({
     updateQuickActions: vi.fn(),
   },
   toast: { success: vi.fn(), error: vi.fn() },
-  sidebar: { setActiveConversation: vi.fn(), closeSidebar: vi.fn(), setLanguageActive: vi.fn() },
+  sidebar: { setActiveConversation: vi.fn(), closeSidebar: vi.fn(), setLanguageActive: vi.fn(), setSportsActive: vi.fn() },
   messages: {
     addMessageToUI: vi.fn(),
     updateChatTitle: vi.fn(),
@@ -36,12 +36,9 @@ const h = vi.hoisted(() => ({
   },
   hash: { clearConversationHash: vi.fn(), setLanguageHash: vi.fn() },
   quick: { mountQuickActionsBar: vi.fn(), unmountQuickActionsBar: vi.fn(), openQuickActionsEditor: vi.fn() },
-  dashboard: {
-    lastCallbacks: null as ProgramsCallbacks | null,
-    createLanguageProgramsElement: vi.fn(),
-    renderLanguageProgramHeader: vi.fn(),
-    createLanguageLoadingElement: vi.fn(),
-  },
+  page: { handlers: null as PageHandlers | null, createProgramsPage: vi.fn() },
+  showNewProgramDialog: vi.fn(),
+  header: { renderProgramHeader: vi.fn(), renderProgramsHeader: vi.fn() },
   input: {
     ensureInputAreaVisible: vi.fn(),
     hideInputArea: vi.fn(),
@@ -63,7 +60,9 @@ vi.mock('@/components/ScrollToBottom', () => ({ checkScrollButtonVisibility: vi.
 vi.mock('@/components/messages/turn-anchor', () => ({ resetTurnAnchor: vi.fn() }));
 vi.mock('@/router/deeplink', () => h.hash);
 vi.mock('@/core/quick-actions', () => h.quick);
-vi.mock('@/components/LanguageDashboard', () => h.dashboard);
+vi.mock('@/components/ProgramsPage', () => h.page);
+vi.mock('@/components/NewProgramDialog', () => ({ showNewProgramDialog: h.showNewProgramDialog }));
+vi.mock('@/core/program-header', () => h.header);
 vi.mock('@/utils/thumbnail-blob-urls', () => ({ setCurrentConversationForBlobs: vi.fn() }));
 vi.mock('@/components/MessageInput', () => h.input);
 vi.mock('@/core/messaging', () => ({ sendMessage: h.sendMessage }));
@@ -77,8 +76,9 @@ vi.mock('@/components/WelcomeMessage', () => ({
 }));
 vi.mock('@/core/toolbar', () => h.toolbar);
 
+import { createProgramArea } from '@/core/programs';
 import { leaveLanguageView, navigateToLanguage, navigateToLanguageProgram } from '@/core/language';
-import { APP_NAME, LANGUAGE_PROGRAMS_CACHE_MS } from '@/config';
+import { APP_NAME, PROGRAMS_CACHE_MS } from '@/config';
 import { useStore } from '@/state/store';
 
 function program(id: string, extra: Partial<LanguageProgram> = {}): LanguageProgram {
@@ -95,11 +95,16 @@ function conversationResponse(messages: Message[] = []) {
 
 const container = () => document.getElementById('messages') as HTMLElement;
 
-/** The list callbacks handed to the programs element on its last render. */
-function listCallbacks(): ProgramsCallbacks {
-  const cb = h.dashboard.lastCallbacks;
-  if (!cb) throw new Error('programs list not rendered');
-  return cb;
+/** The handlers given to the page on its last render. */
+function handlers(): PageHandlers {
+  if (!h.page.handlers) throw new Error('programs page not rendered');
+  return h.page.handlers;
+}
+
+/** Create a program through the page's button and its dialog. */
+function create(data: { name: string; emoji: string }): void {
+  handlers().onCreate();
+  (h.showNewProgramDialog.mock.lastCall?.[2] as (data: object) => void)(data);
 }
 
 beforeEach(() => {
@@ -108,21 +113,14 @@ beforeEach(() => {
     <button id="anonymous-btn"></button>
     <div id="messages"></div>
     <textarea id="message-input"></textarea>`;
-  h.dashboard.lastCallbacks = null;
-  h.dashboard.createLanguageLoadingElement.mockImplementation(() => {
+  h.page.handlers = null;
+  h.page.createProgramsPage.mockImplementation((_ns: string, programs: LanguageProgram[], given: PageHandlers) => {
+    h.page.handlers = given;
     const el = document.createElement('div');
-    el.className = 'loading';
+    el.className = 'programs';
+    el.textContent = programs.map((p) => p.id).join(',');
     return el;
   });
-  h.dashboard.createLanguageProgramsElement.mockImplementation(
-    (programs: LanguageProgram[], ...callbacks: ProgramsCallbacks) => {
-      h.dashboard.lastCallbacks = callbacks;
-      const el = document.createElement('div');
-      el.className = 'programs';
-      el.textContent = programs.map((p) => p.id).join(',');
-      return el;
-    }
-  );
   h.api.getPrograms.mockResolvedValue([program('de')]);
   h.api.createProgram.mockResolvedValue(program('fr'));
   h.api.deleteProgram.mockResolvedValue(undefined);
@@ -154,7 +152,7 @@ describe('programs list', () => {
 
   it('refetches a stale cache', async () => {
     useStore.getState().setLanguagePrograms([program('cached')]);
-    useStore.setState({ languageProgramsLastFetch: Date.now() - LANGUAGE_PROGRAMS_CACHE_MS - 1 });
+    useStore.setState({ languageProgramsLastFetch: Date.now() - PROGRAMS_CACHE_MS - 1 });
     await navigateToLanguage();
     expect(h.api.getPrograms).toHaveBeenCalledTimes(1);
     expect(container().querySelector('.programs')?.textContent).toBe('de');
@@ -166,11 +164,14 @@ describe('programs list', () => {
     expect(h.api.getPrograms).toHaveBeenCalledTimes(1);
   });
 
-  it('shows an error state when loading fails', async () => {
+  it('shows an error with Retry when loading fails', async () => {
     h.api.getPrograms.mockRejectedValue(new Error('boom'));
     await navigateToLanguage();
-    expect(container().textContent).toContain('Failed to load programs');
-    expect(h.toast.error).toHaveBeenCalledWith('Failed to load language programs.');
+    expect(container().querySelector('[role=alert]')?.textContent).toContain('Programs unavailable');
+
+    h.api.getPrograms.mockResolvedValue([program('de')]);
+    container().querySelector('button')?.click();
+    await vi.waitFor(() => expect(container().querySelector('.programs')?.textContent).toBe('de'));
   });
 
   it('does not render over a view the user navigated to meanwhile', async () => {
@@ -187,23 +188,22 @@ describe('programs list', () => {
   it('adding a program refetches the list', async () => {
     await navigateToLanguage();
     h.api.getPrograms.mockResolvedValue([program('de'), program('fr')]);
-    listCallbacks()[0]({ name: 'French', emoji: '🇫🇷' });
+    create({ name: 'French', emoji: '🇫🇷' });
     await vi.waitFor(() => expect(container().querySelector('.programs')?.textContent).toBe('de,fr'));
     expect(h.api.createProgram).toHaveBeenCalledWith({ name: 'French', emoji: '🇫🇷' });
-    expect(h.toast.success).toHaveBeenCalledWith('Program "French" created.');
   });
 
   it('reports a failed add', async () => {
     h.api.createProgram.mockRejectedValue(new Error('boom'));
     await navigateToLanguage();
-    listCallbacks()[0]({ name: 'French', emoji: '🇫🇷' });
-    await vi.waitFor(() => expect(h.toast.error).toHaveBeenCalledWith('Failed to create program.'));
+    create({ name: 'French', emoji: '🇫🇷' });
+    await vi.waitFor(() => expect(h.toast.error).toHaveBeenCalledWith('Could not save this program. Try again.'));
   });
 
   it('deleting a program refetches the list', async () => {
     await navigateToLanguage();
     h.api.getPrograms.mockResolvedValue([]);
-    listCallbacks()[1]('de');
+    handlers().onDelete('de');
     await vi.waitFor(() => expect(container().querySelector('.programs')?.textContent).toBe(''));
     expect(h.api.deleteProgram).toHaveBeenCalledWith('de');
     expect(h.toast.success).toHaveBeenCalledWith('Program deleted.');
@@ -212,13 +212,13 @@ describe('programs list', () => {
   it('reports a failed delete', async () => {
     h.api.deleteProgram.mockRejectedValue(new Error('boom'));
     await navigateToLanguage();
-    listCallbacks()[1]('de');
-    await vi.waitFor(() => expect(h.toast.error).toHaveBeenCalledWith('Failed to delete program.'));
+    handlers().onDelete('de');
+    await vi.waitFor(() => expect(h.toast.error).toHaveBeenCalledWith('Could not delete this program. Try again.'));
   });
 
   it('selecting a program opens its chat', async () => {
     await navigateToLanguage();
-    listCallbacks()[2]('de');
+    handlers().onOpen('de');
     await vi.waitFor(() => expect(h.api.getConversation).toHaveBeenCalledWith('de'));
   });
 });
@@ -237,7 +237,7 @@ describe('program chat', () => {
     expect(h.messages.addMessageToUI).toHaveBeenCalledTimes(1);
     expect(h.messages.lockOlderQuizBlocks).toHaveBeenCalled();
     expect(h.messages.updateChatTitle).toHaveBeenCalledWith('German');
-    expect(h.dashboard.renderLanguageProgramHeader).toHaveBeenCalled();
+    expect(h.header.renderProgramHeader).toHaveBeenCalledWith('language', expect.objectContaining({ id: 'de' }), expect.anything());
     expect(h.quick.mountQuickActionsBar).toHaveBeenCalledWith(
       expect.objectContaining({ namespace: 'language', programId: 'de' })
     );
@@ -287,17 +287,15 @@ describe('program chat', () => {
 
   it('resetting clears the conversation and reloads it', async () => {
     await navigateToLanguageProgram('de');
-    const onReset = h.dashboard.renderLanguageProgramHeader.mock.calls[0]?.[2] as () => void;
-    onReset();
+    (h.header.renderProgramHeader.mock.calls[0]?.[2] as { onRestart: () => void }).onRestart();
     await vi.waitFor(() => expect(h.api.getConversation).toHaveBeenCalledTimes(2));
     expect(h.api.reset).toHaveBeenCalledWith('de');
-    expect(h.toast.success).toHaveBeenCalledWith('Language conversation cleared.');
   });
 
   it('reports a failed load', async () => {
     h.api.getConversation.mockRejectedValue(new Error('boom'));
     await navigateToLanguageProgram('de');
-    expect(h.toast.error).toHaveBeenCalledWith('Failed to load language conversation.');
+    expect(container().querySelector('[role=alert]')?.textContent).toContain('Program unavailable');
   });
 
   it('drops a load the user navigated away from', async () => {
@@ -309,6 +307,16 @@ describe('program chat', () => {
     await pending;
     expect(h.messages.addMessageToUI).not.toHaveBeenCalled();
     expect(useStore.getState().currentConversation).toBeNull();
+  });
+});
+
+describe('the bar of the list', () => {
+  it('offers New program once there are programs; an empty page has its own button', async () => {
+    await navigateToLanguage();
+    expect(h.header.renderProgramsHeader).toHaveBeenLastCalledWith('Language', expect.any(Function));
+    h.api.getPrograms.mockResolvedValue([]);
+    await navigateToLanguage(true);
+    expect(h.header.renderProgramsHeader).toHaveBeenLastCalledWith('Language', null);
   });
 });
 
@@ -329,4 +337,23 @@ describe('leaving the view', () => {
     expect(container().querySelector('.welcome')).not.toBeNull();
     expect(h.input.ensureInputAreaVisible).toHaveBeenCalled();
   });
+});
+
+it('each area keeps to its own part of the store', async () => {
+  const setPrograms = vi.fn();
+  const area = createProgramArea({
+    namespace: 'sports',
+    title: 'Sports',
+    api: h.api,
+    setHash: vi.fn(),
+    setActive: vi.fn(),
+    cached: () => ({ programs: null, fetchedAt: null }),
+    setPrograms,
+    setCurrentProgram: vi.fn(),
+    invalidate: vi.fn(),
+  });
+  await area.openList();
+  expect(setPrograms).toHaveBeenCalledOnce();
+  expect(useStore.getState().isSportsView).toBe(true);
+  expect(useStore.getState().languagePrograms).toBeNull();
 });

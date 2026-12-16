@@ -294,14 +294,14 @@ describe('batch progress', () => {
       })
     )}</div>`;
     const progress = (): string => document.querySelector('.quiz-batch-progress')?.textContent ?? '';
-    expect(progress()).toBe('0/3 answered');
+    expect(progress()).toBe('0 of 3 answered');
 
     handleQuizOptionClick(document.querySelector('.quiz-option[data-index="1"]') as HTMLButtonElement);
-    expect(progress()).toBe('1/3 answered');
+    expect(progress()).toBe('1 of 3 answered');
 
     const input = document.querySelector('.quiz-translate .quiz-text-input') as HTMLInputElement;
     input.value = 'Gracias';
     handleQuizInputChange(input);
-    expect(progress()).toBe('2/3 answered');
+    expect(progress()).toBe('2 of 3 answered');
   });
 });

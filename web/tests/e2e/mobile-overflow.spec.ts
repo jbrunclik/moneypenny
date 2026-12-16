@@ -58,7 +58,7 @@ test.describe('Mobile - nothing wider than the phone', () => {
       data: { programs: [{ id: 'run', name: LONG, emoji: '🏃', created_at: '2026-01-01T00:00:00' }] },
     });
     await page.goto('/#/sports');
-    await page.waitForSelector('.sports-program-card');
+    await page.waitForSelector('.program-row');
     await expectFitsPhone(page);
   });
 
@@ -67,7 +67,7 @@ test.describe('Mobile - nothing wider than the phone', () => {
       data: { programs: [{ id: 'es', name: LONG, emoji: '🇪🇸', created_at: '2026-01-01T00:00:00' }] },
     });
     await page.goto('/#/language');
-    await page.waitForSelector('.language-program-card');
+    await page.waitForSelector('.program-row');
     await expectFitsPhone(page);
   });
 

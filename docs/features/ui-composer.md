@@ -93,8 +93,8 @@ Users can paste screenshots directly from the clipboard into the message input (
 One-tap saved prompts in sports and language program conversations. Everything lives
 **inside the composer pill**:
 
-- **Chip row** on the pill's top edge (ghost chips + a gear that opens the editor; on
-  mobile the gear is the only entry point because the program header is hidden there).
+- **Chip row** on the pill's top edge (chips that scroll sideways + a pencil, pinned at the end, that opens the editor; the
+  More menu has it too).
 - **Composer mode**: tapping any chip turns the pill into a small form: header (emoji,
   label, ✕), one compact input per question (inline on desktop, stacked on mobile), and
   the textarea becomes the free-text note. Without questions the cursor lands in the
@@ -104,9 +104,9 @@ One-tap saved prompts in sports and language program conversations. Everything l
   on mobile; ✕ or Escape cancels.
 - **Slash menu**: typing `/` in an empty composer lists the actions (filtered by what
   follows), arrow keys + Enter/Tab pick, Escape closes. Picking behaves like tapping the chip.
-- **Editor** (autosaving): list with up/down reorder, edit, delete; detail form with a
-  free-form emoji input (first grapheme kept), label, message, question rows (reorder,
-  remove) and a preview rendered as the user bubble it will become. Closing over a valid,
+- **Editor** (autosaving): list with up/down reorder, a row opens its form: any
+  emoji, name, message, question rows (reorder, remove), a preview of what is sent, and
+  Delete. Closing over a valid,
   unfinished detail form commits it, so no path loses work.
 - **Save as quick action** on any of your own messages in a program conversation.
 - **Review** (Nov 2026, [program self-tuning](#self-tuning)): the coach's suggested

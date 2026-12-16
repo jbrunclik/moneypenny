@@ -1,22 +1,13 @@
 /* ============================================
-   Quiz Block Components
+   Quizzes (components/QuizBlock.ts)
    ============================================
 
-   Interactive quiz blocks for language learning.
-   Rendered from ```quiz fenced code blocks in markdown.
-   All evaluation is done by the LLM — UI only collects answers.
+   An exercise inside an answer: questions between hairlines, answers as
+   choice tiles or a field, then one button. The tutor marks the answers.
 */
 
-/* ----------------------------------------
-   Quiz Block Container
-   ---------------------------------------- */
-
 .quiz-block {
-    background: var(--bg-secondary);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    padding: var(--space-4);
-    margin: var(--space-3) 0;
+    margin: var(--space-4) 0;
 }
 
 .quiz-block.answered {
@@ -24,7 +15,6 @@
 }
 
 /* Answered: dim what is done with, never the right/wrong feedback */
-.quiz-block.answered .quiz-question,
 .quiz-block.answered .quiz-text-input,
 .quiz-block.answered .quiz-option:not(.correct, .incorrect) {
     opacity: 0.7;
@@ -36,17 +26,134 @@
     opacity: 0.7;
 }
 
-/* Highlight unanswered question when user tries to submit */
+.quiz-question {
+    margin-bottom: var(--space-3);
+    font-size: var(--font-size-base);
+    font-weight: 600;
+    line-height: 1.5;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+}
+
+.quiz-hint {
+    margin: calc(-1 * var(--space-2)) 0 var(--space-3);
+    font-size: var(--font-size-sm);
+    color: var(--text-secondary);
+}
+
+/* ----------------------------------------
+   Choices
+   ---------------------------------------- */
+
+.quiz-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: var(--space-2);
+}
+
+.quiz-options--stacked {
+    grid-template-columns: 1fr;
+}
+
+.quiz-option {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    min-height: 44px;
+    padding: var(--space-2) var(--space-3);
+    background: var(--bg-control);
+    border: none;
+    border-radius: var(--radius-pill);
+    box-shadow: inset 0 0 0 1px transparent;
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: var(--font-size-ui);
+    line-height: 1.4;
+    text-align: left;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+    transition:
+        background-color var(--transition-fast),
+        box-shadow var(--transition-fast);
+}
+
+/* The radio */
+.quiz-option::before {
+    content: "";
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    border: 1.5px solid var(--border-control);
+    border-radius: var(--radius-full);
+}
+
+.quiz-option:hover {
+    background: var(--bg-control-hover);
+}
+
+.quiz-option:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.quiz-option.selected {
+    background: var(--accent-muted);
+    box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+.quiz-option.selected::before {
+    border: 5px solid var(--accent);
+}
+
+/* Feedback after "Send answer" (multiple choice only - see QuizBlock.ts) */
+.quiz-option.correct,
+.quiz-option.incorrect {
+    font-weight: 550;
+}
+
+.quiz-option.correct {
+    background: var(--success-a15);
+    box-shadow: inset 0 0 0 1.5px var(--success);
+}
+
+.quiz-option.incorrect {
+    background: var(--error-a10);
+    box-shadow: inset 0 0 0 1.5px var(--error);
+}
+
+.quiz-option.correct::before,
+.quiz-option.incorrect::before {
+    display: grid;
+    place-items: center;
+    border: none;
+    font-size: var(--font-size-sm);
+    line-height: 1;
+}
+
+.quiz-option.correct::before {
+    content: "✓";
+    color: var(--success);
+}
+
+.quiz-option.incorrect::before {
+    content: "✕";
+    color: var(--error);
+}
+
+/* ----------------------------------------
+   An unanswered question, when the user tries to send
+   ---------------------------------------- */
+
+.quiz-incomplete .quiz-question {
+    color: var(--error);
+}
+
 .quiz-block.quiz-incomplete {
-    border-color: var(--color-error-500);
     animation: quiz-shake 0.3s ease-in-out;
 }
 
 @keyframes quiz-shake {
-    0%,
-    100% {
-        transform: translateX(0);
-    }
     25% {
         transform: translateX(-4px);
     }
@@ -56,234 +163,102 @@
 }
 
 /* ----------------------------------------
-   Quiz Question
+   Several questions: numbered, between hairlines
    ---------------------------------------- */
-
-.quiz-question {
-    font-size: var(--font-size-ui);
-    font-weight: 600;
-    color: var(--text-primary);
-    margin-bottom: var(--space-3);
-    line-height: 1.5;
-}
-
-/* ----------------------------------------
-   Multiple Choice Options
-   ---------------------------------------- */
-
-.quiz-options {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-}
-
-.quiz-option {
-    display: flex;
-    align-items: center;
-    padding: var(--space-3);
-    background: var(--bg-primary);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    color: var(--text-primary);
-    cursor: pointer;
-    transition: all var(--transition-fast);
-    font-size: var(--font-size-ui);
-    text-align: left;
-    font-family: inherit;
-}
-
-.quiz-option:hover {
-    border-color: var(--accent);
-    background: var(--bg-hover);
-}
-
-.quiz-option.selected {
-    border-color: var(--accent);
-    background: var(--accent-muted);
-    font-weight: 500;
-}
-
-/* Feedback after "Send answer" (multiple choice only - see QuizBlock.ts) */
-.quiz-option.correct,
-.quiz-option.incorrect {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-weight: 500;
-}
-
-.quiz-option.correct {
-    border-color: var(--success);
-    background: var(--color-success-900);
-}
-
-.quiz-option.incorrect {
-    border-color: var(--error);
-    background: var(--color-error-900);
-}
-
-.quiz-option.correct::after {
-    content: "✓";
-    color: var(--success);
-}
-
-.quiz-option.incorrect::after {
-    content: "✕";
-    color: var(--error);
-}
-
-/* ----------------------------------------
-   Fill-Blank and Translate Input
-   ---------------------------------------- */
-
-.quiz-text-input {
-    display: block;
-    width: 100%;
-    padding: var(--space-3);
-    background: var(--bg-primary);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    color: var(--text-primary);
-    font-size: var(--font-size-ui);
-    font-family: inherit;
-    transition: border-color var(--transition-fast);
-    box-sizing: border-box;
-}
-
-.quiz-text-input:focus {
-    outline: none;
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px var(--accent-muted);
-}
-
-.quiz-text-input::placeholder {
-    color: var(--text-muted);
-}
-
-/* ----------------------------------------
-   Batch Quiz
-   ---------------------------------------- */
-
-.quiz-batch {
-    background: transparent;
-    border: none;
-    padding: 0;
-}
-
-.quiz-batch-header {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-3);
-    margin-bottom: var(--space-3);
-}
 
 .quiz-batch-title {
     font-family: var(--font-family-display);
-    font-size: var(--font-size-base);
-    font-weight: 600;
-    letter-spacing: -0.01em;
+    font-size: var(--font-size-answer);
+    font-weight: 620;
+    letter-spacing: -0.02em;
     color: var(--text-primary);
 }
 
-.quiz-batch-progress {
-    margin-left: auto;
-    font-size: var(--font-size-sm);
-    color: var(--text-secondary);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
+.quiz-batch-questions {
+    counter-reset: quiz-question;
 }
 
-.quiz-batch-questions {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
+.quiz-batch-item {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    padding: var(--space-5) 0;
+    counter-increment: quiz-question;
+}
+
+.quiz-batch-item + .quiz-batch-item {
+    border-top: 1px solid var(--border-light);
+}
+
+.quiz-batch-item::before {
+    content: counter(quiz-question) ".";
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.5;
+    color: var(--text-secondary);
+}
+
+.quiz-batch-item .quiz-block {
+    margin: 0;
+}
+
+.quiz-batch-progress {
+    margin-bottom: var(--space-2);
+    font-size: var(--font-size-sm);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+}
+
+.quiz-batch-meter {
+    height: 4px;
+    overflow: hidden;
+    border-radius: var(--radius-full);
+    background: var(--bg-control);
+}
+
+.quiz-batch-meter::after {
+    content: "";
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--accent);
+    transform: scaleX(var(--quiz-answered, 0));
+    transform-origin: left;
+    transition: transform var(--duration-base) var(--ease-out);
 }
 
 /* ----------------------------------------
-   Send Answers / Continue Button
+   Sending
    ---------------------------------------- */
 
 .quiz-continue {
-    display: block;
-    width: 100%;
-    margin-top: var(--space-3);
-    padding: var(--space-3);
-    background: var(--accent);
-    border: 1px solid var(--accent);
-    border-radius: var(--radius-md);
-    color: white;
-    font-size: var(--font-size-ui);
-    font-weight: 600;
-    cursor: pointer;
-    transition: all var(--transition-fast);
-    text-align: center;
+    width: fit-content;
+    min-width: 140px;
+    min-height: 40px;
+    margin-top: var(--space-4);
 }
 
-.quiz-continue:hover {
-    background: var(--color-brand-600);
-    border-color: var(--color-brand-600);
-}
-
-.quiz-continue:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-}
-
-.quiz-continue:disabled:hover {
-    background: var(--accent);
-    border-color: var(--accent);
-}
-
-/* Hide button after quiz is answered */
-.quiz-block.answered .quiz-continue {
+.quiz-block.answered :is(.quiz-continue, .quiz-batch-progress, .quiz-batch-meter) {
     display: none;
 }
-
-/* ----------------------------------------
-   Error State
-   ---------------------------------------- */
 
 .quiz-error {
     color: var(--text-muted);
     font-style: italic;
-    text-align: center;
 }
-
-/* ----------------------------------------
-   Accessibility
-   ---------------------------------------- */
-
-.quiz-option:focus-visible,
-.quiz-continue:focus-visible {
-    outline: 3px solid var(--accent);
-    outline-offset: 2px;
-}
-
-.quiz-text-input:focus-visible {
-    outline: none;
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px var(--accent-muted);
-}
-
-/* ----------------------------------------
-   Mobile Responsive
-   ---------------------------------------- */
 
 @media (max-width: 768px) {
-    .quiz-block {
-        padding: var(--space-3);
+    .quiz-options:not(.quiz-options--stacked) {
+        grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    }
+
+    .quiz-continue {
+        width: 100%;
+        min-height: 44px;
     }
 }
 
-/* ----------------------------------------
-   Reduced Motion
-   ---------------------------------------- */
-
 @media (prefers-reduced-motion: reduce) {
-    .quiz-option,
-    .quiz-continue,
-    .quiz-text-input {
+    .quiz-batch-meter::after {
         transition: none;
     }
 

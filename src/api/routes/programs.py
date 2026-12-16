@@ -94,13 +94,13 @@ def program_to_item(
         "has_conversation": program["id"] in conv_program_ids,
         "quick_actions": resolve_quick_actions(program, namespace),
     }
-    if namespace == "sports" and item["has_conversation"]:
+    if item["has_conversation"]:
         item.update(_program_activity(user_id, namespace, program["id"]))
     return item
 
 
 def _program_activity(user_id: str, namespace: str, program_id: str) -> dict[str, int | str | None]:
-    """The card's "Last session 2d ago · 12 sessions": the local days the user
+    """The row's "Last session · Yesterday, 18:40 · 12 sessions": the local days the user
     wrote in the program's chat, and when the coach last logged a session (its
     last_session note), else the user's last message there."""
     conv = db.get_or_create_program_conversation(namespace, user_id, program_id)

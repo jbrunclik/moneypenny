@@ -118,9 +118,6 @@ vi.mock('@/components/JobEditor', () => ({
   showAgentEditor: vi.fn(),
 }));
 
-vi.mock('@/utils/icons', () => ({
-  WARNING_ICON: '<svg></svg>',
-}));
 
 // Mock MessageInput - ensureInputAreaVisible needs to actually modify the DOM for tests
 const mockEnsureInputAreaVisible = vi.fn(() => {

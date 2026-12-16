@@ -228,7 +228,7 @@ test.describe('Visual: Planner Dashboard - Desktop', () => {
     });
 
     await page.goto('/#/planner');
-    await page.waitForSelector('.dashboard-error');
+    await page.waitForSelector('.error-line');
     await pageSettled(page);
 
     await expect(page.locator('#planner-dashboard')).toHaveScreenshot('dashboard-errors.png');

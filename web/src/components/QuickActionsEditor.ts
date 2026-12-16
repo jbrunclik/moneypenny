@@ -1,32 +1,31 @@
 /**
- * Editor modal for a program's quick actions: list (reorder via up/down,
- * edit, delete, add) + a detail form (emoji, label, body, questions).
+ * The editor of a program's quick actions: the list (open, reorder, add) and
+ * one action's form (icon, name, message, questions).
  *
  * Autosaves: every change calls onChange with the full list and the caller
- * persists it, so closing the modal never loses work. Closing while a valid
- * detail form is open commits it first. Presentation + local draft state only.
+ * persists it, so closing never loses work. Closing while a valid form is
+ * open commits it first. Presentation + local draft state only.
  */
 import type { QuickAction } from '../types/api';
-import { clearElement, createElement } from '../utils/dom';
-import { trapTabKey } from '../utils/focus-trap';
+import { createElement } from '../utils/dom';
 import {
-  CLOSE_ICON,
-  DELETE_ICON,
-  EDIT_ICON,
-  PLUS_ICON,
   CHEVRON_DOWN_ICON,
-  SLIDERS_ICON,
+  CLOSE_ICON,
+  PLUS_ICON,
   SPARKLES_ICON,
   createIconButton,
   createIconElement,
-  setIcon,
   type IconHtml,
 } from '../utils/icons';
+import { closeDialog, openDialog, type Dialog } from './Dialog';
+import { createEmojiField, type EmojiField } from './emoji-field';
 import { renderSetupReview, type SetupReviewHandlers } from './QuickActionsReview';
 import { toast } from './Toast';
 
+const DIALOG_ID = 'qa-editor';
 const QUICK_ACTIONS_MAX = 12;
 const QUICK_ACTION_FIELDS_MAX = 6;
+const FIELD_MAX = 40;
 const LABEL_MAX = 40;
 const BODY_MAX = 2000;
 
@@ -49,19 +48,8 @@ function newQuickActionId(): string {
   return Math.random().toString(36).slice(2, 10);
 }
 
-/** First user-perceived character (grapheme cluster) of a string, or ''. */
-function firstGrapheme(value: string): string {
-  if (!value) return '';
-  const Segmenter = (
-    Intl as unknown as {
-      Segmenter?: new () => { segment(s: string): Iterable<{ segment: string }> };
-    }
-  ).Segmenter;
-  if (Segmenter) {
-    for (const part of new Segmenter().segment(value)) return part.segment;
-    return '';
-  }
-  return Array.from(value)[0] ?? '';
+function copyOf(actions: QuickAction[]): QuickAction[] {
+  return actions.map((a) => ({ ...a, fields: [...a.fields] }));
 }
 
 interface EditorOptions {
@@ -73,66 +61,31 @@ interface EditorOptions {
   review?: SetupReviewHandlers & { onApplied: (actions: QuickAction[]) => void };
 }
 
-interface DetailParts {
-  grid: HTMLElement;
-  emojiInput: HTMLInputElement;
-  popover: HTMLElement;
-  fieldList: HTMLElement;
-  fieldInput: HTMLInputElement;
-  fieldAdd: HTMLButtonElement;
-  labelInput: HTMLInputElement;
-  bodyInput: HTMLTextAreaElement;
-  preview: HTMLElement;
-}
-
-/** The detail form's controls, or null if its markup is missing any of them. */
-function queryDetailParts(detail: HTMLElement): DetailParts | null {
-  const grid = detail.querySelector<HTMLElement>('.qa-detail-emoji-grid');
-  const emojiInput = detail.querySelector<HTMLInputElement>('.qa-detail-emoji-input');
-  const popover = detail.querySelector<HTMLElement>('.qa-detail-emoji-popover');
-  const fieldList = detail.querySelector<HTMLElement>('.qa-detail-field-list');
-  const fieldInput = detail.querySelector<HTMLInputElement>('.qa-detail-field-input');
-  const fieldAdd = detail.querySelector<HTMLButtonElement>('.qa-detail-field-add');
-  const labelInput = detail.querySelector<HTMLInputElement>('.qa-detail-label');
-  const bodyInput = detail.querySelector<HTMLTextAreaElement>('.qa-detail-body');
-  const preview = detail.querySelector<HTMLElement>('.qa-detail-preview');
-  if (!grid || !emojiInput || !popover || !fieldList || !fieldInput || !fieldAdd || !labelInput || !bodyInput || !preview) {
-    return null;
-  }
-  return { grid, emojiInput, popover, fieldList, fieldInput, fieldAdd, labelInput, bodyInput, preview };
-}
-
-let overlay: HTMLElement | null = null;
-let keydownHandler: ((e: KeyboardEvent) => void) | null = null;
-/** Set while a detail form is open: commits it if valid (true) or reports invalid (false). */
-let commitOpenDetail: (() => boolean) | null = null;
-
-export function closeQuickActionsEditor(): void {
-  // Closing over a half-edited action must not lose it: commit when valid.
-  if (commitOpenDetail) {
-    const commit = commitOpenDetail;
-    commitOpenDetail = null;
-    commit();
-  }
-  if (keydownHandler) document.removeEventListener('keydown', keydownHandler);
-  keydownHandler = null;
-  overlay?.remove();
-  overlay = null;
-}
-
-/** One open editor: its body element, the draft list, and how to persist it. */
+/** One open editor: its dialog, the draft list, and how to persist it. */
 interface EditorSession {
-  body: HTMLElement;
+  dialog: Dialog;
   draftList: QuickAction[];
   /** Persist after each mutation; keeps the draft on failure so the next change resends everything. */
   persist: () => Promise<void>;
   review?: EditorOptions['review'];
+  /** Set while a form is open: commits it if valid (true) or reports it invalid (false). */
+  commitForm: (() => boolean) | null;
 }
 
-/** The detail form's working state: the chosen icon and the questions. */
-interface DetailDraft {
-  emoji: string;
-  fields: string[];
+/** The form's controls. */
+interface FormParts {
+  emoji: EmojiField;
+  label: HTMLInputElement;
+  body: HTMLTextAreaElement;
+  fieldList: HTMLElement;
+  fieldInput: HTMLInputElement;
+  fieldAdd: HTMLButtonElement;
+  preview: HTMLElement;
+  error: HTMLElement;
+}
+
+export function closeQuickActionsEditor(): void {
+  closeDialog(DIALOG_ID);
 }
 
 /** An icon button, disabled when `disabled` (the move buttons at either end). */
@@ -142,233 +95,159 @@ function iconButton(attributes: Record<string, string>, icon: IconHtml, disabled
   return button;
 }
 
-function listRow(a: QuickAction, i: number, count: number): HTMLElement[] {
-  const fieldsText = a.fields.length
-    ? `${a.fields.length} question${a.fields.length > 1 ? 's' : ''}`
-    : '';
-  return [
-    createElement('span', { class: 'qa-editor-row-emoji' }, [a.emoji]),
-    createElement('span', { class: 'qa-editor-row-label' }, [a.label]),
-    createElement('span', { class: 'qa-editor-row-fields' }, [fieldsText]),
-    iconButton({ class: 'btn-icon qa-editor-move-up', title: 'Move up' }, CHEVRON_DOWN_ICON, i === 0),
-    iconButton({ class: 'btn-icon qa-editor-move-down', title: 'Move down' }, CHEVRON_DOWN_ICON, i === count - 1),
-    iconButton({ class: 'btn-icon qa-editor-edit', title: 'Edit' }, EDIT_ICON),
-    iconButton({ class: 'btn-icon qa-editor-delete', title: 'Delete' }, DELETE_ICON),
-  ];
-}
-
-/** A list row's move/delete/edit click; re-renders and persists after a change. */
-function handleListClick(session: EditorSession, e: MouseEvent): void {
-  const { draftList } = session;
-  const target = e.target as HTMLElement;
-  const row = target.closest<HTMLElement>('.qa-editor-row');
-  if (!row) return;
-  const i = Number(row.dataset.index);
-  if (target.closest('.qa-editor-move-up') && i > 0) {
-    swapItems(draftList, i - 1, i);
-  } else if (target.closest('.qa-editor-move-down') && i < draftList.length - 1) {
-    swapItems(draftList, i + 1, i);
-  } else if (target.closest('.qa-editor-delete')) {
-    draftList.splice(i, 1);
-  } else if (target.closest('.qa-editor-edit')) {
-    const action = draftList[i];
-    if (action) renderDetail(session, action, i);
-    return;
-  } else {
-    return;
-  }
-  renderList(session);
-  void session.persist();
-}
-
-function renderList(session: EditorSession): void {
-  const { body, draftList } = session;
-  commitOpenDetail = null;
-  clearElement(body);
-  const list = document.createElement('div');
-  list.className = 'qa-editor-list';
-  if (draftList.length === 0) {
-    list.innerHTML = `<p class="qa-editor-empty">No quick actions yet.</p>`;
-  }
-  draftList.forEach((a, i) => {
-    const row = document.createElement('div');
-    row.className = 'qa-editor-row';
-    row.dataset.index = String(i);
-    row.append(...listRow(a, i, draftList.length));
-    list.appendChild(row);
-  });
-  const add = document.createElement('button');
-  add.type = 'button';
-  add.className = 'qa-editor-add';
-  setIcon(add, PLUS_ICON);
-  add.append(createElement('span', {}, ['Add quick action']));
-  add.disabled = draftList.length >= QUICK_ACTIONS_MAX;
-  body.appendChild(list);
-  const footer = createElement('div', { class: 'qa-editor-footer' }, [add]);
-  const review = reviewButton(session);
-  if (review) footer.appendChild(review);
-  body.appendChild(footer);
-
-  list.addEventListener('click', (e) => handleListClick(session, e));
-  add.addEventListener('click', () => renderDetail(session, {}, null));
-}
-
-/** The Review button (only when the sheet was given review handlers). */
-function reviewButton(session: EditorSession): HTMLButtonElement | null {
-  const { review } = session;
-  if (!review) return null;
-  const button = createElement('button', { type: 'button', class: 'qa-editor-review' });
-  setIcon(button, SPARKLES_ICON);
-  button.append(createElement('span', {}, ['Review']));
-  button.title = 'Suggest improvements from your recent chats';
-  button.addEventListener('click', () => {
-    renderSetupReview(
-      session.body,
-      review,
-      (actions) => {
-        session.draftList.splice(0, session.draftList.length, ...actions.map((a) => ({ ...a, fields: [...a.fields] })));
-        review.onApplied(actions);
-      },
-      () => renderList(session)
-    );
-  });
-  return button;
-}
-
-function sectionTitle(title: string): HTMLElement {
-  return createElement('div', { class: 'qa-detail-section-title' }, [title]);
+/** Up and down for the item `name` at `i` of `count`. */
+function moveButtons(prefix: string, name: string, i: number, count: number): HTMLElement {
+  return createElement('span', { class: 'qa-move' }, [
+    iconButton({ class: `btn-icon ${prefix}-up`, title: 'Move up', 'aria-label': `Move ${name} up` }, CHEVRON_DOWN_ICON, i === 0),
+    iconButton({ class: `btn-icon ${prefix}-down`, title: 'Move down', 'aria-label': `Move ${name} down` }, CHEVRON_DOWN_ICON, i === count - 1),
+  ]);
 }
 
 function textButton(className: string, label: string): HTMLButtonElement {
   return createElement('button', { type: 'button', class: className }, [label]);
 }
 
-function detailForm(initial: Partial<QuickAction>, emoji: string): HTMLElement[] {
-  const body = createElement('textarea', {
-    class: 'qa-detail-body',
-    rows: '3',
-    maxlength: String(BODY_MAX),
-    placeholder: 'Message',
-    'aria-label': 'Message',
-  });
-  body.textContent = initial.body ?? '';
-  return [
-    createElement('div', { class: 'qa-detail-row' }, [
-      createElement('div', { class: 'qa-detail-emoji-wrapper' }, [
-        createElement('input', {
-          type: 'text',
-          class: 'qa-detail-emoji-input',
-          value: emoji,
-          maxlength: '16',
-          autocomplete: 'off',
-          'aria-label': 'Icon - type any emoji or pick a suggestion',
-          title: 'Type any emoji',
-        }),
-        createElement('div', { class: 'qa-detail-emoji-popover' }, [
-          createElement('div', { class: 'qa-detail-emoji-grid' }),
-        ]),
-      ]),
-      createElement('input', {
-        type: 'text',
-        class: 'qa-detail-label',
-        placeholder: 'Label',
-        maxlength: String(LABEL_MAX),
-        value: initial.label ?? '',
-        'aria-label': 'Label',
-      }),
-    ]),
-    body,
-    createElement('div', { class: 'qa-detail-fields' }, [
-      sectionTitle('Questions'),
-      createElement('div', { class: 'qa-detail-field-list' }),
-      createElement('div', { class: 'qa-detail-field-add-row' }, [
-        createElement('input', {
-          type: 'text',
-          class: 'qa-detail-field-input',
-          placeholder: 'New question',
-          maxlength: '40',
-          'aria-label': 'New question',
-        }),
-        textButton('qa-detail-field-add', 'Add'),
-      ]),
-    ]),
-    createElement('div', { class: 'qa-detail-preview-wrap' }, [
-      sectionTitle('Preview'),
-      createElement('pre', { class: 'qa-detail-preview' }),
-    ]),
-    createElement('div', { class: 'qa-detail-error', role: 'alert' }),
-    createElement('div', { class: 'qa-detail-actions' }, [
-      textButton('qa-detail-back', 'Cancel'),
-      textButton('qa-detail-done', 'Done'),
-    ]),
-  ];
+// ---------------------------------------------------------------------------
+// The list
+// ---------------------------------------------------------------------------
+
+function questionsText(count: number): string {
+  return count === 0 ? 'No questions' : `${count} ${count === 1 ? 'question' : 'questions'}`;
 }
 
-/**
- * Any emoji goes: the input takes the OS emoji keyboard; the grid is just
- * one-tap suggestions. Keep the first grapheme so a single emoji (with skin
- * tone / ZWJ sequences) survives but "abc" collapses to "a".
- */
-function applyEmojiInput(parts: DetailParts, draft: DetailDraft): void {
-  const first = firstGrapheme(parts.emojiInput.value.trim());
-  if (first) draft.emoji = first;
+function listRow(action: QuickAction, i: number, count: number): HTMLElement {
+  return createElement('li', { class: 'page-row qa-editor-row', 'data-index': String(i) }, [
+    createElement('button', { type: 'button', class: 'qa-editor-edit', 'aria-label': `Edit ${action.label}` }, [
+      createElement('span', { class: 'qa-editor-row-emoji', 'aria-hidden': 'true' }, [action.emoji]),
+      createElement('span', { class: 'qa-editor-row-text' }, [
+        createElement('span', { class: 'qa-editor-row-label' }, [action.label]),
+        createElement('span', { class: 'qa-editor-row-fields' }, [questionsText(action.fields.length)]),
+      ]),
+    ]),
+    moveButtons('qa-editor-move', action.label, i, count),
+  ]);
 }
 
-function wireEmojiPicker(detail: HTMLElement, parts: DetailParts, draft: DetailDraft): void {
-  const { grid, emojiInput, popover } = parts;
-  grid.replaceChildren(
-    ...EMOJIS.map((e) => createElement('button', { type: 'button', class: 'qa-detail-emoji-option', 'data-emoji': e }, [e]))
+/** A row's move or edit click; re-renders and persists after a move. */
+function handleListClick(session: EditorSession, e: Event): void {
+  const { draftList } = session;
+  const target = e.target as HTMLElement;
+  const row = target.closest<HTMLElement>('.qa-editor-row');
+  if (!row) return;
+  const i = Number(row.dataset.index);
+  if (target.closest('.qa-editor-edit')) {
+    const action = draftList[i];
+    if (action) showForm(session, action, i);
+    return;
+  }
+  if (target.closest('.qa-editor-move-up')) swapItems(draftList, i - 1, i);
+  else if (target.closest('.qa-editor-move-down')) swapItems(draftList, i + 1, i);
+  else return;
+  showList(session);
+  void session.persist();
+}
+
+function showList(session: EditorSession): void {
+  const { draftList } = session;
+  session.commitForm = null;
+  const list =
+    draftList.length === 0
+      ? createElement('p', { class: 'field-hint qa-editor-empty' }, ['No quick actions yet. Add one to send a saved message with a tap.'])
+      : createElement('ul', { class: 'page-list qa-editor-list' }, draftList.map((a, i) => listRow(a, i, draftList.length)));
+  list.addEventListener('click', (e) => handleListClick(session, e));
+
+  const add = createElement('button', { type: 'button', class: 'btn btn-secondary qa-editor-add' }, [
+    createIconElement('btn-symbol', PLUS_ICON),
+    createElement('span', {}, ['Add quick action']),
+  ]);
+  add.disabled = draftList.length >= QUICK_ACTIONS_MAX;
+  add.addEventListener('click', () => showForm(session, {}, null));
+
+  const review = reviewButton(session);
+  session.dialog.show({ title: 'Quick actions', body: [list], footer: review ? [review, add] : [add] });
+}
+
+/** The Review button (only when the sheet was given review handlers). */
+function reviewButton(session: EditorSession): HTMLButtonElement | null {
+  const { review } = session;
+  if (!review) return null;
+  const button = createElement(
+    'button',
+    { type: 'button', class: 'btn btn-secondary qa-editor-review', title: 'Suggest improvements from your recent chats' },
+    [createIconElement('btn-symbol', SPARKLES_ICON), createElement('span', {}, ['Review'])]
   );
-  emojiInput.addEventListener('focus', () => popover.classList.add('open'));
-  emojiInput.addEventListener('click', (e) => {
-    e.stopPropagation();
-    popover.classList.add('open');
+  button.addEventListener('click', () => {
+    const body = createElement('div', { class: 'qa-editor-review-body' });
+    session.dialog.show({ title: 'Quick actions', body: [body] });
+    renderSetupReview(
+      body,
+      review,
+      (actions) => {
+        session.draftList.splice(0, session.draftList.length, ...copyOf(actions));
+        review.onApplied(actions);
+      },
+      () => showList(session)
+    );
   });
-  emojiInput.addEventListener('input', () => applyEmojiInput(parts, draft));
-  emojiInput.addEventListener('blur', () => {
-    applyEmojiInput(parts, draft);
-    emojiInput.value = draft.emoji;
-  });
-  grid.addEventListener('click', (e) => {
-    const opt = (e.target as HTMLElement).closest<HTMLElement>('.qa-detail-emoji-option');
-    if (!opt?.dataset.emoji) return;
-    draft.emoji = opt.dataset.emoji;
-    emojiInput.value = draft.emoji;
-    popover.classList.remove('open');
-  });
-  detail.addEventListener('click', (e) => {
-    const wrapper = detail.querySelector('.qa-detail-emoji-wrapper');
-    if (wrapper && !wrapper.contains(e.target as Node)) popover.classList.remove('open');
-  });
+  return button;
 }
 
-function fieldRow(f: string, i: number, count: number): HTMLElement {
-  return createElement('div', { class: 'qa-detail-field-row', 'data-index': String(i) }, [
-    createElement('span', { class: 'qa-detail-field-name' }, [f]),
-    createElement('span', { class: 'qa-detail-field-controls' }, [
-      iconButton(
-        { class: 'btn-icon qa-detail-field-up', title: 'Move up', 'aria-label': `Move ${f} up` },
-        CHEVRON_DOWN_ICON,
-        i === 0
-      ),
-      iconButton(
-        { class: 'btn-icon qa-detail-field-down', title: 'Move down', 'aria-label': `Move ${f} down` },
-        CHEVRON_DOWN_ICON,
-        i === count - 1
-      ),
-      iconButton({ class: 'qa-detail-field-remove', 'aria-label': `Remove ${f}`, title: 'Remove' }, CLOSE_ICON),
+// ---------------------------------------------------------------------------
+// One action's form
+// ---------------------------------------------------------------------------
+
+function labelled(label: string, control: HTMLElement): HTMLElement {
+  return createElement('label', { class: 'field' }, [createElement('span', { class: 'field-label' }, [label]), control]);
+}
+
+function createFormParts(initial: Partial<QuickAction>): FormParts {
+  const label = createElement('input', { type: 'text', class: 'field-input qa-detail-label', maxlength: String(LABEL_MAX), autocomplete: 'off' });
+  label.value = initial.label ?? '';
+  const body = createElement('textarea', { class: 'field-input qa-detail-body', rows: '3', maxlength: String(BODY_MAX) });
+  body.value = initial.body ?? '';
+  return {
+    emoji: createEmojiField(initial.emoji ?? DEFAULT_EMOJI, EMOJIS),
+    label,
+    body,
+    fieldList: createElement('ul', { class: 'page-list qa-detail-field-list' }),
+    fieldInput: createElement('input', { type: 'text', class: 'field-input qa-detail-field-input', maxlength: String(FIELD_MAX), 'aria-label': 'New question' }),
+    fieldAdd: textButton('btn btn-secondary qa-detail-field-add', 'Add'),
+    preview: createElement('pre', { class: 'qa-detail-preview' }),
+    error: createElement('div', { class: 'field-error qa-detail-error', role: 'alert' }),
+  };
+}
+
+function formBody(parts: FormParts): HTMLElement {
+  return createElement('div', { class: 'qa-detail' }, [
+    createElement('div', { class: 'field-row' }, [parts.emoji.element, labelled('Name', parts.label)]),
+    labelled('Message', parts.body),
+    createElement('div', { class: 'field', role: 'group', 'aria-label': 'Questions' }, [
+      createElement('span', { class: 'field-label' }, ['Questions']),
+      createElement('span', { class: 'field-hint' }, ['Asked before it is sent; the answers go under the message.']),
+      parts.fieldList,
+      createElement('div', { class: 'qa-detail-field-add-row' }, [parts.fieldInput, parts.fieldAdd]),
     ]),
+    createElement('div', { class: 'field' }, [createElement('span', { class: 'field-label' }, ['What is sent']), parts.preview]),
+    parts.error,
+  ]);
+}
+
+function fieldRow(name: string, i: number, count: number): HTMLElement {
+  return createElement('li', { class: 'page-row qa-detail-field-row', 'data-index': String(i) }, [
+    createElement('span', { class: 'qa-detail-field-name' }, [name]),
+    moveButtons('qa-detail-field', name, i, count),
+    iconButton({ class: 'btn-icon qa-detail-field-remove', 'aria-label': `Remove ${name}`, title: 'Remove' }, CLOSE_ICON),
   ]);
 }
 
 /** The message as it will be sent: the body, then a line per question. */
-function renderPreview(parts: DetailParts, fields: string[]): void {
-  const text = parts.bodyInput.value.trim() || '…';
+function renderPreview(parts: FormParts, fields: string[]): void {
+  const text = parts.body.value.trim() || '…';
   const lines = fields.map((f) => `${f}: …`);
   parts.preview.textContent = lines.length ? `${text}\n\n${lines.join('\n')}` : text;
 }
 
-function renderFields(parts: DetailParts, fields: string[]): void {
+function renderFields(parts: FormParts, fields: string[]): void {
   const { fieldList, fieldInput, fieldAdd } = parts;
   fieldList.replaceChildren(...fields.map((f, i) => fieldRow(f, i, fields.length)));
   const full = fields.length >= QUICK_ACTION_FIELDS_MAX;
@@ -378,163 +257,108 @@ function renderFields(parts: DetailParts, fields: string[]): void {
   renderPreview(parts, fields);
 }
 
-/** The questions editor: add (button or Enter), reorder, remove; the preview follows. */
-function wireFieldEditor(parts: DetailParts, fields: string[]): void {
-  const { fieldList, fieldInput, fieldAdd, bodyInput } = parts;
+/** The questions: add (button or Enter), reorder, remove; the preview follows. */
+function wireFields(parts: FormParts, fields: string[]): void {
+  const { fieldList, fieldInput, fieldAdd } = parts;
   renderFields(parts, fields);
-  bodyInput.addEventListener('input', () => renderPreview(parts, fields));
+  parts.body.addEventListener('input', () => renderPreview(parts, fields));
   const addField = (): void => {
-    const v = fieldInput.value.trim();
-    if (!v || fields.length >= QUICK_ACTION_FIELDS_MAX) return;
-    fields.push(v);
+    const value = fieldInput.value.trim();
+    if (!value || fields.length >= QUICK_ACTION_FIELDS_MAX) return;
+    fields.push(value);
     fieldInput.value = '';
     renderFields(parts, fields);
     fieldInput.focus();
   };
   fieldAdd.addEventListener('click', addField);
   fieldInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      addField();
-    }
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    addField();
   });
   fieldList.addEventListener('click', (e) => {
     const target = e.target as HTMLElement;
     const row = target.closest<HTMLElement>('.qa-detail-field-row');
     if (!row) return;
     const i = Number(row.dataset.index);
-    if (target.closest('.qa-detail-field-up') && i > 0) {
-      swapItems(fields, i - 1, i);
-    } else if (target.closest('.qa-detail-field-down') && i < fields.length - 1) {
-      swapItems(fields, i + 1, i);
-    } else if (target.closest('.qa-detail-field-remove')) {
-      fields.splice(i, 1);
-    } else {
-      return;
-    }
+    if (target.closest('.qa-detail-field-up')) swapItems(fields, i - 1, i);
+    else if (target.closest('.qa-detail-field-down')) swapItems(fields, i + 1, i);
+    else if (target.closest('.qa-detail-field-remove')) fields.splice(i, 1);
+    else return;
     renderFields(parts, fields);
   });
 }
 
-/** Validate + write the form into the draft list and persist; false when label or body is missing. */
-function commitDetail(
-  session: EditorSession,
-  parts: DetailParts,
-  draft: DetailDraft,
-  initial: Partial<QuickAction>,
-  index: number | null
-): boolean {
-  const label = parts.labelInput.value.trim();
-  const text = parts.bodyInput.value.trim();
-  if (!label || !text) return false;
-  // Stray question typed but not added: keep it rather than lose it
+/** Write the form into the draft list and persist; false when the name or message is missing. */
+function commit(session: EditorSession, parts: FormParts, fields: string[], initial: Partial<QuickAction>, index: number | null): boolean {
+  const label = parts.label.value.trim();
+  const body = parts.body.value.trim();
+  if (!label || !body) return false;
+  // A question typed but not added: keep it rather than lose it
   const pending = parts.fieldInput.value.trim();
-  if (pending && draft.fields.length < QUICK_ACTION_FIELDS_MAX) draft.fields.push(pending);
-  applyEmojiInput(parts, draft);
-  const action: QuickAction = {
-    id: initial.id ?? newQuickActionId(),
-    emoji: draft.emoji || DEFAULT_EMOJI,
-    label,
-    body: text,
-    fields: [...draft.fields],
-  };
+  if (pending && fields.length < QUICK_ACTION_FIELDS_MAX) fields.push(pending);
+  const action: QuickAction = { id: initial.id ?? newQuickActionId(), emoji: parts.emoji.value(), label, body, fields: [...fields] };
   if (index === null) session.draftList.push(action);
   else session.draftList[index] = action;
   void session.persist();
   return true;
 }
 
-function renderDetail(session: EditorSession, initial: Partial<QuickAction>, index: number | null): void {
-  const { body } = session;
-  clearElement(body);
-  const draft: DetailDraft = { emoji: initial.emoji ?? DEFAULT_EMOJI, fields: [...(initial.fields ?? [])] };
-  const detail = document.createElement('div');
-  detail.className = 'qa-detail';
-  detail.append(...detailForm(initial, draft.emoji));
-  body.appendChild(detail);
+function showMissing({ label, body, error }: FormParts): void {
+  const missing = label.value.trim() ? body : label;
+  error.textContent = missing === label ? 'Enter a name.' : 'Enter a message.';
+  missing.focus();
+}
 
-  const parts = queryDetailParts(detail);
-  if (!parts) return;
-  wireEmojiPicker(detail, parts, draft);
-  wireFieldEditor(parts, draft.fields);
+function showForm(session: EditorSession, initial: Partial<QuickAction>, index: number | null): void {
+  const parts = createFormParts(initial);
+  const fields = [...(initial.fields ?? [])];
+  wireFields(parts, fields);
+  session.commitForm = () => commit(session, parts, fields, initial, index);
 
-  const commit = (): boolean => commitDetail(session, parts, draft, initial, index);
-  commitOpenDetail = commit;
-
-  detail.querySelector('.qa-detail-back')?.addEventListener('click', () => renderList(session));
-  detail.querySelector('.qa-detail-done')?.addEventListener('click', () => {
-    if (!commit()) {
-      const errorEl = detail.querySelector<HTMLElement>('.qa-detail-error');
-      if (errorEl) errorEl.textContent = 'Label and body are required.';
-      return;
-    }
-    renderList(session);
+  const cancel = textButton('btn btn-secondary qa-detail-back', 'Cancel');
+  cancel.addEventListener('click', () => showList(session));
+  const save = textButton('btn btn-primary btn-sm qa-detail-done', 'Save action');
+  save.addEventListener('click', () => {
+    if (session.commitForm?.()) showList(session);
+    else showMissing(parts);
   });
-  parts.labelInput.focus();
+  const footer = [cancel, save];
+  if (index !== null) {
+    const remove = textButton('btn dialog-footer-aside qa-editor-delete', 'Delete');
+    remove.addEventListener('click', () => {
+      session.draftList.splice(index, 1);
+      showList(session);
+      void session.persist();
+    });
+    footer.unshift(remove);
+  }
+  session.dialog.show({ title: index === null ? 'New quick action' : 'Edit quick action', body: [formBody(parts)], footer });
+  parts.label.focus();
 }
 
 export function showQuickActionsEditor(opts: EditorOptions): void {
-  closeQuickActionsEditor();
-  const draftList: QuickAction[] = opts.actions.map((a) => ({ ...a, fields: [...a.fields] }));
-
-  overlay = document.createElement('div');
-  overlay.className = 'qa-editor-overlay';
-  const modal = document.createElement('div');
-  modal.className = 'qa-editor';
-  modal.setAttribute('role', 'dialog');
-  modal.setAttribute('aria-modal', 'true');
-  const closeBtn = createElement('button', {
-    type: 'button',
-    class: 'qa-editor-close dialog-close',
-    title: 'Close',
-    'aria-label': 'Close',
-  });
-  setIcon(closeBtn, CLOSE_ICON);
-  modal.append(
-    createElement('div', { class: 'qa-editor-header' }, [
-      createElement('div', { class: 'qa-editor-title-row' }, [
-        createIconElement('qa-editor-icon', SLIDERS_ICON),
-        createElement('h2', { class: 'dialog-title' }, ['Quick actions']),
-      ]),
-      closeBtn,
-    ]),
-    createElement('div', { class: 'qa-editor-body' })
-  );
-  overlay.appendChild(modal);
-  document.body.appendChild(overlay);
-
-  const body = modal.querySelector<HTMLElement>('.qa-editor-body');
-  if (!body) {
-    closeQuickActionsEditor();
-    return;
-  }
-
+  const draftList = copyOf(opts.actions);
   const session: EditorSession = {
-    body,
+    dialog: openDialog({
+      id: DIALOG_ID,
+      title: 'Quick actions',
+      className: 'qa-editor',
+      body: [],
+      // Closing over a half-edited action must not lose it: commit when valid
+      onClose: () => session.commitForm?.(),
+    }),
     draftList,
     ...(opts.review && { review: opts.review }),
+    commitForm: null,
     persist: async (): Promise<void> => {
       try {
-        await opts.onChange(draftList.map((a) => ({ ...a, fields: [...a.fields] })));
+        await opts.onChange(copyOf(draftList));
       } catch {
-        toast.error('Failed to save quick actions.');
+        toast.error('Could not save the quick actions. Try again.');
       }
     },
   };
-
-  modal.querySelector('.qa-editor-close')?.addEventListener('click', closeQuickActionsEditor);
-  overlay.addEventListener('click', (e) => {
-    if (e.target === overlay) closeQuickActionsEditor();
-  });
-  keydownHandler = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') {
-      closeQuickActionsEditor();
-      return;
-    }
-    trapTabKey(modal, e);
-  };
-  document.addEventListener('keydown', keydownHandler);
-
-  if (opts.initialDraft) renderDetail(session, opts.initialDraft, null);
-  else renderList(session);
+  if (opts.initialDraft) showForm(session, opts.initialDraft, null);
+  else showList(session);
 }

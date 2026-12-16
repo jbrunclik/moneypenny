@@ -336,55 +336,6 @@
    A source that did not answer, and loading
    ---------------------------------------- */
 
-.dashboard-error {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    margin-bottom: var(--space-4);
-}
-
-.dashboard-error-icon {
-    display: inline-flex;
-    flex-shrink: 0;
-    color: var(--warning-text);
-}
-
-.dashboard-error-icon svg {
-    width: 18px;
-    height: 18px;
-}
-
-.dashboard-error-text {
-    display: grid;
-    flex: 1;
-    min-width: 0;
-    font-size: var(--font-size-sm);
-    color: var(--text-secondary);
-    overflow-wrap: anywhere;
-}
-
-.dashboard-error-text strong {
-    font-size: var(--font-size-ui);
-    font-weight: 550;
-    color: var(--warning-text);
-}
-
-.planner-dashboard-message.loading {
-    flex-direction: row;
-    align-items: center;
-    gap: var(--space-3);
-    font-size: var(--font-size-ui);
-    color: var(--text-secondary);
-}
-
-.dashboard-loading-light {
-    width: 3px;
-    height: 16px;
-    border-radius: var(--radius-full);
-    background: var(--accent-line);
-    animation: thinking-breathe 1.4s var(--ease-in-out) infinite;
-}
-
 /* ----------------------------------------
    Where the chat begins
    ---------------------------------------- */
@@ -404,34 +355,6 @@
     flex: 1;
     height: 1px;
     background: var(--border-light);
-}
-
-/* ----------------------------------------
-   Top bar
-   ---------------------------------------- */
-
-.planner-header-link {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1-5);
-    flex-shrink: 0;
-    padding: 0 var(--space-2-5);
-    background: transparent;
-    color: var(--text-secondary);
-}
-
-.planner-header-link:hover {
-    background: var(--bg-control-hover);
-    color: var(--text-primary);
-}
-
-.planner-header-icon {
-    display: inline-flex;
-}
-
-.planner-header-icon svg {
-    width: 18px;
-    height: 18px;
 }
 
 @media (min-width: 769px) {
@@ -483,12 +406,5 @@
 
     .planner-chat-link span:last-child {
         display: none;
-    }
-
-    .planner-header-link {
-        min-width: 44px;
-        min-height: 44px;
-        justify-content: center;
-        padding: 0 var(--space-2);
     }
 }
