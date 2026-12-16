@@ -17,7 +17,7 @@ maps it ([src/config.py](../../src/config.py)):
 | `fast` | the Fast slot, jobs, `delegate_task`, deep-research subagents | gemini-4-hydrogen | gpt-6.1-terra |
 | `balanced` | the Balanced slot (admin-only) | gemini-4-neon | gpt-6.2-sol |
 | `advanced` | the Advanced slot (admin-only) | gemini-4-carbon | gpt-6.3-astra |
-| `light` | freshness gate, grounding check, titles, memory summaries | gemini-3.5-flash-lite | gpt-6-luna |
+| `light` | freshness gate, grounding check (Gemini on both), titles, memory summaries | gemini-3.5-flash-lite | gpt-6-luna |
 | `standard` | compaction, memory review, program and instructions reviews, AI assist, deep-research follow-up extraction | gemini-4-hydrogen | gpt-6.1-terra |
 | `writer` | deep-research report, memory defrag | gemini-4-carbon | gpt-6.2-sol |
 | `embedding` | semantic recall | gemini-embedding-001 | text-embedding-3-small |
@@ -99,10 +99,12 @@ production `.env`, never in the repo.
   watch videos. Tell the user.]", so the agent says so. The Gemini Files
   upload is skipped while OpenAI is active
   ([file-handling.md](file-handling.md)).
-- **Images**: run on Gemini's Nano Banana 3 on both providers, the one role
-  that crosses providers (no OpenAI image model was deployable in the Foundry
+- **Images**: run on Gemini's Nano Banana 3 on both providers (no OpenAI image model was deployable in the Foundry
   resource's region). So `GEMINI_API_KEY` stays set while OpenAI is active
   ([image-generation.md](image-generation.md)).
+- **Grounding check**: Gemini Lite checks OpenAI's answers too, so the answer, its
+  sources and the turn's known facts go to Google; Luna was too slow
+  ([grounding.md](grounding.md#openai-answers-went-unchecked-dec-9-16-2026)).
 - **Embeddings**: vectors from different models aren't comparable. The
   embeddings table keeps one row per model (`0109_embeddings_per_model`).
   Every provider with credentials gets its vector written, and search reads

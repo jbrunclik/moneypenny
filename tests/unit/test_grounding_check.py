@@ -7,7 +7,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
-from src.agent import gemini_clients, grounding_check
+from src.agent import gemini_clients, grounding_check, side_models
 from src.agent.grounding_annotations import ClaimVerdict, GroundingVerdict
 from src.agent.grounding_check import check_grounding, format_sources, should_check
 from src.agent.source_pages import SourcePage
@@ -315,6 +315,67 @@ class TestRunVerifier:
         grounding_check._run_verifier("a", "s", "k")
 
         assert llm_cls.call_args.kwargs["timeout"] == 10
+
+
+class TestVerifierProvider:
+    """Dec 2026: 68 checks of OpenAI answers timed out in a week. GPT-6 Luna
+    needs ~30 s where Gemini Lite needs 1.6 s, and the answers went out
+    unchecked. Gemini checks both providers' answers."""
+
+    @staticmethod
+    def _asked_model(monkeypatch: pytest.MonkeyPatch, active: str) -> str:
+        asked: list[str] = []
+
+        def build(model_id: str, *args: Any, **kwargs: Any) -> MagicMock:
+            asked.append(model_id)
+            model = MagicMock()
+            model.with_structured_output.return_value.invoke.return_value = {
+                "raw": MagicMock(usage_metadata={}),
+                "parsed": GroundingVerdict(),
+            }
+            return model
+
+        monkeypatch.setattr(side_models, "chat_model", build)
+        monkeypatch.setattr(side_models, "_openai_side_model", build)
+        with patch("src.services.model_provider.active_provider", return_value=active):
+            _, usage = grounding_check._run_verifier("a", "s", "k")
+        assert usage is not None
+        assert asked == [usage["model"]]  # the cost is priced at what ran
+        return asked[0]
+
+    @pytest.mark.parametrize("active", ["gemini", "openai"])
+    def test_gemini_checks_both_providers_answers(
+        self, monkeypatch: pytest.MonkeyPatch, active: str
+    ) -> None:
+        monkeypatch.setattr(Config, "GEMINI_API_KEY", "k")
+
+        assert self._asked_model(monkeypatch, active) == "gemini-3.5-flash-lite"
+
+    def test_openai_checks_without_a_gemini_key(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(Config, "GEMINI_API_KEY", "")
+
+        assert self._asked_model(monkeypatch, "openai") == "gpt-6-luna"
+
+    @pytest.mark.parametrize(
+        ("effect", "message"),
+        [(None, "Grounding check"), (TimeoutError("slow"), "Grounding check failed")],
+    )
+    def test_both_outcomes_log_the_answering_provider(
+        self,
+        fake_verifier: MagicMock,
+        caplog: pytest.LogCaptureFixture,
+        effect: Exception | None,
+        message: str,
+    ) -> None:
+        fake_verifier.side_effect = effect
+        with (
+            patch.object(grounding_check, "active_provider", return_value="openai"),
+            caplog.at_level("INFO", logger=grounding_check.logger.name),
+        ):
+            check_grounding(_ANSWER, _WEB_TURN)
+
+        record = next(r for r in caplog.records if r.getMessage() == message)
+        assert record.provider == "openai"  # type: ignore[attr-defined]
 
 
 class TestKnownFacts:

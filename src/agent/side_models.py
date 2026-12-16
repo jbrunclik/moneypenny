@@ -22,7 +22,7 @@ from src.agent.openai_chat import openai_chat_model, openai_effort
 from src.config import Config
 from src.services.model_provider import resolve
 from src.services.side_costs import record_side_cost
-from src.utils.model_roles import Role, provider_of
+from src.utils.model_roles import Provider, Role, provider_of
 
 # Distinct (model, effort, timeout, retries) settings in use; a few each
 _MAX_CACHED_MODELS = 32
@@ -68,10 +68,12 @@ def side_chat_model(
     timeout: float | None = None,
     max_retries: int | None = None,
     thinking_level: str | None = None,
+    provider: Provider | None = None,
 ) -> tuple[str, BaseChatModel]:
-    """The role's model id on the active provider and a shared model for it.
+    """The role's model id on `provider` (default: the active one) and a shared
+    model for it.
     OpenAI reasoning models take no temperature; thinking_level is their effort."""
-    model_id = resolve(role)
+    model_id = resolve(role, provider)
     if provider_of(model_id) == "openai":
         effort = openai_effort(thinking_level, role)
         return model_id, _openai_side_model(model_id, effort, timeout, max_retries)

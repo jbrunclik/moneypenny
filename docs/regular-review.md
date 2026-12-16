@@ -302,9 +302,11 @@ hold per-person numbers; the repo is public).
   - stops (`stopped_by`), tool errors (`tool_errors` non-empty), and
     fallbacks (`messages.model_fallback` set) as shares of turns;
   - retries: `Transient error, retrying` journal lines per day;
-    regenerations: `Conversation truncated` lines with `inclusive` false per
-    turn;
-  - grounding: the share of `Grounding check` lines with unsupported claims.
+    regenerations: `Regenerate replaced the reply` lines per turn (the client
+    stopped truncating for them on Nov 19 2026);
+  - grounding: the share of `Grounding check` lines with unsupported claims,
+    and `Grounding check failed` lines (unchecked answers), by `provider` (from
+    Dec 16 2026).
   The `Chat turn completed and saved` journal lines carry `model` and
   `provider` for joining journal-only numbers. A provider clearly dearer or
   slower for no better answers (and no complaints when the family is asked) is
@@ -326,7 +328,7 @@ hold per-person numbers; the repo is public).
   answered chat turn over the window (rows in chats now anonymous left out -
   join `conversations`, `anonymous_mode = 0`), by `model` (so provider) and `reason`,
   interactive turns and `job_run` apart, next to Regenerate per turn
-  (`Conversation truncated` lines). Read the `other` notes in the database
+  (`Regenerate replaced the reply` lines). Read the `other` notes in the database
   for causes; quote at most a line of any in the report. Near zero downs
   means unused, not perfect - ask the family before reading it as quality.
 - Grounding verdict mix: the `Grounding check` journal lines

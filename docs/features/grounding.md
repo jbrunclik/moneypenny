@@ -51,7 +51,9 @@ and stores the verdicts as annotations beside the unchanged text. Design:
   ones (an equal split cut long `fetch_url` pages the model had read). Claims
   earlier replies verified come before the snippets in the unnumbered text.
 - **Verifier**: one structured call (`GroundingVerdict`, temperature 0 on Gemini) to
-  the `light` role ([model-providers.md](model-providers.md)), prompt in
+  the `light` role, on Gemini for both providers' answers
+  ([why](#openai-answers-went-unchecked-dec-9-16-2026); the active provider
+  only without a `GEMINI_API_KEY`), prompt in
   [grounding.py](../../src/agent/prompt_texts/grounding.py). Inputs: the
   numbered sources, the answer, and known facts (`known_facts()`: today's
   date, the user's message, the images and PDFs attached to it
@@ -249,3 +251,15 @@ Verifier variants tried:
   come back `not_found`. A prompt rule marking them `partial` did nothing on Lite (0/5,
   two wordings); 3.8 Flash got 3/3 in 18-31 s (Lite 1-2.5 s), at low thinking about half
   in 6-11 s, near the 10 s timeout. Made-up prices stayed flagged in every variant.
+
+W49-50 read 63% and 61% (52 and 41 answers), too few to act on and skewed by the
+timeouts below.
+
+### OpenAI answers went unchecked (Dec 9-16 2026)
+
+With OpenAI active the check ran on GPT-6 Luna, and 68 checks hit the 10 s timeout. It
+fails open, so those answers looked like checked ones without marks. Six live calls per
+setting on ~49k characters: medium effort (the role's) median 31 s, 5 of 6 over 10 s;
+low effort median 9 s, 3 of 6 over, usually with fewer unsupported claims found. Gemini
+Lite's production median is 1.6 s. So Lite checks both providers' answers, which also
+gives them the same judge. Both log lines carry `provider`: the one that answered.

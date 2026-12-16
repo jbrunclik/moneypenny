@@ -27,8 +27,10 @@ from src.agent.tools.delegate import in_delegate_run
 from src.config import Config
 from src.constants import GEMINI_MIN_REQUEST_DEADLINE_SECONDS
 from src.db.models.dataclasses import ClaimAnnotation, GroundingSummary
+from src.services.model_provider import active_provider
 from src.utils.clock import local_today, to_local, utc_now
 from src.utils.logging import get_logger
+from src.utils.model_roles import Provider
 
 logger = get_logger(__name__)
 
@@ -225,6 +227,14 @@ def _today() -> date:
     return local_today()
 
 
+def _verifier_provider() -> Provider | None:
+    """Gemini checks both providers' answers: OpenAI's light model needs ~30 s
+    at medium effort (9 s at low, missing more) against Lite's 1.6 s, so most
+    OpenAI answers went out unchecked (Dec 2026). None = the active provider,
+    for a setup without a Gemini key."""
+    return "gemini" if Config.provider_credentials_ok("gemini") else None
+
+
 def _run_verifier(
     answer: str,
     sources: str,
@@ -240,6 +250,7 @@ def _run_verifier(
         temperature=0,
         timeout=max(timeout, GEMINI_MIN_REQUEST_DEADLINE_SECONDS),
         max_retries=0,
+        provider=_verifier_provider(),
     )
     structured = model.with_structured_output(GroundingVerdict, include_raw=True)
     prompt = GROUNDING_CHECK_PROMPT.format(
@@ -362,13 +373,18 @@ def check_grounding_pages(
     available = sum(len(p.text) for p in pages) + len(uncited)
     started = time.monotonic()
     timeout = timeout_seconds or Config.GROUNDING_CHECK_TIMEOUT_SECONDS
+    # Whose answer it is, for the per-provider review (not who checks it)
+    provider: Provider | None = None
     try:
+        provider = active_provider()
         verdict, usage = _run_verifier(
             answer, sources, known, images=images, timeout_seconds=timeout
         )
     except Exception:
         logger.warning(
-            "Grounding check failed", exc_info=True, extra={"source_chars": len(sources)}
+            "Grounding check failed",
+            exc_info=True,
+            extra={"source_chars": len(sources), "provider": provider},
         )
         return GroundingOutcome()
     claims = (verdict.unsupported + verdict.supported) if verdict else []
@@ -389,6 +405,7 @@ def check_grounding_pages(
             "capped": available > max_source_chars,
             "duration_ms": round((time.monotonic() - started) * 1000),
             "parsed": verdict is not None,
+            "provider": provider,
         },
     )
     summary = summarize(len(pages)) if annotations else None
