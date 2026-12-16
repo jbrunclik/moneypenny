@@ -355,8 +355,8 @@ class Config:
         # Terra. Long context (bigger prompts) costs 2x; not modelled.
         "gpt-6.1-terra": {"input": 1.00, "cached_input": 0.05, "cache_write": 1.25, "output": 5.00},
         "gpt-6.2-sol": {"input": 2.00, "cached_input": 0.10, "cache_write": 2.50, "output": 10.00},
-        # PLACEHOLDER: GPT-6.2 Astra's rates. Azure listed no 6.3 price on
-        # Dec 16 2026 (TODO.md: "Set GPT-6.3 Astra's real price")
+        # Microsoft's Foundry launch post (Dec 15 2026), same as GPT-6.2 Astra;
+        # the Azure Retail Prices API had no 6.3 meters yet on Dec 16 2026
         "gpt-6.3-astra": {
             "input": 8.00,
             "cached_input": 0.40,

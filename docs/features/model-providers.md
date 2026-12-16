@@ -130,10 +130,10 @@ production `.env`, never in the repo.
   and logs `Reply cut short by the provider`; a Responses `refusal` block counts
   as reply text.
 - **Cost**: prices from the Azure Retail Prices API (Global Standard, dated in
-  `MODEL_PRICING`). GPT-6.3 Astra (Advanced since Dec 16 2026) runs on GPT-6.2
-  Astra's rates as a placeholder: Azure had published no price for it, so its
-  recorded costs, and the turn cost ceiling and spend warning that use them, are
-  estimates until TODO.md's price item is done. Cache writes bill at 1.25x input. Flex exists for
+  `MODEL_PRICING`). GPT-6.3 Astra (Advanced since Dec 16 2026) costs the same as
+  GPT-6.2 Astra; its rates come from Microsoft's
+  [launch post](https://techcommunity.microsoft.com/blog/azure-ai-foundry-blog/gpt-6-3-astra-is-broadly-available-in-microsoft-foundry/4582566),
+  which came out before the price API listed it. Cache writes bill at 1.25x input. Flex exists for
   Sol/Astra/Luna but not Terra, so standard-role side calls run at full
   price on OpenAI.
 
