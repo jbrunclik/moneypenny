@@ -135,7 +135,6 @@ describe('setupEventListeners', () => {
     document.body.innerHTML = `<main id="root">
       <button id="new-chat-btn"></button>
       <button id="menu-btn"></button>
-      <nav id="sidebar-nav"></nav>
       <div id="conversations-list"></div>
       <div id="messages"></div>
       <div id="user-info">
@@ -211,7 +210,7 @@ describe('setupEventListeners', () => {
       ['sports-entry', m.navigateToSports],
       ['language-entry', m.navigateToLanguage],
     ])('the %s opens its view and lets the click through', (cls, open) => {
-      const nav = document.getElementById('sidebar-nav') as HTMLElement;
+      const nav = document.getElementById('conversations-list') as HTMLElement;
       click(nav.appendChild(el(`<div class="nav-entry ${cls}"><span>x</span></div>`)).firstElementChild as Element);
       expect(m.resetSwipeStates).toHaveBeenCalled();
       expect(open).toHaveBeenCalled();

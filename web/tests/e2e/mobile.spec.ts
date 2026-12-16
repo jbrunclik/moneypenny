@@ -114,6 +114,32 @@ test.describe('Mobile - iPhone', () => {
     await expect(page.locator('.welcome-message')).toBeVisible();
   });
 
+  test('the sidebar leaves the height to the chats, and search opens beside New chat', async ({ page }) => {
+    await page.goto('/');
+    await appReady(page);
+    await page.click('#menu-btn');
+    const places = page.locator('#conversations-list > #sidebar-nav');
+    await expect(places).toBeVisible();
+    // One row of places, every name in full
+    expect((await places.boundingBox())!.height).toBeLessThan(80);
+    const cut = await places.locator('.nav-entry-label').evaluateAll((labels) => labels.filter((l) => l.scrollWidth > l.clientWidth + 1).length);
+    expect(cut).toBe(0);
+
+    const search = page.locator('#search-container');
+    expect((await search.boundingBox())!.width).toBeLessThan(50);
+    await page.click('#search-input');
+    await expect(page.locator('#search-input')).toBeFocused();
+    await expect(page.locator('.sidebar-brand')).toBeHidden();
+    await expect(page.locator('#new-chat-btn')).toBeVisible();
+    expect((await search.boundingBox())!.width).toBeGreaterThan(200);
+    // Typing and deleting leaves a way out
+    await page.fill('#search-input', 'x');
+    await page.fill('#search-input', '');
+    await page.click('.search-clear-btn');
+    await expect(page.locator('.sidebar-brand')).toBeVisible();
+    await expect(places).toBeVisible();
+  });
+
   test('a deleted conversation can be restored from the trash', async ({ page }) => {
     await page.goto('/');
     await appReady(page);

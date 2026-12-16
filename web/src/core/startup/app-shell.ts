@@ -44,7 +44,7 @@ function iconTextButton(attributes: Record<string, string>, icon: IconHtml, labe
   return el('button', attributes, [iconNodes(icon), label]);
 }
 
-/** The sidebar: brand, New Chat, selection bar, search, list, user info. */
+/** The sidebar: brand with search and New chat, selection bar, list, user info. */
 function sidebar(): HTMLElement {
   return el('aside', { id: 'sidebar', class: 'sidebar' }, [
     el('div', { class: 'sidebar-header' }, [
@@ -52,18 +52,18 @@ function sidebar(): HTMLElement {
         el('img', { class: 'sidebar-logo', src: '/static/icon-192.png', alt: '', width: '28', height: '28' }),
         el('h1', {}, [APP_NAME]),
       ]),
-      el('button', { id: 'new-chat-btn', type: 'button', class: 'nav-entry nav-entry--new' }, [
-        createIconElement('nav-entry-icon', PLUS_ICON),
-        el('span', { class: 'nav-entry-label' }, ['New Chat']),
-      ]),
+      // An icon until it has the focus, then in the brand's place (sidebar.css)
+      el('div', { id: 'search-container', class: 'search-container' }),
+      createIconButton(
+        { id: 'new-chat-btn', type: 'button', class: 'sidebar-new-chat', 'aria-label': 'New chat', title: 'New chat' },
+        PLUS_ICON
+      ),
     ]),
     el('div', { id: 'selection-bar', class: 'selection-bar hidden', role: 'toolbar', 'aria-label': 'Select chats' }, [
       el('button', { id: 'selection-cancel', type: 'button', class: 'selection-bar-btn' }, ['Cancel']),
       el('span', { class: 'selection-count', 'aria-live': 'polite' }, ['0 selected']),
       el('button', { id: 'selection-all', type: 'button', class: 'selection-bar-btn' }, ['Select all']),
     ]),
-    el('div', { id: 'search-container', class: 'search-container' }),
-    el('nav', { id: 'sidebar-nav', class: 'sidebar-nav hidden', 'aria-label': 'Places' }),
     el('div', { id: 'conversations-list', class: 'conversations-list' }),
     el('div', { class: 'sidebar-footer' }, [el('div', { id: 'user-info', class: 'user-info' })]),
     el('div', { id: 'selection-footer', class: 'selection-footer hidden' }, [

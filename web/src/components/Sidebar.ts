@@ -46,12 +46,13 @@ function shouldShowPlanner(user: User | null): boolean {
 
 const el = createElement;
 
-/** A row in the list of places (planner, agents, sports, language): icon, label, extras. */
-function navEntry(name: string, label: string, icon: IconHtml, isActive: boolean, title: string, extras: HTMLElement[] = []): HTMLElement {
+/** A place (planner, agents, sports, language): its icon, with any badges on it, over its label. */
+function navEntry(name: string, label: string, icon: IconHtml, isActive: boolean, title: string, badges: HTMLElement[] = []): HTMLElement {
+  const symbol = createIconElement('nav-entry-icon', icon);
+  symbol.append(...badges);
   return el('div', { class: `nav-entry ${name}-entry ${isActive ? 'active' : ''}`, 'data-route': name, title, role: 'button', tabindex: '0' }, [
-    createIconElement('nav-entry-icon', icon),
+    symbol,
     el('span', { class: 'nav-entry-label' }, [label]),
-    ...extras,
   ]);
 }
 
@@ -156,19 +157,10 @@ function navEntries(): HTMLElement[] {
   ].filter((entry): entry is HTMLElement => !!entry);
 }
 
-/**
- * Draw the list of places above the chats (outside their scroller, so it
- * stays in view). Skips the DOM write when nothing changed, like the list.
- */
-function renderNav(visible: boolean): void {
-  const container = getElementById<HTMLElement>('sidebar-nav');
-  if (!container) return;
-  watchListPresses(container);
+/** The places as the list's first row: they scroll away with the chats. */
+function placesNav(): HTMLElement[] {
   const entries = navEntries();
-  container.classList.toggle('hidden', !visible || entries.length === 0);
-  const unchanged =
-    entries.length === container.children.length && entries.every((entry, i) => entry.isEqualNode(container.children[i] ?? null));
-  if (!unchanged) container.replaceChildren(...entries);
+  return entries.length > 0 ? [el('nav', { id: 'sidebar-nav', class: 'sidebar-nav', 'aria-label': 'Places' }, entries)] : [];
 }
 
 function groupLabel(text: string): HTMLElement {
@@ -303,9 +295,7 @@ export function renderConversationsList(): void {
   if (holdRenderWhilePressed(renderConversationsList)) return;
 
   // Search results, the archive and the trash use the whole height
-  const alternate = renderAlternateList(container);
-  renderNav(!alternate);
-  if (alternate) {
+  if (renderAlternateList(container)) {
     lastRenderedList = null;
     return;
   }
@@ -323,6 +313,7 @@ export function renderConversationsList(): void {
   if (isLoading && conversations.length === 0) {
     lastRenderedList = null;
     container.replaceChildren(
+      ...placesNav(),
       el('div', { class: 'conversations-loading' }, [
         el('div', { class: 'conversation-skeleton' }),
         el('div', { class: 'conversation-skeleton' }),
@@ -335,6 +326,7 @@ export function renderConversationsList(): void {
   if (conversations.length === 0) {
     lastRenderedList = null;
     container.replaceChildren(
+      ...placesNav(),
       ...projectGroup(conversations),
       el('div', { class: 'conversations-empty' }, [
         el('p', {}, ['No conversations yet']),
@@ -346,6 +338,7 @@ export function renderConversationsList(): void {
 
   const list = document.createDocumentFragment();
   list.append(
+    ...placesNav(),
     ...projectGroup(conversations),
     ...conversationGroups(conversations),
     // Loading indicator for "load more" if there are more pages

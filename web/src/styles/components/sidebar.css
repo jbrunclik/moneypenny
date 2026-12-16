@@ -9,84 +9,99 @@
 */
 
 /* ----------------------------------------
-   Places: one full-width row each, above the chats
+   New chat, beside the brand
+   ---------------------------------------- */
+
+.sidebar-new-chat {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    border-radius: var(--radius-md);
+    /* Stands out by its colour alone: solid accent stays with send and the
+       user's bubble */
+    color: var(--accent-text);
+    cursor: pointer;
+    transition: background-color var(--transition-fast);
+}
+
+.sidebar-new-chat svg {
+    width: 22px;
+    height: 22px;
+}
+
+/* ----------------------------------------
+   Places: one row of icons with their names, scrolling with the chats
    ---------------------------------------- */
 
 .sidebar-nav {
     display: flex;
-    flex-direction: column;
-    flex-shrink: 0;
-    padding: 0 var(--space-2) var(--space-2);
-}
-
-.sidebar-nav.hidden {
-    display: none;
+    margin: 0 calc(-1 * var(--space-2)) var(--space-1);
+    padding: 0 var(--space-1) var(--space-1);
+    border-bottom: 1px solid var(--border);
 }
 
 .nav-entry {
+    flex: 1 1 auto;
     display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: var(--space-3);
-    width: 100%;
-    min-height: 40px;
-    padding: 0 var(--space-3);
-    background: transparent;
-    border: none;
+    justify-content: center;
+    gap: var(--space-1);
+    min-width: 44px;
+    height: 56px;
     border-radius: var(--radius-md);
     color: var(--text-primary);
-    font: inherit;
-    font-size: var(--font-size-ui);
+    font-size: var(--font-size-xs);
     font-weight: 500;
-    text-align: left;
+    white-space: nowrap;
     cursor: pointer;
     transition: background-color var(--transition-fast);
     -webkit-tap-highlight-color: var(--white-a10);
 }
 
+/* The badges sit on the icon, so they never take the label's width */
 .nav-entry-icon {
+    position: relative;
     display: inline-flex;
-    flex-shrink: 0;
     color: var(--text-secondary);
 }
 
 .nav-entry-icon svg {
-    width: 18px;
-    height: 18px;
+    width: 20px;
+    height: 20px;
 }
 
-.nav-entry-label {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-/* New Chat stands out by its colour alone: a tint marks the open place. Solid
-   accent stays with send and the user's bubble */
-.nav-entry--new,
-.nav-entry--new .nav-entry-icon {
-    color: var(--accent-text);
-}
-
-/* The open place or chat (an open project: projects.css): tinted, with a mark on its edge */
-#app:has(.welcome-message) .nav-entry--new,
-.nav-entry.active,
+/* The open chat (an open project: projects.css): tinted, with a mark on its edge */
 .conversation-item-wrapper.active .conversation-item {
     background-color: var(--accent-muted);
     box-shadow: inset 3px 0 0 var(--accent);
 }
 
+/* The open place: the same tint, its icon and name in the accent */
+#app:has(.welcome-message) .sidebar-new-chat,
+.nav-entry.active {
+    background-color: var(--accent-muted);
+}
+
+.nav-entry.active,
 .nav-entry.active .nav-entry-icon {
     color: var(--accent-text);
 }
 
 @media (hover: hover) {
+    .sidebar-new-chat:hover,
     .nav-entry:not(.active):hover {
         background-color: var(--bg-hover);
     }
 }
 
+.sidebar-new-chat:focus-visible,
 .nav-entry:focus-visible,
 .sidebar-section-toggle:focus-visible,
 .sidebar-section-add:focus-visible {
@@ -95,28 +110,9 @@
 }
 
 @media (pointer: coarse) {
-    .nav-entry {
-        min-height: 44px;
-    }
-}
-
-/* A phone on its side: the places become one row of icons (each has its title)
-   and the brand goes, so the chats keep some height */
-@media (max-height: 480px) {
-    .sidebar-nav {
-        flex-direction: row;
-    }
-
-    .sidebar-nav .nav-entry {
-        flex: 1;
-        gap: var(--space-1);
-        justify-content: center;
-        padding: 0;
-    }
-
-    .sidebar-nav .nav-entry-label,
-    .sidebar-brand {
-        display: none;
+    .sidebar-new-chat {
+        width: 44px;
+        height: 44px;
     }
 }
 
@@ -201,9 +197,7 @@
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: var(--space-2);
-    /* Only this part scrolls: rules mark its two edges */
-    border-top: 1px solid var(--border);
+    padding: 0 var(--space-2) var(--space-2);
     -webkit-overflow-scrolling: touch;
 }
 
@@ -727,9 +721,59 @@
    Search Container & Input
    ---------------------------------------- */
 
+/* At rest only the icon shows, over the input, so a tap anywhere on it lands in
+   the input (iOS opens the keyboard only for a direct tap). In use it takes
+   the brand's place; New chat stays, as results stay open after a pick. */
 .search-container {
-    flex-shrink: 0;
-    padding: 0 var(--space-2) var(--space-1);
+    flex: 0 0 40px;
+    min-width: 0;
+}
+
+.search-container.in-use {
+    flex: 1;
+    margin-right: var(--space-2);
+}
+
+.sidebar-header:has(> .search-container.in-use) .sidebar-brand {
+    display: none;
+}
+
+.search-container:not(.in-use) {
+    .search-input {
+        padding: 0;
+        background-color: transparent;
+        color: transparent;
+        cursor: pointer;
+    }
+
+    .search-input:hover {
+        background-color: var(--bg-hover);
+    }
+
+    .search-input::placeholder {
+        color: transparent;
+    }
+
+    .search-icon {
+        left: 0;
+        right: 0;
+        color: var(--text-secondary);
+    }
+
+    .search-icon svg {
+        width: 20px;
+        height: 20px;
+    }
+}
+
+@media (pointer: coarse) {
+    .search-container {
+        flex-basis: 44px;
+    }
+
+    .search-input {
+        min-height: 44px;
+    }
 }
 
 .search-input-wrapper {
@@ -1118,7 +1162,6 @@
 }
 
 .sidebar.selecting .sidebar-header,
-.sidebar.selecting #search-container,
 .sidebar.selecting .sidebar-footer,
 .sidebar.selecting .sidebar-nav,
 .sidebar.selecting .conversation-actions,

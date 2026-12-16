@@ -89,7 +89,7 @@ describe('Sidebar', () => {
     document.body.innerHTML = `
       <div id="app">
         <aside id="sidebar">
-          <nav id="sidebar-nav"></nav><div id="conversations-list"></div>
+          <div id="conversations-list"></div>
           <div id="user-info"></div>
         </aside>
       </div>
@@ -849,7 +849,7 @@ describe('Sidebar', () => {
 describe('sidebar message previews toggle', () => {
   beforeEach(() => {
     localStorage.clear();
-    document.body.innerHTML = '<nav id="sidebar-nav"></nav><div id="conversations-list"></div>';
+    document.body.innerHTML = '<div id="conversations-list"></div>';
     useStore.setState({
       conversations: [
         {
@@ -906,21 +906,20 @@ describe('Sidebar list layout', () => {
   };
 
   beforeEach(() => {
-    document.body.innerHTML = '<nav id="sidebar-nav"></nav><div id="conversations-list"></div>';
+    document.body.innerHTML = '<div id="conversations-list"></div>';
     resetStore();
   });
 
-  const nav = (): HTMLElement => document.getElementById('sidebar-nav') as HTMLElement;
+  const nav = (): HTMLElement | null => document.querySelector('#conversations-list > #sidebar-nav:first-child');
 
   it('shows the list of places only to a signed-in user, with the planner once connected', () => {
     useStore.setState({ conversations: [conv('a')] });
     renderConversationsList();
-    expect(nav().classList.contains('hidden')).toBe(true);
+    expect(nav()).toBeNull();
 
     useStore.setState({ user: createUser() });
     renderConversationsList();
-    const row = nav();
-    expect(row.classList.contains('hidden')).toBe(false);
+    const row = nav() as HTMLElement;
     expect(row.querySelector('.planner-entry')).toBeNull();
     expect(row.querySelector('.agents-entry')).not.toBeNull();
     expect(row.querySelector('.sports-entry')).not.toBeNull();
@@ -928,7 +927,7 @@ describe('Sidebar list layout', () => {
 
     useStore.setState({ user: { ...createUser(), todoist_connected: true } });
     renderConversationsList();
-    expect(nav().querySelector('.planner-entry')).not.toBeNull();
+    expect(nav()?.querySelector('.planner-entry')).not.toBeNull();
   });
 
   it('draws the nav row of the list kept on the device before sign-in finishes', () => {
@@ -937,14 +936,13 @@ describe('Sidebar list layout', () => {
     useStore.setState({ conversations: [conv('a')], isLoading: true });
     showCachedNav({ planner: true });
     renderConversationsList();
-    const row = nav();
-    expect(row.classList.contains('hidden')).toBe(false);
+    const row = nav() as HTMLElement;
     expect(row.querySelector('.planner-entry')).not.toBeNull();
     expect(row.querySelector('.agents-entry')).not.toBeNull();
     expect(document.querySelector('[data-conv-id="a"]')).not.toBeNull();
     clearListCache();
     renderConversationsList();
-    expect(nav().classList.contains('hidden')).toBe(true);
+    expect(nav()).toBeNull();
   });
 
   it('puts pinned conversations in their own group first', () => {
@@ -1016,13 +1014,13 @@ describe('Sidebar list layout', () => {
   it('hides the places while the archive takes the whole height', () => {
     useStore.setState({ user: createUser(), conversations: [conv('a')] });
     renderConversationsList();
-    expect(nav().classList.contains('hidden')).toBe(false);
+    expect(nav()).not.toBeNull();
     useStore.setState({ isArchiveView: true });
     renderConversationsList();
-    expect(nav().classList.contains('hidden')).toBe(true);
+    expect(nav()).toBeNull();
     useStore.setState({ isArchiveView: false });
     renderConversationsList();
-    expect(nav().classList.contains('hidden')).toBe(false);
+    expect(nav()).not.toBeNull();
   });
 
   it('marks one place at a time, and none once a chat opens', () => {

@@ -87,7 +87,7 @@ plus a translucent `-900` badge background), `--color-info-500`, and the theme-a
 
 **Accent discipline** (Oct 2026): solid `--accent` is for the primary signals - send and
 the user's bubble (plus a view's main create button). Secondary brand surfaces such as the
-sidebar New Chat (`.nav-entry--new`) stay tinted (`--accent-text`, `--accent-muted`
+sidebar New Chat (`.sidebar-new-chat`) stay tinted (`--accent-text`, `--accent-muted`
 when current), so nothing competes with the composer.
 
 **Glass materials** (`--glass-bg`, `--glass-bg-strong` for toasts and floating buttons,

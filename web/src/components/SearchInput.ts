@@ -49,12 +49,9 @@ function renderSearchInput(): void {
 
   const { searchQuery, isSearchActive } = useStore.getState();
 
-  // Show clear button when search is active (even with empty query) so mobile users can exit
-  const showClearBtn = isSearchActive || searchQuery;
-
   const clearBtn = createElement('button', {
     type: 'button',
-    class: `search-clear-btn ${showClearBtn ? '' : 'hidden'}`,
+    class: 'search-clear-btn',
     'aria-label': 'Clear search',
   });
   setIcon(clearBtn, CLOSE_ICON);
@@ -65,7 +62,9 @@ function renderSearchInput(): void {
         type: 'text',
         id: 'search-input',
         class: 'search-input',
-        placeholder: 'Search conversations...',
+        placeholder: 'Search chats',
+        'aria-label': 'Search conversations',
+        title: 'Search conversations',
         value: searchQuery,
         autocomplete: 'off',
         spellcheck: 'false',
@@ -73,6 +72,17 @@ function renderSearchInput(): void {
       clearBtn,
     ])
   );
+  showInUse(isSearchActive || !!searchQuery);
+}
+
+/**
+ * While search is on (even with an empty query) the box takes the brand's
+ * place and shows the clear button, the way out on a phone. A class, not
+ * :focus-within: in WebKit the box closed under the pointer pressing Clear.
+ */
+function showInUse(inUse: boolean): void {
+  getElementById('search-container')?.classList.toggle('in-use', inUse);
+  document.querySelector('.search-clear-btn')?.classList.toggle('hidden', !inUse);
 }
 
 /**
@@ -86,12 +96,6 @@ function handleInput(event: Event): void {
 
   // Update store immediately for UI responsiveness
   useStore.getState().setSearchQuery(query);
-
-  // Show/hide clear button
-  const clearBtn = document.querySelector('.search-clear-btn');
-  if (clearBtn) {
-    clearBtn.classList.toggle('hidden', !query);
-  }
 
   // Debounce the actual search
   if (debounceTimeout) {
@@ -159,9 +163,7 @@ function handleFocus(event: FocusEvent): void {
 
   useStore.getState().activateSearch();
 
-  // Show clear button so user can exit search mode
-  const clearBtn = document.querySelector('.search-clear-btn');
-  clearBtn?.classList.remove('hidden');
+  showInUse(true);
 
   log.debug('Search activated');
 }
@@ -286,9 +288,7 @@ export function clearSearch(): void {
     input.value = '';
   }
 
-  // Hide clear button
-  const clearBtn = document.querySelector('.search-clear-btn');
-  clearBtn?.classList.add('hidden');
+  showInUse(false);
 
   log.debug('Search cleared');
 }

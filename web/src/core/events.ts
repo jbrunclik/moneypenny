@@ -431,13 +431,11 @@ export function setupEventListeners(): void {
     }
   });
 
-  // The list of places and the chats under it
-  for (const id of ['sidebar-nav', 'conversations-list']) {
-    getElementById(id)?.addEventListener('keydown', handleConversationListKeydown);
-    getElementById(id)?.addEventListener('click', (e) => {
-      runClickAction(CONVERSATION_LIST_ACTIONS, e);
-    });
-  }
+  // The list: places, projects and chats
+  getElementById('conversations-list')?.addEventListener('keydown', handleConversationListKeydown);
+  getElementById('conversations-list')?.addEventListener('click', (e) => {
+    runClickAction(CONVERSATION_LIST_ACTIONS, e);
+  });
 
   // A project page lists its chats with the sidebar's rows: same actions
   getElementById('messages')?.addEventListener('click', (e) => {

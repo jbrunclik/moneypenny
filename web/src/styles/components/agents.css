@@ -6,15 +6,23 @@
 */
 
 /* ----------------------------------------
-   The sidebar's Agents row: its badge and error dot
+   The sidebar's Agents place: its count and error dot, on the icon's corners
    ---------------------------------------- */
+
+.agents-entry :is(.waiting-badge, .unread-badge) {
+    position: absolute;
+    top: -5px;
+    left: 14px;
+    min-width: 16px;
+    height: 16px;
+    margin: 0;
+    line-height: 1;
+}
 
 .agents-entry .waiting-badge {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 18px;
-    height: 18px;
     padding: 0 var(--space-1);
     font-size: var(--font-size-xs);
     font-weight: 600;
@@ -26,6 +34,9 @@
 }
 
 .agents-entry .error-indicator {
+    position: absolute;
+    top: 0;
+    left: -8px;
     width: 8px;
     height: 8px;
     background: var(--color-error-500);

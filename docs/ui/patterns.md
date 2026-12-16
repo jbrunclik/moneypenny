@@ -172,13 +172,19 @@ For creating new items, use an overlay modal (not a separate page):
 ### Sidebar
 
 On desktop an inset glass panel, level with the floating top bar; on phones a drawer.
-Top to bottom: brand, New Chat, search, the list of places, the chats, the user menu.
+Top to bottom: brand with search and New chat, the list (places, projects, chats), the
+user menu. The chats get the height: full-width rows for the places left room for five
+chats on a phone (Dec 2026).
 
-- **Places** (`#sidebar-nav`, `.nav-entry`): planner, agents, sports and language, one
-  full-width row each. They sit outside the chats' scroller, so only the chats scroll.
-  Search results, the archive, the trash and selection mode hide them to use the height.
-- **Open place, project or chat**: `--accent-muted` with a 3px accent mark on the edge.
-  Nothing else in the sidebar is tinted, so it is the only highlight.
+- **Places** (`#sidebar-nav`, `.nav-entry`): planner, agents, sports and language, an icon
+  over its name in one row. They are the list's first row and scroll away with the chats;
+  search results, the archive, the trash and selection mode don't draw them. Badges sit on
+  the icon's corners, never beside the label, which they once cut to "A...".
+- **Search** (`#search-container`) is an icon over the real input, so a tap focuses it
+  directly (iOS opens the keyboard only then). While search is on it takes the brand's
+  place; New chat stays, because results stay open after a pick.
+- **Open place, project or chat**: `--accent-muted`; projects and chats add a 3px accent
+  mark on the edge. Nothing else in the sidebar is tinted, so it is the only highlight.
 - **Projects** fold under their heading (`sidebar_projects_folded`, per device). Folded,
   the heading carries the unread dot.
 - **Chat rows**: hovering shows one More button where the time is; the time keeps its room,

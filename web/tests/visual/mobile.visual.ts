@@ -266,10 +266,12 @@ test.describe('Visual: Mobile Interactions', () => {
     // The short reply settles above the composer: bottom-aligned by a
     // fractional margin (subpixel offsets differ run to run) under the
     // composer's fade gradient. The table is the subject here - top-align the
-    // list and hide the composer for a pixel-stable capture.
+    // list and hide the composer for a pixel-stable capture. Whole-pixel line
+    // and row heights: fractional ones moved the last row's text between runs.
     await page.addStyleTag({
       content:
-        '.input-area { visibility: hidden !important; } .messages > .message:first-child { margin-top: 0 !important; }',
+        '.input-area { visibility: hidden !important; } .messages > .message:first-child { margin-top: 0 !important; }' +
+        ' .message.assistant p { line-height: 26px !important; } .message.assistant tr { height: 40px; }',
     });
     await pageSettled(page);
 
