@@ -206,7 +206,7 @@ test.describe('Visual: Planner Dashboard - Desktop', () => {
     });
 
     await page.goto('/#/planner');
-    await page.waitForSelector('.dashboard-section.overdue');
+    await page.waitForSelector('.planner-item-task');
     await pageSettled(page);
 
     await expect(page.locator('#planner-dashboard')).toHaveScreenshot('dashboard-overdue.png');
@@ -764,7 +764,7 @@ test.describe('Visual: Planner Dashboard - Desktop', () => {
     });
 
     await page.goto('/#/planner');
-    await page.waitForSelector('.planner-item.all-day');
+    await page.waitForSelector('.planner-item-event');
     await pageSettled(page);
 
     await expect(page.locator('.dashboard-day').first()).toHaveScreenshot('all-day-event.png');
