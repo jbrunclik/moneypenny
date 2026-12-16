@@ -1382,6 +1382,12 @@ a.document-name:hover {
     -webkit-overflow-scrolling: touch;
 }
 
+/* A single newline after display math is a <br>, which drew an empty line
+   between two equations in a row (the math is a block already) */
+.message-content .katex-display + br {
+    display: none;
+}
+
 .message-content-scroll-wrapper > table,
 .message-content-scroll-wrapper > pre {
     margin: 0;

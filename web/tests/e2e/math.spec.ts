@@ -28,6 +28,19 @@ test.describe('Math', () => {
     expect(scrolled.scrollLeft).toBeGreaterThan(0);
   });
 
+  test('equations on consecutive lines have one gap between them', async ({ page, request }) => {
+    const response = 'So:\n\n$$5x = 7200$$\n$$x = 1440$$\n\n$$y = 1$$';
+    await request.post('/test/set-mock-response', { data: { response } });
+    await page.goto('/');
+    await appReady(page);
+    await page.fill('#message-input', 'Solve it');
+    await page.click('#send-btn');
+    const equations = page.locator('.message.assistant:not(.streaming) .katex-display');
+    await expect(equations).toHaveCount(3, { timeout: 15000 });
+    const gap = await equations.evaluateAll(([a, b]) => b!.getBoundingClientRect().top - a!.getBoundingClientRect().bottom);
+    expect(gap).toBeLessThan(24); // one 1em margin; an empty line added about 27px
+  });
+
   for (const viewport of [
     { name: 'desktop', width: 1280, height: 800 },
     { name: 'mobile', width: 390, height: 844 },
