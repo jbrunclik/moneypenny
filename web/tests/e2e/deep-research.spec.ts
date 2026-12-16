@@ -99,7 +99,10 @@ test.describe('Deep research', () => {
     const report = page.locator('.message.assistant').last();
     await expect(report.locator('.research-chip__text')).toBeVisible({ timeout: 15000 });
 
-    await report.locator('.message-regenerate-btn').click({ force: true }); // revealed on hover
+    // Not forced: the progress panel goes just after the chip shows and the
+    // reply moves up ~230px, so a forced click (no wait for a still element)
+    // landed on empty space
+    await report.locator('.message-regenerate-btn').click();
 
     // The run (Start message and report) is gone; the card is open with the started plan
     await expect(page.locator('.research-chip')).toHaveCount(0);

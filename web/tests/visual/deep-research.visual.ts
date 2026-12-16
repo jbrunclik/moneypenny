@@ -4,7 +4,7 @@
  */
 import { test, expect } from '../global-setup';
 import type { APIRequestContext, Locator, Page } from '@playwright/test';
-import { appReady } from '../e2e/waits';
+import { appReady, scrollSettled } from '../e2e/waits';
 
 const OFFER = {
   question: 'Transfer a car registration',
@@ -108,6 +108,7 @@ test.describe('Visual: Deep research', () => {
     // A page-level clip: wait until the run is done and nothing scrolls
     await expect(page.locator('.research-chip')).toBeVisible({ timeout: 30000 });
     await row.scrollIntoViewIfNeeded();
+    await scrollSettled(page); // the finished report glides into place
     await snapPill(page, row.locator('.action-row'), 'deep-research-action-row.png');
   });
 
@@ -120,6 +121,7 @@ test.describe('Visual: Deep research', () => {
     // A page-level clip: wait until the run is done and nothing scrolls
     await expect(page.locator('.research-chip')).toBeVisible({ timeout: 30000 });
     await row.scrollIntoViewIfNeeded();
+    await scrollSettled(page); // the finished report glides into place
     await snapPill(page, row, 'deep-research-action-row-mobile.png');
   });
 

@@ -8,8 +8,7 @@ Every item with a date, in date order (add a line here when an item gets one, ho
 
 | Due | Item |
 |---|---|
-| Dec 17 | Flaky tests: drop the quiet ones |
-| Dec 18 | orjson advisories (before Monday's audit) |
+| Dec 18 | orjson: fixed release out? (not muted, the audit stays red until then) |
 | **Dec 22** | **OpenAI decision**, with the overloaded-provider cut-offs; re-measure projects |
 | ~Dec 23 | Re-measure: open loops, instructions self-tuning, program self-tuning, web search options (Web reading), memory end dates, artifact count, deep-research and question cards, log lines without a request id |
 | Jan 1 2027 | Gemini model comparison: go without Helix? |
@@ -17,6 +16,7 @@ Every item with a date, in date order (add a line here when an item gets one, ho
 | ~Jan 5 | Garmin `weight` trend; browser press / select / download |
 | ~Jan 9 | Review prompt; answer feedback use |
 | **before Jan 12** | **Gemini cache writes**: size, price, opt out (re-measure ~Jan 19) |
+| ~Jan 16 | Flaky tests: drop the quiet ones |
 | Jan 31 | Deep research: drop its re-measures if still unused |
 
 ## Agent & harness
@@ -155,11 +155,11 @@ Every item with a date, in date order (add a line here when an item gets one, ho
 
 ## Code quality & tooling
 
-- [ ] **orjson advisories, no fix released** (check by Fri Dec 18 2026) - the weekly Dependency Audit (Mondays 09:00 UTC, and any push or PR touching the locks) fails on PYSEC-2026-4403 to 4406 in orjson 3.13.0, the newest release on Dec 15 2026. Low exposure: only `langsmith` and `langgraph-sdk` pull it in; `src/` and `evals/` never import it. A fixed release: `make lock`, full gate, deploy. None: mute the four ids with `--ignore-vuln` in the audit workflow before Monday's run, and keep this item until they can be unmuted.
+- [ ] **orjson advisories, no fix released** (check by Fri Dec 18 2026) - the weekly Dependency Audit (Mondays 09:00 UTC, and any push or PR touching the locks) fails on PYSEC-2026-4403 to 4406 in orjson 3.13.0, the newest release on Dec 15 2026. Low exposure: only `langsmith` and `langgraph-sdk` pull it in; `src/` and `evals/` never import it. A fixed release: `make lock`, full gate, deploy. None: leave the audit red, do not mute the ids (Jiri, Dec 16 2026), and look again before the next Monday run. PYSEC-2026-4406 already has a fix commit upstream.
 - [ ] **Re-check log lines without a request id** (~Dec 23 2026; fixed Dec 16 2026, [logging.md](docs/logging.md#request-ids)) - in the journal since the deploy, `src.agent.*` lines with no `request_id`, by message: 0 of 'LLM requested tool calls' and 'Aged ... tool result' expected (434 of 522 and 187 of 219 in Dec 9-16 2026). Then count the turns whose results were cut.
-- [ ] **Flaky tests** (check ~Dec 17 2026; details and what to capture in [e2e-reliability.md](docs/testing/e2e-reliability.md#open-flakes)) - read CI since Nov 19 and drop each entry after a quiet month:
-  - **Quarantined E2E**: the WebKit pagination batch send with no reply (Dec 7, no trace), the Chromium deep-research Regenerate (Nov 17, needs a trace), `device-checks.spec.ts:41` and the video tap-to-load `attachments.spec.ts:412` on WebKit (Oct 31 - Nov 1), the wide-table screenshot (Oct 27; ~1 in 20 under load). WebKit `page.goto` stalls pass the flaky gate by signature.
-  - **"does not scroll back to bottom when image loads while user is scrolled up"** (failed twice Nov 23: 42 px from the bottom against > 50; not in 132 runs since) - the assertion attaches the scroll log: on the next failure read whether the content shrank or something scrolled, and which caller moved `#messages`.
+- [ ] **Flaky tests** (check ~Jan 16 2027; details and what to capture in [e2e-reliability.md](docs/testing/e2e-reliability.md#open-flakes)) - read the flaky gate's lines in CI since Dec 16 (`quarantined:` ones too) and drop each entry after a quiet month:
+  - **Quarantined**: WebKit's centred chevron (Nov 25), the two PDF chunk-reload specs on WebKit (~1 in 120 locally). Not quarantined: the WebKit pagination batch send with no reply (Dec 7, no trace).
+  - **The visual job has no flaky gate**: the new-program modal and the wide table each retried in 4 of 103 runs. Read the modal's diff (kept on every run since Dec 16), fix both, then run `flaky-gate.ts` on that job too.
   - **`test_consumed_steering_is_not_flagged`** (once, Dec 11, under xdist; 5/5 alone) - the interjection was saved after the reply. On a second failure, read how the two get their order (`created_at` tie or placeholder time) before calling it a test-only race.
 - [ ] **Gap analysis, Oct 25 2026** (from the six audits; fixed the same day: `escapeHtml` left quotes unescaped in attributes, unescaped attachment attributes, a dead inline `onclick`, exception text returned by AI assist, untested AI-assist routes, 18 dead backend functions, 19 dead and drifted frontend settings, two dialogs without a focus trap). Open, most valuable first:
   - Ops: backups share the server's disk (see the off-site item).

@@ -883,7 +883,9 @@ test.describe('Scroll to bottom behavior', () => {
     // Send the message with the image
     await page.fill('#message-input', 'Message with image');
     await page.click('#send-btn');
-    await page.waitForSelector('.message.assistant:not(.streaming) >> nth=5', { timeout: 20000 });
+    // The seventh reply: waiting for the sixth (already there) measured the
+    // list mid-turn, and under load it shrank 50px before the last check
+    await page.waitForSelector('.message.assistant:not(.streaming) >> nth=6', { timeout: 20000 });
 
     const messagesContainer = page.locator('#messages');
 
