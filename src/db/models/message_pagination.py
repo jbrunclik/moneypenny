@@ -257,7 +257,7 @@ class MessagePaginationMixin:
     ) -> list[tuple[datetime, str, str | None]]:
         """The user's latest messages in ordinary chats, newest first: when, the
         text, and the assistant reply just before it (what it answered). Ordinary:
-        not a program, agent, planner, What's new, standing or anonymous chat."""
+        typed by the user (not app-sent), and not a program, agent, planner, What's new, standing or anonymous chat."""
         with self._pool.get_connection() as conn:
             rows = self._execute_with_timing(
                 conn,
@@ -268,6 +268,7 @@ class MessagePaginationMixin:
                             ORDER BY a.created_at DESC LIMIT 1) AS reply
                    FROM messages m JOIN conversations c ON c.id = m.conversation_id
                    WHERE c.user_id = ? AND m.role = 'user' AND c.deleted_at IS NULL
+                     AND m.action IS NULL
                      AND c.is_planning = 0 AND c.is_agent = 0 AND c.is_sports = 0
                      AND c.is_language = 0 AND c.is_whats_new = 0
                      AND c.anonymous_mode = 0 AND c.standing_type IS NULL

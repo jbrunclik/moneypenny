@@ -447,29 +447,38 @@
     color: var(--accent-hover);
 }
 
-.action-row__source {
-    /* One word space before the "·", like the separators inside the text */
-    margin-left: 0.25em;
-}
-
 .action-row__icon svg {
     width: 14px;
     height: 14px;
 }
 
-/* The separator wraps with the link, never dangling at a line end */
-.action-row__source::before {
-    content: "· ";
-    color: var(--text-muted);
-}
-
-.action-row__source {
+.action-row__link {
+    /* One word space before the "·", like the separators inside the text */
+    margin-left: 0.25em;
     padding: 0;
     border: 0;
     background: transparent;
     color: var(--accent-hover);
     font: inherit;
     cursor: pointer;
+}
+
+/* The separator wraps with the link, never dangling at a line end */
+.action-row__link::before {
+    content: "· ";
+    color: var(--text-muted);
+}
+
+/* The saved prompt a quick action sent, opened by "Show prompt" */
+.action-row__prompt {
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-lg);
+    color: var(--text-secondary);
+    font-size: var(--font-size-sm);
+    text-align: left;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
 }
 
 /* The source of an action, flashed when its ↑ link is followed */

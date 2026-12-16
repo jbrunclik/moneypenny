@@ -16,6 +16,7 @@ Every item with a date, in date order (add a line here when an item gets one, ho
 | ~Jan 5 | Garmin `weight` trend; browser press / select / download |
 | ~Jan 9 | Review prompt; answer feedback use |
 | **before Jan 12** | **Gemini cache writes**: size, price, opt out (re-measure ~Jan 19) |
+| ~Jan 13 | App-sent messages: use of Continue and quick actions |
 | ~Jan 16 | Flaky tests: drop the quiet ones |
 | Jan 31 | Deep research: drop its re-measures if still unused |
 
@@ -58,6 +59,7 @@ Every item with a date, in date order (add a line here when an item gets one, ho
 - [ ] **Check the first Garmin `weight` trend** (~Jan 5 2027; [garmin.md](docs/features/garmin.md#trends-nov-19-2026)) - the row shape was assumed (no weigh-ins in the probe) and no `get_trend metric=weight` ran by Dec 5 2026 (6 trend calls: hrv, resting_hr, stress, sleep). The first one with data: compare the rows against Garmin Connect; empty rows with weigh-ins on record mean the shape is wrong.
 - [ ] **Re-measure the review prompt** (~Jan 9 2027; shipped Dec 9 2026, [regular-review.md](docs/regular-review.md#reports)) - reports in the folder since Dec 9 against the cadence (4-5 weekly, 1 monthly), the partial share, and ask Jiri whether the session-start line annoyed or got ignored.
 - [ ] **Re-measure answer feedback use** (~Jan 9 2027; shipped Dec 9 2026, [chat-and-streaming.md](docs/features/chat-and-streaming.md#answer-feedback-dec-9-2026)) - people who gave any, downs per week, the reason mix and how many carry a note. Near zero: ask the family why (not seen? not worth the tap?) before changing the UI.
+- [ ] **Re-measure app-sent messages** (~Jan 13 2027; shipped Dec 16 2026, [deep-research-data.md](docs/features/deep-research-data.md#action-messages)) - `messages.action` by `type`: how often Continue and each quick action are used, and Regenerate right after a Continue (the rest came out wrong). Ask Jiri whether hiding the saved prompt behind "Show prompt" is right.
 - [ ] **Re-measure browser press / select / download** (~Jan 5 2027; shipped Nov 19 2026, [agent-tools.md](docs/features/agent-tools.md#keys-dropdowns-and-downloads-nov-19-2026)) - none of the three ran by Dec 5 2026 (6 browser turns since Nov 19, 4 `click` timeouts, no "Browser downloaded a file"). Then: downloads and their `size`, "Browser action failed" by action, batches that still click an `<option>` or retry a search box with no submit button. Still unused in January: drop the re-measure, keep the regular-review check.
 - [ ] **More tools for the agent** (Nov 15 2026 audit) - YouTube links through Gemini's native video input.
 
@@ -160,7 +162,8 @@ Every item with a date, in date order (add a line here when an item gets one, ho
 - [ ] **Flaky tests** (check ~Jan 16 2027; details and what to capture in [e2e-reliability.md](docs/testing/e2e-reliability.md#open-flakes)) - read the flaky gate's lines in CI since Dec 16 (`quarantined:` ones too) and drop each entry after a quiet month:
   - **Quarantined**: WebKit's centred chevron (Nov 25), the two PDF chunk-reload specs on WebKit (~1 in 120 locally). Not quarantined: the WebKit pagination batch send with no reply (Dec 7, no trace).
   - **The visual job has no flaky gate**: the new-program modal and the wide table each retried in 4 of 103 runs. Read the modal's diff (kept on every run since Dec 16), fix both, then run `flaky-gate.ts` on that job too.
-  - **`test_consumed_steering_is_not_flagged`** (once, Dec 11, under xdist; 5/5 alone) - the interjection was saved after the reply. On a second failure, read how the two get their order (`created_at` tie or placeholder time) before calling it a test-only race.
+  - **`test_consumed_steering_is_not_flagged`** (Dec 11 and Dec 16, both in full xdist runs, the second on a heavily loaded laptop; 24 reruns of the file green) - the interjection was saved after the reply. Likely the case `defer_unanswered_steering` describes: the steering commits before the stream-start placeholder, which then can't be moved after it, and nothing reorders steering that was read. Confirm, then fix.
+  - **"a run whose reply was lost re-opens its offer on Retry"** (once, Dec 16, full local run; not in 152 reruns) - the Start row was still there after the offer re-opened. Suspect, not confirmed: a sync merge (`mergeOnce` in remote-merge.ts) that fetched the chat before the reopen deleted the row puts it back.
 - [ ] **Gap analysis, Oct 25 2026** (from the six audits; fixed the same day: `escapeHtml` left quotes unescaped in attributes, unescaped attachment attributes, a dead inline `onclick`, exception text returned by AI assist, untested AI-assist routes, 18 dead backend functions, 19 dead and drifted frontend settings, two dialogs without a focus trap). Open, most valuable first:
   - Ops: backups share the server's disk (see the off-site item).
 

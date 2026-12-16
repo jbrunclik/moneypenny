@@ -122,7 +122,7 @@ over the stream even with streaming off. The run emits `research_plan`,
 (listed in `FORWARDED_EVENT_TYPES` in chat_streaming.py and journaled) before
 its report tokens. Assistant messages carry `research` (`{offer}` or `{run}`,
 `add_research()`) on loaded messages, the batch response and `done`; user
-messages the app sent for the user (Look it up, Start) carry `action`
+messages the app sent for the user (Look it up, Start, Continue, a quick action...) carry `action`
 (`ChatRequest.action`, `add_action()` on loaded messages) and render as action
 rows.
 
@@ -512,15 +512,25 @@ All except retry/discard refuse to run while the conversation has an active requ
 | `outbox:retry` | `retryFailedMessage()` re-dispatches the outbox entry through `dispatchSend()` (idempotent via `client_message_id`; a manual retry re-arms the auto-retry) |
 | `outbox:discard` | Drops the outbox entry and the bubble |
 | `message:regenerate` | Takes the last assistant reply off the screen and re-runs with `rerun_mode: "regenerate"` and `replaces_message_id`; the server deletes the reply when the turn starts |
-| `message:continue` | Re-runs with `rerun_mode: "continue"` - also what the stopped-early note's **Continue** button dispatches |
+| `message:continue` | Sends the continue instruction as an app-sent message with a `continue` [action](deep-research-data.md#action-messages), shown as a "Continued" row - also what the stopped-early note's **Continue** button dispatches |
 | `message:edit` | Inline edit; saving truncates the conversation from that message (server first), then re-sends the edited text through the normal `sendMessage()` pipeline; a message with attachments is edited in place and its reply regenerated |
 
 A re-run sends an empty message plus `rerun_mode` through the usual streaming or batch
 path, with a `rerun-<timestamp>` anchor id in place of a user message id (no optimistic
 bubble or outbox entry exists, so send-state updates are no-ops). Server side,
 `_resolve_rerun()` in [chat_turn.py](../../src/api/helpers/chat_turn.py) inserts no user
-message: `regenerate` requires the conversation to end with a user message and re-answers
-it; `continue` requires a trailing assistant reply and sends a continue instruction.
+message: it requires the conversation to end with a user message and re-answers it.
+
+**Continue is a message (Dec 16 2026).** It was a re-run too, which saved two replies in a
+row: nothing showed where the second came from, and Regenerate on it was refused (no
+question before it; still so for replies continued before that day). It is now a normal
+send, so it has the outbox, Retry and Discard. It leaves the reply's open proposal cards
+open (`_proposal_note()`), as the re-run did.
+
+**The latest-reply marker** (`updateLatestAssistantMarker()` in render.ts) shows Continue,
+Regenerate and the fallback note's Retry only on the chat's last message. It moves as soon
+as any message or streaming reply follows, not when the new reply finishes, and returns
+when a failed send is discarded.
 
 **Regenerate replaces on the server (Nov 19 2026).** The client used to delete the reply
 (`DELETE /api/messages/<id>`) and then send the re-run: a re-run lost on the way (a network

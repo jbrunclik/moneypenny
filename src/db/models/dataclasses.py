@@ -56,8 +56,54 @@ class DeepResearchAction(TypedDict):
     minutes: int
 
 
+class ContinueAction(TypedDict):
+    """Continue on a reply that stopped early."""
+
+    type: Literal["continue"]
+    source_message_id: str
+
+
+class QuickActionAction(TypedDict):
+    """A program's saved prompt. The content opens with the prompt, its first
+    `prompt_length` characters (UTF-16 units, as the client counts); the rest
+    is what the user filled in."""
+
+    type: Literal["quick_action"]
+    label: str
+    prompt_length: int
+
+
+class ArtifactAction(TypedDict):
+    """A button inside an artifact."""
+
+    type: Literal["artifact"]
+    source_message_id: str
+    title: str
+
+
+class QuizAnswersAction(TypedDict):
+    """The answers picked in a quiz."""
+
+    type: Literal["quiz_answers"]
+    source_message_id: str
+
+
+class PlannerStartAction(TypedDict):
+    """Opening an empty planner."""
+
+    type: Literal["planner_start"]
+
+
 # What a user message the app sent on the user's behalf was
-MessageAction = VerifyClaimAction | DeepResearchAction
+MessageAction = (
+    VerifyClaimAction
+    | DeepResearchAction
+    | ContinueAction
+    | QuickActionAction
+    | ArtifactAction
+    | QuizAnswersAction
+    | PlannerStartAction
+)
 
 
 class MessageDelivery(TypedDict):

@@ -27,7 +27,7 @@ import { isMobileViewport, setComposerHasExternalContent } from '../components/M
 import { toast } from '../components/Toast';
 import { getElementById } from '../utils/dom';
 import { createLogger } from '../utils/logger';
-import { registerComposerHook, sendMessage } from './messaging';
+import { registerComposerHook, sendMessage, type OutgoingText } from './messaging';
 
 const log = createLogger('quick-actions');
 
@@ -138,21 +138,6 @@ function activateQuickAction(action: QuickAction): void {
   enterComposerMode(action);
 }
 
-/** Put text in the composer and send it through the normal path. */
-export async function sendComposedText(text: string): Promise<void> {
-  const textarea = getElementById<HTMLTextAreaElement>('message-input');
-  if (!textarea) return;
-  // A draft the user was typing comes back after the send
-  const draft = textarea.value;
-  textarea.value = text;
-  textarea.dispatchEvent(new Event('input', { bubbles: true }));
-  await sendMessage();
-  if (draft.trim()) {
-    textarea.value = draft;
-    textarea.dispatchEvent(new Event('input', { bubbles: true }));
-  }
-}
-
 function enterComposerMode(action: QuickAction): void {
   const modeEl = getElementById<HTMLElement>('quick-action-mode');
   const textarea = getElementById<HTMLTextAreaElement>('message-input');
@@ -195,11 +180,16 @@ function exitComposerMode(): void {
 }
 
 /** messaging.sendMessage() asks for the outgoing text through this hook. */
-function transformOutgoingText(text: string): string {
-  if (!mode) return text;
+function transformOutgoingText(text: string): OutgoingText {
+  if (!mode) return { text };
   const modeEl = getElementById<HTMLElement>('quick-action-mode');
   const values = modeEl ? readQuickActionComposerValues(modeEl) : {};
-  return composeQuickActionMessage(mode.action, values, text);
+  const { action } = mode;
+  return {
+    text: composeQuickActionMessage(action, values, text),
+    // The message opens with the body: the row folds that part away
+    action: { type: 'quick_action', label: action.label, prompt_length: action.body.trim().length },
+  };
 }
 
 // ---------------------------------------------------------------------------

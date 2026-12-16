@@ -4,8 +4,8 @@
  * When a turn runs out of its cost, time or round budget, or loops, the model
  * answers once with tools off, so the reply can be partial. The server flags
  * it `stopped_early` (from `stopped_by`); this note says so and offers
- * Continue, which reuses the existing continue re-run. CSS shows the button
- * only on the latest assistant reply, where a re-run makes sense.
+ * Continue (core/rerun.ts). CSS shows the button only on the latest
+ * assistant reply: pressing it starts the next one, so it goes at once.
  * The same note marks replies the user stopped (server stop_reason "user").
  */
 

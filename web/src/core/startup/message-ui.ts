@@ -12,7 +12,7 @@ import { costHistoryPopup } from '../../components/CostHistoryPopup';
 import { initImageGenPopup } from '../../components/ImageGenPopup';
 import { initLightbox } from '../../components/Lightbox';
 import { initMessageCostPopup } from '../../components/MessageCostPopup';
-import { renderQuizBlock } from '../../components/QuizBlock';
+import { renderQuizBlock, setQuizSender } from '../../components/QuizBlock';
 import { initSourcesPopup } from '../../components/SourcesPopup';
 import { initActionRows } from '../../components/messages/action-row';
 import { initAnswerFeedback } from '../../components/messages/feedback';
@@ -38,6 +38,7 @@ export function initMessageUi(): void {
   initClaimCard({ send: sendAppMessage });
   initClaimsSheet();
   setArtifactSender(sendAppMessage);
+  setQuizSender(sendAppMessage);
   initResearchOffers({ start: startDeepResearch });
   // A question's pick is the user's reply: sent as their own message
   initProposalCards({

@@ -197,7 +197,8 @@ interface ActionButtons {
 function actionButtonsFor(
   role: 'user' | 'assistant',
   sources: Source[] | null | undefined,
-  generatedImages: GeneratedImage[] | null | undefined
+  generatedImages: GeneratedImage[] | null | undefined,
+  typed: boolean
 ): ActionButtons {
   const isAssistant = role === 'assistant';
   return {
@@ -208,10 +209,11 @@ function actionButtonsFor(
     // Rendered on every assistant/user message; CSS reveals them only where
     // they make sense (regenerate/continue on the LAST assistant message)
     rerun: isAssistant,
-    edit: !isAssistant,
+    // Not on a message the app sent: its text is a saved prompt or a button's
+    edit: !isAssistant && typed,
     // Only meaningful inside program conversations; CSS hides it elsewhere
     // (body.has-quick-actions), so it is rendered on every user message.
-    saveQuickAction: !isAssistant,
+    saveQuickAction: !isAssistant && typed,
   };
 }
 
@@ -259,13 +261,14 @@ export function createMessageActions(
   sources: Source[] | null | undefined,
   generatedImages: GeneratedImage[] | null | undefined,
   role: 'user' | 'assistant',
-  language?: string | null
+  language?: string | null,
+  { typed = true }: { typed?: boolean } = {}
 ): HTMLElement {
   const actions = document.createElement('div');
   actions.className = 'message-actions';
 
   const timeStr = createdAt ? formatMessageTime(createdAt) : '';
-  const show = actionButtonsFor(role, sources, generatedImages);
+  const show = actionButtonsFor(role, sources, generatedImages, typed);
 
   // Build HTML. On touch devices the secondary buttons collapse behind
   // the overflow toggle (CSS-controlled); copy is the most-used action

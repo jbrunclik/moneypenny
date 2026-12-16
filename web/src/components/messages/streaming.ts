@@ -68,6 +68,8 @@ export function addStreamingMessage(
   });
 
   container.appendChild(messageEl);
+  // The previous reply can't be continued or re-run while this one is written
+  updateLatestAssistantMarker(container);
   // anchor=false: following another device's reply while the user reads
   // further up - leave the view alone (the pill offers the new content)
   if (anchor) anchorTurn(container, turnEl, messageEl);

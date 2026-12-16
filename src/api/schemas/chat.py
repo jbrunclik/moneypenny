@@ -112,8 +112,53 @@ class DeepResearchAction(RequestModel):
     minutes: int = Field(default=0, ge=0)
 
 
+class ContinueAction(RequestModel):
+    """Continue on a reply that stopped early."""
+
+    type: Literal["continue"]
+    source_message_id: str
+
+
+class QuickActionAction(RequestModel):
+    """A program's saved prompt, with what the user filled in after it."""
+
+    type: Literal["quick_action"]
+    label: str = Field(..., max_length=100)
+    prompt_length: int = Field(..., ge=0, description="The saved prompt's share of the message")
+
+
+class ArtifactAction(RequestModel):
+    """A button inside an artifact."""
+
+    type: Literal["artifact"]
+    source_message_id: str
+    title: str = Field(..., max_length=500)
+
+
+class QuizAnswersAction(RequestModel):
+    """The answers picked in a quiz."""
+
+    type: Literal["quiz_answers"]
+    source_message_id: str
+
+
+class PlannerStartAction(RequestModel):
+    """Opening an empty planner."""
+
+    type: Literal["planner_start"]
+
+
 # What a user message sent on the user's behalf was (rendered as an action row)
-MessageAction = Annotated[VerifyClaimAction | DeepResearchAction, Field(discriminator="type")]
+MessageAction = Annotated[
+    VerifyClaimAction
+    | DeepResearchAction
+    | ContinueAction
+    | QuickActionAction
+    | ArtifactAction
+    | QuizAnswersAction
+    | PlannerStartAction,
+    Field(discriminator="type"),
+]
 
 
 class ChatRequest(RequestModel):
@@ -129,10 +174,8 @@ class ChatRequest(RequestModel):
     anonymous_mode: bool = Field(default=False)
     client_location: ClientLocation | None = Field(default=None)
     client_message_id: str | None = Field(default=None)
-    # Re-run the agent on existing history without adding a user message:
-    # "regenerate" (answer the last user message again) or "continue"
-    # (finish a truncated/stopped response)
-    rerun_mode: Literal["regenerate", "continue"] | None = Field(default=None)
+    # Answer the last user message again, without adding one
+    rerun_mode: Literal["regenerate"] | None = Field(default=None)
     replaces_message_id: str | None = Field(
         default=None,
         description=(
@@ -190,7 +233,7 @@ class ChatRequest(RequestModel):
     def validate_message_or_files(self) -> ChatRequest:
         """Ensure at least message or files is provided (unless re-running)."""
         message_text = self.message.strip() if self.message else ""
-        if self.replaces_message_id and self.rerun_mode != "regenerate":
+        if self.replaces_message_id and not self.rerun_mode:
             raise ValueError("replaces_message_id needs rerun_mode=regenerate")
         if self.rerun_mode:
             if message_text or self.files:
@@ -251,9 +294,53 @@ class DeepResearchActionResponse(ResponseModel):
     minutes: int = 0
 
 
+class ContinueActionResponse(ResponseModel):
+    """A stored Continue."""
+
+    type: Literal["continue"]
+    source_message_id: str
+
+
+class QuickActionActionResponse(ResponseModel):
+    """A stored quick action; the content's first `prompt_length` characters
+    (UTF-16 units) are the saved prompt, the rest the user's own words."""
+
+    type: Literal["quick_action"]
+    label: str
+    prompt_length: int
+
+
+class ArtifactActionResponse(ResponseModel):
+    """A stored send from an artifact's button."""
+
+    type: Literal["artifact"]
+    source_message_id: str
+    title: str
+
+
+class QuizAnswersActionResponse(ResponseModel):
+    """Stored quiz answers."""
+
+    type: Literal["quiz_answers"]
+    source_message_id: str
+
+
+class PlannerStartActionResponse(ResponseModel):
+    """A stored planner start."""
+
+    type: Literal["planner_start"]
+
+
 # The action as stored and sent back (a response model: every field is sent)
 MessageActionResponse = Annotated[
-    VerifyClaimActionResponse | DeepResearchActionResponse, Field(discriminator="type")
+    VerifyClaimActionResponse
+    | DeepResearchActionResponse
+    | ContinueActionResponse
+    | QuickActionActionResponse
+    | ArtifactActionResponse
+    | QuizAnswersActionResponse
+    | PlannerStartActionResponse,
+    Field(discriminator="type"),
 ]
 
 

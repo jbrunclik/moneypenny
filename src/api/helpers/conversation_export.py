@@ -13,7 +13,7 @@ from urllib.parse import quote
 
 from src.api.utils import is_empty_placeholder
 from src.config import Config
-from src.db.models.dataclasses import Message
+from src.db.models.dataclasses import Message, MessageAction
 from src.enums import MessageRole
 from src.utils.clock import to_local
 
@@ -21,8 +21,23 @@ _TIME_FORMAT = "%Y-%m-%d %H:%M"
 _SLUG_MAX_CHARS = 60
 
 
+def _app_sent_label(action: MessageAction) -> str:
+    """What sent a message the user did not type."""
+    if action["type"] == "quick_action":
+        return f"quick action: {action['label']}"
+    if action["type"] == "artifact":
+        return f"from {action['title']}"
+    return action["type"].replace("_", " ")
+
+
+def _author(message: Message) -> str:
+    if message.role != MessageRole.USER:
+        return Config.APP_NAME
+    return f"You ({_app_sent_label(message.action)})" if message.action else "You"
+
+
 def _message_block(message: Message) -> str:
-    who = "You" if message.role == MessageRole.USER else Config.APP_NAME
+    who = _author(message)
     parts = [
         f"**{who}** · {to_local(message.created_at).strftime(_TIME_FORMAT)}",
         message.content.strip(),

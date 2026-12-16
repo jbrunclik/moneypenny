@@ -81,6 +81,7 @@ accuracy_m
 timestamp_ms
 source_message_id
 claim_index
+prompt_length
 model_fallback  # also a LangGraph state key (src/agent/graph_state.py)
 ratable  # set as a dict key by serialize_messages_for_response
 # src/api/schemas/client_errors.py

@@ -846,6 +846,19 @@ describe('recallLastSentMessage (up-arrow history)', () => {
     expect(input.selectionStart).toBe('follow-up'.length);
   });
 
+  it('skips messages the app sent: only typed text comes back', async () => {
+    const { recallLastSentMessage } = await import('@/components/MessageInput');
+    useStore.getState().appendMessage('c1', {
+      id: '4',
+      role: 'user',
+      content: 'Continue your previous response',
+      created_at: '',
+      action: { type: 'continue', source_message_id: '2' },
+    });
+    recallLastSentMessage();
+    expect((document.getElementById('message-input') as HTMLTextAreaElement).value).toBe('follow-up');
+  });
+
   it('does nothing when the input already has text', async () => {
     const { recallLastSentMessage } = await import('@/components/MessageInput');
     const input = document.getElementById('message-input') as HTMLTextAreaElement;

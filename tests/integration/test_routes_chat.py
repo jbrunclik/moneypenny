@@ -1920,48 +1920,9 @@ class TestTruncateAndRerun:
         response = client.post(
             f"/api/conversations/{test_conversation.id}/chat/batch",
             headers=auth_headers,
-            json={"rerun_mode": "continue", "replaces_message_id": reply.id},
+            json={"message": "q2", "replaces_message_id": reply.id},
         )
         assert response.status_code == 400
-
-    def test_rerun_continue_requires_assistant_last(
-        self, client, auth_headers, test_conversation, test_database
-    ) -> None:
-        test_database.add_message(test_conversation.id, "user", "q1")
-        response = client.post(
-            f"/api/conversations/{test_conversation.id}/chat/batch",
-            headers=auth_headers,
-            json={"rerun_mode": "continue"},
-        )
-        assert response.status_code == 400
-
-    def test_rerun_continue_appends_new_assistant_message(
-        self, client, auth_headers, test_conversation, test_database
-    ) -> None:
-        test_database.add_message(test_conversation.id, "user", "q1")
-        test_database.add_message(test_conversation.id, "assistant", "partial answer")
-
-        with patch("src.api.helpers.chat_turn.ChatAgent") as mock_agent_class:
-            mock_agent = MagicMock()
-            mock_agent.chat_batch.return_value = (
-                "the rest of the answer",
-                [],
-                {"input_tokens": 10, "output_tokens": 5},
-                [],
-            )
-            mock_agent_class.return_value = mock_agent
-            response = client.post(
-                f"/api/conversations/{test_conversation.id}/chat/batch",
-                headers=auth_headers,
-                json={"rerun_mode": "continue"},
-            )
-            # The transient continue instruction reaches the agent as the message
-            called_message = mock_agent.chat_batch.call_args.kwargs["text"]
-
-        assert response.status_code == 200
-        assert "continue" in called_message.lower()
-        messages = test_database.get_messages(test_conversation.id)
-        assert [m.role for m in messages] == ["user", "assistant", "assistant"]
 
     def test_rerun_regenerate_streams_without_new_user_message(
         self, client, auth_headers, test_conversation, test_database

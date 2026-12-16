@@ -75,7 +75,7 @@ vi.mock('@/components/CostHistoryPopup', () => ({ costHistoryPopup: { init: vi.f
 vi.mock('@/components/ImageGenPopup', () => ({ initImageGenPopup: vi.fn() }));
 vi.mock('@/components/Lightbox', () => ({ initLightbox: vi.fn() }));
 vi.mock('@/components/MessageCostPopup', () => ({ initMessageCostPopup: vi.fn() }));
-vi.mock('@/components/QuizBlock', () => ({ renderQuizBlock: vi.fn() }));
+vi.mock('@/components/QuizBlock', () => ({ renderQuizBlock: vi.fn(), setQuizSender: vi.fn() }));
 vi.mock('@/components/SourcesPopup', () => ({ initSourcesPopup: vi.fn() }));
 vi.mock('@/components/messages/action-row', () => ({ initActionRows: vi.fn() }));
 vi.mock('@/components/messages/feedback', () => ({ initAnswerFeedback: vi.fn() }));
@@ -119,7 +119,7 @@ import { deleteMessage } from '@/core/conversation-actions';
 import { speakMessageInternal } from '@/core/tts';
 import { cleanupNewerMessagesScrollListener, loadAllRemainingNewerMessages } from '@/components/messages';
 import { initTurnAnchorResizeHold } from '@/components/messages/turn-anchor';
-import { renderQuizBlock } from '@/components/QuizBlock';
+import { renderQuizBlock, setQuizSender } from '@/components/QuizBlock';
 import { setQuizRenderer } from '@/utils/markdown';
 import { initClaimCard } from '@/components/ClaimCard';
 import { setArtifactSender } from '@/components/messages/artifact-host';
@@ -212,6 +212,7 @@ describe('initMessageUi', () => {
     // App-sent: an artifact's or the claim card's text never answers a proposal card
     expect(initClaimCard).toHaveBeenCalledWith({ send: sendAppMessage });
     expect(setArtifactSender).toHaveBeenCalledWith(sendAppMessage);
+    expect(setQuizSender).toHaveBeenCalledWith(sendAppMessage);
     expect(initResearchOffers).toHaveBeenCalledWith({ start: startDeepResearch });
   });
 });

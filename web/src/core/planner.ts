@@ -40,7 +40,7 @@ import {
   shouldAutoFocusInput,
 } from '../components/MessageInput';
 
-import { sendMessage } from './messaging';
+import { sendAppMessage } from './messaging';
 import { renderChatHeader } from '../components/ChatHeader';
 import { createWelcomeMessage } from '../components/WelcomeMessage';
 import { updateConversationCost, updateAnonymousButtonState } from './toolbar';
@@ -265,16 +265,7 @@ async function triggerProactiveAnalysis(convResponse: { id: string; model: strin
   };
   store.setCurrentConversation(plannerConv);
 
-  // Create a synthetic user message for proactive analysis
-  const proactiveMessage = 'Start my planning session';
-
-  // Add the message to the textarea and send it
-  const textarea = getElementById<HTMLTextAreaElement>('message-input');
-  if (textarea) {
-    textarea.value = proactiveMessage;
-    textarea.dispatchEvent(new Event('input', { bubbles: true }));
-    await sendMessage();
-  }
+  await sendAppMessage('Start my planning session', { action: { type: 'planner_start' } });
 }
 
 /**

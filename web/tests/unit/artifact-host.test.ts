@@ -28,7 +28,11 @@ const REF = { id: 'a', version: 1, title: 'Tips' };
 
 function makeFrame(): { frame: HTMLIFrameElement; posted: unknown[] } {
   const frame = document.createElement('iframe');
-  document.getElementById('messages')!.appendChild(frame);
+  const message = document.createElement('div');
+  message.className = 'message';
+  message.dataset.messageId = 'm1';
+  message.appendChild(frame);
+  document.getElementById('messages')!.appendChild(message);
   const posted: unknown[] = [];
   vi.spyOn(frame.contentWindow!, 'postMessage').mockImplementation((m: unknown) => {
     posted.push(m);
@@ -94,7 +98,9 @@ describe('registerFrame', () => {
     setActivation(true);
     focus(frame);
     fromFrame(frame, { type: 'mp:send', text: 'Scale to 6' });
-    expect(sendUiMessage).toHaveBeenCalledWith('Scale to 6');
+    expect(sendUiMessage).toHaveBeenCalledWith('Scale to 6', {
+      action: { type: 'artifact', source_message_id: 'm1', title: 'Tips' },
+    });
   });
 
   it('refuses a send no click produced (artifact code can post it directly)', () => {

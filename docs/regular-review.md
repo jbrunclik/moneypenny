@@ -331,6 +331,10 @@ hold per-person numbers; the repo is public).
   (`Regenerate replaced the reply` lines). Read the `other` notes in the database
   for causes; quote at most a line of any in the report. Near zero downs
   means unused, not perfect - ask the family before reading it as quality.
+- App-sent messages (from Dec 16 2026; [action messages](features/deep-research-data.md#action-messages)):
+  `messages.action` by `type` over the window, and `continue` per reply with
+  `stopped_by` or a stop reason set. Many continues per cut-off reply means
+  the turn budget is too tight; none means people don't see the button.
 - Grounding verdict mix: the `Grounding check` journal lines
   (`verdict_counts`) or the `grounding` column on messages - the share of
   answers with unsupported claims, against the last review.

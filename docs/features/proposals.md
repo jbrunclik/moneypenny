@@ -148,11 +148,11 @@ permanent delete) deletes its proposals and their payloads.
   moved on - and a reply that never saved its card (the turn failed) leaves it
   unlinked: it expires the same way, except while another turn is live in the
   conversation (a send with attachments is not steering): the cards that turn
-  filed are not shown yet and stay. A rerun (regenerate/continue) answers
-  nothing. A tap that wins the race against a typed answer is skipped, not an
+  filed are not shown yet and stay. A rerun (regenerate) and
+  Continue answer nothing and leave the cards open. A tap that wins the race against a typed answer is skipped, not an
   error.
 - **Only the user's typing answers.** An app-sent message - an artifact's
-  button (`mp:send`) or the claim card's - carries `app_sent: true`
+  button (`mp:send`), the claim card's, quiz answers - carries `app_sent: true`
   (`sendAppMessage` in `core/messaging.ts`) and only expires open cards, so a
   reply can never approve its own card through an artifact. Edit-and-resend is
   typed. Interjections and steering go to the running turn, not

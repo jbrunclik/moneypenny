@@ -313,7 +313,7 @@ export function recallLastSentMessage(): boolean {
   if (!convId) return false;
   const lastUserMessage = store
     .getMessages(convId)
-    .filter((m) => m.role === 'user')
+    .filter((m) => m.role === 'user' && !m.action) // what the user typed, not what the app sent
     .at(-1);
   if (!lastUserMessage?.content) return false;
 

@@ -39,6 +39,8 @@ export interface OutboxEntry {
   deepResearch?: DeepResearchStart;
   /** What the message is, when the app sent it for the user */
   action?: MessageAction;
+  /** Nobody typed it: it never answers a proposal card */
+  appSent?: boolean;
   status: 'pending' | 'failed';
   /** The tab sending it (absent on entries persisted before tabs were tracked) */
   ownerTab?: string;

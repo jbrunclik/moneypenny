@@ -12894,6 +12894,21 @@ export interface components {
             keys: components["schemas"]["KVKeysResponse.KVKeyItem"][];
         };
         /**
+         * ArtifactActionResponse
+         * @description A stored send from an artifact's button.
+         */
+        "PlannerConversationResponse.ArtifactActionResponse": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "artifact";
+            /** Source Message Id */
+            source_message_id: string;
+            /** Title */
+            title: string;
+        };
+        /**
          * ArtifactRef
          * @description One artifact version shown under a message.
          */
@@ -12957,6 +12972,19 @@ export interface components {
              * @default null
              */
             source_quote: string | null;
+        };
+        /**
+         * ContinueActionResponse
+         * @description A stored Continue.
+         */
+        "PlannerConversationResponse.ContinueActionResponse": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "continue";
+            /** Source Message Id */
+            source_message_id: string;
         };
         /**
          * DeepResearchActionResponse
@@ -13139,7 +13167,7 @@ export interface components {
              * @description What a message sent on the user's behalf was
              * @default null
              */
-            action: (components["schemas"]["PlannerConversationResponse.VerifyClaimActionResponse"] | components["schemas"]["PlannerConversationResponse.DeepResearchActionResponse"]) | null;
+            action: (components["schemas"]["PlannerConversationResponse.VerifyClaimActionResponse"] | components["schemas"]["PlannerConversationResponse.DeepResearchActionResponse"] | components["schemas"]["PlannerConversationResponse.ContinueActionResponse"] | components["schemas"]["PlannerConversationResponse.QuickActionActionResponse"] | components["schemas"]["PlannerConversationResponse.ArtifactActionResponse"] | components["schemas"]["PlannerConversationResponse.QuizAnswersActionResponse"] | components["schemas"]["PlannerConversationResponse.PlannerStartActionResponse"]) | null;
             /**
              * @description The scheduled item that delivered this turn
              * @default null
@@ -13179,6 +13207,17 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /**
+         * PlannerStartActionResponse
+         * @description A stored planner start.
+         */
+        "PlannerConversationResponse.PlannerStartActionResponse": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "planner_start";
         };
         /**
          * ProposalDetailResponse
@@ -13255,6 +13294,35 @@ export interface components {
              * @default null
              */
             changes: components["schemas"]["PlannerConversationResponse.SetupFieldChange"][] | null;
+        };
+        /**
+         * QuickActionActionResponse
+         * @description A stored quick action; the content's first `prompt_length` characters
+         *     (UTF-16 units) are the saved prompt, the rest the user's own words.
+         */
+        "PlannerConversationResponse.QuickActionActionResponse": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "quick_action";
+            /** Label */
+            label: string;
+            /** Prompt Length */
+            prompt_length: number;
+        };
+        /**
+         * QuizAnswersActionResponse
+         * @description Stored quiz answers.
+         */
+        "PlannerConversationResponse.QuizAnswersActionResponse": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "quiz_answers";
+            /** Source Message Id */
+            source_message_id: string;
         };
         /**
          * ResearchPlanResponse
@@ -13614,6 +13682,21 @@ export interface components {
             instructions?: string | null;
         };
         /**
+         * ArtifactActionResponse
+         * @description A stored send from an artifact's button.
+         */
+        "MessageResponse.ArtifactActionResponse": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "artifact";
+            /** Source Message Id */
+            source_message_id: string;
+            /** Title */
+            title: string;
+        };
+        /**
          * ArtifactRef
          * @description One artifact version shown under a message.
          */
@@ -13677,6 +13760,19 @@ export interface components {
              * @default null
              */
             source_quote: string | null;
+        };
+        /**
+         * ContinueActionResponse
+         * @description A stored Continue.
+         */
+        "MessageResponse.ContinueActionResponse": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "continue";
+            /** Source Message Id */
+            source_message_id: string;
         };
         /**
          * DeepResearchActionResponse
@@ -13787,6 +13883,17 @@ export interface components {
             legacy: boolean | null;
         };
         /**
+         * PlannerStartActionResponse
+         * @description A stored planner start.
+         */
+        "MessageResponse.PlannerStartActionResponse": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "planner_start";
+        };
+        /**
          * ProposalDetailResponse
          * @description One label/value row on a card (a list: JSON objects lose their order).
          */
@@ -13861,6 +13968,35 @@ export interface components {
              * @default null
              */
             changes: components["schemas"]["MessageResponse.SetupFieldChange"][] | null;
+        };
+        /**
+         * QuickActionActionResponse
+         * @description A stored quick action; the content's first `prompt_length` characters
+         *     (UTF-16 units) are the saved prompt, the rest the user's own words.
+         */
+        "MessageResponse.QuickActionActionResponse": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "quick_action";
+            /** Label */
+            label: string;
+            /** Prompt Length */
+            prompt_length: number;
+        };
+        /**
+         * QuizAnswersActionResponse
+         * @description Stored quiz answers.
+         */
+        "MessageResponse.QuizAnswersActionResponse": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "quiz_answers";
+            /** Source Message Id */
+            source_message_id: string;
         };
         /**
          * ResearchPlanResponse
@@ -14020,7 +14156,7 @@ export interface components {
              * @description What a message sent on the user's behalf was
              * @default null
              */
-            action: (components["schemas"]["MessageResponse.VerifyClaimActionResponse"] | components["schemas"]["MessageResponse.DeepResearchActionResponse"]) | null;
+            action: (components["schemas"]["MessageResponse.VerifyClaimActionResponse"] | components["schemas"]["MessageResponse.DeepResearchActionResponse"] | components["schemas"]["MessageResponse.ContinueActionResponse"] | components["schemas"]["MessageResponse.QuickActionActionResponse"] | components["schemas"]["MessageResponse.ArtifactActionResponse"] | components["schemas"]["MessageResponse.QuizAnswersActionResponse"] | components["schemas"]["MessageResponse.PlannerStartActionResponse"]) | null;
             /**
              * @description The scheduled item that delivered this turn
              * @default null
@@ -14187,6 +14323,21 @@ export interface components {
          */
         "ConversationDetailQuery.PaginationDirection": "older" | "newer";
         /**
+         * ArtifactActionResponse
+         * @description A stored send from an artifact's button.
+         */
+        "ConversationDetailPaginatedResponse.ArtifactActionResponse": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "artifact";
+            /** Source Message Id */
+            source_message_id: string;
+            /** Title */
+            title: string;
+        };
+        /**
          * ArtifactRef
          * @description One artifact version shown under a message.
          */
@@ -14250,6 +14401,19 @@ export interface components {
              * @default null
              */
             source_quote: string | null;
+        };
+        /**
+         * ContinueActionResponse
+         * @description A stored Continue.
+         */
+        "ConversationDetailPaginatedResponse.ContinueActionResponse": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "continue";
+            /** Source Message Id */
+            source_message_id: string;
         };
         /**
          * DeepResearchActionResponse
@@ -14432,7 +14596,7 @@ export interface components {
              * @description What a message sent on the user's behalf was
              * @default null
              */
-            action: (components["schemas"]["ConversationDetailPaginatedResponse.VerifyClaimActionResponse"] | components["schemas"]["ConversationDetailPaginatedResponse.DeepResearchActionResponse"]) | null;
+            action: (components["schemas"]["ConversationDetailPaginatedResponse.VerifyClaimActionResponse"] | components["schemas"]["ConversationDetailPaginatedResponse.DeepResearchActionResponse"] | components["schemas"]["ConversationDetailPaginatedResponse.ContinueActionResponse"] | components["schemas"]["ConversationDetailPaginatedResponse.QuickActionActionResponse"] | components["schemas"]["ConversationDetailPaginatedResponse.ArtifactActionResponse"] | components["schemas"]["ConversationDetailPaginatedResponse.QuizAnswersActionResponse"] | components["schemas"]["ConversationDetailPaginatedResponse.PlannerStartActionResponse"]) | null;
             /**
              * @description The scheduled item that delivered this turn
              * @default null
@@ -14505,6 +14669,17 @@ export interface components {
              * @description Total number of messages in conversation
              */
             total_count: number;
+        };
+        /**
+         * PlannerStartActionResponse
+         * @description A stored planner start.
+         */
+        "ConversationDetailPaginatedResponse.PlannerStartActionResponse": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "planner_start";
         };
         /**
          * ProposalDetailResponse
@@ -14581,6 +14756,35 @@ export interface components {
              * @default null
              */
             changes: components["schemas"]["ConversationDetailPaginatedResponse.SetupFieldChange"][] | null;
+        };
+        /**
+         * QuickActionActionResponse
+         * @description A stored quick action; the content's first `prompt_length` characters
+         *     (UTF-16 units) are the saved prompt, the rest the user's own words.
+         */
+        "ConversationDetailPaginatedResponse.QuickActionActionResponse": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "quick_action";
+            /** Label */
+            label: string;
+            /** Prompt Length */
+            prompt_length: number;
+        };
+        /**
+         * QuizAnswersActionResponse
+         * @description Stored quiz answers.
+         */
+        "ConversationDetailPaginatedResponse.QuizAnswersActionResponse": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "quiz_answers";
+            /** Source Message Id */
+            source_message_id: string;
         };
         /**
          * ResearchPlanResponse
@@ -15788,6 +15992,21 @@ export interface components {
          */
         "MessagesPageQuery.PaginationDirection": "older" | "newer";
         /**
+         * ArtifactActionResponse
+         * @description A stored send from an artifact's button.
+         */
+        "MessagesListResponse.ArtifactActionResponse": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "artifact";
+            /** Source Message Id */
+            source_message_id: string;
+            /** Title */
+            title: string;
+        };
+        /**
          * ArtifactRef
          * @description One artifact version shown under a message.
          */
@@ -15851,6 +16070,19 @@ export interface components {
              * @default null
              */
             source_quote: string | null;
+        };
+        /**
+         * ContinueActionResponse
+         * @description A stored Continue.
+         */
+        "MessagesListResponse.ContinueActionResponse": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "continue";
+            /** Source Message Id */
+            source_message_id: string;
         };
         /**
          * DeepResearchActionResponse
@@ -16033,7 +16265,7 @@ export interface components {
              * @description What a message sent on the user's behalf was
              * @default null
              */
-            action: (components["schemas"]["MessagesListResponse.VerifyClaimActionResponse"] | components["schemas"]["MessagesListResponse.DeepResearchActionResponse"]) | null;
+            action: (components["schemas"]["MessagesListResponse.VerifyClaimActionResponse"] | components["schemas"]["MessagesListResponse.DeepResearchActionResponse"] | components["schemas"]["MessagesListResponse.ContinueActionResponse"] | components["schemas"]["MessagesListResponse.QuickActionActionResponse"] | components["schemas"]["MessagesListResponse.ArtifactActionResponse"] | components["schemas"]["MessagesListResponse.QuizAnswersActionResponse"] | components["schemas"]["MessagesListResponse.PlannerStartActionResponse"]) | null;
             /**
              * @description The scheduled item that delivered this turn
              * @default null
@@ -16106,6 +16338,17 @@ export interface components {
              * @description Total number of messages in conversation
              */
             total_count: number;
+        };
+        /**
+         * PlannerStartActionResponse
+         * @description A stored planner start.
+         */
+        "MessagesListResponse.PlannerStartActionResponse": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "planner_start";
         };
         /**
          * ProposalDetailResponse
@@ -16182,6 +16425,35 @@ export interface components {
              * @default null
              */
             changes: components["schemas"]["MessagesListResponse.SetupFieldChange"][] | null;
+        };
+        /**
+         * QuickActionActionResponse
+         * @description A stored quick action; the content's first `prompt_length` characters
+         *     (UTF-16 units) are the saved prompt, the rest the user's own words.
+         */
+        "MessagesListResponse.QuickActionActionResponse": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "quick_action";
+            /** Label */
+            label: string;
+            /** Prompt Length */
+            prompt_length: number;
+        };
+        /**
+         * QuizAnswersActionResponse
+         * @description Stored quiz answers.
+         */
+        "MessagesListResponse.QuizAnswersActionResponse": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "quiz_answers";
+            /** Source Message Id */
+            source_message_id: string;
         };
         /**
          * ResearchPlanResponse
@@ -16777,6 +17049,21 @@ export interface components {
             message_count: number | null;
         };
         /**
+         * ArtifactAction
+         * @description A button inside an artifact.
+         */
+        "ChatRequest.ArtifactAction": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "artifact";
+            /** Source Message Id */
+            source_message_id: string;
+            /** Title */
+            title: string;
+        };
+        /**
          * ClientLocation
          * @description Device GPS fix sent by the frontend when location sharing is enabled.
          */
@@ -16795,6 +17082,19 @@ export interface components {
              * @default null
              */
             timestamp_ms?: number | null;
+        };
+        /**
+         * ContinueAction
+         * @description Continue on a reply that stopped early.
+         */
+        "ChatRequest.ContinueAction": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "continue";
+            /** Source Message Id */
+            source_message_id: string;
         };
         /**
          * DeepResearchAction
@@ -16848,6 +17148,48 @@ export interface components {
             type: string;
             /** Data */
             data: string;
+        };
+        /**
+         * PlannerStartAction
+         * @description Opening an empty planner.
+         */
+        "ChatRequest.PlannerStartAction": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "planner_start";
+        };
+        /**
+         * QuickActionAction
+         * @description A program's saved prompt, with what the user filled in after it.
+         */
+        "ChatRequest.QuickActionAction": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "quick_action";
+            /** Label */
+            label: string;
+            /**
+             * Prompt Length
+             * @description The saved prompt's share of the message
+             */
+            prompt_length: number;
+        };
+        /**
+         * QuizAnswersAction
+         * @description The answers picked in a quiz.
+         */
+        "ChatRequest.QuizAnswersAction": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "quiz_answers";
+            /** Source Message Id */
+            source_message_id: string;
         };
         /**
          * VerifyClaimAction
@@ -16905,7 +17247,7 @@ export interface components {
              * Rerun Mode
              * @default null
              */
-            rerun_mode?: ("regenerate" | "continue") | null;
+            rerun_mode?: "regenerate" | null;
             /**
              * Replaces Message Id
              * @description Regenerate only: the reply this re-run replaces. The server deletes it when the turn starts, so a re-run lost on the way leaves it in place
@@ -16922,7 +17264,7 @@ export interface components {
              * @description What this message is, when the app sent it for the user
              * @default null
              */
-            action?: (components["schemas"]["ChatRequest.VerifyClaimAction"] | components["schemas"]["ChatRequest.DeepResearchAction"]) | null;
+            action?: (components["schemas"]["ChatRequest.VerifyClaimAction"] | components["schemas"]["ChatRequest.DeepResearchAction"] | components["schemas"]["ChatRequest.ContinueAction"] | components["schemas"]["ChatRequest.QuickActionAction"] | components["schemas"]["ChatRequest.ArtifactAction"] | components["schemas"]["ChatRequest.QuizAnswersAction"] | components["schemas"]["ChatRequest.PlannerStartAction"]) | null;
             /**
              * App Sent
              * @description Sent by the app on the user's behalf (an artifact's or a card's button), not typed: it never answers a proposal card

@@ -201,7 +201,8 @@ export function renderMessages(messages: Message[], options: RenderMessagesOptio
  * Mark the latest assistant message (must also be the conversation's last
  * message) so regenerate/continue reveal only where a re-run makes sense.
  * A CSS :last-child rule would be simpler, but WebKit doesn't re-evaluate
- * it reliably when siblings are appended dynamically.
+ * it reliably when siblings are appended dynamically. A reply still
+ * streaming is not marked, and takes the mark off the one before it.
  */
 export function updateLatestAssistantMarker(
   container: HTMLElement | null = getElementById('messages')
@@ -211,7 +212,7 @@ export function updateLatestAssistantMarker(
     el.classList.remove('message--latest-assistant');
   });
   const last = container.lastElementChild;
-  if (last?.classList.contains('message') && last.classList.contains('assistant')) {
+  if (last?.matches('.message.assistant:not(.streaming)')) {
     last.classList.add('message--latest-assistant');
   }
 }
@@ -262,7 +263,10 @@ export function addMessageToUI(
     log.warn('Messages container not found, skipping message render');
     return;
   }
-  if (renderSpecialMessage(message, container, options)) return;
+  if (renderSpecialMessage(message, container, options)) {
+    updateLatestAssistantMarker(container);
+    return;
+  }
 
   const messageEl = createMessageElement(message, options?.animate ?? false);
 
@@ -323,9 +327,9 @@ function renderSpecialMessage(
     addTriggerMessageToUI(message, container);
     return true;
   }
-  // Sent by the app for the user (Look it up, deep-research start): a row, not a bubble
+  // Sent by the app for the user (Look it up, Continue...): a row, not a bubble
   if (message.action) {
-    addActionRowToUI(message, container, options);
+    addActionRowToUI(message, container, { animate: options?.animate, renderBody: renderMessageContent });
     return true;
   }
   // A run card's answer note for the resumed run: the card shows the outcome

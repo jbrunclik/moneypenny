@@ -371,7 +371,7 @@ class TestSendDuringAnotherDevicesTurn:
         test_conversation: Conversation,
     ) -> None:
         self._running_turn(test_database, test_conversation.id)
-        for extra in ({"force_tools": ["web_search"]}, {"rerun_mode": "continue"}):
+        for extra in ({"force_tools": ["web_search"]}, {"rerun_mode": "regenerate"}):
             response, _ = self._stream(
                 client, auth_headers, test_conversation.id, client_message_id=None, **extra
             )

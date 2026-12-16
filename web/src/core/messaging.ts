@@ -36,6 +36,7 @@ import { getElementById } from '../utils/dom';
 import { programmaticScrollToBottom } from '../utils/programmatic-scroll';
 import { setConversationHash } from '../router/deeplink';
 import type { Conversation, DeepResearchStart, FileUpload, Message, MessageAction, SendExtras } from '../types/api';
+import { actionText } from '../components/messages/action-row';
 import { setMessageSendState } from '../components/messages/send-state';
 import { stopResearchCountdowns } from '../components/messages/research-offer';
 
@@ -70,9 +71,17 @@ interface SendEntry {
   deepResearch?: DeepResearchStart;
   /** What the message is, when the app sent it for the user */
   action?: MessageAction;
+  /** Nobody typed it: it never answers a proposal card */
+  appSent?: boolean;
 }
 
 // ============ Composer hook ============
+
+/** The text to send, and what it is when it isn't just typed */
+export interface OutgoingText {
+  text: string;
+  action?: MessageAction;
+}
 
 /**
  * Optional composer hook (quick actions): transforms the raw textarea text
@@ -80,7 +89,7 @@ interface SendEntry {
  * Registered by core/quick-actions.ts; messaging never imports it (no cycle).
  */
 export interface ComposerHook {
-  transform: (text: string) => string;
+  transform: (text: string) => OutgoingText;
   onConsumed: () => void;
 }
 
@@ -290,7 +299,7 @@ function trackNewMessage(
   // Optimistically bump the sidebar entry so the conversation moves to the
   // top ("Today") with the new preview immediately, instead of staying in
   // its old date group until the next sync poll returns the server timestamp
-  useStore.getState().bumpConversationActivity(conv.id, messageText);
+  useStore.getState().bumpConversationActivity(conv.id, action ? actionText(action) : messageText);
   renderConversationsList();
 
   renderOptimisticUserMessage(userMessage);
@@ -302,9 +311,10 @@ async function sendNewMessage(
   messageText: string,
   files: FileUpload[],
   forceTools: string[],
-  releaseComposer: () => void
+  releaseComposer: () => void,
+  action?: MessageAction
 ): Promise<void> {
-  const entry = trackNewMessage(conv, messageText, files, forceTools);
+  const entry = trackNewMessage(conv, messageText, files, forceTools, action ? { action } : {});
   // The message answers or expires an offer's card: its countdown must not fire
   stopResearchCountdowns();
 
@@ -321,39 +331,46 @@ async function sendNewMessage(
   await dispatchSend(conv.id, entry);
 }
 
-/**
- * Send a message the UI composed for the user (not the composer) into the
- * current conversation - Look it up, starting a deep-research offer. False
- * when it can't go now. The composer's draft is left alone.
- */
-export async function sendUiMessage(text: string, extras: SendExtras = {}): Promise<boolean> {
-  const store = useStore.getState();
-  const conv = store.currentConversation;
-  if (!conv || isSendBlocked(store)) return false;
-  if (store.getActiveRequest(conv.id)) {
-    toast.info('Please wait for the current response to finish.');
-    return false;
-  }
-  await dispatchSend(conv.id, trackNewMessage(conv, text, [], [], extras));
-  return true;
-}
-
-/**
- * Send text a button inside a reply produced (an artifact's, the claim
- * card's): flagged app-sent, so it never answers a proposal card - only the
- * user's own typing does (docs/features/proposals.md).
- */
-export function sendAppMessage(text: string, extras: SendExtras = {}): Promise<boolean> {
-  stopResearchCountdowns(); // the message expires an open offer's card
-  return sendUiMessage(text, { ...extras, appSent: true });
-}
-
 // A send between reading the composer and clearing it (the awaits in
 // prepareConversationForSend: creating the conversation, unarchiving, loading
 // newer history). A second Enter / tap in that window read the same text and
 // sent it again - a duplicate message, or a second conversation.
 // UI-local (F2): an in-flight guard against a double send
 let sendPreparing = false;
+
+/**
+ * Send a message the UI composed for the user (not the composer) into the
+ * current conversation - Look it up, Continue, a deep-research start. False
+ * when it can't go now. The composer's draft is left alone.
+ */
+export async function sendUiMessage(text: string, extras: SendExtras = {}): Promise<boolean> {
+  const store = useStore.getState();
+  if (sendPreparing || !store.currentConversation || isSendBlocked(store)) return false;
+  if (store.getActiveRequest(store.currentConversation.id)) {
+    toast.info('Please wait for the current response to finish.');
+    return false;
+  }
+  sendPreparing = true;
+  let conv: Conversation | null;
+  try {
+    conv = await prepareConversationForSend(store);
+  } finally {
+    sendPreparing = false;
+  }
+  if (!conv) return false;
+  await dispatchSend(conv.id, trackNewMessage(conv, text, [], [], extras));
+  return true;
+}
+
+/**
+ * Send text the user didn't type (a button inside a reply, Continue, a
+ * quiz, opening the planner): flagged app-sent, so it never answers a proposal card - only the
+ * user's own typing does (docs/features/proposals.md).
+ */
+export function sendAppMessage(text: string, extras: SendExtras = {}): Promise<boolean> {
+  stopResearchCountdowns(); // the message expires an open offer's card
+  return sendUiMessage(text, { ...extras, appSent: true });
+}
 
 /**
  * Send a message.
@@ -374,13 +391,18 @@ export async function sendMessage(): Promise<void> {
   }
 }
 
+/** What the composer sends: the typed text, or what quick actions make of it. */
+function readComposer(): OutgoingText {
+  const text = getMessageInput();
+  return composerHook?.transform(text) ?? { text };
+}
+
 async function sendMessageGuarded(releaseComposer: () => void): Promise<void> {
   // Stop voice recording if active (prevents text from being re-added after send)
   stopVoiceRecording();
 
   let store = useStore.getState();
-  const rawText = getMessageInput();
-  const messageText = composerHook ? composerHook.transform(rawText) : rawText;
+  const { text: messageText, action } = readComposer();
   const files = getPendingFiles();
 
   if (!messageText && files.length === 0) return;
@@ -426,7 +448,7 @@ async function sendMessageGuarded(releaseComposer: () => void): Promise<void> {
     // uploading): steering now could land before the message it follows
     if (activeRequest.type === 'stream' && !activeRequest.assistantMessageId) {
       if ((await whenTurnAcked(conv.id, STEER_ACK_WAIT_MS)) === 'ended') {
-        await sendNewMessage(conv, messageText, files, forceTools, releaseComposer);
+        await sendNewMessage(conv, messageText, files, forceTools, releaseComposer, action);
         return;
       }
     }
@@ -435,7 +457,7 @@ async function sendMessageGuarded(releaseComposer: () => void): Promise<void> {
     return;
   }
 
-  await sendNewMessage(conv, messageText, files, forceTools, releaseComposer);
+  await sendNewMessage(conv, messageText, files, forceTools, releaseComposer, action);
 }
 
 /**
@@ -454,20 +476,22 @@ export async function dispatchSend(convId: string, entry: SendEntry): Promise<vo
   // LOCATION_FIX_TIMEOUT_MS.
   const clientLocation = getClientLocation();
 
+  const extras: SendExtras = {
+    ...(entry.action && { action: entry.action }),
+    ...(entry.appSent && { appSent: true }),
+  };
+
   try {
     // A deep-research run takes minutes: only the stream path has resume and push
     if (useStore.getState().streamingEnabled || entry.deepResearch) {
       await sendStreamingMessage(
         convId, entry.content, entry.files, entry.forceTools, entry.id, entry.anonymousMode, clientLocation,
-        undefined, {
-          ...(entry.deepResearch && { deepResearch: entry.deepResearch }),
-          ...(entry.action && { action: entry.action }),
-        }
+        undefined, { ...extras, ...(entry.deepResearch && { deepResearch: entry.deepResearch }) }
       );
     } else {
       await sendBatchMessage(
         convId, entry.content, entry.files, entry.forceTools, entry.id, entry.anonymousMode, clientLocation,
-        undefined, { ...(entry.action && { action: entry.action }) }
+        undefined, extras
       );
     }
     // Note: incrementLocalMessageCount is handled inside sendStreamingMessage (in finally block)

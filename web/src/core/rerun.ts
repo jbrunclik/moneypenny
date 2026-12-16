@@ -9,7 +9,7 @@ import { createLogger } from '../utils/logger';
 import { conversations, messages } from '../api/conversations';
 import { ApiError } from '../api/http';
 import { toast } from '../components/Toast';
-import { addMessageToUI, hideLoadingIndicator, removeRenderedMessagesFrom } from '../components/messages';
+import { addMessageToUI, hideLoadingIndicator, removeRenderedMessagesFrom, updateLatestAssistantMarker } from '../components/messages';
 import { beginInlineEdit } from '../components/messages/edit';
 import { getElementById } from '../utils/dom';
 import { getClientLocation } from '../utils/location';
@@ -17,12 +17,16 @@ import { removeOutboxEntry, restoreOutboxEntry } from './outbox';
 import { resetAutoRetry } from './send-delivery';
 import { sendStreamingMessage } from './stream-send';
 import { sendBatchMessage } from './batch-send';
-import { dispatchSend, sendUiMessage } from './messaging';
+import { dispatchSend, sendAppMessage, sendUiMessage } from './messaging';
 import { reopenResearchRun } from './deep-research';
 import { reloadCurrentConversation } from './conversation';
 import type { SendExtras } from '../types/api';
 
 const log = createLogger('messaging');
+
+const CONTINUE_MESSAGE =
+  'Continue your previous response from exactly where it left off. ' +
+  'Do not repeat or summarize content you already wrote - just keep going.';
 
 /**
  * Wire up retry/discard events dispatched by the failed-message affordance.
@@ -41,8 +45,9 @@ export function initOutboxHandlers(): void {
     const { messageId } = (e as CustomEvent<{ messageId: string }>).detail;
     void regenerateResponse(messageId);
   });
-  document.addEventListener('message:continue', () => {
-    void continueResponse();
+  document.addEventListener('message:continue', (e) => {
+    const { messageId } = (e as CustomEvent<{ messageId: string }>).detail;
+    void continueResponse(messageId);
   });
   // A reply that failed server-side (stream-send's error toast): answer the
   // user's message again
@@ -62,7 +67,7 @@ function answerLastUserMessage(e: Event): void {
   if (useStore.getState().currentConversation?.id !== convId) return;
   if (useStore.getState().getActiveRequest(convId)) return;
   void reopenResearchRun(convId, 'retry').then((reopened) => {
-    if (!reopened) void dispatchRerun(convId, 'regenerate');
+    if (!reopened) void dispatchRerun(convId);
   });
 }
 
@@ -81,12 +86,11 @@ function idleCurrentConversationId(): string | null {
 }
 
 /**
- * Re-run the agent on existing history (no new user message): regenerate
- * after deleting the last assistant response, or continue a truncated one.
+ * Re-run the agent on existing history (no new user message): answer the
+ * last user message again.
  */
 async function dispatchRerun(
   convId: string,
-  mode: 'regenerate' | 'continue',
   extras: SendExtras = {}
 ): Promise<boolean> {
   // Anchor id keeps the send pipeline's bookkeeping happy - no optimistic
@@ -98,13 +102,13 @@ async function dispatchRerun(
   const clientLocation = getClientLocation();
   try {
     if (useStore.getState().streamingEnabled) {
-      await sendStreamingMessage(convId, '', [], [], rerunAnchorId, anonymousMode, clientLocation, mode, extras);
+      await sendStreamingMessage(convId, '', [], [], rerunAnchorId, anonymousMode, clientLocation, 'regenerate', extras);
     } else {
-      await sendBatchMessage(convId, '', [], [], rerunAnchorId, anonymousMode, clientLocation, mode, extras);
+      await sendBatchMessage(convId, '', [], [], rerunAnchorId, anonymousMode, clientLocation, 'regenerate', extras);
     }
     return true;
   } catch (error) {
-    log.error('Rerun failed', { error, conversationId: convId, mode });
+    log.error('Rerun failed', { error, conversationId: convId });
     hideLoadingIndicator();
     if (!extras.replacesMessageId) {
       toast.error(error instanceof ApiError ? error.message : 'Failed to re-run the response.');
@@ -146,17 +150,18 @@ async function regenerateResponse(messageId: string): Promise<void> {
   // reload nothing offered a retry
   useStore.getState().removeMessage(convId, messageId);
   document.querySelector(`.message[data-message-id="${messageId}"]`)?.remove();
-  if (!(await dispatchRerun(convId, 'regenerate', { replacesMessageId: messageId }))) {
+  if (!(await dispatchRerun(convId, { replacesMessageId: messageId }))) {
     await recoverLostRegenerate(convId, messageId, 'The connection failed - your previous response is kept.');
   }
 }
 
-async function continueResponse(): Promise<void> {
+/** Finish a cut-off reply: a message the app sends, shown as a "Continued" row. */
+async function continueResponse(messageId: string): Promise<void> {
   const convId = idleCurrentConversationId();
   if (!convId) return;
   if (await reopenResearchRun(convId, 'continue')) return;
-  log.info('Continuing response', { conversationId: convId });
-  await dispatchRerun(convId, 'continue');
+  log.info('Continuing response', { conversationId: convId, messageId });
+  await sendAppMessage(CONTINUE_MESSAGE, { action: { type: 'continue', source_message_id: messageId } });
 }
 
 /** Inline edit of a sent user message; saving truncates the tail and resends. */
@@ -200,7 +205,7 @@ async function submitAttachmentEdit(convId: string, messageId: string, newText: 
     store.appendMessage(convId, updated);
     addMessageToUI(updated);
   }
-  await dispatchRerun(convId, 'regenerate');
+  await dispatchRerun(convId);
 }
 
 async function submitMessageEdit(convId: string, messageId: string, newText: string): Promise<void> {
@@ -294,4 +299,6 @@ function discardFailedMessage(messageId: string): void {
   removeOutboxEntry(convId, messageId);
   useStore.getState().removeMessage(convId, messageId);
   document.querySelector(`.message[data-message-id="${messageId}"]`)?.remove();
+  // The reply before it is the latest again: its Continue and Regenerate return
+  updateLatestAssistantMarker();
 }

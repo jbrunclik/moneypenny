@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useStore } from '@/state/store';
-import { initActionRows } from '@/components/messages/action-row';
-import { addMessageToUI } from '@/components/messages';
+import { initActionRows, replaceWithActionRow } from '@/components/messages/action-row';
+import { addMessageToUI, addStreamingMessage } from '@/components/messages';
 import type { Conversation, Message } from '@/types/api';
 
 const CONV: Conversation = { id: 'c1', title: 'T', model: 'm', created_at: '2026-10-03T08:00:00', updated_at: '2026-10-03T08:00:00' };
@@ -31,6 +31,14 @@ function render(messages: Message[]): HTMLElement {
   initActionRows(container);
   return container;
 }
+
+const sent = (action: NonNullable<Message['action']>, content: string): Message => ({
+  id: 'u9',
+  role: 'user',
+  content,
+  created_at: '2026-10-03T08:01:00',
+  action,
+});
 
 const row = (id: string) => document.querySelector<HTMLElement>(`[data-message-id="${id}"]`)!;
 
@@ -83,5 +91,91 @@ describe('action rows', () => {
   it('a failed action send still offers Retry and Discard', () => {
     render([ANSWER, { ...LOOKUP, status: 'failed' }]);
     expect(row('u1').querySelector('.message-send-status')).not.toBeNull();
+  });
+
+  it('Continue is a row linking to the reply it continues', () => {
+    render([ANSWER, sent({ type: 'continue', source_message_id: 'a1' }, 'Continue your previous response')]);
+    expect(row('u9').querySelector('.action-row__text')!.textContent).toBe('Continued');
+    expect(row('u9').querySelector('.action-row__source')!.textContent).toBe('from the answer above ↑');
+    expect(row('u9').textContent).not.toContain('Continue your previous response');
+  });
+
+  it('a quick action names itself, shows what the user added and hides its prompt', () => {
+    const prompt = 'Plan my next 💪 workout';
+    render([ANSWER, sent({ type: 'quick_action', label: 'Next workout', prompt_length: prompt.length }, `${prompt}\n\nEnergy: 7\n\nknee is sore`)]);
+    const el = row('u9');
+    expect(el.querySelector('.action-row__text')!.textContent).toBe('Next workout · quick action');
+    expect(el.querySelector('.message-content')!.textContent).toBe('Energy: 7knee is sore');
+    const shown = el.querySelector<HTMLElement>('.action-row__prompt')!;
+    expect(shown.hidden).toBe(true);
+
+    const toggle = el.querySelector<HTMLButtonElement>('.action-row__toggle')!;
+    expect(toggle.textContent).toBe('Show prompt');
+    toggle.click();
+    expect(shown.hidden).toBe(false);
+    expect(shown.textContent).toBe(prompt);
+    expect(toggle.textContent).toBe('Hide prompt');
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('a quick action with nothing added has no empty bubble', () => {
+    render([sent({ type: 'quick_action', label: 'Next workout', prompt_length: 4 }, 'Plan')]);
+    expect(row('u9').querySelector('.message-content')).toBeNull();
+  });
+
+  it('keeps a quick action’s attachments', () => {
+    const message = sent({ type: 'quick_action', label: 'Log', prompt_length: 4 }, 'Plan');
+    render([{ ...message, files: [{ name: 'run.pdf', type: 'application/pdf' }] }]);
+    expect(row('u9').querySelector('.message-files')).not.toBeNull();
+  });
+
+  it('an artifact’s send names the artifact and shows what it sent', () => {
+    render([ANSWER, sent({ type: 'artifact', source_message_id: 'a1', title: 'Trip planner' }, 'Scale to 6')]);
+    expect(row('u9').querySelector('.action-row__text')!.textContent).toBe('Sent from “Trip planner”');
+    expect(row('u9').querySelector('.message-content')!.textContent).toBe('Scale to 6');
+    expect(row('u9').querySelector('.action-row__source')).not.toBeNull();
+  });
+
+  it('quiz answers and a planner start say what they are', () => {
+    render([ANSWER, sent({ type: 'quiz_answers', source_message_id: 'a1' }, '1. Hola → Hello')]);
+    expect(row('u9').querySelector('.action-row__text')!.textContent).toBe('Quiz answers');
+    expect(row('u9').querySelector('.action-row__source')!.textContent).toBe('from the quiz above ↑');
+    expect(row('u9').querySelector('.message-content')!.textContent).toContain('Hola → Hello');
+
+    render([sent({ type: 'planner_start' }, 'Start my planning session')]);
+    expect(row('u9').querySelector('.action-row__text')!.textContent).toBe('Planning session started');
+    expect(row('u9').textContent).not.toContain('Start my planning session');
+  });
+
+  it('keeps what the user added when the server confirms the message', () => {
+    const message = sent({ type: 'quick_action', label: 'Log', prompt_length: 4 }, 'Plan\n\nnote');
+    render([message]);
+    replaceWithActionRow(message); // user_message_saved repeats the action
+    expect(row('u9').querySelector('.message-content')!.textContent).toBe('note');
+  });
+
+  it('can be copied and deleted, not edited', () => {
+    render([sent({ type: 'quick_action', label: 'Log', prompt_length: 4 }, 'Plan\n\nnote')]);
+    expect(row('u9').querySelector('.message-delete-btn')).not.toBeNull();
+    expect(row('u9').querySelector('.message-edit-btn')).toBeNull();
+    expect(row('u9').querySelector('.message-save-quick-action-btn')).toBeNull();
+  });
+});
+
+describe('the latest-reply marker (Continue, Regenerate, Retry)', () => {
+  const marked = () => row('a1').classList.contains('message--latest-assistant');
+
+  it('goes when an app-sent message follows the reply', () => {
+    const container = render([ANSWER]);
+    expect(marked()).toBe(true);
+    addMessageToUI(sent({ type: 'continue', source_message_id: 'a1' }, 'Continue'), container);
+    expect(marked()).toBe(false);
+  });
+
+  it('goes when a new reply starts streaming, and is not on the streaming one', () => {
+    render([ANSWER]);
+    const bubble = addStreamingMessage('c1');
+    expect(marked()).toBe(false);
+    expect(bubble.classList.contains('message--latest-assistant')).toBe(false);
   });
 });

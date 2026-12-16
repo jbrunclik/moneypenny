@@ -4,8 +4,12 @@
  * All evaluation is done by the LLM — the client only collects answers.
  * These tests verify rendering and answer collection, not correctness evaluation.
  */
-import { describe, it, expect, vi } from 'vitest';
-import { renderQuizBlock, handleQuizOptionClick, handleQuizContinue, handleQuizInputChange } from '@/components/QuizBlock';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { renderQuizBlock, handleQuizOptionClick, handleQuizContinue, handleQuizInputChange, setQuizSender } from '@/components/QuizBlock';
+
+const sendAnswers = vi.fn((_text: string, _extras?: object) => Promise.resolve(true));
+setQuizSender(sendAnswers);
+beforeEach(() => sendAnswers.mockClear());
 
 describe('renderQuizBlock', () => {
   it('renders multiple-choice quiz with send button', () => {
@@ -199,7 +203,7 @@ describe('handleQuizContinue', () => {
   });
 
   function renderFillBlank(): HTMLButtonElement {
-    document.body.innerHTML = `<div class="message-content">${renderQuizBlock(
+    document.body.innerHTML = `<div class="message" data-message-id="q1">${renderQuizBlock(
       JSON.stringify({ type: 'fill-blank', question: 'Ich ___ müde.' })
     )}</div><textarea id="message-input"></textarea><button id="send-btn"></button>`;
     return document.querySelector('.quiz-continue') as HTMLButtonElement;
@@ -207,28 +211,39 @@ describe('handleQuizContinue', () => {
 
   it('focuses an empty text answer instead of sending', () => {
     const continueBtn = renderFillBlank();
-    const send = vi.fn();
-    document.getElementById('send-btn')?.addEventListener('click', send);
-
     handleQuizContinue(continueBtn);
 
     const input = document.querySelector('.quiz-text-input') as HTMLInputElement;
     expect(document.activeElement).toBe(input);
     expect(document.querySelector('.quiz-block')?.classList.contains('quiz-incomplete')).toBe(true);
-    expect(send).not.toHaveBeenCalled();
+    expect(sendAnswers).not.toHaveBeenCalled();
   });
 
-  it('sends a complete quiz through the composer and locks it', () => {
+  it('sends a complete quiz as quiz answers, locks it, and leaves a draft alone', () => {
     const continueBtn = renderFillBlank();
-    const send = vi.fn();
-    document.getElementById('send-btn')?.addEventListener('click', send);
+    const draft = document.getElementById('message-input') as HTMLTextAreaElement;
+    draft.value = 'half a question';
     (document.querySelector('.quiz-text-input') as HTMLInputElement).value = 'bin';
 
     handleQuizContinue(continueBtn);
 
     expect(document.querySelector('.quiz-block')?.classList.contains('answered')).toBe(true);
-    expect((document.getElementById('message-input') as HTMLTextAreaElement).value).toContain('bin');
-    expect(send).toHaveBeenCalledTimes(1);
+    expect(sendAnswers).toHaveBeenCalledWith(expect.stringContaining('bin'), {
+      action: { type: 'quiz_answers', source_message_id: 'q1' },
+    });
+    expect(draft.value).toBe('half a question');
+  });
+
+  it('opens again when the answers could not be sent', async () => {
+    sendAnswers.mockResolvedValueOnce(false);
+    const continueBtn = renderFillBlank();
+    (document.querySelector('.quiz-text-input') as HTMLInputElement).value = 'bin';
+
+    handleQuizContinue(continueBtn);
+
+    await vi.waitFor(() =>
+      expect(document.querySelector('.quiz-block')?.classList.contains('answered')).toBe(false)
+    );
   });
 });
 

@@ -166,7 +166,9 @@ dropped on read with a warning. Limits: 12 actions, 6 questions, 40-char labels,
 
 `core/messaging.ts` exposes `registerComposerHook({ transform, onConsumed })`. Quick actions
 register it once at init: `sendMessage()` runs the raw textarea text through `transform`
-(composer mode turns the note into the full message) and calls `onConsumed` after the
+(composer mode turns the note into the full message and marks it a `quick_action`
+[action](deep-research-data.md#action-messages), so the chat shows a row with the
+action's name and not the saved prompt) and calls `onConsumed` after the
 input is cleared (composer mode exits). Messaging never imports quick-actions, so there is
 no cycle. `MessageInput.setComposerHasExternalContent()` keeps Send enabled while the note
 is empty in composer mode.

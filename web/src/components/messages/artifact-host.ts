@@ -14,7 +14,7 @@ import {
   ARTIFACT_SEND_MIN_INTERVAL_MS,
   ARTIFACT_STATE_SAVE_DEBOUNCE_MS,
 } from '../../config';
-import type { ArtifactRef } from '../../types/api';
+import type { ArtifactRef, SendExtras } from '../../types/api';
 import { createLogger } from '../../utils/logger';
 import { writeScrollTop } from '../../utils/scroll-writes';
 
@@ -53,9 +53,9 @@ let listening = false;
 let themeObserver: MutationObserver | null = null;
 // Sends an artifact's message as the user's (core/messaging, set at startup:
 // messaging reaches the message components, which register frames here)
-let sendAsUser: ((text: string) => Promise<boolean>) | null = null;
+let sendAsUser: ((text: string, extras: SendExtras) => Promise<boolean>) | null = null;
 
-export function setArtifactSender(send: (text: string) => Promise<boolean>): void {
+export function setArtifactSender(send: (text: string, extras: SendExtras) => Promise<boolean>): void {
   sendAsUser = send;
 }
 
@@ -138,7 +138,11 @@ function send(entry: Entry, text: string): void {
     return;
   }
   entry.lastSendAt = now;
-  void sendAsUser?.(text.slice(0, ARTIFACT_SEND_MAX_CHARS));
+  const messageId = entry.frame.closest<HTMLElement>('.message')?.dataset.messageId;
+  void sendAsUser?.(
+    text.slice(0, ARTIFACT_SEND_MAX_CHARS),
+    messageId ? { action: { type: 'artifact', source_message_id: messageId, title: entry.ref.title } } : {}
+  );
 }
 
 function openLink(href: string): void {

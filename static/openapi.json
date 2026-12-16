@@ -15063,6 +15063,31 @@
         "title": "KVKeysResponse",
         "type": "object"
       },
+      "PlannerConversationResponse.ArtifactActionResponse": {
+        "description": "A stored send from an artifact's button.",
+        "properties": {
+          "type": {
+            "const": "artifact",
+            "title": "Type",
+            "type": "string"
+          },
+          "source_message_id": {
+            "title": "Source Message Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "source_message_id",
+          "title"
+        ],
+        "title": "ArtifactActionResponse",
+        "type": "object"
+      },
       "PlannerConversationResponse.ArtifactRef": {
         "description": "One artifact version shown under a message.",
         "properties": {
@@ -15168,6 +15193,26 @@
           "source_quote"
         ],
         "title": "ClaimAnnotationResponse",
+        "type": "object"
+      },
+      "PlannerConversationResponse.ContinueActionResponse": {
+        "description": "A stored Continue.",
+        "properties": {
+          "type": {
+            "const": "continue",
+            "title": "Type",
+            "type": "string"
+          },
+          "source_message_id": {
+            "title": "Source Message Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "source_message_id"
+        ],
+        "title": "ContinueActionResponse",
         "type": "object"
       },
       "PlannerConversationResponse.DeepResearchActionResponse": {
@@ -15540,7 +15585,12 @@
               {
                 "discriminator": {
                   "mapping": {
+                    "artifact": "#/components/schemas/PlannerConversationResponse.ArtifactActionResponse",
+                    "continue": "#/components/schemas/PlannerConversationResponse.ContinueActionResponse",
                     "deep_research": "#/components/schemas/PlannerConversationResponse.DeepResearchActionResponse",
+                    "planner_start": "#/components/schemas/PlannerConversationResponse.PlannerStartActionResponse",
+                    "quick_action": "#/components/schemas/PlannerConversationResponse.QuickActionActionResponse",
+                    "quiz_answers": "#/components/schemas/PlannerConversationResponse.QuizAnswersActionResponse",
                     "verify_claim": "#/components/schemas/PlannerConversationResponse.VerifyClaimActionResponse"
                   },
                   "propertyName": "type"
@@ -15551,6 +15601,21 @@
                   },
                   {
                     "$ref": "#/components/schemas/PlannerConversationResponse.DeepResearchActionResponse"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PlannerConversationResponse.ContinueActionResponse"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PlannerConversationResponse.QuickActionActionResponse"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PlannerConversationResponse.ArtifactActionResponse"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PlannerConversationResponse.QuizAnswersActionResponse"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PlannerConversationResponse.PlannerStartActionResponse"
                   }
                 ]
               },
@@ -15671,6 +15736,21 @@
           "created_at"
         ],
         "title": "MessageResponse",
+        "type": "object"
+      },
+      "PlannerConversationResponse.PlannerStartActionResponse": {
+        "description": "A stored planner start.",
+        "properties": {
+          "type": {
+            "const": "planner_start",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "PlannerStartActionResponse",
         "type": "object"
       },
       "PlannerConversationResponse.ProposalDetailResponse": {
@@ -15825,6 +15905,51 @@
           "changes"
         ],
         "title": "ProposalResponse",
+        "type": "object"
+      },
+      "PlannerConversationResponse.QuickActionActionResponse": {
+        "description": "A stored quick action; the content's first `prompt_length` characters\n(UTF-16 units) are the saved prompt, the rest the user's own words.",
+        "properties": {
+          "type": {
+            "const": "quick_action",
+            "title": "Type",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "prompt_length": {
+            "title": "Prompt Length",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type",
+          "label",
+          "prompt_length"
+        ],
+        "title": "QuickActionActionResponse",
+        "type": "object"
+      },
+      "PlannerConversationResponse.QuizAnswersActionResponse": {
+        "description": "Stored quiz answers.",
+        "properties": {
+          "type": {
+            "const": "quiz_answers",
+            "title": "Type",
+            "type": "string"
+          },
+          "source_message_id": {
+            "title": "Source Message Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "source_message_id"
+        ],
+        "title": "QuizAnswersActionResponse",
         "type": "object"
       },
       "PlannerConversationResponse.ResearchPlanResponse": {
@@ -16528,6 +16653,31 @@
         "title": "UpdateProjectRequest",
         "type": "object"
       },
+      "MessageResponse.ArtifactActionResponse": {
+        "description": "A stored send from an artifact's button.",
+        "properties": {
+          "type": {
+            "const": "artifact",
+            "title": "Type",
+            "type": "string"
+          },
+          "source_message_id": {
+            "title": "Source Message Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "source_message_id",
+          "title"
+        ],
+        "title": "ArtifactActionResponse",
+        "type": "object"
+      },
       "MessageResponse.ArtifactRef": {
         "description": "One artifact version shown under a message.",
         "properties": {
@@ -16633,6 +16783,26 @@
           "source_quote"
         ],
         "title": "ClaimAnnotationResponse",
+        "type": "object"
+      },
+      "MessageResponse.ContinueActionResponse": {
+        "description": "A stored Continue.",
+        "properties": {
+          "type": {
+            "const": "continue",
+            "title": "Type",
+            "type": "string"
+          },
+          "source_message_id": {
+            "title": "Source Message Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "source_message_id"
+        ],
+        "title": "ContinueActionResponse",
         "type": "object"
       },
       "MessageResponse.DeepResearchActionResponse": {
@@ -16840,6 +17010,21 @@
         "title": "GroundingSummaryResponse",
         "type": "object"
       },
+      "MessageResponse.PlannerStartActionResponse": {
+        "description": "A stored planner start.",
+        "properties": {
+          "type": {
+            "const": "planner_start",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "PlannerStartActionResponse",
+        "type": "object"
+      },
       "MessageResponse.ProposalDetailResponse": {
         "description": "One label/value row on a card (a list: JSON objects lose their order).",
         "properties": {
@@ -16992,6 +17177,51 @@
           "changes"
         ],
         "title": "ProposalResponse",
+        "type": "object"
+      },
+      "MessageResponse.QuickActionActionResponse": {
+        "description": "A stored quick action; the content's first `prompt_length` characters\n(UTF-16 units) are the saved prompt, the rest the user's own words.",
+        "properties": {
+          "type": {
+            "const": "quick_action",
+            "title": "Type",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "prompt_length": {
+            "title": "Prompt Length",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type",
+          "label",
+          "prompt_length"
+        ],
+        "title": "QuickActionActionResponse",
+        "type": "object"
+      },
+      "MessageResponse.QuizAnswersActionResponse": {
+        "description": "Stored quiz answers.",
+        "properties": {
+          "type": {
+            "const": "quiz_answers",
+            "title": "Type",
+            "type": "string"
+          },
+          "source_message_id": {
+            "title": "Source Message Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "source_message_id"
+        ],
+        "title": "QuizAnswersActionResponse",
         "type": "object"
       },
       "MessageResponse.ResearchPlanResponse": {
@@ -17328,7 +17558,12 @@
               {
                 "discriminator": {
                   "mapping": {
+                    "artifact": "#/components/schemas/MessageResponse.ArtifactActionResponse",
+                    "continue": "#/components/schemas/MessageResponse.ContinueActionResponse",
                     "deep_research": "#/components/schemas/MessageResponse.DeepResearchActionResponse",
+                    "planner_start": "#/components/schemas/MessageResponse.PlannerStartActionResponse",
+                    "quick_action": "#/components/schemas/MessageResponse.QuickActionActionResponse",
+                    "quiz_answers": "#/components/schemas/MessageResponse.QuizAnswersActionResponse",
                     "verify_claim": "#/components/schemas/MessageResponse.VerifyClaimActionResponse"
                   },
                   "propertyName": "type"
@@ -17339,6 +17574,21 @@
                   },
                   {
                     "$ref": "#/components/schemas/MessageResponse.DeepResearchActionResponse"
+                  },
+                  {
+                    "$ref": "#/components/schemas/MessageResponse.ContinueActionResponse"
+                  },
+                  {
+                    "$ref": "#/components/schemas/MessageResponse.QuickActionActionResponse"
+                  },
+                  {
+                    "$ref": "#/components/schemas/MessageResponse.ArtifactActionResponse"
+                  },
+                  {
+                    "$ref": "#/components/schemas/MessageResponse.QuizAnswersActionResponse"
+                  },
+                  {
+                    "$ref": "#/components/schemas/MessageResponse.PlannerStartActionResponse"
                   }
                 ]
               },
@@ -17711,6 +17961,31 @@
         "title": "PaginationDirection",
         "type": "string"
       },
+      "ConversationDetailPaginatedResponse.ArtifactActionResponse": {
+        "description": "A stored send from an artifact's button.",
+        "properties": {
+          "type": {
+            "const": "artifact",
+            "title": "Type",
+            "type": "string"
+          },
+          "source_message_id": {
+            "title": "Source Message Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "source_message_id",
+          "title"
+        ],
+        "title": "ArtifactActionResponse",
+        "type": "object"
+      },
       "ConversationDetailPaginatedResponse.ArtifactRef": {
         "description": "One artifact version shown under a message.",
         "properties": {
@@ -17816,6 +18091,26 @@
           "source_quote"
         ],
         "title": "ClaimAnnotationResponse",
+        "type": "object"
+      },
+      "ConversationDetailPaginatedResponse.ContinueActionResponse": {
+        "description": "A stored Continue.",
+        "properties": {
+          "type": {
+            "const": "continue",
+            "title": "Type",
+            "type": "string"
+          },
+          "source_message_id": {
+            "title": "Source Message Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "source_message_id"
+        ],
+        "title": "ContinueActionResponse",
         "type": "object"
       },
       "ConversationDetailPaginatedResponse.DeepResearchActionResponse": {
@@ -18188,7 +18483,12 @@
               {
                 "discriminator": {
                   "mapping": {
+                    "artifact": "#/components/schemas/ConversationDetailPaginatedResponse.ArtifactActionResponse",
+                    "continue": "#/components/schemas/ConversationDetailPaginatedResponse.ContinueActionResponse",
                     "deep_research": "#/components/schemas/ConversationDetailPaginatedResponse.DeepResearchActionResponse",
+                    "planner_start": "#/components/schemas/ConversationDetailPaginatedResponse.PlannerStartActionResponse",
+                    "quick_action": "#/components/schemas/ConversationDetailPaginatedResponse.QuickActionActionResponse",
+                    "quiz_answers": "#/components/schemas/ConversationDetailPaginatedResponse.QuizAnswersActionResponse",
                     "verify_claim": "#/components/schemas/ConversationDetailPaginatedResponse.VerifyClaimActionResponse"
                   },
                   "propertyName": "type"
@@ -18199,6 +18499,21 @@
                   },
                   {
                     "$ref": "#/components/schemas/ConversationDetailPaginatedResponse.DeepResearchActionResponse"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ConversationDetailPaginatedResponse.ContinueActionResponse"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ConversationDetailPaginatedResponse.QuickActionActionResponse"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ConversationDetailPaginatedResponse.ArtifactActionResponse"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ConversationDetailPaginatedResponse.QuizAnswersActionResponse"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ConversationDetailPaginatedResponse.PlannerStartActionResponse"
                   }
                 ]
               },
@@ -18376,6 +18691,21 @@
         "title": "MessagesPaginationResponse",
         "type": "object"
       },
+      "ConversationDetailPaginatedResponse.PlannerStartActionResponse": {
+        "description": "A stored planner start.",
+        "properties": {
+          "type": {
+            "const": "planner_start",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "PlannerStartActionResponse",
+        "type": "object"
+      },
       "ConversationDetailPaginatedResponse.ProposalDetailResponse": {
         "description": "One label/value row on a card (a list: JSON objects lose their order).",
         "properties": {
@@ -18528,6 +18858,51 @@
           "changes"
         ],
         "title": "ProposalResponse",
+        "type": "object"
+      },
+      "ConversationDetailPaginatedResponse.QuickActionActionResponse": {
+        "description": "A stored quick action; the content's first `prompt_length` characters\n(UTF-16 units) are the saved prompt, the rest the user's own words.",
+        "properties": {
+          "type": {
+            "const": "quick_action",
+            "title": "Type",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "prompt_length": {
+            "title": "Prompt Length",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type",
+          "label",
+          "prompt_length"
+        ],
+        "title": "QuickActionActionResponse",
+        "type": "object"
+      },
+      "ConversationDetailPaginatedResponse.QuizAnswersActionResponse": {
+        "description": "Stored quiz answers.",
+        "properties": {
+          "type": {
+            "const": "quiz_answers",
+            "title": "Type",
+            "type": "string"
+          },
+          "source_message_id": {
+            "title": "Source Message Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "source_message_id"
+        ],
+        "title": "QuizAnswersActionResponse",
         "type": "object"
       },
       "ConversationDetailPaginatedResponse.ResearchPlanResponse": {
@@ -20896,6 +21271,31 @@
         "title": "PaginationDirection",
         "type": "string"
       },
+      "MessagesListResponse.ArtifactActionResponse": {
+        "description": "A stored send from an artifact's button.",
+        "properties": {
+          "type": {
+            "const": "artifact",
+            "title": "Type",
+            "type": "string"
+          },
+          "source_message_id": {
+            "title": "Source Message Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "source_message_id",
+          "title"
+        ],
+        "title": "ArtifactActionResponse",
+        "type": "object"
+      },
       "MessagesListResponse.ArtifactRef": {
         "description": "One artifact version shown under a message.",
         "properties": {
@@ -21001,6 +21401,26 @@
           "source_quote"
         ],
         "title": "ClaimAnnotationResponse",
+        "type": "object"
+      },
+      "MessagesListResponse.ContinueActionResponse": {
+        "description": "A stored Continue.",
+        "properties": {
+          "type": {
+            "const": "continue",
+            "title": "Type",
+            "type": "string"
+          },
+          "source_message_id": {
+            "title": "Source Message Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "source_message_id"
+        ],
+        "title": "ContinueActionResponse",
         "type": "object"
       },
       "MessagesListResponse.DeepResearchActionResponse": {
@@ -21373,7 +21793,12 @@
               {
                 "discriminator": {
                   "mapping": {
+                    "artifact": "#/components/schemas/MessagesListResponse.ArtifactActionResponse",
+                    "continue": "#/components/schemas/MessagesListResponse.ContinueActionResponse",
                     "deep_research": "#/components/schemas/MessagesListResponse.DeepResearchActionResponse",
+                    "planner_start": "#/components/schemas/MessagesListResponse.PlannerStartActionResponse",
+                    "quick_action": "#/components/schemas/MessagesListResponse.QuickActionActionResponse",
+                    "quiz_answers": "#/components/schemas/MessagesListResponse.QuizAnswersActionResponse",
                     "verify_claim": "#/components/schemas/MessagesListResponse.VerifyClaimActionResponse"
                   },
                   "propertyName": "type"
@@ -21384,6 +21809,21 @@
                   },
                   {
                     "$ref": "#/components/schemas/MessagesListResponse.DeepResearchActionResponse"
+                  },
+                  {
+                    "$ref": "#/components/schemas/MessagesListResponse.ContinueActionResponse"
+                  },
+                  {
+                    "$ref": "#/components/schemas/MessagesListResponse.QuickActionActionResponse"
+                  },
+                  {
+                    "$ref": "#/components/schemas/MessagesListResponse.ArtifactActionResponse"
+                  },
+                  {
+                    "$ref": "#/components/schemas/MessagesListResponse.QuizAnswersActionResponse"
+                  },
+                  {
+                    "$ref": "#/components/schemas/MessagesListResponse.PlannerStartActionResponse"
                   }
                 ]
               },
@@ -21561,6 +22001,21 @@
         "title": "MessagesPaginationResponse",
         "type": "object"
       },
+      "MessagesListResponse.PlannerStartActionResponse": {
+        "description": "A stored planner start.",
+        "properties": {
+          "type": {
+            "const": "planner_start",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "PlannerStartActionResponse",
+        "type": "object"
+      },
       "MessagesListResponse.ProposalDetailResponse": {
         "description": "One label/value row on a card (a list: JSON objects lose their order).",
         "properties": {
@@ -21713,6 +22168,51 @@
           "changes"
         ],
         "title": "ProposalResponse",
+        "type": "object"
+      },
+      "MessagesListResponse.QuickActionActionResponse": {
+        "description": "A stored quick action; the content's first `prompt_length` characters\n(UTF-16 units) are the saved prompt, the rest the user's own words.",
+        "properties": {
+          "type": {
+            "const": "quick_action",
+            "title": "Type",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "prompt_length": {
+            "title": "Prompt Length",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type",
+          "label",
+          "prompt_length"
+        ],
+        "title": "QuickActionActionResponse",
+        "type": "object"
+      },
+      "MessagesListResponse.QuizAnswersActionResponse": {
+        "description": "Stored quiz answers.",
+        "properties": {
+          "type": {
+            "const": "quiz_answers",
+            "title": "Type",
+            "type": "string"
+          },
+          "source_message_id": {
+            "title": "Source Message Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "source_message_id"
+        ],
+        "title": "QuizAnswersActionResponse",
         "type": "object"
       },
       "MessagesListResponse.ResearchPlanResponse": {
@@ -22920,6 +23420,32 @@
         "title": "ChatBatchResponse",
         "type": "object"
       },
+      "ChatRequest.ArtifactAction": {
+        "description": "A button inside an artifact.",
+        "properties": {
+          "type": {
+            "const": "artifact",
+            "title": "Type",
+            "type": "string"
+          },
+          "source_message_id": {
+            "title": "Source Message Id",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 500,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "source_message_id",
+          "title"
+        ],
+        "title": "ArtifactAction",
+        "type": "object"
+      },
       "ChatRequest.ClientLocation": {
         "description": "Device GPS fix sent by the frontend when location sharing is enabled.",
         "properties": {
@@ -22967,6 +23493,26 @@
           "lon"
         ],
         "title": "ClientLocation",
+        "type": "object"
+      },
+      "ChatRequest.ContinueAction": {
+        "description": "Continue on a reply that stopped early.",
+        "properties": {
+          "type": {
+            "const": "continue",
+            "title": "Type",
+            "type": "string"
+          },
+          "source_message_id": {
+            "title": "Source Message Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "source_message_id"
+        ],
+        "title": "ContinueAction",
         "type": "object"
       },
       "ChatRequest.DeepResearchAction": {
@@ -23053,6 +23599,69 @@
           "data"
         ],
         "title": "FileAttachment",
+        "type": "object"
+      },
+      "ChatRequest.PlannerStartAction": {
+        "description": "Opening an empty planner.",
+        "properties": {
+          "type": {
+            "const": "planner_start",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "PlannerStartAction",
+        "type": "object"
+      },
+      "ChatRequest.QuickActionAction": {
+        "description": "A program's saved prompt, with what the user filled in after it.",
+        "properties": {
+          "type": {
+            "const": "quick_action",
+            "title": "Type",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 100,
+            "title": "Label",
+            "type": "string"
+          },
+          "prompt_length": {
+            "description": "The saved prompt's share of the message",
+            "minimum": 0,
+            "title": "Prompt Length",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type",
+          "label",
+          "prompt_length"
+        ],
+        "title": "QuickActionAction",
+        "type": "object"
+      },
+      "ChatRequest.QuizAnswersAction": {
+        "description": "The answers picked in a quiz.",
+        "properties": {
+          "type": {
+            "const": "quiz_answers",
+            "title": "Type",
+            "type": "string"
+          },
+          "source_message_id": {
+            "title": "Source Message Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "source_message_id"
+        ],
+        "title": "QuizAnswersAction",
         "type": "object"
       },
       "ChatRequest.VerifyClaimAction": {
@@ -23154,10 +23763,7 @@
           "rerun_mode": {
             "anyOf": [
               {
-                "enum": [
-                  "regenerate",
-                  "continue"
-                ],
+                "const": "regenerate",
                 "type": "string"
               },
               {
@@ -23197,7 +23803,12 @@
               {
                 "discriminator": {
                   "mapping": {
+                    "artifact": "#/components/schemas/ChatRequest.ArtifactAction",
+                    "continue": "#/components/schemas/ChatRequest.ContinueAction",
                     "deep_research": "#/components/schemas/ChatRequest.DeepResearchAction",
+                    "planner_start": "#/components/schemas/ChatRequest.PlannerStartAction",
+                    "quick_action": "#/components/schemas/ChatRequest.QuickActionAction",
+                    "quiz_answers": "#/components/schemas/ChatRequest.QuizAnswersAction",
                     "verify_claim": "#/components/schemas/ChatRequest.VerifyClaimAction"
                   },
                   "propertyName": "type"
@@ -23208,6 +23819,21 @@
                   },
                   {
                     "$ref": "#/components/schemas/ChatRequest.DeepResearchAction"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ChatRequest.ContinueAction"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ChatRequest.QuickActionAction"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ChatRequest.ArtifactAction"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ChatRequest.QuizAnswersAction"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ChatRequest.PlannerStartAction"
                   }
                 ]
               },

@@ -91,9 +91,29 @@ test.describe('Chat - Regenerate / Continue / Edit', () => {
 
     await expect(page.locator('.message.assistant')).toHaveCount(2, { timeout: 20000 });
     await expect(page.locator('.message.assistant').last()).toContainText('and the rest of it');
-    // The original response stays; no new user message appears
+    // The original response stays; a row says the app asked for the rest
     await expect(page.locator('#messages')).toContainText('First answer');
-    await expect(page.locator('.message.user')).toHaveCount(1);
+    const row = page.locator('.message--action');
+    await expect(row).toContainText('Continued');
+    await expect(row).toContainText('from the answer above');
+    await expect(row).not.toContainText('Do not repeat');
+    // The same after a reload
+    await page.reload();
+    await expect(page.locator('.message--action')).toContainText('Continued');
+    await expect(page.locator('.message.assistant')).toHaveCount(2);
+  });
+
+  test('a continued response can be regenerated', async ({ page }) => {
+    await setMockResponse(page, 'and the rest of it');
+    await page.click('.message.assistant .message-continue-btn');
+    await expect(page.locator('.message.assistant')).toHaveCount(2, { timeout: 20000 });
+    await expect(page.locator('.message.assistant').last()).toContainText('and the rest of it');
+
+    await setMockResponse(page, 'a different rest');
+    await page.locator('.message.assistant').last().locator('.message-regenerate-btn').click();
+    await expect(page.locator('.message.assistant').last()).toContainText('a different rest', { timeout: 20000 });
+    await expect(page.locator('.message.assistant')).toHaveCount(2);
+    await expect(page.locator('#messages')).toContainText('First answer');
   });
 
   test('edit-and-resend replaces the tail with the edited turn', async ({ page }) => {

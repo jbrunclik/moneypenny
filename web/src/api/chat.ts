@@ -24,7 +24,7 @@ function streamRequestBody(
   anonymousMode: boolean | undefined,
   clientLocation: ClientLocation | null | undefined,
   clientMessageId: string | undefined,
-  rerunMode: 'regenerate' | 'continue' | undefined,
+  rerunMode: 'regenerate' | undefined,
   extras: SendExtras
 ): Record<string, unknown> {
   return {
@@ -89,7 +89,7 @@ export const chat = {
     anonymousMode?: boolean,
     clientLocation?: ClientLocation | null,
     clientMessageId?: string,
-    rerunMode?: 'regenerate' | 'continue',
+    rerunMode?: 'regenerate',
     extras: SendExtras = {}
   ): Promise<ChatResponse> {
     // POST - no auto-retry here; the caller retries explicitly and the
@@ -133,7 +133,7 @@ export const chat = {
     anonymousMode?: boolean,
     clientLocation?: ClientLocation | null,
     clientMessageId?: string,
-    rerunMode?: 'regenerate' | 'continue',
+    rerunMode?: 'regenerate',
     extras: SendExtras = {}
   ): AsyncGenerator<StreamEvent> {
     log.debug('Starting stream', { conversationId, messageLength: message.length, fileCount: files?.length ?? 0 });

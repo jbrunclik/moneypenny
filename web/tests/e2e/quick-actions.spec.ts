@@ -45,8 +45,17 @@ test.describe('Quick actions - desktop', () => {
     await page.fill('#message-input', 'legs are sore');
     await page.click('#send-btn');
     const last = page.locator('.message.user').last();
-    await expect(last).toContainText('Plan my session please.');
-    await expect(last).toContainText('legs are sore');
+    await expect(last.locator('.action-row')).toContainText('Plan today · quick action');
+    await expect(last.locator('.message-content')).toHaveText('legs are sore');
+    // The saved prompt is one tap away
+    await expect(last.getByText('Plan my session please.')).toBeHidden();
+    await last.locator('.action-row__toggle').click();
+    await expect(last.getByText('Plan my session please.')).toBeVisible();
+    // The note stays once the server has answered, and after a reload
+    await expect(page.locator('.message.assistant:not(.streaming)')).toHaveCount(2, { timeout: 15000 });
+    await expect(last.locator('.message-content')).toHaveText('legs are sore');
+    await page.reload();
+    await expect(page.locator('.message.user').last().locator('.message-content')).toHaveText('legs are sore');
     await page.waitForSelector('.message.assistant:not(.streaming)', { timeout: 15000 });
   });
 
@@ -54,7 +63,10 @@ test.describe('Quick actions - desktop', () => {
     await openProgram(page);
     await page.locator('.quick-action-chip').nth(0).click();
     await page.click('#send-btn');
-    await expect(page.locator('.message.user .message-content').last()).toHaveText('Plan my session please.');
+    const last = page.locator('.message.user').last();
+    await expect(last.locator('.action-row')).toContainText('Plan today · quick action');
+    await expect(last.locator('.action-row__prompt')).toHaveText('Plan my session please.');
+    await expect(last.locator('.message-content')).toHaveCount(0);
   });
 
   test('a chip with questions enters composer mode; answers + note are sent as one message', async ({ page }) => {

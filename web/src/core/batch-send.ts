@@ -246,7 +246,7 @@ export async function sendBatchMessage(
   tempUserMessageId: string,
   anonymousMode: boolean,
   clientLocation: ClientLocation | null | Promise<ClientLocation | null> = null,
-  rerunMode?: 'regenerate' | 'continue',
+  rerunMode?: 'regenerate',
   extras: SendExtras = {}
 ): Promise<void> {
   const requestId = `batch-${convId}-${Date.now()}`;

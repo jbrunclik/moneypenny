@@ -63,6 +63,15 @@ stays the plain instruction the model sees.
 |---|---|---|---|
 | `verify_claim` | Look it up on a [claim card](grounding.md) | "Look up and verify: <quote>" | `source_message_id`, `claim_index`, `quote` |
 | `deep_research` | Start on an offer | "Start deep research" | `offer_message_id`, `items`, `minutes` |
+| `continue` | Continue on a reply that stopped early, or its icon | the continue instruction (`CONTINUE_MESSAGE` in rerun.ts) | `source_message_id` |
+| `quick_action` | A program's [quick action](ui-composer.md#program-quick-actions) | the saved prompt, then the answers and note | `label`, `prompt_length` (UTF-16 units: the content's first part is the prompt) |
+| `artifact` | A button inside an artifact (`mp:send`) | what the artifact sent | `source_message_id`, `title` |
+| `quiz_answers` | Send answers on a quiz | the questions and answers | `source_message_id` |
+| `planner_start` | Opening an empty planner | "Start my planning session" | - |
+
+The last five are from Dec 16 2026; earlier ones stay as they were saved. A
+program's `[System: session-start]` is a chip of its own, and picking an option
+on a question card is the user's own answer, so it stays a bubble.
 
 - **Request**: `ChatRequest.action` (`MessageAction`, a discriminated union in
   [schemas/chat.py](../../src/api/schemas/chat.py)). The server builds the
@@ -76,6 +85,14 @@ stays the plain instruction the model sees.
   claim (`claim--flash`) or the message (`message--flash`). Rows keep the
   `message user` classes plus `message--action`, so send state, Retry and
   Discard work unchanged.
+  Under the row: what the user put in themselves (a quick action's answers,
+  note and files; quiz answers) or what an artifact sent, as a bubble with
+  Copy and Delete (no Edit: the text isn't theirs). A quick action's saved
+  prompt opens with "Show prompt".
+- **Elsewhere**: the sidebar preview shows the row's text (`actionText()`),
+  up-arrow recall skips actions, the Markdown export names them ("You (quick
+  action: Next workout)"), and the instructions review reads typed messages
+  only (`recent_ordinary_user_turns`).
 - **Forward links** ([message-links.ts](../../web/src/components/messages/message-links.ts)
   `findActionReply()`): the reply is the next assistant message after the
   latest action pointing at the source. The claim card shows "Looked up below

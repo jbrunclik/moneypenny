@@ -236,7 +236,7 @@ async function handleStreamFailure(send: StreamSend, error: unknown): Promise<vo
 
 /** A new send's message id names its turn for a Stop before the server's
  * first event; a re-run sends none. */
-function sentMessageId(tempUserMessageId: string, rerunMode?: 'regenerate' | 'continue'): string | undefined {
+function sentMessageId(tempUserMessageId: string, rerunMode?: 'regenerate'): string | undefined {
   return rerunMode ? undefined : tempUserMessageId;
 }
 
@@ -251,7 +251,7 @@ export async function sendStreamingMessage(
   tempUserMessageId: string,
   anonymousMode: boolean,
   clientLocation: ClientLocation | null | Promise<ClientLocation | null> = null,
-  rerunMode?: 'regenerate' | 'continue',
+  rerunMode?: 'regenerate',
   extras: SendExtras = {}
 ): Promise<void> {
   const hasFiles = files && files.length > 0;

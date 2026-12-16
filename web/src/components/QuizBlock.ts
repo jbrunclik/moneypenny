@@ -16,6 +16,15 @@
 
 import { escapeHtml, prefersReducedMotion } from '../utils/dom';
 import { createLogger } from '../utils/logger';
+import type { SendExtras } from '../types/api';
+
+// Sends the answers (core/messaging, set at startup: messaging reaches the
+// message components, which render quizzes)
+let sendQuiz: ((text: string, extras: SendExtras) => Promise<boolean>) | null = null;
+
+export function setQuizSender(send: (text: string, extras: SendExtras) => Promise<boolean>): void {
+  sendQuiz = send;
+}
 
 const log = createLogger('QuizBlock');
 
@@ -233,8 +242,17 @@ export function handleQuizContinue(continueBtn: HTMLButtonElement): void {
   quizBlock.classList.add('answered');
   showMultipleChoiceFeedback(blocks);
 
-  // Build and send results
-  sendThroughComposer(collectQuizAnswers(quizBlock));
+  void sendAnswers(quizBlock);
+}
+
+/** Send the answers as the user's; a quiz that couldn't be sent opens again. */
+async function sendAnswers(quizBlock: HTMLElement): Promise<void> {
+  const messageId = quizBlock.closest<HTMLElement>('.message')?.dataset.messageId;
+  const sent = await sendQuiz?.(
+    collectQuizAnswers(quizBlock),
+    messageId ? { action: { type: 'quiz_answers', source_message_id: messageId } } : {}
+  );
+  if (!sent) quizBlock.classList.remove('answered');
 }
 
 /**
@@ -253,19 +271,6 @@ function nudgeIfUnanswered(el: HTMLElement): boolean {
   el.scrollIntoView?.({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
   setTimeout(() => el.classList.remove('quiz-incomplete'), 1500);
   return true;
-}
-
-/** Send text as the user's message: fill the composer and press Send. */
-function sendThroughComposer(text: string): void {
-  const textarea = document.getElementById('message-input') as HTMLTextAreaElement;
-  if (!textarea) return;
-  textarea.value = text;
-  textarea.dispatchEvent(new Event('input', { bubbles: true }));
-
-  const sendBtn = document.getElementById('send-btn') as HTMLButtonElement;
-  if (sendBtn) {
-    sendBtn.click();
-  }
 }
 
 // ============================================================================

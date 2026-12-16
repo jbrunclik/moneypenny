@@ -19,7 +19,7 @@ import base64
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field, replace
-from typing import Any
+from typing import Any, cast
 
 from src.agent import freshness
 from src.agent.agent import ChatAgent, planner_dashboard_context
@@ -55,7 +55,6 @@ from src.api.helpers.filtered_messages import hide_filtered
 from src.api.helpers.lost_actions import pop_lost_actions_note
 from src.api.helpers.turn_steering import discard_dead_placeholders, running_turn_id
 from src.api.schemas.chat import ChatRequest, DeepResearchStart
-from src.api.schemas.chat import VerifyClaimAction as VerifyClaimRequest
 from src.api.utils import is_empty_placeholder
 from src.auth.google_calendar import get_valid_calendar_access_token
 from src.config import Config
@@ -84,11 +83,6 @@ from src.utils.model_access import turn_slot
 from src.utils.model_roles import Slot
 
 logger = get_logger(__name__)
-
-_CONTINUE_INSTRUCTION = (
-    "Continue your previous response from exactly where it left off. "
-    "Do not repeat or summarize content you already wrote - just keep going."
-)
 
 
 @dataclass
@@ -124,7 +118,7 @@ def prepare_turn(
 
     A typed yes to a deep-research card makes this (streamed) turn the run.
 
-    A re-run (regenerate/continue) inserts no new user message: the existing
+    A re-run (regenerate) inserts no new user message: the existing
     message it anchors on stands in for it in responses and stream events.
     """
     conv = _get_chat_conversation(user, conv_id)
@@ -163,9 +157,8 @@ def prepare_turn(
     if data.rerun_mode:
         if data.replaces_message_id:
             _replace_last_reply(conv_id, user.id, data.replaces_message_id)
-        message_text, history_messages, user_msg = _resolve_rerun(conv_id, data.rerun_mode)
-        if data.rerun_mode == "regenerate":
-            files = _stored_turn_files(user_msg)
+        message_text, history_messages, user_msg = _resolve_rerun(conv_id)
+        files = _stored_turn_files(user_msg)
     else:
         user_msg = _save_user_message(
             conv_id, message_text, files, data.client_message_id, _action(data, plan)
@@ -226,11 +219,13 @@ def _proposal_note(
 
     Only the user's own typing answers: an app-sent message (an artifact's
     or a card's button) is no answer, so it only expires them. A rerun
-    answers nothing and hears again what its user message answered.
+    answers nothing and hears again what its user message answered. Continue
+    finishes the reply that carries the cards: they stay open.
     """
     if data.rerun_mode:
-        since = user_msg.created_at if user_msg.role == MessageRole.USER else None
-        return start_turn(conv_id, None, since=since)
+        return start_turn(conv_id, None, since=user_msg.created_at)
+    if data.action and data.action.type == "continue":
+        return start_turn(conv_id, None)
     # A send that isn't steering (attachments) can arrive while a turn runs:
     # the cards that turn filed are not shown yet and must not expire
     running = running_turn_id(conv_id) is not None
@@ -305,14 +300,10 @@ def _action(data: ChatRequest, plan: DeepResearchPlan | None) -> MessageAction |
         # Only the server records a started run; a bare one would render a
         # "Deep research started" row for a run that never ran
         raise_validation_error("A deep_research action needs a deep_research start", field="action")
-    if isinstance(data.action, VerifyClaimRequest):
-        return {
-            "type": "verify_claim",
-            "source_message_id": data.action.source_message_id,
-            "claim_index": data.action.claim_index,
-            "quote": data.action.quote,
-        }
-    return None
+    if data.action is None:
+        return None
+    # The request models mirror the stored shapes field for field
+    return cast("MessageAction", data.action.model_dump())
 
 
 def _record_action(user_msg: Message, action: MessageAction | None) -> Message:
@@ -365,8 +356,9 @@ def _replace_last_reply(conv_id: str, user_id: str, reply_id: str) -> None:
         return
     last = existing[-1]
     # Checked before anything is deleted: the re-run must then find the chat
-    # ending on the question it answers (two replies in a row - a continue -
-    # would leave the first one last, and _resolve_rerun refuse after the delete)
+    # ending on the question it answers (two replies in a row - a continue from
+    # before Dec 16 2026 - would leave the first one last, and _resolve_rerun
+    # refuse after the delete)
     answers_a_question = len(existing) >= 2 and existing[-2].role == MessageRole.USER
     if (
         last.id != reply_id
@@ -382,8 +374,8 @@ def _replace_last_reply(conv_id: str, user_id: str, reply_id: str) -> None:
     )
 
 
-def _resolve_rerun(conv_id: str, rerun_mode: str) -> tuple[str, list[Message], Message]:
-    """Inputs for a re-run turn: no new user message is inserted.
+def _resolve_rerun(conv_id: str) -> tuple[str, list[Message], Message]:
+    """Inputs for a regenerate turn: no new user message is inserted.
 
     Returns (message_text, history_messages, anchor_msg). anchor_msg is the
     existing message that stands in for the "current user message" in
@@ -393,18 +385,12 @@ def _resolve_rerun(conv_id: str, rerun_mode: str) -> tuple[str, list[Message], M
     if not existing:
         raise_validation_error("Nothing to re-run in an empty conversation")
     last = existing[-1]
-    if rerun_mode == "regenerate":
-        if last.role != MessageRole.USER:
-            raise_validation_error(
-                "Regenerate requires the conversation to end with a user message "
-                "(delete the assistant response first)"
-            )
-        return last.content, existing[:-1], last
-    if last.role != MessageRole.ASSISTANT:
+    if last.role != MessageRole.USER:
         raise_validation_error(
-            "Nothing to continue - the last message is not an assistant response"
+            "Regenerate requires the conversation to end with a user message "
+            "(delete the assistant response first)"
         )
-    return _CONTINUE_INSTRUCTION, existing, last
+    return last.content, existing[:-1], last
 
 
 def _stored_turn_files(message: Message) -> list[UploadedFile]:

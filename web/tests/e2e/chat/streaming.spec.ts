@@ -691,13 +691,18 @@ test.describe('Chat - Stop Streaming', () => {
     await clickStop(page);
     await expect(assistant.locator('.message-stopped-early')).toContainText('Stopped.', { timeout: 5000 });
 
-    await setStreamDelay(page, 10);
+    await setStreamDelay(page, 200);
     await setMockResponse(page, 'and the rest of the story');
     await assistant.locator('.message-stopped-early-continue').click();
 
+    // The button goes as soon as it is used, while the rest is still coming
+    await expect(page.locator('.message.assistant.streaming')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('.message-stopped-early-continue')).toBeHidden();
+    await expect(page.locator('.message--action')).toContainText('Continued');
+
     await expect(page.locator('.message.assistant')).toHaveCount(2, { timeout: 20000 });
     await expect(page.locator('.message.assistant').last()).toContainText('and the rest of the story');
-    await expect(page.locator('.message.user')).toHaveCount(1);
+    await setStreamDelay(page, 10);
     await clearMockResponse(page);
   });
 
