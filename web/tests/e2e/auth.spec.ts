@@ -123,7 +123,7 @@ for (const [name, viewport] of [
       const modal = page.locator('.modal-container:not(.modal-hidden)');
 
       await openMenu();
-      await expect(modal).toContainText('Log out of Moneypenny on this device?');
+      await expect(modal).toContainText('Log out?');
       await modal.locator('.modal-cancel').click();
       await expect(modal).toHaveCount(0);
       await expect(page.locator('#login-overlay')).toBeHidden();

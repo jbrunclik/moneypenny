@@ -130,8 +130,8 @@ test.describe('Chat - Message Retry', () => {
     await page.fill('#message-input', 'Streaming test message for retry');
     await page.click('#send-btn');
 
-    // An error surfaces via toast
-    await expect(page.locator('.toast-error')).toBeVisible({ timeout: 10000 });
+    // An error surfaces under the question
+    await expect(page.locator('.reply-failed')).toBeVisible({ timeout: 10000 });
 
     // But the user message is delivered - no failed state, no outbox entry
     await expect(page.locator('.message.user')).toBeVisible();

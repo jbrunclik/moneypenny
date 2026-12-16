@@ -422,7 +422,7 @@ test.describe('Conversation deletion', () => {
     const convItem = page.locator('.conversation-item-wrapper').first();
     await rowAction(convItem, 'Move to trash');
     const modal = page.locator('.modal-container:not(.modal-hidden)');
-    await expect(modal).toContainText('Move this conversation to the trash');
+    await expect(modal).toContainText('Move chat to trash?');
     await modal.locator('.modal-confirm').click();
 
     await expect(page.locator('.conversation-item-wrapper')).toHaveCount(0);
@@ -510,9 +510,9 @@ test.describe('Conversation rename', () => {
     const modal = page.locator('.modal-container:not(.modal-hidden)');
     await expect(modal).toBeVisible();
 
-    // Should have title "Rename Conversation"
+    // Should have its title
     const title = modal.locator('.modal-title');
-    await expect(title).toContainText('Rename Conversation');
+    await expect(title).toContainText('Rename chat');
 
     // Should have an input field
     const input = modal.locator('.modal-input');

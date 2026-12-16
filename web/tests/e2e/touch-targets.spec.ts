@@ -9,7 +9,7 @@ test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true
 test('small controls answer taps within a 44px area', async ({ page }) => {
   await page.goto('/');
   await appReady(page);
-  for (const id of ['attach-btn', 'toolbar-options-btn', 'send-btn']) {
+  for (const id of ['attach-btn', 'toolbar-options-btn']) {
     const hit = await page.evaluate((id) => {
       const btn = document.getElementById(id)!;
       const r = btn.getBoundingClientRect();
@@ -23,7 +23,10 @@ test('small controls answer taps within a 44px area', async ({ page }) => {
     expect(hit.size, `${id} draws under 44px (else this test proves nothing)`).toBeLessThan(44);
     expect(hit.above, `${id} hit area`).toBe(true);
   }
-  // The bar's buttons have the room to draw at full size
-  const menu = await page.locator('#menu-btn').boundingBox();
-  expect(Math.min(menu!.width, menu!.height)).toBeGreaterThanOrEqual(44);
+  // These have the room to draw at full size
+  for (const id of ['menu-btn', 'send-btn']) {
+    await expect
+      .poll(() => page.evaluate((id) => document.getElementById(id)!.getBoundingClientRect().height, id), { message: id })
+      .toBeGreaterThanOrEqual(44);
+  }
 });

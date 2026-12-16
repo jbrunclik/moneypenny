@@ -297,10 +297,10 @@ test.describe('Resumable streams', () => {
     // The client must surface the failure instead of hanging, with a way to
     // answer the question again (Oct 2026: a worker killed mid-turn left the
     // chat ending on the question, the bubble dropped without a word)
-    await expect(page.locator('.toast-error', { hasText: 'The response was lost' })).toBeVisible({
+    await expect(page.locator('.reply-failed', { hasText: 'The response was lost' })).toBeVisible({
       timeout: 30000,
     });
-    await expect(page.locator('.toast .toast-action', { hasText: 'Retry' })).toBeVisible();
+    await expect(page.locator('.reply-failed button', { hasText: 'Retry' })).toBeVisible();
     await expect(page.locator('.message.assistant.streaming')).toHaveCount(0);
   });
 
@@ -323,9 +323,9 @@ test.describe('Resumable streams', () => {
     });
     await page.reload();
 
-    await expect(page.locator('.toast-error', { hasText: 'The response was lost' })).toBeVisible({
+    await expect(page.locator('.reply-failed', { hasText: 'The response was lost' })).toBeVisible({
       timeout: 15000,
     });
-    await expect(page.locator('.toast .toast-action', { hasText: 'Retry' })).toBeVisible();
+    await expect(page.locator('.reply-failed button', { hasText: 'Retry' })).toBeVisible();
   });
 });

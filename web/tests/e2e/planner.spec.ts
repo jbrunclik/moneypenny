@@ -90,9 +90,8 @@ test.describe('Planner - Navigation', () => {
     const plannerDashboard = page.locator('#planner-dashboard');
     await expect(plannerDashboard).toBeVisible();
 
-    // Should have dashboard header with title
-    const dashboardTitle = page.locator('.dashboard-title');
-    await expect(dashboardTitle).toContainText('Your Schedule');
+    // Should have its title in the bar
+    await expect(page.locator('.chat-header-title')).toHaveText('Planner');
 
     // URL should be updated
     await expect(page).toHaveURL(/#\/planner$/);
@@ -167,7 +166,7 @@ test.describe('Planner - Dashboard Display', () => {
     await expect(todaySection).toContainText('Today');
 
     // Should show events section (from mock data)
-    await expect(dashboard).toContainText('Events');
+    await expect(dashboard).toContainText('Now · ');
 
     // Should show tasks section (from mock data)
     await expect(dashboard).toContainText('Tasks');
@@ -198,7 +197,7 @@ test.describe('Planner - Dashboard Display', () => {
     await expect(dashboard).toBeVisible();
 
     // Should show events from calendar
-    await expect(dashboard).toContainText('Events');
+    await expect(dashboard).toContainText('Now · ');
 
     // Should show days sections
     await expect(dashboard.locator('.dashboard-day').first()).toBeVisible();
@@ -433,8 +432,10 @@ test.describe('Planner - UI State Management', () => {
     // Wait for planner to load
     await expect(page.locator('#planner-dashboard')).toBeVisible();
 
-    // No chat bar in the planner view, so nothing of the previous chat can leak in
-    await expect(page.locator('.chat-header-more')).toHaveCount(0);
+    // The planner's own menu: nothing of the previous chat can leak in
+    await page.click('.chat-header-more');
+    await expect(page.locator('.action-sheet')).toContainText('Refresh planner');
+    await expect(page.locator('.action-sheet-note')).toHaveCount(0);
   });
 
   test('model selector updates when switching from conversation to planner', async ({ page }) => {
@@ -574,7 +575,7 @@ test.describe('Planner - Calendar Labels', () => {
           calendar_connected: true,
           todoist_error: null,
           calendar_error: null,
-          server_time: new Date().toISOString(),
+          server_time: `${today}T00:00:00Z`,
         },
       },
     });
@@ -592,19 +593,19 @@ test.describe('Planner - Calendar Labels', () => {
     // Primary calendar event should NOT have a calendar label
     const primaryEvent = events.first();
     await expect(primaryEvent).toContainText('Primary Calendar Event');
-    await expect(primaryEvent.locator('.planner-item-calendar')).not.toBeVisible();
+    await expect(primaryEvent.locator('.planner-item-source')).not.toBeVisible();
 
     // Work calendar event should have a calendar label
     const workEvent = events.nth(1);
     await expect(workEvent).toContainText('Work Calendar Event');
-    const workLabel = workEvent.locator('.planner-item-calendar');
+    const workLabel = workEvent.locator('.planner-item-source');
     await expect(workLabel).toBeVisible();
     await expect(workLabel).toContainText('Work Calendar');
 
     // Family calendar event should have a calendar label
     const familyEvent = events.nth(2);
     await expect(familyEvent).toContainText('Family Calendar Event');
-    const familyLabel = familyEvent.locator('.planner-item-calendar');
+    const familyLabel = familyEvent.locator('.planner-item-source');
     await expect(familyLabel).toBeVisible();
     await expect(familyLabel).toContainText('Family');
   });
@@ -654,7 +655,7 @@ test.describe('Planner - Calendar Labels', () => {
           calendar_connected: true,
           todoist_error: null,
           calendar_error: null,
-          server_time: new Date().toISOString(),
+          server_time: `${today}T00:00:00Z`,
         },
       },
     });
@@ -666,7 +667,7 @@ test.describe('Planner - Calendar Labels', () => {
     await page.waitForLoadState('networkidle');
 
     // None of the events should have calendar labels
-    const calendarLabels = page.locator('.planner-item-calendar');
+    const calendarLabels = page.locator('.planner-item-source');
     await expect(calendarLabels).toHaveCount(0);
   });
 });

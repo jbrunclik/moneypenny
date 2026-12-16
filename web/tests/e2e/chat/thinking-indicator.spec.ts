@@ -174,7 +174,7 @@ test.describe('Chat - Thinking Indicator', () => {
         const box = (await indicator.locator(selector).first().boundingBox())!;
         return box.y + box.height / 2;
       };
-      const icon = await centre('.thinking-trace-item.current .thinking-icon svg');
+      const icon = await centre('.thinking-trace-item.current .thinking-icon');
       expect(Math.abs((await centre('.thinking-live-expand svg')) - icon)).toBeLessThanOrEqual(0.5);
 
       // Let the turn finish (Stop would race it: the short mock reply can end

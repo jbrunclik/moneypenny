@@ -302,7 +302,7 @@ test.describe('Visual: Planner Dashboard - Desktop', () => {
     });
 
     await page.goto('/#/planner');
-    await page.waitForSelector('.dashboard-section details');
+    await page.waitForSelector('.dashboard-later');
     await pageSettled(page);
 
     await expect(page.locator('#planner-dashboard')).toHaveScreenshot('week-collapsed.png');
@@ -341,7 +341,7 @@ test.describe('Visual: Planner Dashboard - Desktop', () => {
     });
 
     await page.goto('/#/planner');
-    await page.waitForSelector('.dashboard-section details');
+    await page.waitForSelector('.dashboard-later');
 
     // Click to expand
     await page.locator('.dashboard-later > summary').click();

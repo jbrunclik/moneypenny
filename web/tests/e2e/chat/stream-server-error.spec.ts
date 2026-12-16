@@ -23,7 +23,7 @@ test.describe('Chat - server error before any text', () => {
     await page.fill('#message-input', 'Hello there');
     await page.click('#send-btn');
 
-    const retry = page.locator('.toast .toast-action', { hasText: 'Retry' });
+    const retry = page.locator('.reply-failed button', { hasText: 'Retry' });
     await expect(retry).toBeVisible({ timeout: 3000 });
     await expect(page.locator('#send-btn.btn-stop')).toHaveCount(0);
     await expect(page.locator('.toast', { hasText: 'incomplete' })).toHaveCount(0);

@@ -356,7 +356,7 @@
     align-items: center;
     justify-content: center;
     width: 36px;
-    height: 28px; /* the row's first line */
+    height: 26px; /* the row's first line: 4px above it, 18px, 4px */
     padding: 0;
     border: 0;
     background: none;

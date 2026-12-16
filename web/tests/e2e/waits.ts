@@ -68,7 +68,8 @@ export async function pageSettled(page: Page): Promise<void> {
   await page.evaluate(async () => {
     const finite = document
       .getAnimations()
-      .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity);
+      // Endless ones, and those a scroll position drives, never finish
+      .filter((a) => a.timeline === document.timeline && a.effect?.getComputedTiming().iterations !== Infinity);
     await Promise.all(finite.map((a) => a.finished.catch(() => undefined)));
     await document.fonts.ready;
     // The new-chat page names the day and the time of day: one wording, or a
