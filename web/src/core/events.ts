@@ -413,7 +413,6 @@ export function setupEventListeners(): void {
   };
   getElementById('new-chat-btn')?.addEventListener('click', startNewChat);
   getElementById('header-new-chat-btn')?.addEventListener('click', startNewChat);
-  getElementById('header-planner-btn')?.addEventListener('click', () => void navigateToPlanner());
 
   // Mobile menu button
   getElementById('menu-btn')?.addEventListener('click', toggleSidebar);

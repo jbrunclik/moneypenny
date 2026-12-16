@@ -27,7 +27,6 @@ import {
   SEARCH_ICON,
   SPARKLES_ICON,
   PLUS_ICON,
-  PLANNER_ICON,
   INCOGNITO_ICON,
   MENU_ICON,
   DELETE_ICON,
@@ -163,11 +162,8 @@ function main(): HTMLElement {
     el('header', { id: 'chat-header', class: 'chat-header chat-header--page' }, [
       createIconButton({ id: 'menu-btn', class: 'btn-icon', 'aria-label': 'Open menu' }, MENU_ICON),
       el('div', { class: 'chat-header-content' }, [createChatHeader({ title: APP_NAME })]),
-      // Phones only: the two places people go most, without opening the menu
-      el('nav', { class: 'chat-header-quick', 'aria-label': 'Quick navigation' }, [
-        createIconButton({ id: 'header-planner-btn', class: 'btn-icon hidden', 'aria-label': 'Planner' }, PLANNER_ICON),
-        createIconButton({ id: 'header-new-chat-btn', class: 'btn-icon', 'aria-label': 'New chat' }, PLUS_ICON),
-      ]),
+      // Phones only: the sidebar's button is behind the menu there
+      createIconButton({ id: 'header-new-chat-btn', class: 'btn-icon', 'aria-label': 'New chat' }, PLUS_ICON),
     ]),
     el('div', { id: 'messages', class: 'messages' }, [createWelcomeMessage()]),
     composer(),

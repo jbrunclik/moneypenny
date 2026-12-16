@@ -148,7 +148,6 @@ function navEntries(): HTMLElement[] {
   const showAgents = !!user || !!cachedNav;
   const showSports = showAgents;
   const showLanguage = showAgents;
-  document.getElementById('header-planner-btn')?.classList.toggle('hidden', !showPlanner);
   return [
     showPlanner && navEntry('planner', 'Planner', PLANNER_ICON, isPlannerView, 'Planner'),
     showAgents && agentsEntryWithCounts(isAgentsView, commandCenterData),

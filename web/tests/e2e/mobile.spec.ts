@@ -90,8 +90,7 @@ test.describe('Mobile - iPhone', () => {
     await expect(more).toHaveCount(0);
   });
 
-  test('the bar stays put while reading, and starts a new chat or opens the planner', async ({ page }) => {
-    await page.request.post('/test/set-planner-integrations', { data: { todoist: true, calendar: true } });
+  test('the bar stays put while reading, and starts a new chat', async ({ page }) => {
     await page.goto('/');
     await appReady(page);
     await expect(page.locator('#header-new-chat-btn')).toBeHidden(); // already there
@@ -113,9 +112,6 @@ test.describe('Mobile - iPhone', () => {
     expect(right).toBeLessThanOrEqual(before!.x + before!.width);
     await page.click('#header-new-chat-btn');
     await expect(page.locator('.welcome-message')).toBeVisible();
-    await page.click('#header-planner-btn');
-    await expect(page.locator('#planner-dashboard')).toBeVisible();
-    await expect(page.locator('#header-planner-btn')).toBeHidden();
   });
 
   test('a deleted conversation can be restored from the trash', async ({ page }) => {
