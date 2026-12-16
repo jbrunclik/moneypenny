@@ -5,6 +5,8 @@ up; stacked SDK + with_retry retries kept turns on "Thinking" ~3 min/call)."""
 from typing import Any
 from unittest.mock import MagicMock
 
+import httpx2
+import openai
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage
 
@@ -12,8 +14,18 @@ from src.agent import chat_model
 from src.agent import chat_node as chat_node_module
 from src.agent.chat_model import fallback_model_id
 from src.agent.chat_node import chat_node
-from src.agent.retry import is_model_unavailable, is_model_unresponsive, with_retry
+from src.agent.retry import (
+    PartialStreamError,
+    fallback_reason,
+    is_model_unavailable,
+    is_model_unresponsive,
+    is_provider_overloaded,
+    with_retry,
+)
 from src.agent.turn_usage import batch_usage_info
+from src.api.errors import APIError
+from src.api.helpers.stream_consumer import build_error_data
+from src.api.routes.chat import raise_chat_error
 from src.config import Config
 
 # Exactly as logged in prod on Aug 27 2026
@@ -22,6 +34,60 @@ _PROD_503 = (
     "experiencing high demand. Spikes in demand are usually temporary. Please try "
     "again later.', 'status': 'UNAVAILABLE'}}"
 )
+
+
+# Azure's, exactly as logged in prod on Dec 16 2026 (GPT-6.3 Astra)
+_PROD_OPENAI_OVERLOADED = (
+    "The system is currently experiencing high demand and cannot process your request. "
+    "Your request exceeds the maximum usage size allowed during peak load. For improved "
+    "capacity reliability, consider switching to Provisioned Throughput."
+)
+
+
+def _openai_overloaded() -> Exception:
+    """A 200 stream that then sent an error event: a bare APIError, no status."""
+    request = httpx2.Request("POST", "https://foundry.example/")
+    return openai.APIError(_PROD_OPENAI_OVERLOADED, request, body=None)
+
+
+class TestOpenAIOverloaded:
+    def test_it_counts_as_unavailable(self) -> None:
+        assert is_model_unavailable(_openai_overloaded())
+        assert fallback_reason(_openai_overloaded()) == "unavailable"
+
+    def test_not_after_streamed_text(self) -> None:
+        error = PartialStreamError(_PROD_OPENAI_OVERLOADED)
+        error.__cause__ = _openai_overloaded()
+        assert not is_model_unavailable(error)
+        assert not is_model_unresponsive(error)
+
+    def test_the_turn_falls_back_after_one_try(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(chat_node_module, "get_stream_writer", lambda: MagicMock())
+        primary = MagicMock()
+        primary.invoke.side_effect = _openai_overloaded()
+        backup = MagicMock()
+        backup.invoke.return_value = AIMessage(content="answer")
+
+        out = chat_node(_state(), primary, fallback=lambda: ("gpt-6.1-terra", backup))
+
+        assert out["model_fallback"] == "gpt-6.1-terra"
+        assert primary.invoke.call_count == 1
+
+    def test_the_user_is_told_the_provider_is_overloaded(self) -> None:
+        for error in (_openai_overloaded(), PartialStreamError(_PROD_OPENAI_OVERLOADED)):
+            data = build_error_data(error)
+            assert data["code"] == "SERVICE_UNAVAILABLE"
+            assert "overloaded" in data["message"]
+            assert data["retryable"] is True
+
+    def test_the_batch_route_says_so_too(self) -> None:
+        with pytest.raises(APIError) as caught:
+            raise_chat_error(_openai_overloaded())
+        assert caught.value.code == "SERVICE_UNAVAILABLE"
+        assert caught.value.status_code == 503
+
+    def test_the_words_inside_a_long_payload_do_not_count(self) -> None:
+        assert not is_provider_overloaded(ValueError("x" * 400 + " experiencing high demand"))
 
 
 class TestDetection:

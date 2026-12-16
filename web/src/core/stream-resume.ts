@@ -173,6 +173,13 @@ export function offerReplyRetry(convId: string, message = 'Failed to generate a 
   });
 }
 
+/** This tab's turn is dead with nothing saved: drop its bubble, offer Retry. */
+export function dropDeadTurn(state: StreamingState, convId: string): void {
+  state.messageEl.remove();
+  clearPendingRecovery(convId);
+  offerReplyRetry(convId, 'The response was lost.');
+}
+
 /**
  * Opening a chat whose last turn died (the server's lost_reply - its empty
  * reply is filtered out): the chat would end on the question with no word.
@@ -215,9 +222,7 @@ export async function handleMissingDoneEvent(
   // Resume from the journal first: replays missed events and continues live
   const resumed = await tryResumeStream(state, convId, tempUserMessageId);
   if (resumed === 'dead') {
-    state.messageEl.remove();
-    clearPendingRecovery(convId);
-    offerReplyRetry(convId, 'The response was lost.');
+    dropDeadTurn(state, convId);
     return;
   }
   if (resumed) {

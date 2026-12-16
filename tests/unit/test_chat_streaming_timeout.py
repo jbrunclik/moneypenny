@@ -69,7 +69,10 @@ def test_stream_events_breaks_at_deadline(monkeypatch) -> None:
     assert {"type": "timeout"} in items
     assert items[-1] is None
     assert any(isinstance(x, dict) and x.get("type") == "token" for x in items)
-    assert final_results["ready"] is False  # no final event arrived
+    # No final event arrived: the streamed text is the result, saved even when
+    # no client is left to read it (Dec 16 2026)
+    assert final_results["ready"] is True
+    assert final_results["clean_content"].endswith(STREAM_TIMEOUT_MARKER)
 
 
 def test_stream_events_forwards_the_standing_namespace_to_worker_thread() -> None:

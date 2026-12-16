@@ -121,8 +121,28 @@ def is_transient_error(error: Exception) -> bool:
     return any(pattern in error_msg for pattern in TRANSIENT_ERROR_PATTERNS)
 
 
+def _says_overloaded(error: BaseException) -> bool:
+    """Whether this one exception says the model has no capacity left. By its
+    words: Azure accepts the stream (200) and then sends an error event, which
+    the SDK raises as a bare APIError with no status (Dec 16 2026)."""
+    return "HIGH DEMAND" in str(error)[:_PATTERN_SCAN_CHARS].upper()
+
+
+def is_provider_overloaded(error: BaseException) -> bool:
+    """Whether the call failed for lack of capacity, before or after text
+    streamed: what to tell the user. is_model_unavailable decides the fallback."""
+    seen: set[int] = set()
+    current: BaseException | None = error
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        if _says_overloaded(current):
+            return True
+        current = current.__cause__ or current.__context__
+    return False
+
+
 def is_model_unavailable(error: BaseException) -> bool:
-    """Whether the model itself is down: 503 UNAVAILABLE ("high demand").
+    """Whether the model itself is down: 503 UNAVAILABLE or "high demand".
 
     Retrying such a model is futile for minutes at a time (Aug 27 2026: each
     retry spent ~40 s inside the SDK); the caller falls back to another model.
@@ -137,7 +157,7 @@ def is_model_unavailable(error: BaseException) -> bool:
         if isinstance(current, openai.APIStatusError) and current.status_code == 503:
             return True
         head = str(current)[:_PATTERN_SCAN_CHARS].upper()
-        if "503" in head and "UNAVAILABLE" in head:
+        if ("503" in head and "UNAVAILABLE" in head) or _says_overloaded(current):
             return True
         current = current.__cause__ or current.__context__
     return False

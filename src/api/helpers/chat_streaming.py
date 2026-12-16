@@ -86,22 +86,11 @@ def create_stream_generator(user: User, turn: PreparedTurn, ctx: TurnContext) ->
             if context.producer_failed and context.stream_thread is not None:
                 context.stream_thread.join(timeout=_PRODUCER_EXIT_WAIT_SECONDS)
             if (
-                context.placeholder_saved
-                and not context.final_results["ready"]
+                not context.final_results["ready"]
                 and not context.final_results["saved"]
                 and (context.stream_thread is None or not context.stream_thread.is_alive())
             ):
-                record_lost_actions(
-                    context.user_id, context.conv_id, context.expected_assistant_msg_id
-                )
-                try:
-                    db.delete_message_by_id(context.expected_assistant_msg_id)
-                except Exception:
-                    logger.warning(
-                        "Failed to delete unused placeholder message",
-                        extra={"message_id": context.expected_assistant_msg_id},
-                        exc_info=True,
-                    )
+                context.discard_placeholder()
             # Signal that generator is done with its save attempt
             # This allows cleanup thread to proceed (or skip if we already saved)
             context.generator_done_event.set()
@@ -203,11 +192,28 @@ class StreamContext:
                     self.expected_assistant_msg_id,
                     stop_reason=self.final_results.get("stop_reason"),
                 ),
+                self.discard_placeholder,
             ),
             daemon=True,
             name="chat-save",
         )
         self.cleanup_thread.start()
+
+    def discard_placeholder(self) -> None:
+        """Delete the empty reply of a turn that ended with nothing to save
+        (once: the generator and the cleanup thread may both get here)."""
+        if not self.placeholder_saved:
+            return
+        self.placeholder_saved = False
+        record_lost_actions(self.user_id, self.conv_id, self.expected_assistant_msg_id)
+        try:
+            db.delete_message_by_id(self.expected_assistant_msg_id)
+        except Exception:
+            logger.warning(
+                "Failed to delete unused placeholder message",
+                extra={"message_id": self.expected_assistant_msg_id},
+                exc_info=True,
+            )
 
     def mark_disconnected(self, error: Exception, context: str) -> None:
         """Mark the client as disconnected and log the event."""

@@ -15,8 +15,8 @@ import time
 from collections.abc import Generator
 from typing import TYPE_CHECKING, Any
 
-from src.agent.retry import is_content_filter_error
-from src.api.errors import CONTENT_FILTERED_MESSAGE
+from src.agent.retry import is_content_filter_error, is_provider_overloaded
+from src.api.errors import CONTENT_FILTERED_MESSAGE, PROVIDER_OVERLOADED_MESSAGE
 from src.api.helpers.filtered_messages import record_filtered
 from src.api.helpers.lost_actions import record_lost_actions
 from src.config import Config
@@ -34,6 +34,16 @@ STREAM_TIMEOUT_MARKER = "\n\n_…(response timed out)_"
 # Appended to partial content when the producer crashes mid-stream (X1):
 # losing the whole answer to a late crash threw away everything streamed
 STREAM_ERROR_MARKER = "\n\n_…(response interrupted by an error)_"
+
+# The same when the provider ran out of capacity: says what to do about it
+STREAM_OVERLOADED_MARKER = (
+    "\n\n_…(the AI provider is overloaded and cut this reply off; try again in a moment)_"
+)
+
+
+def interruption_marker(error: Exception) -> str:
+    """What a partial reply ends with when `error` cut it off."""
+    return STREAM_OVERLOADED_MARKER if is_provider_overloaded(error) else STREAM_ERROR_MARKER
 
 
 # Agent events forwarded to the client as-is. "retry" (a transient model error
@@ -127,23 +137,14 @@ def relay_events(context: StreamContext) -> Generator[str]:
 def handle_queue_error(context: StreamContext, error: Exception) -> Generator[str]:
     """Handle an error from the event queue.
 
-    Persists any partial streamed content first (X1): a crash after most of
-    the answer streamed previously deleted the placeholder and lost
-    everything - the timeout path already kept partials, the crash path
-    did not.
+    Keeps any partial streamed content first (X1), as the producer did for
+    the cleanup thread (stream_producer.keep_partial): this side's copy is
+    what finalize_stream saves.
     """
     if context.partial_content:
-        context.clean_content = context.partial_content + STREAM_ERROR_MARKER
+        context.clean_content = context.partial_content + interruption_marker(error)
         context.final_results["clean_content"] = context.clean_content
         context.final_results["ready"] = True
-        logger.info(
-            "Stream crashed mid-answer - keeping partial content",
-            extra={
-                "user_id": context.user_id,
-                "conversation_id": context.conv_id,
-                "partial_chars": len(context.partial_content),
-            },
-        )
 
     context.producer_failed = True
     if is_content_filter_error(error):
@@ -161,6 +162,13 @@ def build_error_data(error: Exception) -> dict[str, Any]:
             "code": "CONTENT_FILTERED",
             "message": CONTENT_FILTERED_MESSAGE,
             "retryable": False,
+        }
+    if is_provider_overloaded(error):
+        return {
+            "type": "error",
+            "code": "SERVICE_UNAVAILABLE",
+            "message": PROVIDER_OVERLOADED_MESSAGE,
+            "retryable": True,
         }
     error_str = str(error).lower()
     if "timeout" in error_str or "timed out" in error_str:

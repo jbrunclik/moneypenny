@@ -88,7 +88,10 @@ hold per-person numbers; the repo is public).
 - Model-call retries (from Nov 15 2026; [agent-graph.md](architecture/agent-graph.md#chat-node-and-transient-error-retries)):
   "Transient error, retrying" by error head (500/504/timeouts now retry) and "Model call
   failed after streaming text, not retried" - the latter are turns the user saw fail
-  mid-reply; many of them argue for resuming the stream instead.
+  mid-reply; many of them argue for resuming the stream instead. From Dec 16 2026 also
+  "Turn cut off mid-answer - keeping partial content" by `marker` (an error, a timeout, an
+  overloaded provider): the replies saved half-written. Fewer of these than of the
+  "not retried" line means partial text is being lost again.
 - Model fallbacks (from Nov 26 2026; [agent-graph.md](architecture/agent-graph.md#chat-node-and-transient-error-retries)):
   "Model unavailable, falling back" per day by `model` and `reason`, and replies with
   `messages.model_fallback` set. A model falling back on most days, or turns that still

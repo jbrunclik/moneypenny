@@ -19,12 +19,13 @@ from src.agent.cancellation import (
     request_stop_by_client_id,
 )
 from src.agent.interjection import clear_interjection, pop_interjection
-from src.agent.retry import is_content_filter_error
+from src.agent.retry import is_content_filter_error, is_provider_overloaded
 from src.api.errors import (
     raise_conflict_error,
     raise_content_filtered_error,
     raise_llm_error,
     raise_not_found_error,
+    raise_provider_overloaded_error,
     raise_server_error,
     raise_validation_error,
 )
@@ -274,6 +275,8 @@ def raise_chat_error(error: Exception) -> NoReturn:
     """Map an agent failure to a user-facing error without internal details."""
     if is_content_filter_error(error):
         raise_content_filtered_error()
+    if is_provider_overloaded(error):
+        raise_provider_overloaded_error()
     error_str = str(error).lower()
     if "timeout" in error_str or "timed out" in error_str:
         raise_llm_error("Request timed out. Please try again.")

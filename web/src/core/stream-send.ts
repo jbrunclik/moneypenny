@@ -19,7 +19,7 @@ import { processStreamEvent } from './stream-events';
 import { mergeExternalChanges } from './remote-merge';
 import { hasOpenProposals } from './proposal-sync';
 import { answerUnreadSteering } from './steering';
-import { handleMissingDoneEvent, offerReplyRetry, tryResumeStream } from './stream-resume';
+import { dropDeadTurn, handleMissingDoneEvent, offerReplyRetry, tryResumeStream } from './stream-resume';
 import {
   cleanupStreamingRequest,
   initStreamingRequest,
@@ -122,13 +122,14 @@ function handleUserStop(send: StreamSend, logMessage: string): void {
 
 /**
  * Attempt resume/recovery for network/timeout errors if we have an expected
- * message ID. Returns 'delivered' when the reply was recovered, 'stopped'
- * when the user stopped it meanwhile, 'failed' otherwise.
+ * message ID. Returns 'delivered' when the reply was recovered, 'ended'
+ * when nothing is left to do (the user stopped it meanwhile, or the turn is
+ * dead and Retry was offered), 'failed' otherwise.
  */
 async function recoverAfterStreamError(
   send: StreamSend,
   error: unknown
-): Promise<'delivered' | 'stopped' | 'failed'> {
+): Promise<'delivered' | 'ended' | 'failed'> {
   const { convId, tempUserMessageId, state } = send;
   if (!state.expectedAssistantMessageId) return 'failed';
 
@@ -142,11 +143,18 @@ async function recoverAfterStreamError(
     if (resumeError instanceof Error && resumeError.name === 'AbortError') {
       // User stopped the stream while a resume was in flight
       handleUserStop(send, 'Resume aborted by user');
-      return 'stopped';
+      return 'ended';
     }
     throw resumeError;
   }
   if (resumed === true) return 'delivered';
+  // Nothing was saved and nothing will be: polling for it only kept
+  // "Response still being generated..." up for two minutes (Dec 16 2026)
+  if (resumed === 'dead') {
+    // The message itself was delivered: re-run the reply, don't fail the send
+    dropDeadTurn(state, convId);
+    return 'ended';
+  }
 
   const reason = (error instanceof ApiError && error.isTimeout) ? 'timeout' : 'network';
   markStreamForRecovery(convId, state.expectedAssistantMessageId, state.fullContent, reason);
@@ -194,7 +202,7 @@ async function handleStreamFailure(send: StreamSend, error: unknown): Promise<vo
   }
 
   const recovery = await recoverAfterStreamError(send, error);
-  if (recovery === 'stopped') return;
+  if (recovery === 'ended') return;
   if (recovery === 'delivered') {
     state.messageSuccessful = true;
     return;

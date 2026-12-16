@@ -177,6 +177,16 @@ CONTENT_FILTERED_MESSAGE = (
 )
 
 
+PROVIDER_OVERLOADED_MESSAGE = (
+    "The AI provider is overloaded right now. Please try again in a moment."
+)
+
+
+def raise_provider_overloaded_error() -> NoReturn:
+    """The model has no capacity left (503, retryable)."""
+    raise APIError(503, ErrorCode.SERVICE_UNAVAILABLE, PROVIDER_OVERLOADED_MESSAGE)
+
+
 def raise_content_filtered_error() -> NoReturn:
     """The provider's content filter refused the request (422, not retryable as is)."""
     raise APIError(422, ErrorCode.CONTENT_FILTERED, CONTENT_FILTERED_MESSAGE)

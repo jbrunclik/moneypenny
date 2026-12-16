@@ -201,7 +201,7 @@ class TestCleanupSavePassesStopReason:
         with patch.object(chat_streaming.threading, "Thread") as thread_cls:
             thread_cls.side_effect = lambda **kw: captured.append(kw.get("args", ())) or MagicMock()
             context.start_threads()
-        save_callable = captured[1][-1]  # cleanup_and_save(..., save_fn)
+        save_callable = captured[1][-2]  # cleanup_and_save(..., save_fn, discard_fn)
         context.final_results.update(
             clean_content="Partial",
             result_messages=[],

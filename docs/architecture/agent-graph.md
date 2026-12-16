@@ -76,6 +76,12 @@ answered; the stream emits a `model_fallback` event and the batch response a
 on the turn it delivers too (`RunOutcome.model_fallback`, Dec 9 2026; before, those
 fallbacks never reached `messages.model_fallback`).
 
+Azure reports the same thing inside a stream it already accepted (200, then an error event:
+"The system is currently experiencing high demand..."), which the SDK raises as a bare
+`APIError` with no status. Until Dec 16 2026 it was neither retried nor sent to the fallback;
+`is_model_unavailable()` now knows it by its words. After streamed text it still ends the turn
+(above), and the user is told the provider is overloaded (`is_provider_overloaded()`).
+
 **A model that is not answering falls back too** (Nov 26 2026). Carbon answered every
 call for 20+ minutes with `504 DEADLINE_EXCEEDED` or nothing within
 `GEMINI_REQUEST_TIMEOUT_SECONDS` (180 s); three retries per call ran each turn into its

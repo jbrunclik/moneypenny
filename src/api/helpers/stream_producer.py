@@ -28,6 +28,7 @@ from src.agent.deep_research.briefs import recent_turns_text
 from src.agent.deep_research.pipeline import run_deep_research
 from src.agent.interjection import clear_interjection, pop_interjection
 from src.api.helpers.chat_turn import recording_lost_usage
+from src.api.helpers.stream_consumer import STREAM_TIMEOUT_MARKER, interruption_marker
 from src.api.helpers.stream_resume import JOURNALED_EVENT_TYPES, StreamJournal
 from src.api.helpers.turn_steering import defer_unanswered_steering
 from src.config import Config
@@ -165,6 +166,37 @@ def _store_final_results(final_results: dict[str, Any], event: dict[str, Any]) -
     final_results["ready"] = True
 
 
+def keep_partial(final_results: dict[str, object], marker: str, turn: TurnContext) -> None:
+    """Make a cut-off turn's streamed text its result, for whoever saves it.
+
+    The client may have dropped its connection and be reading the resume
+    endpoint: then no generator is left to keep the text, and the cleanup
+    thread saves only what is ready (Dec 16 2026: two half-written answers
+    were lost and the app waited on an empty reply). Nothing to do when no
+    text streamed, or the turn had its final result.
+    """
+    partial = str(final_results.get("partial_content", ""))
+    if final_results["ready"] or not partial:
+        return
+    final_results.update(
+        clean_content=partial + marker,
+        result_messages=[],
+        tool_results=[],
+        usage_info={},
+        interrupted=True,
+        ready=True,
+    )
+    logger.info(
+        "Turn cut off mid-answer - keeping partial content",
+        extra={
+            "user_id": turn.user_id,
+            "conversation_id": turn.conv_id,
+            "partial_chars": len(partial),
+            "marker": marker.strip(),
+        },
+    )
+
+
 def _pump_events(
     agent: ChatAgent,
     turn: TurnContext,
@@ -182,6 +214,10 @@ def _pump_events(
             event_count += 1
             if event.get("type") == "final":
                 _store_final_results(final_results, event)
+            elif event.get("type") == "token":
+                final_results["partial_content"] = final_results.get(
+                    "partial_content", ""
+                ) + event.get("text", "")
             if journal and event.get("type") in JOURNALED_EVENT_TYPES:
                 journal.record(event)
             event_queue.put(event)
@@ -245,6 +281,7 @@ def stream_events(
             )
 
         if timed_out:
+            keep_partial(final_results, STREAM_TIMEOUT_MARKER, turn)
             timeout_event: dict[str, Any] = {"type": "timeout"}
             if journal:
                 journal.record(timeout_event)
@@ -268,6 +305,7 @@ def stream_events(
             "Stream thread error",
             extra={"user_id": user_id, "conversation_id": conv_id, "error": str(e)},
         )
+        keep_partial(final_results, interruption_marker(e), turn)
         event_queue.put(e)  # Signal error
     except BaseException as e:
         # SystemExit & co. (e.g. interpreter/worker shutdown) must still
@@ -302,6 +340,7 @@ def cleanup_and_save(
     conv_id: str,
     user_id: str,
     save_func: Callable[[], SaveResult | None],
+    discard_func: Callable[[], None] | None = None,
 ) -> None:
     """Wait for stream thread to complete, then save message if generator stopped early.
 
@@ -320,6 +359,8 @@ def cleanup_and_save(
         conv_id: Conversation ID
         user_id: User ID
         save_func: Function to call to save the message (no args, uses final_results)
+        discard_func: Deletes the empty reply of a turn that ended with nothing to
+            save after its client had gone, so a resumed reader learns it at once
     """
     try:
         # Wait for stream thread to complete (with timeout to prevent hanging forever)
@@ -372,8 +413,13 @@ def cleanup_and_save(
                         user_id,
                         conv_id,
                         str(final_results.get("clean_content") or ""),
-                        push_title(final_results.get("usage_info") or {}),
+                        "Your answer was cut off"
+                        if final_results.get("interrupted")
+                        else push_title(final_results.get("usage_info") or {}),
                     )
+            elif generator_finished and not final_results["ready"]:
+                if discard_func:
+                    discard_func()
             elif generator_finished:
                 logger.debug(
                     "Generator completed, cleanup thread not needed",
