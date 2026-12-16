@@ -150,6 +150,15 @@
 }
 
 @media (min-width: 769px) {
+    /* The same column as the messages and the composer (messages.css), which
+       leaves room for the avatar on narrow windows */
+    .chat-header {
+        max-width: min(
+            var(--message-max-width),
+            100% - 2 * var(--space-6) - 2 * var(--message-gutter)
+        );
+    }
+
     .chat-header--page,
     .chat-header #menu-btn,
     .chat-header-quick {

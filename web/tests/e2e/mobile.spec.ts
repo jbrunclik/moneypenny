@@ -17,6 +17,23 @@ async function openSidebar(page: Page, options: { force?: boolean } = {}): Promi
   await page.waitForFunction(() => document.getElementById('sidebar')?.getAnimations().length === 0);
 }
 
+for (const [device, width] of [['phone', 390], ['tablet', 820], ['laptop', 1280]] as const) {
+  test(`the top bar shares the message box's edges (${device})`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    await appReady(page);
+    await page.fill('#message-input', 'Hello edges');
+    await page.click('#send-btn');
+    await page.waitForSelector('.message.assistant:not(.streaming)', { timeout: 15000 });
+    const edges = (selector: string): Promise<number[]> =>
+      page.locator(selector).evaluate((el) => {
+        const { left, right } = el.getBoundingClientRect();
+        return [Math.round(left), Math.round(right)];
+      });
+    expect(await edges('#chat-header')).toEqual(await edges('#input-container'));
+  });
+}
+
 // iPhone viewport
 test.describe('Mobile - iPhone', () => {
   test.use({ viewport: { width: 375, height: 812 } });

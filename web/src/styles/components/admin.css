@@ -329,7 +329,7 @@
 @media (max-width: 768px) {
     .spend-banner {
         position: absolute;
-        top: calc(var(--header-height) + env(safe-area-inset-top, 0) + var(--space-2));
+        top: calc(var(--header-bottom) + var(--space-2));
         left: var(--space-4);
         right: var(--space-4);
         max-width: none;
