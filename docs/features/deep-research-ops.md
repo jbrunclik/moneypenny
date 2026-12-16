@@ -175,3 +175,14 @@ Tests: [test_deep_research_estimate.py](../../tests/unit/test_deep_research_esti
 [deep-research.spec.ts](../../web/tests/e2e/deep-research.spec.ts) (canned
 pipeline via the E2E server's `/test/set-deep-research`),
 [deep-research.visual.ts](../../web/tests/visual/deep-research.visual.ts).
+
+## Measurements
+
+- **Unsourced claims**: the two production reports with run data (Oct 17 2026) had 15 of
+  24 claims `not_found`. Re-fetching their 78 pages in full found the specifics on none
+  (Nov 17), so the writer or a digest stated them and the verifier was right. The main
+  cause was the page merge (Nov 19, [pipeline](deep-research-pipeline.md)).
+- **Offer recall**: `deep_research_offer_recall` 4/6 with the product-research skill
+  step and 3/5 with a nudge on the `research` result (not shipped) on Oct 4, 2 of 13 on
+  Oct 26. In production Oct 3-20 the model made no offer on its own.
+- **Use**: no production run Oct 17 - Dec 9 2026, no card in Nov 9-23.

@@ -224,3 +224,28 @@ Tests: [test_grounding_check.py](../../tests/unit/test_grounding_check.py),
 [test_chat_annotations.py](../../tests/integration/test_chat_annotations.py),
 [grounding-annotations.spec.ts](../../web/tests/e2e/grounding-annotations.spec.ts),
 [grounding.visual.ts](../../web/tests/visual/grounding.visual.ts).
+
+## Measurements
+
+Share of checked answers with a flag, per ISO week of 2026: W42 78%, W43 81%, W44 59%,
+W45 77%, W46 71%, W47 59%, W48 57%. `not_found` per answer: 2.75 before the Oct 13
+fixes, 2.64 after, 3.46 -> 1.62 at the Nov 14 change (the turn's [CONTEXT] became KNOWN
+to the verifier, so the user's own facts are not flagged), 1.47 and 1.40 in W47-48.
+Supported claims 38% -> 47% (Oct 13), 39% -> 71% (Nov 14). Flags concentrate: the top
+10% of answers hold 41%. No check hit the 120k source cap in Nov 14-28 (350 checks);
+verifier median 1.6 s, p95 3.5 s.
+
+What is flagged is mostly real. Of 338 `not_found` in Oct 13-20, 47% were prices
+(remembered ranges in shopping answers), 30% other numbers (some textbook facts), 21%
+product names. Samples of 25 (Nov 14) and 40 (Nov 19) read the same way: prices, models
+and shop domains on no page read. Every web result already carries
+`GROUNDING_DIRECTIVE`, so a further directive does not help.
+
+Verifier variants tried:
+
+- `skill_product_where_to_buy` went 4/10 -> 7/10 on Oct 4 with hedged prices checked
+  and the deterministic net; Flash as the verifier flagged less (2/10), so Lite stays.
+- Estimates derived from sourced prices (Oct 26: ticket ranges from comparable races)
+  come back `not_found`. A prompt rule marking them `partial` did nothing on Lite (0/5,
+  two wordings); 3.8 Flash got 3/3 in 18-31 s (Lite 1-2.5 s), at low thinking about half
+  in 6-11 s, near the 10 s timeout. Made-up prices stayed flagged in every variant.

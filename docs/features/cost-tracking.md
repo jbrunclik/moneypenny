@@ -329,6 +329,19 @@ no job runs) settled the last open step of the prompt-shrink work:
   each round resends the same prefix seconds later. No call sets
   `prompt_cache_key`, the hint OpenAI routes cache hits by; see TODO.
 
+### Cost knobs measured (Dec 9 2026)
+
+On Gemini-priced turns, so re-price them if the provider changes:
+
+- **Low-thinking routing** saved ~$0.6-9 a month (1,177 gate-`low` turns in 6 weeks;
+  no clean counterfactual).
+- **Compaction threshold** rarely binds: 17 of 1,009 chat turns (Nov 24 - Dec 8) started
+  above 60k input. Each 10k tokens of history costs ~$0.014 a turn, so 60k -> 90k would
+  cost under ~$1 a month.
+- **Spend banner** never showed: 0 of 116 user-days over $10 since Nov 7 (highest $7.96).
+- **$0.40 turn cost ceiling** stopped 7 of 1,504 chat turns since Nov 18 (0.5%), plus 4
+  time stops. $0.60 would cost at most ~$2 a month more; kept at $0.40 (Jiri, Dec 9).
+
 ## Currency Rate Updates
 
 Currency exchange rates are stored in the database (`app_settings` table) and updated daily via a systemd timer.
