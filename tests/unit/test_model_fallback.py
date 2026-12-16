@@ -158,7 +158,7 @@ class TestFallbackBySlot:
             ("gemini-4-carbon", "gemini-4-hydrogen"),
             ("gpt-6.1-terra", "gpt-6.2-sol"),
             ("gpt-6.2-sol", "gpt-6.1-terra"),
-            ("gpt-6.2-astra", "gpt-6.1-terra"),
+            ("gpt-6.3-astra", "gpt-6.1-terra"),
         ],
     )
     def test_each_slot_falls_back_on_its_own_provider(self, model: str, fallback: str) -> None:

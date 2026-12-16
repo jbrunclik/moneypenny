@@ -1167,7 +1167,7 @@ class TestModelAndGate:
         monkeypatch.delenv("EVAL_CHAT_MODEL", raising=False)
         assert chat_model() == "gpt-6.1-terra"
         monkeypatch.setenv("EVAL_CHAT_MODEL", "advanced")
-        assert chat_model() == "gpt-6.2-astra"
+        assert chat_model() == "gpt-6.3-astra"
 
     def test_provider_switches_every_role_but_the_judge(
         self, monkeypatch: pytest.MonkeyPatch, test_database: Any

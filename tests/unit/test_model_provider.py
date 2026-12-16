@@ -15,6 +15,7 @@ from src.services.model_provider import (
     resolve_slot,
     set_active_provider,
 )
+from src.utils.model_roles import shown_model
 
 
 @pytest.fixture(autouse=True)
@@ -35,8 +36,13 @@ def test_switch_takes_effect_on_the_next_resolution() -> None:
     set_active_provider("openai", by_user_id="admin-1")
     assert active_provider() == "openai"
     assert resolve("fast") == "gpt-6.1-terra"
-    assert resolve_slot("gemini-4-carbon") == "gpt-6.2-astra"
+    assert resolve_slot("gemini-4-carbon") == "gpt-6.3-astra"
     assert resolve("light", provider="gemini") == "gemini-3.5-flash-lite"
+
+
+def test_replaced_advanced_model_still_shows_as_advanced() -> None:
+    """Answers saved by GPT-6.2 Astra (until Dec 16 2026) keep the slot's name."""
+    assert shown_model("gpt-6.2-astra") == "advanced"
 
 
 def test_switch_without_credentials_is_refused(monkeypatch) -> None:  # type: ignore[no-untyped-def]

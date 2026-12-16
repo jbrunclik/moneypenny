@@ -71,7 +71,7 @@ class Config:
         "openai": {
             "fast": "gpt-6.1-terra",
             "balanced": "gpt-6.2-sol",
-            "advanced": "gpt-6.2-astra",
+            "advanced": "gpt-6.3-astra",
             "light": "gpt-6-luna",
             "standard": "gpt-6.1-terra",
             "writer": "gpt-6.2-sol",
@@ -100,7 +100,8 @@ class Config:
     # against Hydrogen's $1.50/$7.50. Balanced is admin-only until its cost is
     # measured (TODO.md).
     ADMIN_ONLY_SLOTS: frozenset[str] = frozenset({"balanced", "advanced"})
-    # Model ids stored before slots (migration 0108 and stale clients)
+    # Model ids stored before slots (migration 0108 and stale clients), and
+    # models a slot has since replaced (their saved answers keep its name)
     LEGACY_MODEL_SLOTS: ClassVar[dict[str, str]] = {
         "gemini-4-hydrogen": "fast",
         "gemini-3.8-flash": "fast",
@@ -108,6 +109,7 @@ class Config:
         "gemini-4-neon": "balanced",
         "gemini-4-carbon": "advanced",
         "gemini-3.1-pro-preview": "advanced",
+        "gpt-6.2-astra": "advanced",
     }
     # OpenAI reasoning effort per role (a tunable, re-measured with the trial);
     # an explicit thinking_level (the freshness gate) overrides it
@@ -353,6 +355,15 @@ class Config:
         # Terra. Long context (bigger prompts) costs 2x; not modelled.
         "gpt-6.1-terra": {"input": 1.00, "cached_input": 0.05, "cache_write": 1.25, "output": 5.00},
         "gpt-6.2-sol": {"input": 2.00, "cached_input": 0.10, "cache_write": 2.50, "output": 10.00},
+        # PLACEHOLDER: GPT-6.2 Astra's rates. Azure listed no 6.3 price on
+        # Dec 16 2026 (TODO.md: "Set GPT-6.3 Astra's real price")
+        "gpt-6.3-astra": {
+            "input": 8.00,
+            "cached_input": 0.40,
+            "cache_write": 10.00,
+            "output": 40.00,
+        },
+        # Past costs: Advanced until Dec 16 2026
         "gpt-6.2-astra": {
             "input": 8.00,
             "cached_input": 0.40,
