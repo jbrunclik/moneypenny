@@ -2,6 +2,7 @@
  * Streaming message state management and updates.
  */
 
+import { clearReplyFailed } from './reply-failed';
 import { renderFeedbackButton } from './feedback';
 import { createElement, getElementById, isScrolledToBottom, scrollDebug, setSanitizedHtml } from '../../utils/dom';
 import { updateLatestAssistantMarker } from './render';
@@ -67,6 +68,7 @@ export function addStreamingMessage(
     hasReplyText: false,
   });
 
+  clearReplyFailed(container);
   container.appendChild(messageEl);
   // The previous reply can't be continued or re-run while this one is written
   updateLatestAssistantMarker(container);
@@ -214,13 +216,22 @@ export function restoreStreamingMessage(conversationId: string, content: string,
   return messageEl;
 }
 
+/** The caret at the end of the text: inside the last block of words, or on its own after a table or code. */
+function appendCaret(contentEl: Element): void {
+  let target = contentEl;
+  for (let last = target.lastElementChild; last?.matches('p, ul, ol, li, blockquote, h1, h2, h3, h4, h5, h6'); last = target.lastElementChild) {
+    target = last;
+  }
+  target.append(createElement('span', { class: 'streaming-cursor' }));
+}
+
 /** Render the text a restored stream has accumulated so far, if any. */
 function renderRestoredContent(messageEl: HTMLElement, thinkingIndicator: HTMLElement, content: string): void {
   // Render existing content if any
   const contentEl = messageEl.querySelector('.message-content');
   if (contentEl && content) {
     setSanitizedHtml(contentEl, renderMarkdown(content));
-    contentEl.append(createElement('span', { class: 'streaming-cursor' }));
+    appendCaret(contentEl);
     // Re-insert thinking indicator at the top
     contentEl.insertBefore(thinkingIndicator, contentEl.firstChild);
   }
@@ -285,7 +296,7 @@ export function updateStreamingMessage(
 
   // Render markdown for the accumulated content
   setSanitizedHtml(contentEl, renderMarkdown(content));
-  contentEl.append(createElement('span', { class: 'streaming-cursor' }));
+  appendCaret(contentEl);
 
   // Live syntax highlighting: completed blocks come from the per-block
   // cache; only the still-growing block is re-highlighted

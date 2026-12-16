@@ -16,8 +16,7 @@
     background-color: var(--bg-secondary);
     border: 1px solid var(--border-light);
     border-radius: var(--radius-lg);
-    padding: var(--space-4) var(--space-5);
-    box-shadow: var(--shadow-sm);
+    padding: var(--space-5);
 }
 
 .proposal-card__header {
@@ -33,7 +32,7 @@
     width: 32px;
     height: 32px;
     flex-shrink: 0;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-pill);
     background-color: var(--accent-muted);
     color: var(--accent-text);
 }
@@ -44,9 +43,11 @@
 }
 
 .proposal-card__summary {
-    font-size: var(--font-size-md);
-    font-weight: 600;
-    line-height: 1.4;
+    font-family: var(--font-family-display);
+    font-size: var(--font-size-xl);
+    font-weight: 620;
+    line-height: 1.35;
+    letter-spacing: -0.015em;
     color: var(--text-primary);
 }
 
@@ -65,16 +66,16 @@
 }
 
 .proposal-card__row dt {
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-ui);
     line-height: 1.5;
-    color: var(--text-muted);
+    color: var(--text-secondary);
 }
 
 .proposal-card__row dd {
     margin: 0;
-    font-size: var(--font-size-ui);
-    line-height: 1.5;
-    color: var(--text-secondary);
+    font-size: var(--font-size-md);
+    line-height: 1.45;
+    color: var(--text-primary);
     white-space: pre-line; /* multi-line values: a settings change lists one per line */
     overflow-wrap: anywhere;
 }
@@ -91,7 +92,7 @@
 /* Why: a line under the title; where it applies: a quiet closing note */
 .proposal-card__why {
     margin: var(--space-2) 0 0 calc(32px + var(--space-3));
-    font-size: var(--font-size-ui);
+    font-size: var(--font-size-md);
     line-height: 1.5;
     color: var(--text-secondary);
 }
@@ -121,7 +122,7 @@
 }
 
 .proposal-card__error {
-    color: var(--color-warning-500);
+    color: var(--warning-text);
 }
 
 /* Resolved: one line, the outcome */
@@ -129,9 +130,9 @@
     display: flex;
     align-items: flex-start;
     gap: var(--space-2-5);
-    padding: var(--space-3) var(--space-4);
+    padding: var(--space-1) 0;
+    border: none;
     background-color: transparent;
-    box-shadow: none;
 }
 
 .proposal-card__state-icon {
@@ -153,12 +154,12 @@
 }
 
 .proposal-card.proposal-card--approved .proposal-card__state-icon {
-    color: var(--accent-text);
+    color: var(--success);
 }
 
 .proposal-card.proposal-card--failed .proposal-card__state-icon,
 .proposal-card.proposal-card--failed .proposal-card__outcome {
-    color: var(--color-warning-500);
+    color: var(--warning-text);
 }
 
 @media (max-width: 768px) {

@@ -2,10 +2,6 @@
    Cost History Popup
    ---------------------------------------- */
 
-.cost-history-body {
-    padding: 0;
-}
-
 .cost-history-empty {
     padding: 48px 24px;
     text-align: center;
@@ -14,10 +10,6 @@
 
 .cost-history-empty p {
     margin: var(--space-2) 0;
-}
-
-.cost-history-content {
-    padding: var(--space-4);
 }
 
 .cost-history-table {
@@ -32,10 +24,8 @@
     text-align: left;
     font-weight: 600;
     color: var(--text-muted);
-    font-size: var(--font-size-xs);
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    border-bottom: 1px solid var(--border);
+    font-size: var(--font-size-sm);
+    border-bottom: 1px solid var(--glass-rule);
 }
 
 .cost-history-table th:last-child,
@@ -48,13 +38,13 @@
 }
 
 .cost-history-table tbody tr:hover {
-    background-color: var(--bg-hover);
+    background-color: var(--bg-control);
 }
 
 .cost-history-table td {
     padding: var(--space-2-5) var(--space-3);
     color: var(--text-secondary);
-    border-bottom: 1px solid var(--border-light);
+    border-bottom: 1px solid var(--glass-rule);
 }
 
 /* Current month */
@@ -78,7 +68,7 @@
 .cost-history-table tfoot td {
     padding: var(--space-3);
     color: var(--text-primary);
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--glass-rule);
     border-bottom: none;
 }
 
@@ -90,7 +80,7 @@
 }
 
 .cost-history-table tbody tr:first-child .cost-amount {
-    color: var(--accent-hover);
+    color: var(--text-primary);
     font-weight: 600;
 }
 
@@ -114,23 +104,15 @@
    Message Cost Popup
    ---------------------------------------- */
 
-.message-cost-content {
-    padding: var(--space-4);
-}
-
 .message-cost-table {
     width: 100%;
     border-collapse: separate;
     border-spacing: 0;
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-md);
 }
 
-.message-cost-table tbody tr {
-    border-bottom: 1px solid var(--border);
-}
-
-.message-cost-table tbody tr:last-child {
-    border-bottom: none;
+.message-cost-table tr:not(:last-child) td {
+    border-bottom: 1px solid var(--glass-rule);
 }
 
 .message-cost-table td {
@@ -140,7 +122,6 @@
 
 .message-cost-table .message-cost-label {
     color: var(--text-secondary);
-    font-weight: 500;
     padding-right: var(--space-4);
     white-space: nowrap;
 }
@@ -153,5 +134,4 @@
 .message-cost-table .message-cost-amount {
     font-size: var(--font-size-xl);
     font-weight: 600;
-    color: var(--accent);
 }

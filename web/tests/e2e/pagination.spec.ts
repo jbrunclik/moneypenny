@@ -405,7 +405,7 @@ test.describe('Pagination Edge Cases', () => {
 
     // Delete one
     const firstConv = convItems.first();
-    await rowAction(firstConv, 'Delete');
+    await rowAction(firstConv, 'Move to trash');
 
     // Confirm deletion
     const modal = page.locator('.modal-container:not(.modal-hidden)');
@@ -425,7 +425,7 @@ test.describe('Pagination Edge Cases', () => {
 
     // Delete it
     const convItem = page.locator('.conversation-item-wrapper').first();
-    await rowAction(convItem, 'Delete');
+    await rowAction(convItem, 'Move to trash');
 
     const modal = page.locator('.modal-container:not(.modal-hidden)');
     await expect(modal).toBeVisible();

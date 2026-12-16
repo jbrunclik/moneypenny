@@ -91,7 +91,7 @@ sidebar New Chat (`.sidebar-new-chat`) stay tinted (`--accent-text`, `--accent-m
 when current), so nothing competes with the composer.
 
 **Glass materials** (`--glass-bg`, `--glass-bg-strong` for toasts and floating buttons,
-`--glass-bg-dialog` + `--glass-blur-dialog` for dialogs and sheets, `--glass-bg-menu`,
+`--glass-bg-dialog` + `--glass-blur-dialog` for dialogs and sheets,
 `--glass-bg-header`, `--glass-bg-sidebar`, `--glass-blur*`, `--glass-border`,
 `--glass-highlight`, `--glass-shadow`) are consumed by `glass.css`.
 
@@ -104,13 +104,14 @@ colour and turns into flat grey. A new overlay joins those selector lists instea
 setting its own `rgba(0,0,0,...)` scrim or solid surface.
 
 **One dialog header** (`components/dialog.css`): every dialog's title carries
-`.dialog-title` (18px/600) and its close button `.dialog-close` (32px ghost, 18px icon);
+`.dialog-title` (21px display face) and its close button `.dialog-close` (36px ghost, 18px icon);
 the confirm modal's floating close is centred on the title's first line. A new dialog
-uses both classes instead of styling its own title and close.
+uses both classes instead of styling its own title and close. On desktop a dialog centres on
+the page beside the sidebar (`--dialog-inset-left`), not on the window.
 
 **On mobile every overlay is one bottom sheet** (`mobile-sheets.css`, imported after the
 other overlays; the claims list matches it in `grounding.css`): a floating card inset
-`--space-2` from the edges and the home indicator, all corners `--radius-lg`, capped at
+`--space-2` from the edges and the home indicator, all corners `--radius-panel`, capped at
 85vh, with a grab handle. Confirms and prompts become sheets too, with full-width stacked
 buttons (primary on top). The handle is real: `attachSheetDismiss()` in
 `web/src/utils/sheet-gesture.ts` drags the sheet down to dismiss it, starting only in the
@@ -135,8 +136,10 @@ the iOS keyboard covers). Tests: `web/tests/e2e/mobile-sheets.spec.ts`.
 --font-size-ui: 0.875rem;    /* 14px - UI chrome default */
 --font-size-md: 0.9375rem;   /* 15px */
 --font-size-base: 1rem;      /* 16px - body/message text */
+--font-size-reading: 1.0625rem; /* 17px - message text */
 --font-size-xl: 1.125rem;    /* 18px */
 --font-size-2xl: 1.25rem;    /* 20px */
+--font-size-answer: 1.3125rem; /* 21px - an answer's headings, dialog titles */
 --font-size-3xl: 1.5rem;     /* 24px */
 --font-size-4xl: 2rem;       /* 32px */
 ```
@@ -154,8 +157,8 @@ requests):
 --font-family-mono: 'SF Mono', 'Consolas', 'Monaco', monospace;
 ```
 
-The display face is used sparingly: the welcome headline, dashboard page titles, and
-nothing else. Fonts are imported at the top of `main.ts`
+The display face is used sparingly: the welcome headline, page and dialog titles, and an
+answer's own headings. Fonts are imported at the top of `main.ts`
 (`@fontsource-variable/inter`, `@fontsource-variable/bricolage-grotesque`). Both ship as
 `unicode-range` subsets with `font-display: swap`, which matters for visual tests (see
 [E2E Reliability](../testing/e2e-reliability.md)).
@@ -176,14 +179,18 @@ All animation is disabled under `prefers-reduced-motion`.
 ### Radius, Shadows, Layout, Z-index
 
 - **Radius**: `--radius-xs` 4px, `--radius-sm` 8px, `--radius-md` 12px, `--radius-lg`
-  16px, `--radius-pill` 10px (badges/counts), `--radius-full`; legacy alias `--radius`
+  16px, `--radius-bubble` 14px (chat bubble), `--radius-panel` 20px (bar, dialogs, sheets),
+  `--radius-pill` 10px (buttons, badges), `--radius-full`; legacy alias `--radius`
   = `--radius-md`.
 - **Shadows**: `--shadow-sm`, `--shadow-md`, `--shadow-lg`, `--shadow-glow-accent`,
   `--shadow-scroll-btn` (lighter values in the light theme).
 - **Layout**: `--sidebar-width` 280px, `--header-height` 56px, `--input-height` 60px,
   `--message-max-width` 800px, `--message-gutter` 52px (desktop avatar gutter),
   `--dialog-width-sm` 440px (confirms, small dialogs) / `--dialog-width-md` 560px (forms,
-  editors). Dialog surfaces use `--radius-lg`.
+  editors). Dialog surfaces use `--radius-panel`.
+- **Controls** (Dec 2026): `--bg-control` / `--bg-control-hover` fill a quiet button,
+  `--bg-field` + `--border-control` an input, `--accent-line` the edge of something
+  Moneypenny proposes, `--glass-rule` a divider on glass.
 - **Z-index**: `--z-overlay` 40, `--z-dropdown` / `--z-sidebar` 50, `--z-banner` 150,
   `--z-modal-backdrop` 200, `--z-popup` / `--z-lightbox` 300, `--z-toast` 10000,
   `--z-modal` 10001.

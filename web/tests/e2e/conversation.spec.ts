@@ -388,7 +388,7 @@ test.describe('Conversation deletion', () => {
 
   test('clicking delete removes conversation', async ({ page }) => {
     const convItem = page.locator('.conversation-item-wrapper').first();
-    await rowAction(convItem, 'Delete');
+    await rowAction(convItem, 'Move to trash');
 
     // Wait for custom modal to appear and click confirm (Delete button)
     const modal = page.locator('.modal-container:not(.modal-hidden)');
@@ -406,7 +406,7 @@ test.describe('Conversation deletion', () => {
 
   test('can cancel deletion', async ({ page }) => {
     const convItem = page.locator('.conversation-item-wrapper').first();
-    await rowAction(convItem, 'Delete');
+    await rowAction(convItem, 'Move to trash');
 
     // Wait for custom modal to appear and click cancel
     const modal = page.locator('.modal-container:not(.modal-hidden)');
@@ -420,7 +420,7 @@ test.describe('Conversation deletion', () => {
 
   test('delete moves to trash and Undo restores', async ({ page }) => {
     const convItem = page.locator('.conversation-item-wrapper').first();
-    await rowAction(convItem, 'Delete');
+    await rowAction(convItem, 'Move to trash');
     const modal = page.locator('.modal-container:not(.modal-hidden)');
     await expect(modal).toContainText('Move this conversation to the trash');
     await modal.locator('.modal-confirm').click();
@@ -437,7 +437,7 @@ test.describe('Conversation deletion', () => {
       page.locator('.modal-container:not(.modal-hidden) .modal-confirm').click();
     const deleteFirstLive = async () => {
       const remaining = await liveRows.count();
-      await rowAction(liveRows.first(), 'Delete');
+      await rowAction(liveRows.first(), 'Move to trash');
       await confirmModal();
       await expect(liveRows).toHaveCount(remaining - 1);
     };

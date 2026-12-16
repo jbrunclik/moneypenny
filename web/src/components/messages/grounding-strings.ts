@@ -3,7 +3,8 @@ import type { ClaimVerdict } from '../../types/api';
 
 export interface GroundingStrings {
   checking: string;
-  ofSourced: (n: number, total: number) => string;
+  sources: (n: number) => string;
+  supported: (n: number) => string;
   unsourced: (n: number) => string;
   partial: (n: number) => string;
   contradicted: (n: number) => string;
@@ -20,12 +21,13 @@ export interface GroundingStrings {
 
 const EN: GroundingStrings = {
   checking: 'Checking against sources…',
-  ofSourced: (n, total) => `${n} of ${total} claims from sources`,
-  unsourced: (n) => `${n} without a source`,
-  partial: (n) => `${n} partly sourced`,
-  contradicted: (n) => `${n} ${n === 1 ? 'differs' : 'differ'} from the source`,
+  sources: (n) => `${n} ${n === 1 ? 'source' : 'sources'}`,
+  supported: (n) => `${n} supported`,
+  unsourced: (n) => `${n} unverified`,
+  partial: (n) => `${n} partly supported`,
+  contradicted: (n) => `${n} ${n === 1 ? 'conflict' : 'conflicts'}`,
   headings: { not_found: 'Not in the sources', partial: 'Partly in the sources', contradicted: 'The source says otherwise' },
-  verdictLabels: { supported: 'SOURCE', partial: 'PARTLY', not_found: 'NO SOURCE', contradicted: 'DIFFERS' },
+  verdictLabels: { supported: 'Supported', partial: 'Partly supported', not_found: 'Unverified', contradicted: 'Conflict' },
   defaultReason: 'Not found in the pages I read for this answer.',
   lookUp: 'Look it up',
   lookedUpBelow: 'Looked up below ↓',
@@ -33,7 +35,7 @@ const EN: GroundingStrings = {
   sheetTitle: 'Source check',
   sourceNumber: (n) => `Source ${n}`,
   sheetMeta: (pages, sourced, total) =>
-    `Compared with ${pages} ${pages === 1 ? 'page' : 'pages'} · ${sourced} of ${total} sourced`,
+    `Compared with ${pages} ${pages === 1 ? 'page' : 'pages'} · ${sourced} of ${total} claims supported`,
 };
 
 export function groundingStrings(): GroundingStrings {

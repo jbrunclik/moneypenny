@@ -518,6 +518,8 @@ a.welcome-date:hover,
     color: var(--color-user-text);
     width: fit-content;
     max-width: 100%;
+    border-radius: var(--radius-bubble);
+    line-height: 25px;
 }
 
 /* Accent-on-accent selection is illegible inside the user bubble */
@@ -538,8 +540,7 @@ a.welcome-date:hover,
 .message.user .message-content-wrapper {
     flex: 0 1 auto;
     align-items: flex-end;
-    /* No avatar column to reserve anymore - a clean fraction of the width */
-    max-width: 70%;
+    max-width: min(85%, 62ch);
 }
 
 /* ----------------------------------------
@@ -571,6 +572,13 @@ a.welcome-date:hover,
 .message.assistant .message-content {
     background-color: transparent;
     padding: 0;
+    font-size: var(--font-size-reading);
+    line-height: 28px;
+}
+
+/* Words keep a comfortable line; tables, code and media use the column */
+.message.assistant .message-content > :is(p, ul, ol, blockquote, h1, h2, h3, h4, h5, h6) {
+    max-width: 70ch;
 }
 
 /* Footer hugs the message (no bubble separating them now) as an ambient,
@@ -580,10 +588,8 @@ a.welcome-date:hover,
 }
 
 @media (max-width: 768px) {
-    /* User messages keep their right-aligned bubble; a touch more width on
-       the narrow screen. */
     .message.user .message-content-wrapper {
-        max-width: 85%;
+        max-width: 92%;
     }
 }
 
@@ -627,19 +633,26 @@ a.welcome-date:hover,
 .message-actions {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--space-1);
+    margin-left: calc(-1 * var(--space-2));
     opacity: 0;
     transition: opacity var(--transition-fast);
 }
 
-.message:hover .message-actions {
+.message.user .message-actions {
+    margin: 0 calc(-1 * var(--space-2)) 0 0;
+}
+
+.message:hover .message-actions,
+.message:focus-within .message-actions,
+.message--latest-assistant .message-actions {
     opacity: 1;
 }
 
 .message-actions-buttons {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--space-1);
 }
 
 /* Overflow toggle: hidden on desktop (hover reveals buttons directly) */
@@ -723,6 +736,8 @@ a.welcome-date:hover,
     border: none;
     color: var(--text-muted);
     cursor: pointer;
+    min-width: 32px;
+    min-height: 32px;
     padding: var(--space-1);
     display: flex;
     align-items: center;
@@ -741,13 +756,13 @@ a.welcome-date:hover,
 .message-imagegen-btn:hover,
 .message-cost-btn:hover,
 .message-speak-btn:hover {
-    color: var(--accent);
-    background-color: var(--bg-tertiary);
+    color: var(--text-primary);
+    background-color: var(--bg-control-hover);
 }
 
 .message-delete-btn:hover {
-    color: var(--color-error-400);
-    background-color: var(--bg-tertiary);
+    color: var(--error);
+    background-color: var(--bg-control-hover);
 }
 
 /* A given thumb is tinted (answer feedback); on desktop it shows on hover with the row */
@@ -805,10 +820,6 @@ body.has-quick-actions .message-save-quick-action-btn {
     height: 16px;
 }
 
-.message-imagegen-btn {
-    padding: var(--space-1) var(--space-2);
-}
-
 /* Regenerate/continue only make sense on the LAST assistant message -
    re-running an earlier turn would orphan everything after it */
 .message.assistant .message-regenerate-btn,
@@ -844,13 +855,18 @@ body.has-quick-actions .message-save-quick-action-btn {
 
 .streaming-cursor {
     display: inline-block;
-    width: 8px;
-    height: 1.1em;
-    background-color: var(--accent);
+    width: 3px;
+    height: 1.05em;
+    background-color: var(--accent-line);
     border-radius: 2px;
-    margin-left: 2px;
+    margin-left: 3px;
     vertical-align: text-bottom;
     animation: caret-pulse 1s ease-in-out infinite;
+}
+
+/* Still working, nothing written yet: the step line says so */
+.message-content > .thinking-indicator:only-of-type + .streaming-cursor:last-child {
+    display: none;
 }
 
 @keyframes caret-pulse {
@@ -866,6 +882,44 @@ body.has-quick-actions .message-save-quick-action-btn {
     }
     50% {
         opacity: 0;
+    }
+}
+
+/* ----------------------------------------
+   Failed reply (reply-failed.ts): under its question, with Retry
+   ---------------------------------------- */
+
+.reply-failed {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: var(--space-3);
+    width: 100%;
+    max-width: var(--message-max-width);
+    margin: 0 auto;
+    font-size: var(--font-size-md);
+    color: var(--text-secondary);
+}
+
+.reply-failed-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    color: var(--error);
+}
+
+.reply-failed-icon svg {
+    width: 18px;
+    height: 18px;
+}
+
+.reply-failed-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+@media (min-width: 769px) {
+    .reply-failed {
+        max-width: min(var(--message-max-width), 100% - 2 * var(--message-gutter));
     }
 }
 
@@ -935,6 +989,7 @@ body.has-quick-actions .message-save-quick-action-btn {
     padding: var(--space-1) var(--space-2);
     background: none;
     border: 1px solid var(--border);
+    min-height: 32px;
     border-radius: var(--radius-sm);
     color: var(--text-secondary);
     font-size: var(--font-size-sm);
@@ -1250,7 +1305,7 @@ a.document-name:hover {
    ---------------------------------------- */
 
 .message-content p {
-    margin-bottom: var(--space-3);
+    margin-bottom: var(--space-4);
 }
 
 .message-content p:last-child {
@@ -1258,19 +1313,25 @@ a.document-name:hover {
 }
 
 .message-content code {
-    background-color: var(--bg-tertiary);
-    padding: 2px 6px;
+    background-color: var(--code-inline-bg);
+    padding: 2px var(--space-1);
     border-radius: var(--radius-xs);
     font-family: var(--font-family-mono);
-    font-size: 0.875em;
+    font-size: 0.88em;
 }
 
 .message-content pre {
-    background-color: var(--bg-tertiary);
+    background-color: var(--code-bg);
     padding: var(--space-4);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
     overflow-x: auto;
-    margin: var(--space-3) 0;
+    margin: var(--space-4) 0;
+    font-size: var(--font-size-ui);
+    line-height: 22px;
+}
+
+.message-content pre code {
+    font-size: inherit;
 }
 
 /* ----------------------------------------
@@ -1279,7 +1340,11 @@ a.document-name:hover {
 
 .copyable-content {
     position: relative;
-    margin: var(--space-3) 0;
+    margin: var(--space-4) 0;
+}
+
+.copyable-content:last-child {
+    margin-bottom: 0;
 }
 
 .copyable-content > pre,
@@ -1289,15 +1354,16 @@ a.document-name:hover {
 
 /* Code block wrapper */
 .code-block-wrapper {
-    background-color: var(--bg-tertiary);
-    border-radius: var(--radius-sm);
+    background-color: var(--code-bg);
+    border-radius: var(--radius-md);
     overflow: hidden;
 }
 
+/* The language and Copy stand on a line of their own */
 .code-block-wrapper > pre {
     border-radius: 0;
     margin: 0;
-    padding-top: var(--space-8);
+    padding-top: var(--space-12);
 }
 
 /* A drawn mermaid diagram (utils/mermaid.ts): the code stays for Copy, hidden */
@@ -1307,7 +1373,7 @@ a.document-name:hover {
 }
 
 .mermaid-diagram {
-    padding: var(--space-8) var(--space-4) var(--space-4);
+    padding: var(--space-12) var(--space-4) var(--space-4);
     overflow-x: auto;
     text-align: center;
 }
@@ -1321,7 +1387,7 @@ a.document-name:hover {
    from striking through "yes" / "no" */
 .mermaid-diagram .edgeLabel text {
     paint-order: stroke;
-    stroke: var(--bg-tertiary);
+    stroke: var(--code-bg);
     stroke-width: 6px;
     stroke-linejoin: round;
 }
@@ -1329,8 +1395,8 @@ a.document-name:hover {
 /* Language label - positioned in header area */
 .code-language {
     position: absolute;
-    top: var(--space-2);
-    left: var(--space-3);
+    top: 16px;
+    left: var(--space-4);
     font-size: var(--font-size-xs);
     color: var(--text-muted);
     font-family: var(--font-family-mono);
@@ -1340,82 +1406,93 @@ a.document-name:hover {
     line-height: 1;
 }
 
-/* Table wrapper */
-.table-wrapper {
-    background-color: var(--bg-secondary);
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--border);
+/* Table: Copy stands above it on the right, beside the heading when one
+   introduces it (its room is the margin, so the table never carries it) */
+.copyable-content.table-wrapper {
+    margin-top: var(--space-12);
 }
 
-/* Messages containing tables widen the bubble on large screens - but
-   only as much as the table actually needs (fit-content), up to the
-   available chat width. Inside the bubble the table fills the width and
-   WRAPS cell text instead of laying out at max-content, so a single
-   verbose column can't shove the others off-screen; the scroll wrapper
-   remains the fallback for tables whose min-content truly can't fit. */
+.message-content .thinking-indicator + .table-wrapper,
+.message-content > .table-wrapper:first-child {
+    margin-top: 40px;
+}
+
+.message-content :is(h1, h2, h3, h4) + .copyable-content.table-wrapper {
+    margin-top: var(--space-3);
+}
+
+.message-content :is(h1, h2, h3, h4):has(+ .table-wrapper) {
+    padding-right: 120px;
+}
+
+/* A table with six or more columns takes the width it needs, up to the chat's:
+   the message widens with it, inside the same gutters as the others. Smaller
+   ones keep the column and wrap their cells; the scroll wrapper is the
+   fallback for what still does not fit. Capped at 1600px on huge monitors. */
+@media (min-width: 769px) {
+    .message.assistant .table-wrapper table {
+        min-width: 0;
+    }
+}
+
 @media (min-width: 1200px) {
-    .message.assistant:has(.table-wrapper) {
+    .message.assistant:has(.table-wrapper th:nth-child(6)) {
         width: fit-content;
-        /* Reserve the SAME avatar gutter as normal messages (relative to the
-           message list, so it tracks the sidebar), or the widened table bubble
-           overruns the gutter and clips the avatar. Both bounds stay within
-           the gutter-safe width; min-width no longer forces past it on a
-           narrow window. Capped at 1600px so tables don't sprawl on huge
-           monitors. */
         min-width: min(var(--message-max-width), 100% - 2 * var(--message-gutter));
         max-width: min(calc(100% - 2 * var(--message-gutter)), 1600px);
-    }
-
-    .message.assistant .table-wrapper table {
-        width: 100%;
-        /* Base rule pins tables at max-content (scroll-first, for small
-           screens); here we want wrap-first - a table never shrinks
-           below its min-content anyway, so scrolling still kicks in
-           when even wrapped columns can't fit */
-        min-width: 0;
     }
 }
 
 .table-wrapper .message-content-scroll-wrapper {
     margin: 0;
+    background-color: var(--bg-secondary);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-md);
 }
 
 .table-wrapper table {
     margin: 0;
 }
 
-/* Inline copy button */
+/* Copy table / Copy code */
 .inline-copy-btn {
     position: absolute;
-    top: var(--space-2);
-    right: var(--space-2);
-    background: var(--bg-secondary);
-    border: 1px solid var(--border);
-    color: var(--text-muted);
-    cursor: pointer;
-    padding: var(--space-1);
-    display: flex;
+    top: var(--space-1-5);
+    right: var(--space-1-5);
+    display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: var(--space-1-5);
+    min-height: 32px;
+    padding: var(--space-1) var(--space-2);
+    background: none;
+    border: none;
     border-radius: var(--radius-sm);
-    transition: all var(--transition-fast);
-    opacity: 0;
+    color: var(--text-secondary);
+    font-family: var(--font-family);
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+    line-height: 1;
+    cursor: pointer;
+    transition:
+        background-color var(--transition-fast),
+        color var(--transition-fast);
     z-index: 2;
 }
 
-.copyable-content:hover .inline-copy-btn {
-    opacity: 1;
+.table-wrapper > .inline-copy-btn {
+    top: auto;
+    right: 0;
+    bottom: calc(100% + var(--space-1-5));
 }
 
 .inline-copy-btn:hover {
-    color: var(--accent);
-    background-color: var(--bg-tertiary);
-    border-color: var(--accent);
+    color: var(--text-primary);
+    background-color: var(--bg-control-hover);
 }
 
 .inline-copy-btn.copied {
     color: var(--success);
-    border-color: var(--success);
 }
 
 .inline-copy-btn svg {
@@ -1423,14 +1500,9 @@ a.document-name:hover {
     height: 14px;
 }
 
-/* Touch devices: always show inline copy button */
-@media (hover: none) {
+@media (pointer: coarse) {
     .inline-copy-btn {
-        opacity: 0.7;
-    }
-
-    .inline-copy-btn:active {
-        opacity: 1;
+        min-height: 36px;
     }
 }
 
@@ -1441,38 +1513,75 @@ a.document-name:hover {
 
 .message-content ul,
 .message-content ol {
-    margin: var(--space-3) 0;
+    margin: var(--space-4) 0;
     padding-left: var(--space-6);
 }
 
 .message-content li {
-    margin-bottom: var(--space-1);
+    margin-bottom: var(--space-2);
+    padding-left: var(--space-1);
+}
+
+.message-content li:last-child {
+    margin-bottom: 0;
+}
+
+.message-content li :is(ul, ol) {
+    margin: var(--space-2) 0 0;
+}
+
+.message-content li::marker {
+    color: var(--text-secondary);
+}
+
+.message-content :is(ul, ol, blockquote):last-child {
+    margin-bottom: 0;
 }
 
 .message-content blockquote {
-    border-left: 3px solid var(--accent);
+    border-left: 3px solid var(--accent-line);
     padding-left: var(--space-4);
-    margin: var(--space-3) 0;
-    color: var(--text-secondary);
+    margin: var(--space-4) 0;
 }
 
 .message-content h1,
 .message-content h2,
-.message-content h3,
+.message-content h3 {
+    margin: var(--space-6) 0 var(--space-2);
+    font-family: var(--font-family-display);
+    font-size: var(--font-size-answer);
+    font-weight: 620;
+    line-height: 27px;
+    letter-spacing: -0.02em;
+}
+
+.message-content h3 {
+    font-size: var(--font-size-xl);
+    line-height: 25px;
+}
+
 .message-content h4,
 .message-content h5,
 .message-content h6 {
-    margin-top: var(--space-4);
-    margin-bottom: var(--space-2);
+    margin: var(--space-5) 0 var(--space-2);
+    font-size: inherit;
+    font-weight: 600;
+    line-height: inherit;
+}
+
+.message-content > :is(h1, h2, h3, h4):first-child {
+    margin-top: 0;
 }
 
 .message-content a {
-    color: var(--accent);
-    text-decoration: none;
+    color: var(--accent-text);
+    text-decoration: underline;
+    text-decoration-color: var(--accent-a40);
+    text-underline-offset: 3px;
 }
 
 .message-content a:hover {
-    text-decoration: underline;
+    text-decoration-color: currentColor;
 }
 
 /* Override link color in user messages for better contrast */
@@ -1489,23 +1598,82 @@ a.document-name:hover {
 
 /* Tables */
 .message-content table {
-    border-collapse: collapse;
+    border-collapse: separate;
+    border-spacing: 0;
     margin: var(--space-3) 0;
-    font-size: var(--font-size-ui);
+    font-size: var(--font-size-md);
+    line-height: 22px;
     width: 100%;
     min-width: max-content;
 }
 
 .message-content th,
 .message-content td {
-    border: 1px solid var(--border);
-    padding: var(--space-2) var(--space-3);
+    padding: var(--space-3) var(--space-4);
     text-align: left;
+    vertical-align: top;
+    /* Break between words, never inside one to squeeze a column */
+    word-break: normal;
+    overflow-wrap: break-word;
+    border-bottom: 1px solid var(--border-light);
+}
+
+.message-content tbody tr:last-child > * {
+    border-bottom: none;
 }
 
 .message-content th {
     background-color: var(--bg-tertiary);
+    font-size: var(--font-size-ui);
     font-weight: 600;
+    color: var(--text-secondary);
+}
+
+/* Phones: cells wrap before the table scrolls, the first column stays, and
+   a fade marks the edge with more behind it */
+@media (max-width: 768px) {
+    .table-wrapper table :is(th, td) {
+        max-width: 22ch;
+        padding: var(--space-2-5) var(--space-3);
+    }
+
+    .table-wrapper table :is(th, td):first-child {
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        max-width: 12ch;
+        background-color: var(--bg-secondary);
+        box-shadow: 1px 0 var(--border-light);
+    }
+
+    .table-wrapper table th:first-child {
+        background-color: var(--bg-tertiary);
+    }
+}
+
+@property --wide-fade {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+}
+
+@supports (animation-timeline: scroll(self inline)) {
+    .message-content-scroll-wrapper,
+    .code-block-wrapper > pre {
+        mask-image: linear-gradient(to left, transparent, var(--black) var(--wide-fade));
+        animation: wide-fade linear both;
+        animation-timeline: scroll(self inline);
+    }
+}
+
+@keyframes wide-fade {
+    0%,
+    90% {
+        --wide-fade: 24px;
+    }
+    100% {
+        --wide-fade: 0px;
+    }
 }
 
 /* Numeric columns (detected in utils/markdown.ts): right-aligned with
@@ -1517,15 +1685,11 @@ a.document-name:hover {
     white-space: nowrap;
 }
 
-.message-content tr:nth-child(even) {
-    background-color: var(--bg-secondary);
-}
-
 /* Scroll wrapper for wide content */
 .message-content-scroll-wrapper {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
-    margin: var(--space-3) 0;
+    margin: var(--space-4) 0;
 }
 
 /* Wide display math scrolls on its own; KaTeX leaves it overflowing, and
@@ -1670,11 +1834,7 @@ a.document-name:hover {
 
     .message-content {
         max-width: 100%;
-        padding: 10px 14px;
-    }
-
-    .message.user .message-content-wrapper {
-        max-width: 85%;
+        padding: var(--space-2-5) var(--space-4);
     }
 }
 

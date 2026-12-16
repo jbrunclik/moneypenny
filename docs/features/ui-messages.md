@@ -90,10 +90,12 @@ Copy button in message actions copies the entire message content.
 Individual copy buttons on code blocks and tables.
 
 **Appearance:**
-- Appear on hover (desktop) or always visible at 70% opacity (touch devices)
-- Code blocks: Shows language label (e.g., "python") in top-left corner
-- Tables: Wrapped in a bordered container for visual distinction
-- Copy button positioned in top-right corner of each block
+- A labelled button, "Copy code" or "Copy table", always visible; it says "Copied" without
+  changing width
+- Code blocks: language label (e.g., "python") top left, the button top right
+- Tables: hairline rows in a rounded frame, the button above it. Up to five columns keep the
+  reading column and wrap between words; wider ones widen the message. On phones the first
+  column stays while the rest scrolls sideways
 
 ### Rich Text Support
 

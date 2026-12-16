@@ -184,14 +184,14 @@ describe('setupEventListeners', () => {
       click(list.appendChild(el('<button data-more-id="c1"></button>')));
       expect(m.showActionSheet).toHaveBeenLastCalledWith('Chat', expect.any(Array), { note: undefined, anchor: expect.any(HTMLElement) });
       const labels = (m.showActionSheet.mock.lastCall?.[1] as { label: string }[]).map((a) => a.label);
-      expect(labels).toEqual(['Pin', 'Rename', 'Move to project…', 'Export as Markdown', 'Archive', 'Delete']);
+      expect(labels).toEqual(['Pin', 'Rename', 'Move to project…', 'Export as Markdown', 'Archive', 'Move to trash']);
       (m.showActionSheet.mock.lastCall?.[1] as { onSelect: () => void }[])[0]?.onSelect();
       expect(m.togglePinConversation).toHaveBeenCalledWith('c1');
 
       click(list.appendChild(el('<button data-more-archived-id="z1"></button>')));
       const archived = (m.showActionSheet.mock.lastCall?.[1] as { label: string }[]).map((a) => a.label);
-      expect(m.showActionSheet).toHaveBeenLastCalledWith('Conversation', expect.any(Array), { note: undefined, anchor: expect.any(HTMLElement) });
-      expect(archived).toEqual(['Rename', 'Unarchive', 'Delete']);
+      expect(m.showActionSheet).toHaveBeenLastCalledWith('New chat', expect.any(Array), { note: undefined, anchor: expect.any(HTMLElement) });
+      expect(archived).toEqual(['Rename', 'Unarchive', 'Move to trash']);
     });
 
     it('runs the trash and archive view controls', () => {
@@ -312,7 +312,7 @@ describe('setupEventListeners', () => {
       menu.classList.remove('hidden');
       click(menu.appendChild(el('<button id="logout-btn"></button>')));
       expect(menu.classList.contains('hidden')).toBe(true);
-      expect(m.showConfirm).toHaveBeenCalledWith(expect.objectContaining({ confirmLabel: 'Log out', danger: true }));
+      expect(m.showConfirm).toHaveBeenCalledWith(expect.objectContaining({ confirmLabel: 'Log out', quiet: true }));
       await vi.waitFor(() => expect(m.logout).toHaveBeenCalled());
     });
 
@@ -408,13 +408,13 @@ describe('setupEventListeners', () => {
       });
       click(list.appendChild(el('<button data-more-id="c1"></button>')));
 
-      expect(sheetActions().map((a) => a.label)).toEqual(['Unpin', 'Rename', 'Move to project…', 'Export as Markdown', 'Archive', 'Delete']);
-      expect(sheetActions().find((a) => a.label === 'Delete')?.danger).toBe(true);
+      expect(sheetActions().map((a) => a.label)).toEqual(['Unpin', 'Rename', 'Move to project…', 'Export as Markdown', 'Archive', 'Move to trash']);
+      expect(sheetActions().find((a) => a.label === 'Move to trash')?.danger).toBe(true);
       select('Unpin');
       select('Rename');
       select('Export as Markdown');
       select('Archive');
-      select('Delete');
+      select('Move to trash');
       expect(m.exportConversation).toHaveBeenCalledWith('c1');
       expect(m.togglePinConversation).toHaveBeenCalledWith('c1');
       expect(m.renameConversation).toHaveBeenCalledWith('c1');

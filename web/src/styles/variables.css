@@ -87,6 +87,9 @@
     --bg-secondary: var(--color-neutral-900);
     --bg-tertiary: var(--color-neutral-800);
     --bg-hover: var(--color-neutral-700);
+    --bg-control: rgba(255, 255, 255, 0.065); /* quiet buttons, on any surface */
+    --bg-control-hover: rgba(255, 255, 255, 0.105);
+    --bg-field: rgba(8, 10, 17, 0.24);
     --bg-assistant: transparent;
     --bg-user: var(--color-brand-600);
 
@@ -99,11 +102,13 @@
     --accent: var(--color-brand-500);
     --accent-hover: #514ddc;
     --accent-muted: rgba(87, 83, 232, 0.14);
+    --accent-line: #918eff;
     --accent-text: var(--color-brand-300); /* accent-coloured text on a muted fill */
 
     /* Borders */
     --border: var(--color-neutral-600);
     --border-light: #272a34;
+    --border-control: #73798a; /* fields, switches, sheet handles */
 
     /* Status */
     --success: var(--color-success-400);
@@ -150,6 +155,7 @@
        content rather than a near-black solid. */
     --glass-bg-sidebar: rgba(40, 43, 54, 0.78);
     --glass-border: rgba(255, 255, 255, 0.115); /* hairline edge */
+    --glass-rule: rgba(255, 255, 255, 0.09); /* rules inside glass */
     --glass-highlight: rgba(255, 255, 255, 0.17); /* top specular line (inset) */
     --glass-shadow: 0 12px 36px rgba(0, 0, 0, 0.24);
 
@@ -186,8 +192,10 @@
     --radius-sm: 8px;
     --radius-md: 12px;
     --radius-lg: 16px;
+    --radius-bubble: 14px; /* the user's messages */
+    --radius-panel: 20px; /* dialogs and sheets */
     --radius-glass: 24px; /* the message box */
-    --radius-pill: 10px; /* For pill-shaped badges/counts */
+    --radius-pill: 10px; /* buttons, menu rows, fields, count badges */
     --radius-full: 9999px;
 
     /* Legacy aliases */
@@ -226,8 +234,10 @@
     --font-size-ui: 0.875rem; /* 14px - UI chrome default */
     --font-size-md: 0.9375rem; /* 15px */
     --font-size-base: 1rem; /* 16px - body/message text */
+    --font-size-reading: 1.0625rem; /* 17px - an answer's text */
     --font-size-xl: 1.125rem; /* 18px */
     --font-size-2xl: 1.25rem; /* 20px */
+    --font-size-answer: 1.3125rem; /* 21px - headings in an answer, dialog titles */
     --font-size-3xl: 1.5rem; /* 24px */
     --font-size-4xl: 2rem; /* 32px */
     --font-size-greeting: 2.25rem; /* 36px - the new-chat greeting */
@@ -242,7 +252,7 @@
     --sidebar-width: 280px;
     --header-height: 56px;
     --header-inset: 12px; /* gap above the floating bar */
-    --header-radius: 20px;
+    --header-radius: var(--radius-panel);
     --header-bottom: calc(
         env(safe-area-inset-top, 0px) + var(--header-inset) + var(--header-height)
     );
@@ -251,6 +261,8 @@
     --input-height: 60px;
     --message-max-width: 800px;
     --scrollbar-width: 8px;
+    /* Dialogs centre on the page beside the sidebar, not on the window */
+    --dialog-inset-left: calc(var(--sidebar-width) + 2 * var(--space-3) + var(--space-4));
     --dialog-width-sm: 440px; /* confirms, prompts, small single-purpose dialogs */
     --dialog-width-md: 560px; /* forms and editors */
     /* Desktop empty chat: the message box is translated up until its bottom
@@ -411,9 +423,14 @@
 
     /* Semantic colours */
     --accent-muted: rgba(87, 83, 232, 0.08);
+    --accent-line: #5753e8;
     --accent-text: #4844bc;
+    --bg-control: rgba(29, 36, 65, 0.055);
+    --bg-control-hover: rgba(29, 36, 65, 0.09);
+    --bg-field: rgba(255, 255, 255, 0.72);
     --focus: #4844bc;
     --border-light: #e9ecf2;
+    --border-control: #858da0;
     --success: #14653f;
     --error: #b42318;
     --error-hover: #961e15;
@@ -449,6 +466,7 @@
     --glass-solid-writing: #fff;
     --glass-solid-dialog: #fff;
     --glass-border: rgba(36, 43, 75, 0.13);
+    --glass-rule: rgba(36, 43, 75, 0.1);
     --glass-highlight: rgba(255, 255, 255, 0.96);
     --glass-shadow: 0 12px 36px rgba(15, 22, 51, 0.1);
     --glass-reflection: radial-gradient(

@@ -42,7 +42,7 @@ test.describe('A brand-new chat', () => {
   test('gets its header actions once the first message saved it', async ({ page }) => {
     await chatWithOneTurn(page);
     await page.click('.chat-header-more');
-    for (const label of ['Pin', 'Rename', 'Export as Markdown', 'Archive', 'Delete']) {
+    for (const label of ['Pin', 'Rename', 'Export as Markdown', 'Archive', 'Move to trash']) {
       await expect(page.getByRole('menuitem', { name: label, exact: true })).toBeVisible();
     }
     // What the chat cost shows here, on request only

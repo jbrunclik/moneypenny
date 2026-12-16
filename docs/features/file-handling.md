@@ -219,10 +219,9 @@ The app provides copy-to-clipboard functionality at two levels. (User-facing sum
 
 ### Inline Copy Buttons
 
-- Appear on hover (desktop) or always visible at 70% opacity (touch devices)
 - Code blocks: Shows language label (e.g., "python") in top-left corner
 - Tables: Wrapped in a bordered container for visual distinction
-- Copy button positioned in top-right corner of each block
+- A labelled button ("Copy code", "Copy table") at the top right of each block
 
 ### Implementation Details
 

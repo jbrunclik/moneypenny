@@ -104,7 +104,7 @@ test.describe('Deep Linking', () => {
 
     // Delete the conversation
     const convItem = page.locator('.conversation-item-wrapper').first();
-    await rowAction(convItem, 'Delete');
+    await rowAction(convItem, 'Move to trash');
 
     // Confirm deletion
     const modal = page.locator('.modal-container:not(.modal-hidden)');

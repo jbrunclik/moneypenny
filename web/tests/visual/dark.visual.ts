@@ -50,7 +50,7 @@ test.describe('Visual: Dark theme', () => {
   test('confirm dialog over a conversation', async ({ page }) => {
     await newChat(page);
     await sendAndWait(page, 'Something to delete');
-    await rowAction(page.locator('.conversation-item').first(), 'Delete');
+    await rowAction(page.locator('.conversation-item').first(), 'Move to trash');
     await page.waitForSelector('.modal-container:not(.modal-hidden)');
     await page.locator('#message-input').blur();
     await pageSettled(page);

@@ -319,7 +319,7 @@ test.describe('Visual: Modal Dialogs', () => {
     // Wait for conversation to appear in sidebar
     await page.waitForSelector('.conversation-item-wrapper', { timeout: 5000 });
 
-    await rowAction(page.locator('.conversation-item-wrapper').first(), 'Delete');
+    await rowAction(page.locator('.conversation-item-wrapper').first(), 'Move to trash');
 
     // Wait for our custom modal to appear (not native dialog)
     await page.waitForSelector('.modal-container:not(.modal-hidden)', { timeout: 5000 });
@@ -350,7 +350,7 @@ test.describe('Visual: Modal Dialogs', () => {
     // Wait for conversation to appear in sidebar
     await page.waitForSelector('.conversation-item-wrapper', { timeout: 5000 });
 
-    await rowAction(page.locator('.conversation-item-wrapper').first(), 'Delete');
+    await rowAction(page.locator('.conversation-item-wrapper').first(), 'Move to trash');
 
     // Wait for our custom modal to appear
     await page.waitForSelector('.modal-container:not(.modal-hidden)', { timeout: 5000 });

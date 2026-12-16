@@ -20,12 +20,13 @@
    ---------------------------------------- */
 
 .btn {
-    padding: 10px var(--space-4);
-    border-radius: var(--radius-sm);
+    min-height: 36px;
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-pill);
     border: none;
     cursor: pointer;
     font-size: var(--font-size-ui);
-    font-weight: 500;
+    font-weight: 550;
     transition: all var(--transition-fast);
 }
 
@@ -64,16 +65,16 @@
    ---------------------------------------- */
 
 .btn-secondary {
-    background-color: var(--bg-tertiary);
+    background-color: var(--bg-control);
     color: var(--text-primary);
 }
 
 .btn-secondary:hover {
-    background-color: var(--bg-hover);
+    background-color: var(--bg-control-hover);
 }
 
 /* ----------------------------------------
-   Compact Pill Variant
+   Compact Variant
    ----------------------------------------
    Used by settings integrations and agent editor. Declared after
    btn-primary/btn-secondary so its sizing overrides theirs.
@@ -81,9 +82,13 @@
 
 .btn-sm {
     padding: var(--space-1-5) var(--space-3);
-    font-size: var(--font-size-sm);
-    border-radius: var(--radius-full);
     width: fit-content;
+}
+
+@media (pointer: coarse) {
+    .btn {
+        min-height: 44px;
+    }
 }
 
 /* ----------------------------------------
@@ -91,9 +96,11 @@
    ---------------------------------------- */
 
 .btn-icon {
-    background: var(--bg-tertiary);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
+    min-width: 36px;
+    min-height: 36px;
+    background: transparent;
+    border: none;
+    border-radius: var(--radius-pill);
     color: var(--text-secondary);
     font-size: var(--font-size-2xl);
     cursor: pointer;
@@ -105,14 +112,13 @@
 }
 
 .btn-icon svg {
-    width: 16px;
-    height: 16px;
+    width: 18px;
+    height: 18px;
 }
 
 .btn-icon:hover {
-    background: var(--bg-hover);
-    border-color: var(--accent);
-    color: var(--accent);
+    background: var(--bg-control-hover);
+    color: var(--text-primary);
 }
 
 .btn-icon:focus-visible,
@@ -142,7 +148,7 @@
 }
 
 .btn-toolbar:hover {
-    background-color: var(--bg-hover);
+    background-color: var(--bg-control-hover);
     color: var(--text-primary);
 }
 

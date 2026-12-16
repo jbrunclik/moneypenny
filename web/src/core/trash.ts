@@ -100,8 +100,8 @@ export async function restoreConversations(ids: string[], snapshot: Conversation
  */
 export async function deleteConversationForever(convId: string): Promise<void> {
   const confirmed = await showConfirm({
-    title: 'Delete forever',
-    message: 'Permanently delete this conversation? This cannot be undone.',
+    title: 'Delete chat forever?',
+    message: 'It cannot be restored after this.',
     confirmLabel: 'Delete forever',
     cancelLabel: 'Cancel',
     danger: true,
@@ -133,8 +133,8 @@ export async function emptyTrash(): Promise<void> {
   // A big trash takes a while: repeated taps started a purge each
   if (useStore.getState().isEmptyingTrash) return;
   const confirmed = await showConfirm({
-    title: 'Empty trash',
-    message: 'Permanently delete all conversations in the trash? This cannot be undone.',
+    title: 'Empty trash?',
+    message: 'Every chat in the trash is deleted for good.',
     confirmLabel: 'Empty trash',
     cancelLabel: 'Cancel',
     danger: true,

@@ -2,6 +2,7 @@
 import type { ClaimAnnotation, GroundingSummary, Message } from '../../types/api';
 import { applyAnnotations, rememberAnnotations } from './annotations';
 import { groundingStrings } from './grounding-strings';
+import { createIconElement, WARNING_ICON } from '../../utils/icons';
 
 const FOOTER_CLASS = 'grounding-footer';
 
@@ -9,10 +10,11 @@ export function footerText(annotations: ClaimAnnotation[], grounding: GroundingS
   const s = groundingStrings();
   const count = (v: ClaimAnnotation['verdict']) => annotations.filter((a) => a.verdict === v).length;
   const parts: string[] = [];
-  if (!grounding.legacy) parts.push(s.ofSourced(count('supported'), annotations.length));
+  if (!grounding.legacy && grounding.source_count) parts.push(s.sources(grounding.source_count));
+  if (count('contradicted')) parts.push(s.contradicted(count('contradicted')));
   if (count('not_found')) parts.push(s.unsourced(count('not_found')));
   if (count('partial')) parts.push(s.partial(count('partial')));
-  if (count('contradicted')) parts.push(s.contradicted(count('contradicted')));
+  if (!grounding.legacy && count('supported')) parts.push(s.supported(count('supported')));
   return parts.join(' · ');
 }
 
@@ -49,6 +51,7 @@ export function decorateGrounding(
   if (!footer) return;
   footer.textContent = footerText(annotations, message.grounding);
   if (annotations.some((a) => a.verdict !== 'supported')) {
+    footer.prepend(createIconElement('grounding-footer-icon', WARNING_ICON));
     footer.setAttribute('role', 'button');
     footer.tabIndex = 0;
   }

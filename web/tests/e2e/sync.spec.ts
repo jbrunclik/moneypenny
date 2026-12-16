@@ -268,7 +268,7 @@ test.describe('Sync - Conversation Deletion Detection', () => {
 
     // Delete the conversation via UI
     const convItem = convItems.first();
-    await rowAction(convItem, 'Delete');
+    await rowAction(convItem, 'Move to trash');
 
     // Confirm deletion
     const modal = page.locator('.modal-container:not(.modal-hidden)');
@@ -301,7 +301,7 @@ test.describe('Sync - Conversation Deletion Detection', () => {
 
     // Delete the current (active) conversation
     const activeItem = page.locator('.conversation-item-wrapper.active');
-    await rowAction(activeItem, 'Delete');
+    await rowAction(activeItem, 'Move to trash');
 
     // Confirm deletion
     const modal = page.locator('.modal-container:not(.modal-hidden)');
@@ -448,7 +448,7 @@ test.describe('Sync - Multiple Tabs Simulation', () => {
 
     // Delete one conversation via UI
     const activeItem = page.locator('.conversation-item-wrapper.active');
-    await rowAction(activeItem, 'Delete');
+    await rowAction(activeItem, 'Move to trash');
 
     // Confirm deletion
     const modal = page.locator('.modal-container:not(.modal-hidden)');

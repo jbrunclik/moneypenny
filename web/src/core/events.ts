@@ -14,6 +14,7 @@ import { getElementById } from '../utils/dom';
 import { resetSwipeStates } from '../gestures/swipe';
 import { showActionSheet, type SheetAction } from '../components/ActionSheet';
 import { canJoinProject } from '../utils/conversation-id';
+import { shownTitle } from '../utils/conversation-title';
 import { useStore } from '../state/store';
 import { ARCHIVE_ICON, DELETE_ICON, DOWNLOAD_ICON, EDIT_ICON, FOLDER_ICON, FOLDER_MINUS_ICON, PIN_ICON, UNARCHIVE_ICON, UNPIN_ICON } from '../utils/icons';
 
@@ -64,14 +65,14 @@ function openConversationActionSheet(
   const conv = archived
     ? store.archivedConversations.find((c) => c.id === convId)
     : store.conversations.find((c) => c.id === convId);
-  const title = conv?.title || 'Conversation';
+  const title = shownTitle(conv?.title);
 
   const actions = archived
     ? [
         { label: 'Rename', icon: EDIT_ICON, onSelect: () => renameConversation(convId) },
         { label: 'Unarchive', icon: UNARCHIVE_ICON, onSelect: () => unarchiveConversation(convId) },
         {
-          label: 'Delete',
+          label: 'Move to trash',
           icon: DELETE_ICON,
           danger: true,
           onSelect: () => deleteConversation(convId),
@@ -82,13 +83,14 @@ function openConversationActionSheet(
           label: conv?.pinned ? 'Unpin' : 'Pin',
           icon: conv?.pinned ? UNPIN_ICON : PIN_ICON,
           onSelect: () => void togglePinConversation(convId),
+          startsGroup: info.length > 0,
         },
         { label: 'Rename', icon: EDIT_ICON, onSelect: () => renameConversation(convId) },
         ...projectActions(convId),
         { label: 'Export as Markdown', icon: DOWNLOAD_ICON, onSelect: () => void exportConversation(convId) },
-        { label: 'Archive', icon: ARCHIVE_ICON, onSelect: () => archiveConversation(convId) },
+        { label: 'Archive', icon: ARCHIVE_ICON, startsGroup: true, onSelect: () => archiveConversation(convId) },
         {
-          label: 'Delete',
+          label: 'Move to trash',
           icon: DELETE_ICON,
           danger: true,
           onSelect: () => deleteConversation(convId),
@@ -155,11 +157,11 @@ async function openAdminFromMenu(): Promise<void> {
 /** Log out sits next to Admin in the user menu: ask first, so a slip doesn't sign anyone out. */
 async function confirmLogout(): Promise<void> {
   const confirmed = await showConfirm({
-    title: 'Log out',
-    message: 'Log out of Moneypenny on this device?',
+    title: 'Log out?',
+    message: 'You sign in with Google again on this device. Your chats stay.',
     confirmLabel: 'Log out',
     cancelLabel: 'Cancel',
-    danger: true,
+    quiet: true,
   });
   if (confirmed) logout();
 }

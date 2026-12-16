@@ -2,20 +2,16 @@
    Conversation Compaction Popup
    ---------------------------------------- */
 
-.compaction-content {
-    padding: var(--space-4);
-}
-
 .compaction-table {
     width: 100%;
     border-collapse: separate;
     border-spacing: 0;
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-md);
 }
 
 .compaction-table td {
     padding: var(--space-2) 0;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--glass-rule);
 }
 
 .compaction-table tr:last-child td {
@@ -24,7 +20,6 @@
 
 .compaction-label {
     color: var(--text-secondary);
-    font-weight: 500;
     padding-right: var(--space-4);
     white-space: nowrap;
 }

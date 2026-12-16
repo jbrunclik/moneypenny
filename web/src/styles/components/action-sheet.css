@@ -1,5 +1,6 @@
 /* ----------------------------------------
-   Action Sheet (conversation actions)
+   Action sheet (ActionSheet.ts): the actions for one subject. A bottom sheet
+   on phones, a menu by its button on desktop.
    ---------------------------------------- */
 
 .action-sheet-overlay {
@@ -8,37 +9,39 @@
     background-color: var(--overlay-bg);
     z-index: var(--z-popup);
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     justify-content: center;
 }
 
 .action-sheet {
-    background-color: var(--bg-secondary);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-    width: 100%;
-    max-width: 480px;
-    padding: var(--space-2) var(--space-2) calc(var(--space-2) + env(safe-area-inset-bottom, 0));
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    width: 100%;
+    max-width: 360px;
+    background-color: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-panel);
     animation: popup-in var(--duration-fast) var(--ease-out);
 }
 
-.action-sheet-title {
-    font-size: var(--font-size-sm);
-    color: var(--text-muted);
-    padding: var(--space-2) var(--space-3);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+.action-sheet-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-4) var(--space-1) var(--space-5);
 }
 
-.action-sheet-note {
-    font-size: var(--font-size-sm);
-    color: var(--text-muted);
-    padding: 0 var(--space-3) var(--space-2);
-    margin-top: calc(-1 * var(--space-1));
+.action-sheet-title {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.action-sheet-list {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--space-2);
 }
 
 .action-sheet-item {
@@ -46,27 +49,42 @@
     align-items: center;
     gap: var(--space-3);
     width: 100%;
-    padding: var(--space-3);
-    min-height: 48px;
+    min-height: 44px;
+    padding: var(--space-2) var(--space-3);
     background: none;
     border: none;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-pill);
     color: var(--text-primary);
     font: inherit;
+    font-size: var(--font-size-md);
     text-align: left;
     cursor: pointer;
+    transition: background-color var(--transition-fast);
 }
 
-.action-sheet-item:hover {
-    background-color: var(--bg-hover);
+.action-sheet-item:hover,
+.action-sheet-item:focus-visible {
+    background-color: var(--bg-control-hover);
 }
 
-.action-sheet-item.danger {
-    color: var(--error);
+/* A rule above the group, with equal space on both sides */
+.action-sheet-item.starts-group {
+    position: relative;
+    margin-top: calc(2 * var(--space-2) + 1px);
+}
+
+.action-sheet-item.starts-group::before {
+    content: "";
+    position: absolute;
+    inset: calc(-1 * var(--space-2) - 1px) 0 auto;
+    height: 1px;
+    background-color: var(--glass-rule);
 }
 
 .action-sheet-icon {
     display: inline-flex;
+    flex-shrink: 0;
+    color: var(--text-secondary);
 }
 
 .action-sheet-icon svg {
@@ -74,25 +92,19 @@
     height: 18px;
 }
 
-.action-sheet-cancel {
-    justify-content: center;
-    color: var(--text-secondary);
-    border-top: 1px solid var(--border);
-    border-radius: 0;
-    margin-top: var(--space-1);
+.action-sheet-item.danger,
+.action-sheet-item.danger .action-sheet-icon {
+    color: var(--error);
 }
 
-/* Desktop: centered like a small menu instead of bottom-anchored */
+.action-sheet-note {
+    padding: var(--space-3) var(--space-5);
+    border-top: 1px solid var(--glass-rule);
+    font-size: var(--font-size-sm);
+    color: var(--text-secondary);
+}
+
 @media (min-width: 769px) {
-    .action-sheet-overlay {
-        align-items: center;
-    }
-
-    .action-sheet {
-        border-radius: var(--radius-md);
-        max-width: 360px;
-    }
-
     /* Beside the button that opened it (ActionSheet.ts places it): the page
        stays lit, and a click outside closes it */
     .action-sheet-overlay.anchored {
@@ -102,17 +114,18 @@
 
     .anchored .action-sheet {
         position: fixed;
-        width: 260px;
+        width: 264px;
         max-height: calc(100vh - 2 * var(--space-2));
-        overflow-y: auto;
+        border-radius: var(--radius-lg);
+    }
+
+    /* The button's own row or bar names the subject */
+    .anchored .action-sheet-head {
+        display: none;
     }
 
     .anchored .action-sheet-item {
-        min-height: 40px;
-        padding: var(--space-2) var(--space-3);
-    }
-
-    .anchored .action-sheet-cancel {
-        display: none;
+        min-height: 36px;
+        font-size: var(--font-size-ui);
     }
 }

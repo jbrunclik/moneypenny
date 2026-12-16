@@ -265,11 +265,16 @@ function tableToPlainText(table: HTMLTableElement): string {
 function showCopySuccess(button: HTMLButtonElement): void {
   hapticTick();
   const originalContent = Array.from(button.childNodes);
+  const label = button.querySelector('.inline-copy-label');
+  // A worded button keeps its width: only the word changes
+  button.style.minWidth = label ? `${button.offsetWidth}px` : '';
   setIcon(button, CHECK_ICON);
+  if (label) button.append('Copied');
   button.classList.add('copied');
 
   setTimeout(() => {
     button.replaceChildren(...originalContent);
+    button.style.minWidth = '';
     button.classList.remove('copied');
   }, 2000);
 }

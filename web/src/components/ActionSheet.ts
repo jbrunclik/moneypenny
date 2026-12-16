@@ -7,7 +7,7 @@
 import { MENU_GAP_PX, MOBILE_BREAKPOINT_PX } from '../config';
 import { createElement } from '../utils/dom';
 import { hapticTick } from '../utils/haptics';
-import { createIconElement, type IconHtml } from '../utils/icons';
+import { CLOSE_ICON, createIconButton, createIconElement, type IconHtml } from '../utils/icons';
 import { registerPopupEscapeHandler } from '../utils/popupEscapeHandler';
 import { attachSheetDismiss } from '../utils/sheet-gesture';
 
@@ -15,11 +15,13 @@ export interface SheetAction {
   label: string;
   icon: IconHtml;
   danger?: boolean;
+  /** Starts a new group: a rule above it */
+  startsGroup?: boolean;
   onSelect: () => void;
 }
 
 interface ActionSheetOptions {
-  /** A quiet line under the title (what the chat has cost, say) */
+  /** A quiet line under the actions (what the chat has cost, say) */
   note?: string | undefined;
   /** The button that opened it: the desktop menu opens beside it */
   anchor?: Element | undefined;
@@ -46,7 +48,10 @@ function placeByAnchor(sheet: HTMLElement, anchor: DOMRect): void {
 
 export function showActionSheet(title: string, actions: SheetAction[], { note, anchor }: ActionSheetOptions = {}): void {
   closeActionSheet();
-  const anchorRect = window.innerWidth > MOBILE_BREAKPOINT_PX ? anchor?.getBoundingClientRect() : undefined;
+  // A button in the floating bar: the menu clears the bar, not just the button
+  const button = window.innerWidth > MOBILE_BREAKPOINT_PX ? anchor?.getBoundingClientRect() : undefined;
+  const bar = anchor?.closest('.chat-header')?.getBoundingClientRect();
+  const anchorRect = button && bar ? new DOMRect(button.left, bar.top, button.width, bar.height) : button;
 
   const overlay = document.createElement('div');
   overlay.id = SHEET_ID;
@@ -54,16 +59,22 @@ export function showActionSheet(title: string, actions: SheetAction[], { note, a
   const items = actions.map((action, index) =>
     createElement(
       'button',
-      { class: `action-sheet-item${action.danger ? ' danger' : ''}`, 'data-action-index': String(index), role: 'menuitem' },
+      {
+        class: `action-sheet-item${action.danger ? ' danger' : ''}${action.startsGroup ? ' starts-group' : ''}`,
+        'data-action-index': String(index),
+        role: 'menuitem',
+      },
       [createIconElement('action-sheet-icon', action.icon), createElement('span', {}, [action.label])]
     )
   );
   overlay.appendChild(
     createElement('div', { class: 'action-sheet', role: 'menu', 'aria-label': title }, [
-      createElement('div', { class: 'action-sheet-title' }, [title]),
+      createElement('div', { class: 'action-sheet-head' }, [
+        createElement('div', { class: 'action-sheet-title dialog-title' }, [title]),
+        createIconButton({ class: 'action-sheet-cancel dialog-close', 'aria-label': 'Close' }, CLOSE_ICON),
+      ]),
+      createElement('div', { class: 'action-sheet-list' }, items),
       note ? createElement('div', { class: 'action-sheet-note' }, [note]) : null,
-      ...items,
-      createElement('button', { class: 'action-sheet-item action-sheet-cancel' }, ['Cancel']),
     ])
   );
 

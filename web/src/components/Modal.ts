@@ -12,7 +12,8 @@
  *   // Alert (OK button only)
  *   await showAlert({ title: 'Error', message: 'Something went wrong.' });
  *
- *   // Confirm (Cancel/OK buttons)
+ *   // Confirm (Cancel/OK buttons). `subject` is what it is about, in bold
+ *   // before the message; `quiet` words a step that can be undone
  *   const confirmed = await showConfirm({
  *     title: 'Delete',
  *     message: 'Are you sure?',
@@ -88,10 +89,12 @@ export function showAlert(options: {
  */
 export function showConfirm(options: {
   title?: string;
+  subject?: string;
   message: string;
   confirmLabel?: string;
   cancelLabel?: string;
   danger?: boolean;
+  quiet?: boolean;
 }): Promise<boolean> {
   return new Promise((resolve) => {
     modalType = 'confirm';
@@ -260,11 +263,13 @@ function handleModalKeydown(e: KeyboardEvent): void {
  */
 function renderModal(options: {
   title?: string;
+  subject?: string;
   message: string;
   showCancel: boolean;
   confirmLabel: string;
   cancelLabel?: string;
   danger?: boolean;
+  quiet?: boolean;
   showInput?: boolean;
   defaultValue?: string;
   placeholder?: string;
@@ -272,7 +277,7 @@ function renderModal(options: {
 }): void {
   if (!modalContainer) return;
 
-  const confirmClass = options.danger ? 'modal-confirm modal-danger' : 'modal-confirm';
+  const confirmClass = `modal-confirm${options.danger ? ' modal-danger' : ''}${options.quiet ? ' modal-quiet' : ''}`;
 
   const modal = createElement(
     'div',
@@ -280,7 +285,10 @@ function renderModal(options: {
     [
       createIconButton({ class: 'modal-close dialog-close', 'aria-label': 'Close' }, CLOSE_ICON),
       !!options.title && createElement('h2', { id: 'modal-title', class: 'modal-title dialog-title' }, [options.title]),
-      createElement('p', { class: 'modal-message' }, [options.message]),
+      createElement('p', { class: 'modal-message' }, [
+        !!options.subject && createElement('strong', { class: 'modal-subject' }, [options.subject]),
+        options.message,
+      ]),
       !!options.showInput &&
         createElement('input', {
           type: 'text',

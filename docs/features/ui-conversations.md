@@ -43,8 +43,8 @@ sidebar. The loading skeleton ignores the unsaved chat. Tests:
 
 - **Desktop**: Hover over a conversation to reveal action buttons, click the trash icon to delete
 - **Mobile**: Swipe left on a conversation to reveal delete button
-- Deleting moves the conversation to the [trash](#trash): the confirm modal reads "Move this
-  conversation to the trash? You can restore it for 14 days.", and a "Moved to trash." toast offers **Undo**
+- Deleting moves the conversation to the [trash](#trash): the confirm modal asks "Move chat
+  to trash?" and says until which day it can be restored, and a "Moved to trash." toast offers **Undo**
 - Cost data is intentionally preserved after deletion for accurate reporting
 
 ### Export as Markdown

@@ -15,6 +15,12 @@
        became the dialog's backdrop root, so its own glass saw only grey. */
 }
 
+@media (min-width: 769px) {
+    .info-popup {
+        padding-left: var(--dialog-inset-left);
+    }
+}
+
 .info-popup.hidden {
     display: none;
 }
@@ -33,7 +39,7 @@
 .info-popup-content {
     background-color: var(--bg-secondary);
     border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-panel);
     max-width: var(--dialog-width-md);
     width: 100%;
     max-height: 80vh;
@@ -43,65 +49,31 @@
     box-shadow: var(--shadow-lg);
 }
 
+/* On the dialog glass, no fill or rule of its own */
 .info-popup-header {
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    padding: var(--space-4);
-    border-bottom: 1px solid var(--border);
-    /* No fill of its own: the header sits on the dialog glass like every
-       other dialog header */
+    padding: var(--space-5) var(--space-4) var(--space-2) var(--space-6);
 }
 
+/* The title says it; the icon stays for popups whose body repeats it */
 .info-popup-icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--accent);
-}
-
-.info-popup-icon svg {
-    width: 20px;
-    height: 20px;
+    display: none;
 }
 
 .info-popup-header h3 {
     flex: 1;
     margin: 0;
-    font-size: var(--font-size-base);
-    font-weight: 600;
-    color: var(--text-primary);
     display: flex;
     align-items: center;
     gap: var(--space-2);
 }
 
-.info-popup-close {
-    background: none;
-    border: none;
-    color: var(--text-muted);
-    cursor: pointer;
-    padding: var(--space-2);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: var(--radius-sm);
-    transition: all var(--transition-fast);
-}
-
-.info-popup-close:hover {
-    color: var(--text-primary);
-    background-color: var(--bg-secondary);
-}
-
-.info-popup-close svg {
-    width: 18px;
-    height: 18px;
-}
-
 .info-popup-body {
-    padding: var(--space-2);
+    padding: var(--space-2) var(--space-6) var(--space-6);
     overflow-y: auto;
+    overscroll-behavior: contain;
 }
 
 /* Mobile adjustments for info popup */

@@ -70,9 +70,14 @@ describe('a dropped stream whose turn is dead', () => {
 
     expect(attemptRecovery).not.toHaveBeenCalled();
     expect(document.querySelector('.live-bubble')).toBeNull();
-    expect(toast.error).toHaveBeenCalledExactlyOnceWith(
-      'The response was lost.',
-      expect.objectContaining({ action: expect.objectContaining({ label: 'Retry' }) })
-    );
+    // Where the reply would have been, not over the chat
+    expect(toast.error).not.toHaveBeenCalled();
+    const note = document.querySelector('#messages > .reply-failed')!;
+    expect(note.querySelector('.reply-failed-text')!.textContent).toBe('The response was lost.');
+    const retried = vi.fn();
+    document.addEventListener('message:retry-reply', retried, { once: true });
+    note.querySelector<HTMLButtonElement>('button')!.click();
+    expect(retried).toHaveBeenCalledOnce();
+    expect(document.querySelector('.reply-failed')).toBeNull();
   });
 });

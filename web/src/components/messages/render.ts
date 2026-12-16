@@ -2,6 +2,7 @@
  * Message rendering - HTML generation for individual messages and message lists.
  */
 
+import { clearReplyFailed } from './reply-failed';
 import { decorateFeedback } from './feedback';
 import { renderDeliveryLabel } from './delivery-label';
 import { renderMemoryNote } from './memory-note';
@@ -263,6 +264,7 @@ export function addMessageToUI(
     log.warn('Messages container not found, skipping message render');
     return;
   }
+  clearReplyFailed(container);
   if (renderSpecialMessage(message, container, options)) {
     updateLatestAssistantMarker(container);
     return;

@@ -4,6 +4,7 @@
  * the page itself died mid-turn (reload), falling back to poll recovery.
  */
 
+import { showReplyFailed } from '../components/messages/reply-failed';
 import { useStore } from '../state/store';
 import type { Conversation } from '../types/api';
 import { createLogger } from '../utils/logger';
@@ -165,12 +166,12 @@ export async function tryResumeStream(
  * turn's bubble was dropped without a word, the chat ending on the question.
  */
 export function offerReplyRetry(convId: string, message = 'Failed to generate a response.'): void {
-  toast.error(message, {
-    action: {
-      label: 'Retry',
-      onClick: () => document.dispatchEvent(new CustomEvent('message:retry-reply', { detail: { convId } })),
-    },
-  });
+  const onClick = (): void => {
+    document.dispatchEvent(new CustomEvent('message:retry-reply', { detail: { convId } }));
+  };
+  // Under the question when its chat is open, else as a toast
+  if (useStore.getState().currentConversation?.id === convId && showReplyFailed(message, onClick)) return;
+  toast.error(message, { action: { label: 'Retry', onClick } });
 }
 
 /** This tab's turn is dead with nothing saved: drop its bubble, offer Retry. */

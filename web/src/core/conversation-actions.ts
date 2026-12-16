@@ -17,6 +17,7 @@ import { MS_PER_DAY } from '../constants';
 import { renderChatHeader } from '../components/ChatHeader';
 import { updateConversationCost } from './toolbar';
 import { isTempConversation } from '../utils/conversation-id';
+import { shownTitle } from '../utils/conversation-title';
 import { loadTrashedConversations, restoreConversation, restoreConversations } from './trash';
 import { buildBulkTrashRequest, selectedLoadedIds } from '../state/slices/selection';
 import { renderSelectionChrome } from '../components/SidebarSelection';
@@ -51,19 +52,28 @@ function removeConversationFromUI(convId: string): void {
   removeConversationsFromUI([convId]);
 }
 
+/** The chat's title as the app shows it, from whichever list has it. */
+function titleOf(convId: string): string {
+  const { conversations: rows, archivedConversations, currentConversation } = useStore.getState();
+  const conv = [...rows, ...archivedConversations, ...(currentConversation ? [currentConversation] : [])].find((c) => c.id === convId);
+  return shownTitle(conv?.title);
+}
+
 /**
  * Delete a conversation: moves it to the trash (restorable for
  * TRASH_RETENTION_DAYS), with an Undo toast.
  */
 export async function deleteConversation(convId: string): Promise<void> {
+  const until = new Date(Date.now() + TRASH_RETENTION_DAYS * MS_PER_DAY);
   const confirmed = await showConfirm({
-    title: 'Move to trash',
-    message: `Move this conversation to the trash? You can restore it for ${TRASH_RETENTION_DAYS} days.`,
+    title: 'Move chat to trash?',
+    subject: titleOf(convId),
+    message: ` can be restored from the trash until ${until.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}. After that it is deleted for good.`,
     confirmLabel: 'Move to trash',
     cancelLabel: 'Cancel',
-    // Reversible - restorable from the trash - so not the red destructive
-    // button; that stays for the permanent delete from the trash
-    danger: false,
+    // Reversible, so red words, not the red button; that one is for the
+    // permanent delete from the trash
+    quiet: true,
   });
 
   if (!confirmed) return;
@@ -169,8 +179,8 @@ export async function bulkDeleteConversations(): Promise<void> {
  */
 export async function deleteMessage(messageId: string): Promise<void> {
   const confirmed = await showConfirm({
-    title: 'Delete Message',
-    message: 'Are you sure you want to delete this message? This cannot be undone.',
+    title: 'Delete message?',
+    message: 'It is deleted for good.',
     confirmLabel: 'Delete',
     cancelLabel: 'Cancel',
     danger: true,
@@ -216,10 +226,10 @@ export async function renameConversation(convId: string): Promise<void> {
   const currentTitle = conv.title || DEFAULT_CONVERSATION_TITLE;
 
   const newTitle = await showPrompt({
-    title: 'Rename Conversation',
-    message: 'Enter a new name for this conversation:',
+    title: 'Rename chat',
+    message: 'Name',
     defaultValue: currentTitle,
-    placeholder: 'Conversation name',
+    placeholder: 'Chat name',
     confirmLabel: 'Rename',
     cancelLabel: 'Cancel',
   });

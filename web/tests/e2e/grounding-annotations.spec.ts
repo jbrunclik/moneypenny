@@ -20,7 +20,7 @@ for (const streaming of [true, false]) {
       await page.click('#new-chat-btn');
       await page.fill('#message-input', 'Check my claims please');
       await page.click('#send-btn');
-      await expect(page.locator('.grounding-footer')).toHaveText(/1 of 2 claims from sources · 1 without a source/, { timeout: 15000 });
+      await expect(page.locator('.grounding-footer')).toHaveText(/1 unverified · 1 supported/, { timeout: 15000 });
       // The send glide can still be moving the reply: a click whose press and
       // release land on different spots fires on the list, not the footer
       // (CI trace Nov 30 2026: footer focused, no sheet)

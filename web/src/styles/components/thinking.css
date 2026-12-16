@@ -23,7 +23,7 @@
 
 .thinking-indicator {
     margin-bottom: var(--space-3);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-ui);
     color: var(--text-secondary);
     border-radius: var(--radius-sm);
     overflow: hidden;
@@ -50,10 +50,8 @@
     display: flex;
     align-items: flex-start;
     gap: var(--space-2);
-    padding: var(--space-2) var(--space-3);
-    background-color: var(--bg-tertiary);
-    border-radius: var(--radius-sm);
-    min-height: 32px;
+    padding: var(--space-1) 0;
+    min-height: 28px;
     /* Use consistent line-height for all inline elements */
     line-height: 18px;
 }
@@ -85,8 +83,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-family: var(--font-family-mono);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-sm);
     line-height: 18px;
 }
 
@@ -210,13 +207,28 @@
     }
 }
 
-/* Active item styling - flat accent tint */
-.thinking-trace-item.active {
-    background: var(--accent-muted);
+/* The step under way: a light that breathes instead of its icon */
+.thinking-trace-item.active .thinking-icon svg {
+    display: none;
 }
 
-.thinking-trace-item.active .thinking-icon {
-    color: var(--accent);
+.thinking-trace-item.active .thinking-icon::before {
+    content: "";
+    width: 3px;
+    height: 16px;
+    border-radius: var(--radius-full);
+    background-color: var(--accent-line);
+    animation: thinking-breathe 1.4s var(--ease-in-out) infinite;
+}
+
+.thinking-trace-item.active .thinking-dots {
+    display: none;
+}
+
+@keyframes thinking-breathe {
+    50% {
+        opacity: 0.35;
+    }
 }
 
 /* Completed item styling */
@@ -236,10 +248,6 @@
    Finalized State (Collapsible)
    ---------------------------------------- */
 
-.thinking-indicator.finalized.expanded {
-    background-color: var(--bg-tertiary);
-}
-
 /* Collapsed: an inline disclosure line, not a grey full-width bar (which read
    as a disabled input and said nothing) */
 .thinking-toggle {
@@ -247,11 +255,12 @@
     align-items: center;
     gap: var(--space-1-5);
     max-width: 100%;
+    min-height: 28px;
     padding: var(--space-1) 0;
     background: none;
     border: none;
     color: var(--text-secondary);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-ui);
     text-align: left;
     cursor: pointer;
     transition: color var(--transition-fast);
@@ -259,11 +268,6 @@
 
 .thinking-toggle:hover {
     color: var(--text-primary);
-}
-
-.thinking-indicator.expanded .thinking-toggle {
-    width: 100%;
-    padding: var(--space-2) var(--space-3);
 }
 
 .thinking-toggle-icon {
@@ -294,17 +298,13 @@
 
 /* Expanded details panel */
 .thinking-details {
-    padding: var(--space-2) var(--space-3);
-    border-top: 1px solid var(--border);
+    margin: var(--space-1) 0 var(--space-2) 6px;
+    padding-left: var(--space-4);
+    border-left: 1px solid var(--border);
 }
 
 .thinking-details[hidden] {
     display: none;
-}
-
-/* In finalized state, trace items have lighter background */
-.thinking-details .thinking-trace-item {
-    background-color: var(--code-inline-bg);
 }
 
 /* In finalized state, show full detail text */
@@ -318,22 +318,8 @@
    ---------------------------------------- */
 
 @media (max-width: 768px) {
-    .thinking-indicator {
-        font-size: var(--font-size-xs);
-    }
-
-    .thinking-trace-item {
-        padding: var(--space-1-5) var(--space-2);
-    }
-
-    /* The row's first line: its padding + the 18px line (the desktop 34px
-       sat the chevron 2px below the line here, Oct 2026) */
-    .thinking-indicator .thinking-live-expand {
-        height: calc(2 * var(--space-1-5) + 18px);
-    }
-
     .thinking-toggle {
-        padding: var(--space-1-5) var(--space-2);
+        min-height: 36px;
     }
 
     .thinking-detail {
@@ -370,7 +356,7 @@
     align-items: center;
     justify-content: center;
     width: 36px;
-    height: 34px;
+    height: 28px; /* the row's first line */
     padding: 0;
     border: 0;
     background: none;

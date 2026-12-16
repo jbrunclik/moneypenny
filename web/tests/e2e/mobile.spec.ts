@@ -82,7 +82,7 @@ test.describe('Mobile - iPhone', () => {
 
     // Delete the conversation from the sidebar
     await openSidebar(page);
-    await rowAction(page.locator('.conversation-item-wrapper').first(), 'Delete');
+    await rowAction(page.locator('.conversation-item-wrapper').first(), 'Move to trash');
     await page.locator('.modal-confirm, .btn-danger').first().click();
 
     // Back on the welcome screen nothing may act on the deleted chat
@@ -151,7 +151,7 @@ test.describe('Mobile - iPhone', () => {
     await page.waitForSelector('.message.assistant:not(.streaming)', { timeout: 15000 });
 
     await openSidebar(page);
-    await rowAction(page.locator('.conversation-item-wrapper').first(), 'Delete');
+    await rowAction(page.locator('.conversation-item-wrapper').first(), 'Move to trash');
     await page.locator('.modal-container:not(.modal-hidden) .modal-confirm').click();
     await expect(page.locator('.conversation-item-wrapper[data-conv-id]')).toHaveCount(0);
 

@@ -143,8 +143,9 @@ and stores the verdicts as annotations beside the unchanged text. Design:
   supported claims with a source get a superscript source number
   (`.claim-cite`). [grounding.ts](../../web/src/components/messages/grounding.ts)
   `decorateGrounding()` runs on streamed (done), batch and loaded messages and
-  adds a footer under the answer text ("N of M claims from sources · 2 without
-  a source"; legacy messages show only the problem counts); `showGroundingChecking()`
+  adds a footer under the answer text ("2 sources · 1 conflict · 1 unverified ·
+  3 supported", a warning icon when there is a problem; legacy messages show
+  only the problem counts); `showGroundingChecking()`
   shows the "checking" state on `grounding_started`. UI text is English whatever
   the answer's language
   ([grounding-strings.ts](../../web/src/components/messages/grounding-strings.ts)).

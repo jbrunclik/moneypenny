@@ -13,25 +13,25 @@ function bubble(text: string): HTMLElement {
 }
 
 describe('footerText', () => {
-  it('counts sourced of total and each problem kind', () => {
+  it('counts the sources, then each kind of claim, problems first', () => {
     const text = footerText(anns('supported', 'supported', 'not_found', 'contradicted'), { checked: true, source_count: 3 });
-    expect(text).toBe('2 of 4 claims from sources · 1 without a source · 1 differs from the source');
+    expect(text).toBe('3 sources · 1 conflict · 1 unverified · 2 supported');
   });
 
   it('omits zero parts', () => {
     expect(footerText(anns('supported', 'not_found'), { checked: true, source_count: 1 })).toBe(
-      '1 of 2 claims from sources · 1 without a source'
+      '1 source · 1 unverified · 1 supported'
     );
   });
 
   it('uses singular English for one contradicted claim', () => {
     expect(footerText(anns('contradicted'), { checked: true, source_count: 1 })).toBe(
-      '0 of 1 claims from sources · 1 differs from the source'
+      '1 source · 1 conflict'
     );
   });
 
   it('legacy footer counts claims that were not anchored', () => {
-    expect(footerText(anns('not_found', 'not_found', 'not_found'), { checked: true, legacy: true })).toBe('3 without a source');
+    expect(footerText(anns('not_found', 'not_found', 'not_found'), { checked: true, legacy: true })).toBe('3 unverified');
   });
 });
 
@@ -65,7 +65,7 @@ describe('decorateGrounding', () => {
       container
     );
     expect(container.querySelector('.claim')!.textContent).toBe('PřepiServis');
-    expect(container.querySelector('.grounding-footer')!.textContent).toBe('1 without a source');
+    expect(container.querySelector('.grounding-footer')!.textContent!.trim()).toBe('1 unverified');
   });
 
   it('replaces the checking state and does nothing without annotations', () => {

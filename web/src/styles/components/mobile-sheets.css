@@ -21,7 +21,7 @@
         width: 100%;
         max-width: none;
         max-height: 85vh;
-        border-radius: var(--radius-lg);
+        border-radius: var(--radius-panel);
     }
 
     .info-popup-content::before,
@@ -31,22 +31,41 @@
         position: absolute;
         top: 6px;
         left: 50%;
-        width: 36px;
-        height: 5px;
+        width: 40px;
+        height: 4px;
         border-radius: var(--radius-full);
-        background: var(--border);
+        background: var(--border-control);
         transform: translateX(-50%);
         pointer-events: none;
     }
 
     /* Room for the handle above the content */
+    .info-popup-content,
     .modal,
     .action-sheet {
-        padding-top: var(--space-5);
+        padding-top: var(--space-4);
     }
 
-    .action-sheet {
-        padding-bottom: var(--space-2);
+    .modal {
+        padding: var(--space-6) var(--space-5) var(--space-5);
+    }
+
+    .info-popup-header {
+        padding: var(--space-2) var(--space-3) var(--space-2) var(--space-5);
+    }
+
+    .info-popup-body {
+        padding: var(--space-2) var(--space-5) var(--space-5);
+    }
+
+    .action-sheet-head {
+        padding-top: var(--space-2);
+        padding-right: var(--space-3);
+    }
+
+    .action-sheet-item {
+        min-height: 48px;
+        font-size: var(--font-size-base);
     }
 
     /* Confirms on a sheet: thumb-sized, full-width, primary on top */
@@ -57,7 +76,8 @@
 
     .modal-actions button {
         width: 100%;
-        min-height: 48px;
+        min-height: 44px;
+        font-size: var(--font-size-md);
     }
 
     /* Keyboard open (prompt sheets): the fixed overlay spans the layout

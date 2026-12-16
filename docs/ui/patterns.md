@@ -133,12 +133,16 @@ Use `showConfirm()` from `Modal.ts` for destructive actions:
 
 ```typescript
 const confirmed = await showConfirm({
-  title: 'Delete Program',
-  message: 'Delete "Push-ups"? This will also delete all training data.',
-  confirmLabel: 'Delete',
-  danger: true,  // Red confirm button
+  title: 'Delete program?',
+  subject: 'Push-ups',  // In bold before the message
+  message: ' and all its training data will be deleted for good.',
+  confirmLabel: 'Delete program',
+  danger: true,  // Red button; `quiet: true` is red words, for what can be undone
 });
 ```
+
+The title asks, the button repeats the verb. `quiet` is for a step the user can take back
+(move to trash, log out); `danger` for one that is final.
 
 Never use browser `confirm()` or `alert()`.
 
@@ -290,3 +294,13 @@ toast.error('Failed to delete program.');
 ```
 
 Keep messages short (under 50 chars). Use for confirmation of actions and error feedback.
+Toasts stand above the message box. A reply that failed is not a toast: the note with Retry
+goes under its question (`components/messages/reply-failed.ts`), and falls back to a toast
+only when another chat is open.
+
+## Action Sheet
+
+`showActionSheet(title, actions, { note, anchor })`: a bottom sheet with its title and a
+close button on phones, a menu beside `anchor` on desktop (under the whole top bar when the
+button is in it). Order: what it holds, what you can do, then Archive and trash, divided by
+`startsGroup`. No Cancel row.

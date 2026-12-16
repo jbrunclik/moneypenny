@@ -8,6 +8,7 @@
 }
 
 .claim--contradicted {
+    text-decoration-style: solid;
     text-decoration-color: var(--claim-contradicted);
 }
 
@@ -19,33 +20,55 @@
 }
 
 .claim-cite {
-    color: var(--text-muted);
+    color: var(--accent-text);
     font-size: 0.68em;
-    font-weight: 500;
+    font-weight: 600;
     padding: 0 1px;
     margin-left: 1px;
     cursor: pointer;
 }
 
 /* Footer under the answer text (components/messages/grounding.ts) */
-/* Footer lines under an answer share one rhythm: equal ink gap above and
-   below each rule (measured: body text carries ~7px of trailing leading) */
 .grounding-footer {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: fit-content;
+    max-width: 100%;
     margin-top: var(--space-2);
-    padding-top: var(--space-3);
-    border-top: 1px solid var(--border-light);
     font-size: var(--font-size-sm);
-    line-height: 16px;
-    color: var(--text-muted);
+    line-height: 18px;
+    color: var(--text-secondary);
 }
 
 .grounding-footer[role="button"] {
+    min-height: 36px;
+    margin-left: calc(-1 * var(--space-2));
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-sm);
     cursor: pointer;
+    transition: background-color var(--transition-fast);
 }
 
-.grounding-footer[role="button"]::before {
-    content: "⚠ ";
+.grounding-footer[role="button"]:hover {
+    background-color: var(--bg-control-hover);
+}
+
+.grounding-footer-icon {
+    display: inline-flex;
+    flex-shrink: 0;
     color: var(--claim-heading-unsourced);
+}
+
+.grounding-footer-icon svg {
+    width: 16px;
+    height: 16px;
+}
+
+@media (pointer: coarse) {
+    .grounding-footer[role="button"] {
+        min-height: 44px;
+    }
 }
 
 .grounding-footer--checking {
@@ -63,12 +86,12 @@
     position: fixed;
     z-index: var(--z-floating);
     width: min(320px, calc(100vw - 32px));
-    padding: var(--space-2-5) var(--space-3);
-    background: var(--bg-tertiary);
-    border: 1px solid var(--border-light);
-    border-radius: 10px;
-    box-shadow: 0 8px 24px var(--black-a35);
-    font-size: 13px;
+    padding: var(--space-3) var(--space-4);
+    background: var(--glass-solid-dialog);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--glass-shadow);
+    font-size: var(--font-size-ui);
     line-height: 1.45;
     color: var(--text-primary);
 }
@@ -100,7 +123,7 @@
     margin: var(--space-2) 0 0;
     padding: 2px 0 2px var(--space-2-5);
     border-left: 2px solid var(--border-light);
-    font-size: 12.5px;
+    font-size: var(--font-size-sm);
 }
 
 .claim-card__source {
@@ -115,7 +138,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-3);
-    margin-top: 9px;
+    margin-top: var(--space-3);
 }
 
 /* "Looked up below ↓": the answer an earlier Look it up produced */
@@ -123,19 +146,20 @@
     padding: 0;
     border: 0;
     background: transparent;
-    color: var(--accent-hover);
+    color: var(--accent-text);
     font: inherit;
     cursor: pointer;
 }
 
 .claim-card__lookup {
-    padding: 3px var(--space-2-5);
+    min-height: 36px;
+    padding: var(--space-1-5) var(--space-3);
     border: 0;
-    border-radius: 8px;
-    background: var(--accent-muted);
-    color: var(--accent-hover);
+    border-radius: var(--radius-pill);
+    background: var(--bg-control);
+    color: var(--text-primary);
     font: inherit;
-    font-weight: 600;
+    font-weight: 550;
     cursor: pointer;
 }
 
@@ -154,14 +178,14 @@
 .claims-sheet__panel {
     position: absolute;
     z-index: var(--z-floating);
-    width: min(380px, calc(100vw - 32px));
+    width: min(440px, calc(100vw - 32px));
     max-height: 60vh;
     overflow-y: auto;
-    padding: var(--space-2-5) 14px 14px;
+    padding: var(--space-5) var(--space-5) var(--space-3);
     background: var(--bg-tertiary);
     border: 1px solid var(--border-light);
-    border-radius: 12px;
-    box-shadow: 0 8px 24px var(--black-a35);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--glass-shadow);
 }
 
 .claims-sheet--sheet .claims-sheet__panel {
@@ -173,45 +197,54 @@
     bottom: calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
     width: auto;
     max-height: 85vh;
-    border-radius: var(--radius-lg);
+    padding-top: var(--space-1-5);
 }
 
 .claims-sheet__grab {
-    width: 36px;
-    height: 5px;
-    margin: 0 auto var(--space-2-5);
+    width: 40px;
+    height: 4px;
+    margin: 0 auto var(--space-4);
     border-radius: var(--radius-full);
-    background: var(--border);
+    background: var(--border-control);
 }
 
 .claims-sheet__title {
-    margin: 0 0 2px;
-    font-size: var(--font-size-ui);
+    margin: 0 0 var(--space-1);
+    font-family: var(--font-family-display);
+    font-size: var(--font-size-answer);
+    font-weight: 620;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
 }
 
 .claims-sheet__meta {
-    margin: 0 0 var(--space-2);
+    margin: 0 0 var(--space-3);
     font-size: var(--font-size-sm);
-    color: var(--text-muted);
+    color: var(--text-secondary);
 }
 
 .claims-sheet__row {
     display: block;
     width: 100%;
-    padding: 7px 0;
+    padding: var(--space-3) 0;
     border: 0;
-    border-top: 1px solid var(--border-light);
+    border-top: 1px solid var(--glass-rule);
     background: none;
     color: var(--text-primary);
     font: inherit;
-    font-size: 13px;
+    font-size: var(--font-size-md);
+    line-height: 22px;
     text-align: left;
     cursor: pointer;
 }
 
+.claims-sheet__row:hover .claims-sheet__quote {
+    color: var(--accent-text);
+}
+
 .claims-sheet__verdict {
-    margin-right: var(--space-1-5);
-    font-size: var(--font-size-xs);
+    display: block;
+    font-size: var(--font-size-sm);
     font-weight: 600;
 }
 
@@ -225,15 +258,11 @@
 }
 
 .claims-sheet__verdict--supported {
-    color: var(--text-muted);
-}
-
-.claims-sheet__quote {
-    font-weight: 600;
+    color: var(--success);
 }
 
 .claims-sheet__detail {
     display: block;
     font-size: var(--font-size-sm);
-    color: var(--text-muted);
+    color: var(--text-secondary);
 }

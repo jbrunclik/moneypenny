@@ -82,7 +82,8 @@ hljs.registerLanguage('kotlin', kotlin);
 hljs.registerLanguage('kt', kotlin);
 
 // Copy button HTML for inline copy functionality
-const copyButtonHtml = `<button class="inline-copy-btn" title="Copy">${COPY_ICON}</button>`;
+const copyButtonHtml = (what: string): string =>
+  `<button class="inline-copy-btn">${COPY_ICON}<span class="inline-copy-label">Copy ${what}</span></button>`;
 
 // ============ LaTeX math rendering (KaTeX) ============
 // The model emits math as $inline$, $$display$$, \(inline\) and
@@ -320,7 +321,7 @@ marked.use({
       }
       bodyHtml += '</tbody>';
 
-      return `<div class="copyable-content table-wrapper">${copyButtonHtml}<div class="message-content-scroll-wrapper"><table>${headerHtml}${bodyHtml}</table></div></div>`;
+      return `<div class="copyable-content table-wrapper">${copyButtonHtml('table')}<div class="message-content-scroll-wrapper"><table>${headerHtml}${bodyHtml}</table></div></div>`;
     },
 
     // Wrap code blocks in container with copy button and language label
@@ -339,7 +340,7 @@ marked.use({
       const langLabel = lang ? `<span class="code-language">${escapeHtml(lang)}</span>` : '';
       // Don't escape the code here - highlightAllCodeBlocks will handle it
       const codeHtml = escapeHtml(token.text);
-      return `<div class="copyable-content code-block-wrapper">${langLabel}${copyButtonHtml}<pre><code class="${langClass}">${codeHtml}</code></pre></div>`;
+      return `<div class="copyable-content code-block-wrapper">${langLabel}${copyButtonHtml('code')}<pre><code class="${langClass}">${codeHtml}</code></pre></div>`;
     },
   },
 });

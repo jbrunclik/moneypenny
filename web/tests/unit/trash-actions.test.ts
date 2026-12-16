@@ -73,11 +73,11 @@ describe('deleteConversation (move to trash)', () => {
 
     expect(confirmMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        title: 'Move to trash',
-        message: 'Move this conversation to the trash? You can restore it for 14 days.',
+        title: 'Move chat to trash?',
+        message: expect.stringMatching(/^ can be restored from the trash until \d+ \w+\. After that it is deleted for good\.$/),
         confirmLabel: 'Move to trash',
-        // Reversible (restorable from the trash): a neutral button, not red
-        danger: false,
+        // Reversible (restorable from the trash): red words, no red button
+        quiet: true,
       })
     );
     expect(api.delete).toHaveBeenCalledWith('a');

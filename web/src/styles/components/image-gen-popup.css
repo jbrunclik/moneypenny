@@ -20,10 +20,6 @@
     font-weight: 600;
 }
 
-.imagegen-body {
-    padding: var(--space-4);
-}
-
 .imagegen-list {
     display: flex;
     flex-direction: column;
@@ -37,7 +33,7 @@
     text-decoration: none;
     color: var(--text-primary);
     transition: all var(--transition-fast);
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--glass-rule);
 }
 
 .imagegen-item:last-child {
@@ -55,10 +51,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background-color: var(--accent);
-    color: white;
-    border-radius: var(--radius-full);
-    font-size: var(--font-size-xs);
+    color: var(--text-secondary);
+    font-size: var(--font-size-ui);
     font-weight: 600;
     margin-top: 2px;
 }
@@ -80,8 +74,8 @@
 
 .imagegen-cost {
     margin-top: var(--space-4);
-    padding: var(--space-4) 0;
-    border-top: 1px solid var(--border);
+    padding: var(--space-4) 0 0;
+    border-top: 1px solid var(--glass-rule);
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -94,7 +88,7 @@
 }
 
 .imagegen-cost .imagegen-cost-value {
-    color: var(--accent);
+    color: var(--text-primary);
     font-weight: 600;
     font-size: var(--font-size-base);
 }
