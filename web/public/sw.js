@@ -103,7 +103,7 @@ self.addEventListener('push', (event) => {
   const url = payload.url || '/';
   const options = {
     body: payload.body || '',
-    icon: '/static/icon-192.png?v=2',
+    icon: '/static/icon-192.png?v=3',
     badge: '/static/badge-96.png',
     tag: payload.tag || undefined,
     data: { url },

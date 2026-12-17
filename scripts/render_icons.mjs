@@ -3,12 +3,12 @@
  * Run from repo root: node scripts/render_icons.mjs
  * Uses the Playwright Chromium already installed for the web tests.
  *
- * - icon.svg: the app icon (a glass tile on a light ground)
+ * - icon.svg: the app icon (a glass tile on a near-black ground)
  * - icon-small.svg: its own drawing for 16px, served as the favicon
  * - icon-badge.svg: one colour, for Android's status bar
  *
  * Browsers and phones keep icons for a long time: after a change, raise the
- * `?v=` in src/templates/index.html, web/index.html and static/manifest.json.
+ * `?v=` in src/templates/, web/index.html, web/public/sw.js and static/manifest.json.
  */
 import { chromium } from '../web/node_modules/playwright/index.mjs';
 import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';

@@ -181,8 +181,9 @@ rests on (`sheet-in`, mobile-sheets.css). All animation is disabled under
 `node scripts/render_icons.mjs` renders them to every file in `static/`: the icons, the
 shortcuts of the installed app, the face in the app (`face.png`, the tile without its
 ground) and the iPhone launch screens in both themes (`static/launch/`). Phones keep icons
-for a long time: raise the `?v=` in both `index.html` files and the manifest after a
-change. The page opens on the same mark in the same spot (`.launch`, login.css), so the
+for a long time: raise the `?v=` in the templates, `web/index.html`, `sw.js` and the manifest after a
+change. The ground is near-black, like iOS's own dark icons (Dec 17 2026; a pale one stood
+out on a dark home screen). The page opens on the same mark in the same spot (`.launch`, login.css), so the
 installed app goes from its launch screen to the app without a jump.
 
 ### Radius, Shadows, Layout, Z-index
