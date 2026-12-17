@@ -10,7 +10,7 @@
  */
 import { SCROLL_WRITE_MIN_VERIFY_PX } from '../config';
 
-export type ScrollWriteSource = 'pagination-prepend' | 'image-growth' | 'artifact-resize' | 'thinking-collapse';
+export type ScrollWriteSource = 'pagination-prepend' | 'image-growth' | 'artifact-resize' | 'thinking-collapse' | 'session';
 
 interface LastWrite {
   fromPx: number;
@@ -35,6 +35,7 @@ const SOURCES: readonly ScrollWriteSource[] = [
   'image-growth',
   'artifact-resize',
   'thinking-collapse',
+  'session',
 ];
 
 function emptyStats(): Record<ScrollWriteSource, ScrollWriteStats> {

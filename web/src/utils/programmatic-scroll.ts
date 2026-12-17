@@ -4,6 +4,7 @@
  * and scroll wrappers that hold a token for the scroll's duration.
  */
 import { scrollToBottom, scrollToElementTop, scrollToPosition, type SmoothScrollOptions } from './dom';
+import { scrollOwner } from './scroll-owner';
 import { SCROLL_PROGRAMMATIC_RESET_DELAY_MS } from '../config';
 
 // Programmatic scrolls in flight, one token each. Scroll listeners ignore
@@ -57,12 +58,20 @@ export function programmaticScrollToBottom(element: HTMLElement, smooth = false)
     // user scroll that lands inside it (e.g. the composer hiding on the
     // Storage page re-pinned an empty list right before the user scrolled,
     // and that scroll was ignored).
-    if (element.scrollHeight - element.scrollTop - element.clientHeight < 1) {
+    if (!scrollOwner(element) && element.scrollHeight - element.scrollTop - element.clientHeight < 1) {
         return;
     }
     const token = beginProgrammaticScroll();
     // Held until the animation actually ends (finished, aborted or cancelled)
     scrollToBottom(element, smooth, () => endProgrammaticScroll(token));
+}
+
+/**
+ * Stay at the bottom after something changed the layout or added content. The
+ * session engine does that by itself, for a reader who is following.
+ */
+export function repinToBottom(element: HTMLElement, smooth = false): void {
+    if (!scrollOwner(element)) programmaticScrollToBottom(element, smooth);
 }
 
 /**

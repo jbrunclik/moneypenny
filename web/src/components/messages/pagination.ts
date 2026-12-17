@@ -19,6 +19,7 @@ import { refreshVersionBadges } from './artifacts';
 import { addMessageToUI, getRenderGeneration, lockOlderQuizBlocks } from './render';
 import { applyCompactionMarkers } from '../CompactionIndicator';
 import type { Message } from '../../types/api';
+import { scrollOwner } from '../../utils/scroll-owner';
 import { writeScrollTop } from '../../utils/scroll-writes';
 
 const log = createLogger('messages');
@@ -181,7 +182,7 @@ async function loadOlderMessages(conversationId: string, container: HTMLElement)
     // Restore scroll position so the user stays at the same place
     // After prepending, scrollHeight increases, so we need to adjust scrollTop
     // We also need to track image loads and re-adjust after images load to prevent drift
-    requestAnimationFrame(() => {
+    if (!scrollOwner(container)) requestAnimationFrame(() => {
       const newScrollHeight = container.scrollHeight;
       const scrollHeightDiff = newScrollHeight - previousScrollHeight;
       const targetScrollTop = container.scrollTop + scrollHeightDiff;

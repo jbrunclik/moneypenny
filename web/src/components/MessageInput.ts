@@ -1,5 +1,5 @@
 import { createElement, getElementById, autoResizeTextarea, clearElement, isScrolledToBottom } from '../utils/dom';
-import { programmaticScrollToBottom } from '../utils/programmatic-scroll';
+import { repinToBottom } from '../utils/programmatic-scroll';
 import { holdTurnAnchor, isAtTurnAnchor, isTurnAnchored } from './messages/turn-anchor';
 import { getFileIcon, CLOSE_ICON, SEND_ICON, STOP_ICON, createIconButton, createIconElement, setIcon } from '../utils/icons';
 import { useStore } from '../state/store';
@@ -208,7 +208,7 @@ export function initMessageInput(onSend: () => void, onStop?: () => void): void 
           if (messagesContainer && atAnchor) {
             holdTurnAnchor(messagesContainer, 'input'); // a send-to-top turn stays anchored
           } else if (messagesContainer && wasAtBottom) {
-            programmaticScrollToBottom(messagesContainer);
+            repinToBottom(messagesContainer);
           }
         });
       }

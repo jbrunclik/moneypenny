@@ -10,6 +10,7 @@ import {
   loadAllRemainingNewerMessages,
 } from '../../components/messages';
 import { initTurnAnchorResizeHold } from '../../components/messages/turn-anchor';
+import { initScrollSession } from '../../components/scroll-session';
 import { useStore } from '../../state/store';
 import { createLogger } from '../../utils/logger';
 
@@ -38,8 +39,10 @@ async function loadRemainingNewerMessages(): Promise<void> {
  * Wire up message-list scrolling.
  */
 export function initMessageScrolling(): void {
-  initScrollToBottom();
   const messagesList = document.getElementById('messages');
+  // First: it decides who the rest asks
+  if (messagesList) initScrollSession(messagesList);
+  initScrollToBottom();
   if (messagesList) {
     initTurnAnchorResizeHold(messagesList);
     initHeaderHide(messagesList);

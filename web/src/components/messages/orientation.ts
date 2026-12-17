@@ -2,6 +2,7 @@
  * Orientation change handling for preserving scroll position.
  */
 
+import { scrollOwner } from '../../utils/scroll-owner';
 import { getElementById, userScrolledSince } from '../../utils/dom';
 import { beginProgrammaticScroll, endProgrammaticScroll } from '../../utils/programmatic-scroll';
 import { isTurnAnchored } from './turn-anchor';
@@ -28,7 +29,7 @@ export function initOrientationChangeHandler(): void {
 
   const handleOrientationChange = (): void => {
     const container = getElementById<HTMLDivElement>('messages');
-    if (!container) return;
+    if (!container || scrollOwner(container)) return;
 
     // Save scroll position as a percentage of total scrollable height
     const maxScrollTop = container.scrollHeight - container.clientHeight;

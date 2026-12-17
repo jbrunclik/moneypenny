@@ -499,7 +499,8 @@ test.describe('Messages Pagination', () => {
     await scrollSettled(page);
 
     // What the user reads now, less the loader's shift that goes with it
-    const loaderShift = (await contentY()) - baseY;
+    // (the session engine keeps the text still through that too)
+    const loaderShift = process.env.SCROLL_ENGINE === 'session' ? 0 : (await contentY()) - baseY;
     const anchor = await page.evaluate((shift) => {
       const el = document.querySelector<HTMLElement>('#messages .message')!;
       return { text: el.textContent!.trim().slice(0, 40), top: el.getBoundingClientRect().top - shift };

@@ -39,6 +39,7 @@ import {
 import { createElement, isScrolledToBottom, setSanitizedHtml } from '../utils/dom';
 import { beginProgrammaticScroll, endProgrammaticScroll } from '../utils/programmatic-scroll';
 import { renderMarkdown } from '../utils/markdown';
+import { scrollOwner } from '../utils/scroll-owner';
 import { writeScrollTop } from '../utils/scroll-writes';
 import { toolRowForDetail } from '../utils/tool-trace';
 import type { ThinkingState, ThinkingTraceItem } from '../types/api';
@@ -463,7 +464,7 @@ export function finalizeThinkingIndicator(
   detailsEl.hidden = !expanded;
   container.replaceChildren(toggleButton, detailsEl);
 
-  if (scrollContainer) {
+  if (scrollContainer && !scrollOwner(scrollContainer)) {
     const collapseDelta = heightBefore - container.offsetHeight;
     const indicatorBottom = container.getBoundingClientRect().bottom;
     const viewportTop = scrollContainer.getBoundingClientRect().top;

@@ -56,7 +56,7 @@ vi.mock('@/utils/dom', () => ({
 }));
 
 vi.mock('@/utils/programmatic-scroll', () => ({
-  programmaticScrollToBottom: vi.fn(),
+  repinToBottom: vi.fn(),
 }));
 
 // Mock conversation/toolbar functions
@@ -99,7 +99,7 @@ import {
   addMessageToUI,
 } from '@/components/messages';
 import { getElementById, isScrolledToBottom } from '@/utils/dom';
-import { programmaticScrollToBottom } from '@/utils/programmatic-scroll';
+import { repinToBottom } from '@/utils/programmatic-scroll';
 
 // Helper to reset store state
 function resetStore() {
@@ -164,7 +164,7 @@ describe('stream-recovery', () => {
   const mockCleanupStreamingContext = cleanupStreamingContext as ReturnType<typeof vi.fn>;
   const mockAddMessageToUI = addMessageToUI as ReturnType<typeof vi.fn>;
   const mockGetElementById = getElementById as ReturnType<typeof vi.fn>;
-  const mockScrollToBottom = programmaticScrollToBottom as ReturnType<typeof vi.fn>;
+  const mockScrollToBottom = repinToBottom as ReturnType<typeof vi.fn>;
   const mockIsScrolledToBottom = isScrolledToBottom as ReturnType<typeof vi.fn>;
 
   beforeEach(() => {

@@ -26,7 +26,8 @@ import { getSyncManager } from '../sync/SyncManager';
 import type { Message } from '../types/api';
 import { getElementById, isScrolledToBottom } from '../utils/dom';
 import { createLogger } from '../utils/logger';
-import { programmaticScrollToBottom } from '../utils/programmatic-scroll';
+import { repinToBottom } from '../utils/programmatic-scroll';
+import { scrollOwner } from '../utils/scroll-owner';
 import { compareTimestamps } from '../utils/timestamps';
 import { markAgentViewedAndRefresh, reloadCurrentConversation } from './conversation';
 import { isTempConversation } from '../utils/conversation-id';
@@ -175,14 +176,14 @@ async function mergeOnce(convId: string): Promise<void> {
   // filtered from messages - the server reports its id)
   const live = response.streaming_message_id;
 
-  const wasAtBottom = isScrolledToBottom(container);
+  const wasAtBottom = scrollOwner(container)?.isFollowing() ?? isScrolledToBottom(container);
   for (const message of toRender) renderInServerOrder(convId, container, message, server);
   if (toRender.length > 0) {
     log.info('Merged messages from another device', { conversationId: convId, count: toRender.length });
     updateLatestAssistantMarker(container);
     lockOlderQuizBlocks(container);
     if (wasAtBottom) {
-      programmaticScrollToBottom(container, true);
+      repinToBottom(container, true);
     } else {
       showNewMessagesPill();
     }

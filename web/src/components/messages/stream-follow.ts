@@ -5,6 +5,7 @@
  */
 import { getElementById, scrollToBottom, isScrolledToBottom, userScrolledRecently } from '../../utils/dom';
 import { onMessagesScroll, offMessagesScroll } from '../../utils/scroll-manager';
+import { scrollOwner } from '../../utils/scroll-owner';
 import { onVerticalScrollInput } from '../../utils/scroll-gesture';
 import { isProgrammaticScrollActive } from '../../utils/programmatic-scroll';
 import {
@@ -36,7 +37,8 @@ const log = createLogger('stream-follow');
  */
 export function setupStreamingScrollListener(container: HTMLElement): void {
   const context = getStreamingContext();
-  if (!context) return;
+  // The session engine knows whether the user follows
+  if (!context || scrollOwner(container)) return;
 
   // Clean up any existing listener
   if (context.scrollListenerCleanup) {
@@ -230,6 +232,12 @@ export function autoScrollForStreaming(): void {
   const messagesContainer = getElementById('messages');
   if (!messagesContainer) return;
 
+  const owner = scrollOwner(messagesContainer);
+  if (owner) {
+    owner.reconcile();
+    context.shouldAutoScroll = owner.isFollowing();
+    if (context.shouldAutoScroll) setStreamingPausedIndicator(false);
+  }
   if (!context.shouldAutoScroll) {
     // Not following: once the ANSWER runs past the screen, the scroll button
     // pulses - more of this reply is below (see hasReplyText)
@@ -243,5 +251,5 @@ export function autoScrollForStreaming(): void {
     return;
   }
 
-  scrollToBottom(messagesContainer);
+  if (!owner) scrollToBottom(messagesContainer);
 }

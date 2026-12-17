@@ -19,7 +19,7 @@ import {
 } from '../components/messages';
 import { renderModelDropdown } from '../components/ModelSelector';
 import { checkScrollButtonVisibility } from '../components/ScrollToBottom';
-import { getElementById } from '../utils/dom';
+import { getElementById, scrollToBottom } from '../utils/dom';
 import { resetTurnAnchor } from '../components/messages/turn-anchor';
 import { clearConversationHash } from '../router/deeplink';
 import type { Conversation, Message, QuickAction } from '../types/api';
@@ -104,7 +104,7 @@ function renderConversation(container: HTMLElement, messages: Message[]): void {
   for (const message of messages) addMessageToUI(message, container);
   if (messages.length > 0) {
     lockOlderQuizBlocks(container);
-    container.scrollTop = container.scrollHeight;
+    scrollToBottom(container);
   }
   checkScrollButtonVisibility();
 }

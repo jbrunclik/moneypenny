@@ -10,7 +10,7 @@
  */
 import { holdTurnAnchor, isAtTurnAnchor, isTurnAnchored } from '../components/messages/turn-anchor';
 import { getElementById, isScrolledToBottom, isSmoothScrolling, userScrolledSince } from '../utils/dom';
-import { programmaticScrollToBottom } from '../utils/programmatic-scroll';
+import { repinToBottom } from '../utils/programmatic-scroll';
 import { checkScrollButtonVisibility } from '../components/ScrollToBottom';
 import { createLogger } from '../utils/logger';
 import { kbDebug } from './keyboard/debug-overlay';
@@ -127,7 +127,7 @@ function settleWithKeyboardUp(
 
     if (container && wasAtBottom) {
       // Layout has settled - keep the newest content above the keyboard
-      programmaticScrollToBottom(container);
+      repinToBottom(container);
       checkScrollButtonVisibility();
     }
   });
@@ -143,7 +143,7 @@ function settleWithKeyboardUp(
     for (const delay of [150, 350, 600]) {
       setTimeout(() => {
         if (signal.aborted || isTurnAnchored() || userScrolledSince(pinnedAt)) return;
-        programmaticScrollToBottom(container);
+        repinToBottom(container);
         checkScrollButtonVisibility();
       }, delay);
     }

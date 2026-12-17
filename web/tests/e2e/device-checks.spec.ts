@@ -76,12 +76,30 @@ for (const [name, viewport] of [
       await page.click('.device-check-fold > summary');
       const run = page.locator('#admin-tools .device-check-run');
       await expect(run).toHaveCount(1);
-      await expect(run.locator('summary')).toContainText(/\[kb\d+\]/);
+      await expect(run.locator('summary')).toContainText(/\[kb\d+(-session)?\]/);
       await expect(run.locator('summary')).toContainText('3/3 passed, 5 skipped');
       await expect(run.locator('summary')).toContainText('browser tab');
       await run.locator('summary').click();
       await expect(run.locator('.device-check-scenario').first()).toContainText('inner_height');
       await expect(run.locator('.device-check-scenario[data-status="passed"]')).toHaveCount(3);
+    });
+
+    test('the new scroll engine is switched on and off for this device', async ({ page }) => {
+      test.skip(process.env.SCROLL_ENGINE === 'session', 'this run forces the engine on at every load');
+      await page.goto('/');
+      for (const [engine, isOn] of [
+        ['session', true],
+        [null, false],
+      ] as const) {
+        await openAdmin(page);
+        // The switch restarts the app, which then runs the chosen engine
+        await Promise.all([page.waitForEvent('load'), page.locator('#scroll-engine').click()]);
+        expect(await page.evaluate(() => localStorage.getItem('scrollEngine'))).toBe(engine);
+        await page.goto('/');
+        await openAdmin(page);
+        await expect(page.locator('#scroll-engine')).toBeChecked({ checked: isOn });
+        await page.goto('/');
+      }
     });
 
     test('Stop ends the run without storing it and still removes the fixture', async ({ page }) => {

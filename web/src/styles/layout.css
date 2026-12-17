@@ -280,7 +280,8 @@
         content: "";
         display: block;
         flex-shrink: 0;
-        height: var(--composer-height, 72px);
+        /* plus the room a sent message needs to reach the top (components/scroll-session) */
+        height: calc(var(--composer-height, 72px) + var(--turn-reserve, 0px));
     }
 
     .messages::before {
@@ -409,7 +410,8 @@
         content: "";
         display: block;
         flex-shrink: 0;
-        height: var(--composer-height, 140px);
+        /* plus the room a sent message needs to reach the top (components/scroll-session) */
+        height: calc(var(--composer-height, 140px) + var(--turn-reserve, 0px));
     }
     /* NB: the scroll-to-bottom lift lives in buttons.css (imported after this
        file) so it wins the cascade over that button's base position. */

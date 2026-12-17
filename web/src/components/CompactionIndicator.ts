@@ -14,6 +14,7 @@
  * - a popup with the depth stats and the summary text the model sees
  */
 
+import { scrollOwner } from '../utils/scroll-owner';
 import { beginProgrammaticScroll, endProgrammaticScroll } from '../utils/programmatic-scroll';
 import { costs } from '../api/costs';
 import { COMPACTION_DEEP_GENERATION } from '../config';
@@ -205,7 +206,8 @@ export function applyCompactionMarkers(
   options: { preserveScroll?: boolean } = {}
 ): void {
   if (!container) return;
-  const preserve = options.preserveScroll ?? false;
+  // The session engine keeps the place through any change above it
+  const preserve = (options.preserveScroll ?? false) && !scrollOwner(container);
   // Really at the bottom, not the 200px "following" zone: a send-to-top turn
   // sits at its reserved bottom, and a reply that ran a little past the
   // screen was yanked down to its end by the pin below

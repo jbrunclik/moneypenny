@@ -16,6 +16,7 @@ import {
   isProgrammaticScrollActive,
   programmaticScrollToBottom,
   programmaticScrollToElementTop,
+  repinToBottom,
 } from '../utils/programmatic-scroll';
 import { hasTrackedRequestFor } from './active-requests';
 
@@ -64,7 +65,7 @@ export function handleImageScrollAfterMessage(
 
   if (hasImagesToLoad && wasAtBottom) {
     enableScrollOnImageLoad();
-    programmaticScrollToBottom(messagesContainer, false);
+    repinToBottom(messagesContainer);
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
         triggerVisibleImageObservation(messageEl, messagesContainer);
@@ -73,7 +74,7 @@ export function handleImageScrollAfterMessage(
     });
   } else {
     if (wasAtBottom) {
-      programmaticScrollToBottom(messagesContainer);
+      repinToBottom(messagesContainer);
     }
     requestAnimationFrame(() => {
       checkScrollButtonVisibility();

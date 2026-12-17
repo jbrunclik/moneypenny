@@ -1,0 +1,111 @@
+/**
+ * The session scroll engine, switched on here whatever the suite runs with.
+ * Run every spec on it with SCROLL_ENGINE=session.
+ */
+import type { Page } from '@playwright/test';
+import { test, expect } from '../global-setup';
+import { wheelMessages } from './gestures';
+import { appReady, nextFrames, scrollSettled } from './waits';
+
+const messages = Array.from({ length: 30 }, (_, i) => ({
+  role: i % 2 ? 'assistant' : 'user',
+  content: `Message ${i + 1} ` + 'lorem ipsum '.repeat(30),
+}));
+
+async function openLongChat(page: Page): Promise<void> {
+  const seeded = await page.request.post('/test/seed', { data: { conversations: [{ title: 'History', messages }] } });
+  expect(seeded.ok()).toBeTruthy();
+  await page.goto('/');
+  await appReady(page);
+  if (await page.locator('#menu-btn').isVisible()) await page.click('#menu-btn');
+  await page.locator('.conversation-item-wrapper', { hasText: 'History' }).click();
+  await expect(page.locator('.message', { hasText: 'Message 30' })).toBeVisible();
+  await scrollSettled(page);
+}
+
+const topOf = (page: Page, text: string): Promise<number> =>
+  page
+    .locator('#messages > .message', { hasText: text })
+    .first()
+    .evaluate((el) => el.getBoundingClientRect().top);
+
+const fromEnd = (page: Page): Promise<number> =>
+  page.locator('#messages').evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop);
+
+/** Make a message taller, as an image or a diagram that loads late does. */
+async function grow(page: Page, text: string, px: number): Promise<void> {
+  await page
+    .locator('#messages > .message', { hasText: text })
+    .first()
+    .evaluate((el, height) => {
+      const block = document.createElement('div');
+      block.style.height = `${height}px`;
+      el.querySelector('.message-content')!.prepend(block);
+    }, px);
+  await nextFrames(page, 3);
+}
+
+for (const [name, viewport] of [
+  ['desktop', { width: 1280, height: 800 }],
+  ['phone', { width: 390, height: 664 }],
+] as const) {
+  test.describe(`Scroll session (${name})`, () => {
+    test.use({ viewport });
+
+    test.beforeEach(async ({ page }) => {
+      await page.addInitScript(() => localStorage.setItem('scrollEngine', 'session'));
+    });
+
+    test('follows the end through late content and a smaller window, until the user scrolls up', async ({ page }) => {
+      await openLongChat(page);
+      expect(await fromEnd(page)).toBeLessThan(2);
+      await grow(page, 'Message 29', 500);
+      expect(await fromEnd(page)).toBeLessThan(2);
+      await page.setViewportSize({ width: viewport.width, height: viewport.height - 260 });
+      await nextFrames(page, 3);
+      expect(await fromEnd(page)).toBeLessThan(2);
+
+      await wheelMessages(page, -700);
+      await scrollSettled(page);
+      const before = await page.locator('#messages').evaluate((el) => el.scrollTop);
+      await grow(page, 'Message 30', 400);
+      expect(await page.locator('#messages').evaluate((el) => el.scrollTop)).toBe(before);
+    });
+
+    test('keeps the text being read still while something above it grows', async ({ page }) => {
+      await openLongChat(page);
+      await wheelMessages(page, -1200);
+      await scrollSettled(page);
+      const seen = await page.evaluate(() => {
+        const list = document.getElementById('messages')!.getBoundingClientRect();
+        const el = [...document.querySelectorAll<HTMLElement>('#messages > .message')].find(
+          (m) => m.getBoundingClientRect().bottom > list.top + 200
+        )!;
+        return /Message \d+ /.exec(el.textContent!)![0];
+      });
+      const before = await topOf(page, seen);
+      await grow(page, 'Message 3 ', 600);
+      expect(Math.abs((await topOf(page, seen)) - before)).toBeLessThan(2);
+    });
+
+    test('a sent message stays under the bar, also when the window changes', async ({ page }) => {
+      await openLongChat(page);
+      await page.fill('#message-input', 'New question');
+      await page.click('#send-btn');
+      await expect(page.locator('.message.assistant').last()).not.toHaveClass(/streaming/, { timeout: 15000 });
+      await scrollSettled(page);
+      const held = await topOf(page, 'New question');
+      const inset = await page
+        .locator('#messages')
+        .evaluate((el) => el.getBoundingClientRect().top + parseFloat(getComputedStyle(el).scrollPaddingTop));
+      expect(Math.abs(held - inset)).toBeLessThan(2);
+
+      await page.setViewportSize({ width: viewport.width, height: viewport.height - 260 });
+      await nextFrames(page, 3);
+      expect(Math.abs((await topOf(page, 'New question')) - held)).toBeLessThan(2);
+      await page.setViewportSize(viewport);
+      await nextFrames(page, 3);
+      expect(Math.abs((await topOf(page, 'New question')) - held)).toBeLessThan(2);
+    });
+  });
+}

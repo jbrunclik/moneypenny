@@ -17,11 +17,11 @@
  * The numbers and the keyboard model come from keyboard/metrics.ts, shared
  * with the keyboard handling and the on-device runner (core/device-checks/).
  */
+import { layoutBuildMarker } from '../utils/scroll-engine';
 import type { LayoutCheckDetail } from '../api/client-errors';
 import { isIOS } from '../components/MessageInput';
 import { isTurnAnchored, turnAnchorDrift } from '../components/messages/turn-anchor';
 import {
-  KEYBOARD_BUILD_MARKER,
   LAYOUT_ANCHOR_DRIFT_TOLERANCE_PX,
   LAYOUT_CHECK_CONFIRM_MS,
   LAYOUT_CHECK_SETTLE_MS,
@@ -184,7 +184,7 @@ function report(viewport: VisualViewport, violation: Violation): void {
   const delivered = reportLayoutCheck({
     invariant: violation.invariant,
     shape: violation.shape,
-    build_marker: KEYBOARD_BUILD_MARKER,
+    build_marker: layoutBuildMarker(),
     standalone: isStandaloneDisplay(),
     ios_version: iosVersion(),
     measurements: rounded,

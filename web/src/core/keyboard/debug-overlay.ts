@@ -3,8 +3,8 @@
  * title in a PWA): every input to the keyboard-inset decision, so a user
  * screenshot pinpoints a failure on a real device.
  */
+import { layoutBuildMarker } from '../../utils/scroll-engine';
 import { setScrollDebugSink } from '../../utils/dom';
-import { KEYBOARD_BUILD_MARKER } from '../../config';
 
 // Diagnostic overlay for real-device debugging (?kbdebug=1): the keyboard
 // inset has failed on iOS in ways that resist local reproduction - this
@@ -108,7 +108,7 @@ export function kbDebug(event: string, data: Record<string, unknown>): void {
     `bodyH=${document.body.clientHeight} docH=${document.documentElement.clientHeight}\n` +
     `scrH=${screen.height} outH=${window.outerHeight} scrY=${window.screenY} ` +
     `saB=${saProbe.offsetHeight} saT=${saProbe.offsetWidth} ` +
-    `standalone=${(navigator as Navigator & { standalone?: boolean }).standalone === true} [${KEYBOARD_BUILD_MARKER}]\n` +
+    `standalone=${(navigator as Navigator & { standalone?: boolean }).standalone === true} [${layoutBuildMarker()}]\n` +
     (() => {
       const m = document.getElementById('messages');
       const ia = document.querySelector('.input-area');

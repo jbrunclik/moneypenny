@@ -8,7 +8,8 @@
  * won't do - a ResizeObserver keeps the variable in sync.
  */
 import { getElementById, isScrolledToBottom, scrollDebug, userScrolledSince } from '../utils/dom';
-import { programmaticScrollToBottom } from '../utils/programmatic-scroll';
+import { scrollOwner } from '../utils/scroll-owner';
+import { repinToBottom } from '../utils/programmatic-scroll';
 import { holdTurnAnchor, isAtTurnAnchor, isTurnAnchored, refreshTurnSpace } from '../components/messages/turn-anchor';
 import { createLogger } from '../utils/logger';
 
@@ -63,6 +64,7 @@ export function initComposerHeight(): void {
       // shrink is the composer being HIDDEN by a non-chat view (Storage,
       // Agents): re-pinning there raced the view's own render and dropped
       // the user at the bottom of a page that had just scrolled to the top.
+      scrollOwner(messages)?.reconcile();
       const grew = h > (parseInt(prev, 10) || 0);
       if (messages && isTurnAnchored()) {
         // Send-to-top owns the position: re-fit the reserved space instead,
@@ -73,7 +75,7 @@ export function initComposerHeight(): void {
         // The re-pin waits a frame: if the user scrolled in it, wasAtBottom
         // is stale and re-pinning yanked them back down (E2E scroll log)
         requestAnimationFrame(() => {
-          if (!userScrolledSince(seenAt)) programmaticScrollToBottom(messages);
+          if (!userScrolledSince(seenAt)) repinToBottom(messages);
         });
       }
     }

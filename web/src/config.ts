@@ -342,6 +342,16 @@ export const SCROLL_BOTTOM_THRESHOLD_PX = SCROLL_USER_DETECTION_THRESHOLD_PX;
  */
 export const STREAMING_SCROLL_THRESHOLD_PX = SCROLL_USER_DETECTION_THRESHOLD_PX;
 
+/** A smooth scroll takes this long at least and at most, by distance */
+export const SMOOTH_SCROLL_MIN_MS = 300;
+export const SMOOTH_SCROLL_MAX_MS = 600;
+
+/** How long a glide keeps re-writing a target the browser didn't take */
+export const SMOOTH_SCROLL_LAND_MAX_MS = 500;
+
+/** Session engine: no scroll event for this long means the list is at rest (iOS sends one a frame while it coasts) */
+export const SCROLL_SETTLE_MS = 150;
+
 /** Debounce delay for re-enabling streaming auto-scroll when user scrolls back to bottom */
 export const STREAMING_SCROLL_RESUME_DEBOUNCE_MS = 150;
 

@@ -8,6 +8,7 @@ import {
   stopMomentumScroll,
   userScrolledSince,
 } from '../utils/dom';
+import { scrollOwner } from '../utils/scroll-owner';
 import { CHEVRON_DOWN_ICON, setIcon } from '../utils/icons';
 import { beginProgrammaticScroll, endProgrammaticScroll } from '../utils/programmatic-scroll';
 import { SCROLL_BUTTON_SHOW_THRESHOLD_PX } from '../config';
@@ -117,6 +118,7 @@ export function initScrollToBottom(): void {
   const takeOver = (): void => {
     noteUserScrollIntent();
     cancelSmoothScroll();
+    scrollOwner(messagesContainer)?.takeOver();
   };
   onVerticalScrollInput(messagesContainer, takeOver);
   // A mouse press may be a scrollbar drag: an upward move after it is the

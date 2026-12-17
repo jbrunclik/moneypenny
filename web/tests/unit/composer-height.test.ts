@@ -3,10 +3,10 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { cleanupComposerHeight, initComposerHeight } from '@/core/composer-height';
-import { programmaticScrollToBottom } from '@/utils/programmatic-scroll';
+import { repinToBottom } from '@/utils/programmatic-scroll';
 import { isScrolledToBottom, noteUserScrollIntent } from '@/utils/dom';
 
-vi.mock('@/utils/programmatic-scroll', () => ({ programmaticScrollToBottom: vi.fn() }));
+vi.mock('@/utils/programmatic-scroll', () => ({ repinToBottom: vi.fn() }));
 vi.mock('@/utils/dom', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/utils/dom')>();
   return { ...actual, isScrolledToBottom: vi.fn() };
@@ -81,7 +81,7 @@ describe('composer height re-pin', () => {
       return 0;
     });
     vi.mocked(isScrolledToBottom).mockReturnValue(true);
-    vi.mocked(programmaticScrollToBottom).mockClear();
+    vi.mocked(repinToBottom).mockClear();
   });
 
   afterEach(() => {
@@ -91,31 +91,31 @@ describe('composer height re-pin', () => {
 
   it('re-pins a bottom-scrolled list when the composer grows', () => {
     initComposerHeight(); // the initial measure (0 -> 72) re-pins too
-    vi.mocked(programmaticScrollToBottom).mockClear();
+    vi.mocked(repinToBottom).mockClear();
     rect = { top: 0, bottom: 120, height: 120 };
     resizeCallback?.();
     expect(getVar()).toBe('120px');
-    expect(programmaticScrollToBottom).toHaveBeenCalledTimes(1);
+    expect(repinToBottom).toHaveBeenCalledTimes(1);
   });
 
   it('does not re-pin when the composer shrinks or is hidden by a non-chat view', () => {
     // Storage/Agents hide the composer; re-pinning here raced the view's own
     // render and dropped the user at the bottom of a page that starts at the top
     initComposerHeight();
-    vi.mocked(programmaticScrollToBottom).mockClear();
+    vi.mocked(repinToBottom).mockClear();
     rect = { top: 0, bottom: 0, height: 0 };
     resizeCallback?.();
     expect(getVar()).toBe('0px');
-    expect(programmaticScrollToBottom).not.toHaveBeenCalled();
+    expect(repinToBottom).not.toHaveBeenCalled();
   });
 
   it('does not re-pin when the list was not following the bottom', () => {
     vi.mocked(isScrolledToBottom).mockReturnValue(false);
     initComposerHeight();
-    vi.mocked(programmaticScrollToBottom).mockClear();
+    vi.mocked(repinToBottom).mockClear();
     rect = { top: 0, bottom: 120, height: 120 };
     resizeCallback?.();
-    expect(programmaticScrollToBottom).not.toHaveBeenCalled();
+    expect(repinToBottom).not.toHaveBeenCalled();
   });
 
   it('does not re-pin when the user scrolled before the deferred re-pin ran', () => {
@@ -123,7 +123,7 @@ describe('composer height re-pin', () => {
     // user scrolls up in that frame: re-pinning then yanked them back down
     // (E2E scroll log, Oct 24: wheel at 3228ms, this re-pin at 3241ms)
     initComposerHeight();
-    vi.mocked(programmaticScrollToBottom).mockClear();
+    vi.mocked(repinToBottom).mockClear();
     let now = 1000;
     vi.spyOn(performance, 'now').mockImplementation(() => now);
     const frames: FrameRequestCallback[] = [];
@@ -134,6 +134,6 @@ describe('composer height re-pin', () => {
     noteUserScrollIntent();
     now += 5;
     frames.forEach((cb) => cb(0));
-    expect(programmaticScrollToBottom).not.toHaveBeenCalled();
+    expect(repinToBottom).not.toHaveBeenCalled();
   });
 });

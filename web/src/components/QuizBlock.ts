@@ -14,7 +14,7 @@
  * Click handlers are delegated from the #messages container in events.ts.
  */
 
-import { escapeHtml, prefersReducedMotion } from '../utils/dom';
+import { escapeHtml, revealInList } from '../utils/dom';
 import { createLogger } from '../utils/logger';
 import type { SendExtras } from '../types/api';
 
@@ -281,7 +281,7 @@ function nudgeIfUnanswered(el: HTMLElement): boolean {
     input?.focus();
   }
   el.classList.add('quiz-incomplete');
-  el.scrollIntoView?.({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
+  revealInList(el, 'center');
   setTimeout(() => el.classList.remove('quiz-incomplete'), 1500);
   return true;
 }

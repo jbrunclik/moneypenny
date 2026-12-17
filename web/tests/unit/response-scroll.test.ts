@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   observeThumbnail: vi.fn(),
   unobserve: vi.fn(),
   programmaticScrollToBottom: vi.fn(),
+  repinToBottom: vi.fn(),
   programmaticScrollToElementTop: vi.fn(),
 }));
 
@@ -34,6 +35,7 @@ vi.mock('@/utils/programmatic-scroll', () => ({
   isProgrammaticScrollActive: () => mocks.programmatic,
   programmaticScrollToBottom: mocks.programmaticScrollToBottom,
   programmaticScrollToElementTop: mocks.programmaticScrollToElementTop,
+  repinToBottom: mocks.repinToBottom,
 }));
 vi.mock('@/core/active-requests', () => ({ hasTrackedRequestFor: () => mocks.tracked }));
 vi.mock('@/state/store', () => ({
@@ -122,7 +124,7 @@ describe('handleImageScrollAfterMessage', () => {
     handleImageScrollAfterMessage(addReply('m1', 100), undefined);
     handleImageScrollAfterMessage(addReply('m2', 100), null);
     flushFrames();
-    expect(mocks.programmaticScrollToBottom).not.toHaveBeenCalled();
+    expect(mocks.repinToBottom).not.toHaveBeenCalled();
     expect(mocks.checkScrollButtonVisibility).not.toHaveBeenCalled();
   });
 
@@ -132,7 +134,7 @@ describe('handleImageScrollAfterMessage', () => {
     addThumbnail(reply, false);
     handleImageScrollAfterMessage(reply, [{ type: 'image/png' }]);
     expect(mocks.enableScrollOnImageLoad).toHaveBeenCalled();
-    expect(mocks.programmaticScrollToBottom).toHaveBeenCalledWith(container, false);
+    expect(mocks.repinToBottom).toHaveBeenCalledWith(container);
     flushFrames();
     // Only the thumbnail in view starts loading now
     expect(mocks.observeThumbnail).toHaveBeenCalledTimes(1);
@@ -147,14 +149,14 @@ describe('handleImageScrollAfterMessage', () => {
       { type: 'application/pdf' },
     ]);
     expect(mocks.enableScrollOnImageLoad).not.toHaveBeenCalled();
-    expect(mocks.programmaticScrollToBottom).toHaveBeenCalledWith(container);
+    expect(mocks.repinToBottom).toHaveBeenCalledWith(container);
   });
 
   it('leaves a user who scrolled away where they are', () => {
     mocks.atBottom = false;
     handleImageScrollAfterMessage(addReply('m1', 100), [{ type: 'image/png' }]);
     flushFrames();
-    expect(mocks.programmaticScrollToBottom).not.toHaveBeenCalled();
+    expect(mocks.repinToBottom).not.toHaveBeenCalled();
     expect(mocks.enableScrollOnImageLoad).not.toHaveBeenCalled();
     expect(mocks.checkScrollButtonVisibility).toHaveBeenCalled();
   });

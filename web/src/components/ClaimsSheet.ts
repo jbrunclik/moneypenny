@@ -5,7 +5,7 @@
 import { CLAIM_FLASH_MS, MENU_GAP_PX, MOBILE_BREAKPOINT_PX } from '../config';
 import { useStore } from '../state/store';
 import type { ClaimAnnotation, ClaimVerdict, Message, Source } from '../types/api';
-import { createElement, prefersReducedMotion } from '../utils/dom';
+import { createElement, revealInList } from '../utils/dom';
 import { CLOSE_ICON, createIconButton } from '../utils/icons';
 import { attachSheetDismiss } from '../utils/sheet-gesture';
 import { closeClaimCard, plainQuote } from './ClaimCard';
@@ -61,7 +61,7 @@ function closeClaimsSheet(restoreFocus = false): void {
 }
 
 function flash(target: HTMLElement): void {
-  target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
+  revealInList(target, 'center');
   target.classList.add('claim--flash');
   window.setTimeout(() => target.classList.remove('claim--flash'), CLAIM_FLASH_MS);
 }

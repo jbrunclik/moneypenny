@@ -10,7 +10,7 @@ import { ApiError } from '../api/http';
 import { toast } from '../components/Toast';
 import { addMessageToUI, getStreamingMessageElement } from '../components/messages';
 import { clearMessageInput } from '../components/MessageInput';
-import { getElementById } from '../utils/dom';
+import { getElementById, revealInList } from '../utils/dom';
 import { programmaticScrollToBottom } from '../utils/programmatic-scroll';
 import type { Message } from '../types/api';
 import { getSyncManager } from '../sync/SyncManager';
@@ -59,7 +59,7 @@ export async function interjectIntoActiveTurn(convId: string, messageText: strin
     const reply = getStreamingMessageElement(convId);
     if (reply && bubble instanceof HTMLElement && bubble !== reply) {
       reply.before(bubble);
-      bubble.scrollIntoView({ block: 'nearest' });
+      revealInList(bubble, 'nearest', false);
     } else {
       programmaticScrollToBottom(messagesContainer);
     }

@@ -16,6 +16,7 @@ import {
 } from '../../config';
 import type { ArtifactRef, SendExtras } from '../../types/api';
 import { createLogger } from '../../utils/logger';
+import { scrollOwner } from '../../utils/scroll-owner';
 import { writeScrollTop } from '../../utils/scroll-writes';
 
 const log = createLogger('artifacts');
@@ -98,7 +99,7 @@ function applyHeight(entry: Entry, reported: number): void {
   entry.frame.style.height = `${height}px`;
   // A frame above the viewport changing height would shift what the user
   // is reading: move the scroll position by the same amount
-  if (container && before.bottom <= container.getBoundingClientRect().top) {
+  if (container && !scrollOwner(container) && before.bottom <= container.getBoundingClientRect().top) {
     writeScrollTop(container, topBefore + height - before.height, 'artifact-resize');
   }
   entry.callbacks.onHeight?.(height);

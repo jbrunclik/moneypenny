@@ -10,6 +10,7 @@
 
 import { TURN_REPLY_MIN_VISIBLE_PX } from '../../config';
 import { isSmoothScrolling, scrollDebug, stopMomentumScroll } from '../../utils/dom';
+import { scrollOwner } from '../../utils/scroll-owner';
 import { onMessagesScroll } from '../../utils/scroll-manager';
 import {
   beginProgrammaticScroll,
@@ -114,6 +115,10 @@ function releaseTurnSpace(container: HTMLElement): void {
  * before anything reads layout, or the browser clamps the position first.
  */
 export function reserveTurnSpace(container: HTMLElement, replyEl: HTMLElement): void {
+  if (scrollOwner(container)) {
+    scrollOwner(container)?.reconcile();
+    return;
+  }
   const anchorTop = anchorTopOf(container);
   if (anchorTop === null) return;
   const minHeight = anchorTop + visibleHeight(container) - contentTop(container, replyEl);
@@ -135,6 +140,7 @@ export function reserveTurnSpace(container: HTMLElement, replyEl: HTMLElement): 
  * a layout read in between would clamp the position.
  */
 export function refreshTurnSpace(container: HTMLElement): void {
+  if (scrollOwner(container)) return;
   if (anchor === null) return;
   scrollDebug('anchor-refit', { top: Math.round(container.scrollTop), ch: container.clientHeight });
   container.querySelectorAll<HTMLElement>(`[${RESERVED_ATTR}]`).forEach((el) => {
@@ -144,6 +150,8 @@ export function refreshTurnSpace(container: HTMLElement): void {
 
 /** Whether a turn is anchored (send-to-top owns the scroll position). */
 export function isTurnAnchored(): boolean {
+  const owner = scrollOwner();
+  if (owner) return owner.hasTurn();
   // A view that cleared #messages itself (agents, planner, data, programs)
   // took the anchored turn with it - nothing to hold
   return anchor !== null && anchor.el.isConnected;
@@ -160,6 +168,8 @@ export function isAtTurnAnchor(container: HTMLElement): boolean {
  * past it); null when no turn is anchored. Read-only (the layout checks).
  */
 export function turnAnchorDrift(container: HTMLElement): number | null {
+  const owner = scrollOwner(container);
+  if (owner) return owner.turnDrift();
   const anchorTop = anchorTopOf(container);
   return anchorTop === null ? null : container.scrollTop - (anchorTop - topInset(container));
 }
@@ -189,6 +199,8 @@ export function turnAnchorEventCounts(): Readonly<typeof anchorEvents> {
  * message is taller than the band); null when no turn is anchored. Read-only.
  */
 export function turnAnchorExtra(): number | null {
+  const owner = scrollOwner();
+  if (owner) return owner.turnExtra();
   return isTurnAnchored() && anchor ? anchor.extra : null;
 }
 
@@ -201,6 +213,7 @@ export function turnAnchorExtra(): number | null {
  * was at the anchor (isAtTurnAnchor) before the change.
  */
 export function holdTurnAnchor(container: HTMLElement, source: TurnAnchorHoldSource): void {
+  if (scrollOwner(container)) return;
   if (anchor === null) return;
   anchorEvents[source] += 1;
   refreshTurnSpace(container);
@@ -217,11 +230,16 @@ export function holdTurnAnchor(container: HTMLElement, source: TurnAnchorHoldSou
  * itself for Continue) under the header, `replyEl` below it.
  */
 export function anchorTurn(container: HTMLElement, turnEl: HTMLElement, replyEl: HTMLElement): void {
+  showHeader();
+  const owner = scrollOwner(container);
+  if (owner) {
+    owner.startTurn(turnEl, turnEl === replyEl);
+    return;
+  }
   releaseTurnSpace(container);
   // The open's "scroll to the bottom as images load" mode would chase the
   // anchored reply to its end once a thumbnail in it loads
   disableScrollOnImageLoad();
-  showHeader();
   container.classList.add(ANCHORED_CLASS);
   anchor = { el: turnEl, replyEl, extra: anchorExtra(container, turnEl, replyEl) };
   reserveTurnSpace(container, replyEl);
@@ -262,6 +280,7 @@ function unfilledReply(container: HTMLElement): HTMLElement | null {
  * none, and the list is an ordinary one again.
  */
 export function finishTurn(container: HTMLElement): void {
+  if (scrollOwner(container)) return; // the turn keeps its place, and its room
   if (anchor === null || finishedTurnWatch !== null) return;
   const reply = unfilledReply(container);
   if (!reply) {
@@ -285,6 +304,7 @@ export function finishTurn(container: HTMLElement): void {
  * back onto it; a glide in flight lands on its own.
  */
 export function initTurnAnchorResizeHold(container: HTMLElement): void {
+  if (scrollOwner(container)) return;
   if (typeof ResizeObserver !== 'function') return;
   let lastClientHeight = container.clientHeight;
   // The position before a resize: a resize's own clamp fires a scroll event
@@ -321,6 +341,7 @@ export function initTurnAnchorResizeHold(container: HTMLElement): void {
 
 /** Forget the anchor (conversation switch re-renders the list). */
 export function resetTurnAnchor(container: HTMLElement): void {
+  scrollOwner(container)?.reset();
   stopFinishedTurnWatch();
   container.classList.remove(ANCHORED_CLASS);
   anchor = null;

@@ -1,7 +1,7 @@
 // DOM utility functions
 
-import { SCROLL_BOTTOM_THRESHOLD_PX } from '../config';
-
+import { SCROLL_BOTTOM_THRESHOLD_PX, SMOOTH_SCROLL_LAND_MAX_MS, SMOOTH_SCROLL_MAX_MS, SMOOTH_SCROLL_MIN_MS } from '../config';
+import { scrollOwner, type RevealBlock } from './scroll-owner';
 
 // The bottom animation's settle phase: pinned until the height has been
 // stable this long, giving up after the max
@@ -9,8 +9,6 @@ const SMOOTH_SCROLL_SETTLE_MS = 400;
 const SMOOTH_SCROLL_SETTLE_MAX_MS = 1500;
 // A touchmove this recent means a finger is on the list (no momentum stop)
 const MOMENTUM_STOP_TOUCH_GUARD_MS = 100;
-// How long a glide keeps re-writing a target the browser didn't take
-const SMOOTH_SCROLL_LAND_MAX_MS = 500;
 
 const HTML_ESCAPES: Record<string, string> = {
   '&': '&amp;',
@@ -218,6 +216,7 @@ function finishSmoothScroll(): void {
  * Call this when user scrolls or when scroll mode is disabled.
  */
 export function cancelSmoothScroll(): void {
+  scrollOwner()?.cancelGlide();
   if (currentSmoothScrollAnimationId !== null) {
     cancelAnimationFrame(currentSmoothScrollAnimationId);
     scrollDebug('glide-cancel');
@@ -281,6 +280,7 @@ function scrolledUpByUser(
 
 /** Whether one of our smooth scrolls (a glide, the bottom animation) is running. */
 export function isSmoothScrolling(): boolean {
+  if (scrollOwner()?.isGliding()) return true;
   return currentSmoothScrollAnimationId !== null;
 }
 
@@ -298,6 +298,11 @@ export function scrollToBottom(
   onDone?: () => void,
   options: SmoothScrollOptions = {}
 ): void {
+  const owner = scrollOwner(element);
+  if (owner) {
+    owner.follow(smooth, onDone);
+    return;
+  }
   // Cancel any ongoing smooth scroll animation before starting a new scroll
   cancelSmoothScroll();
 
@@ -319,7 +324,7 @@ export function scrollToBottom(
   let distance = target - start;
   const duration = prefersReducedMotion()
     ? 0
-    : Math.min(600, Math.max(300, Math.abs(distance) * 0.5)); // 300-600ms based on distance
+    : Math.min(SMOOTH_SCROLL_MAX_MS, Math.max(SMOOTH_SCROLL_MIN_MS, Math.abs(distance) * 0.5)); // by distance
   // Already at the bottom: nothing to animate or settle (a settle phase
   // would hold a programmatic token for nothing, muting the user's scroll)
   if (Math.abs(distance) < 1) {
@@ -420,6 +425,14 @@ export function scrollToBottom(
   currentSmoothScrollAnimationId = requestAnimationFrame(animate);
 }
 
+/** Bring an element of the message list into view (a search result, a source, a quiz). */
+export function revealInList(target: HTMLElement, block: RevealBlock, smooth = true): void {
+  const list = target.closest('#messages');
+  const owner = list ? scrollOwner(list) : null;
+  if (owner) owner.goTo(target, block, smooth);
+  else target.scrollIntoView?.({ behavior: smooth && !prefersReducedMotion() ? 'smooth' : 'auto', block });
+}
+
 /** How far a scroll container sits above its bottom, in px (0 at the bottom). */
 export function distanceFromBottom(element: HTMLElement): number {
   return Math.max(0, element.scrollHeight - element.scrollTop - element.clientHeight);
@@ -448,6 +461,11 @@ export function scrollToElementTop(
   smooth = true,
   onDone?: () => void
 ): void {
+  const owner = scrollOwner(container);
+  if (owner) {
+    owner.goTo(targetElement, 'start', smooth, onDone);
+    return;
+  }
   // Cancel any ongoing smooth scroll animation before starting a new scroll
   cancelSmoothScroll();
 
@@ -476,6 +494,11 @@ export function scrollToPosition(
   onDone?: () => void,
   options: SmoothScrollOptions = {}
 ): void {
+  const owner = scrollOwner(container);
+  if (owner) {
+    owner.goTo(targetTop, 'start', smooth, onDone);
+    return;
+  }
   cancelSmoothScroll();
 
   if (!smooth || prefersReducedMotion()) {
@@ -491,7 +514,7 @@ export function scrollToPosition(
   // Custom smooth scroll with easing
   const start = container.scrollTop;
   const distance = targetTop - start;
-  const duration = Math.min(600, Math.max(300, Math.abs(distance) * 0.5));
+  const duration = Math.min(SMOOTH_SCROLL_MAX_MS, Math.max(SMOOTH_SCROLL_MIN_MS, Math.abs(distance) * 0.5));
   const startTime = performance.now();
   scrollDebug('glide-start', { from: Math.round(start), to: Math.round(targetTop), ch: container.clientHeight, sh: container.scrollHeight });
 

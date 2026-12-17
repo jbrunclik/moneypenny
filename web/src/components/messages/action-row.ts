@@ -7,7 +7,7 @@
 import { CLAIM_FLASH_MS } from '../../config';
 import { useStore } from '../../state/store';
 import type { Message, MessageAction } from '../../types/api';
-import { createElement, prefersReducedMotion } from '../../utils/dom';
+import { createElement, revealInList } from '../../utils/dom';
 import {
   BOLT_ICON,
   CALENDAR_ICON,
@@ -188,7 +188,7 @@ export function replaceWithActionRow(message: Message): void {
 
 /** Scroll to an element and flash it for CLAIM_FLASH_MS. */
 export function flashElement(target: HTMLElement, flashClass: string): void {
-  target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
+  revealInList(target, 'center');
   target.classList.add(flashClass);
   window.setTimeout(() => target.classList.remove(flashClass), CLAIM_FLASH_MS);
 }

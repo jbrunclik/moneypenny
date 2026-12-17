@@ -11,6 +11,7 @@ Scroll behavior in the Moneypenny is complex and carefully designed to handle mu
 - [Programmatic Scroll Wrapper](#programmatic-scroll-wrapper)
 - [Cursor-Based Pagination](#cursor-based-pagination)
 - [Auto-Scroll Rules (Aug 2026 audit)](#auto-scroll-rules-aug-2026-audit)
+- [The session engine (behind a switch)](#the-session-engine-behind-a-switch)
 - [Race Conditions and Edge Cases](#race-conditions-and-edge-cases)
 - [Key Files](#key-files)
 - [Testing](#testing)
@@ -323,6 +324,28 @@ Not yet handled (needs a device check): pagination's prepend compensation and ot
 - **Position corrections are taken off** (`scrollCompensationPx()` in `utils/scroll-writes.ts`): an older page loading above moves `scrollTop` by its height, which would read as a long scroll down.
 - The fade at the top (`.main::before`) slides up with the bar and ends just below the status bar, so text never runs into the clock.
 - Chats only: not the planner (its bar is its navigation) and not pages without messages.
+
+## The session engine (behind a switch)
+
+Everything above describes the engine everyone has. Its replacement, `components/scroll-session/` (Dec 17 2026), is off until proven on an installed iPhone app; then it becomes the only one and the old code goes.
+
+**Switch**: Admin tools > Device checks > New scrolling. Per device (`localStorage.scrollEngine = 'session'`, [scroll-engine.ts](../../web/src/utils/scroll-engine.ts)), read once per load, so it restarts the app. Device check runs and layout reports carry `kbN-session` as their build marker, which is how the two engines are compared.
+
+**One owner, three modes.** `ScrollSession` is the only code that writes the list's position while it is on:
+
+| Mode | Keeps | Entered by |
+|------|-------|-----------|
+| FOLLOW | the end of the chat above the composer | opening a chat, the jump button, scrolling back to the end |
+| TURN | the sent message under the top bar | sending |
+| READ | what the user is looking at, where it is | any scroll by the user, search and other jumps to a message |
+
+- **Anything else only changes the geometry**: a growing reply, a late image, an older page, the keyboard, a collapsing thinking block. A `ResizeObserver` on the list and its messages calls `reconcile()`, after layout and before paint, which puts the list where its mode says. No per-feature corrections.
+- **READ marks the innermost block at the top of the readable area** and moves by as much as the block moved. While the user is scrolling only that shift is added. Marks are always in messages, never the older-page loader, which goes away.
+- **The room a sent message needs below it** is one CSS variable (`--turn-reserve`), not heights on messages.
+- **The rest of the app asks through `utils/scroll-owner.ts`**: `scrollOwner(list)` is null with the old engine. The old corrections return early when there is an owner.
+- A scroll nobody announced (the scrollbar, the clock tapped, a screen reader) counts as the user's, unless the geometry changed since the last look: then the browser clamped the list.
+
+**Tests**: `tests/unit/scroll-session/`, `tests/e2e/scroll-session.spec.ts` (always on the new engine), and the whole E2E suite with `SCROLL_ENGINE=session`.
 
 ## Race Conditions and Edge Cases
 

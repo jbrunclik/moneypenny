@@ -5,6 +5,7 @@
  * measures, and leaves the verdict to evaluate.ts. Add a scenario by adding
  * an entry; see `requires` for the keyboard steps.
  */
+import { layoutBuildMarker } from '../../utils/scroll-engine';
 import { addMessageToUI, showLoadingIndicator } from '../../components/messages';
 import {
   isAtTurnAnchor,
@@ -19,7 +20,6 @@ import type { DeviceCheckMeasurements, DeviceCheckStatus } from '../../types/api
 import {
   DEVICE_CHECK_KEYBOARD_APPEAR_MS,
   DEVICE_CHECK_SETTLE_TIMEOUT_MS,
-  KEYBOARD_BUILD_MARKER,
   KEYBOARD_INSET_MIN_PX,
 } from '../../config';
 import {
@@ -105,7 +105,7 @@ export function hasSoftwareKeyboard(): boolean {
 export function captureEnvironment(): DeviceCheckMeasurements {
   const g = keyboardGeometry();
   return {
-    build_marker: KEYBOARD_BUILD_MARKER,
+    build_marker: layoutBuildMarker(),
     app_version: document.getElementById('app')?.dataset.version ?? null,
     standalone: g.standalone,
     ua_summary: summarizeUserAgent(navigator.userAgent, navigator.platform, navigator.maxTouchPoints),

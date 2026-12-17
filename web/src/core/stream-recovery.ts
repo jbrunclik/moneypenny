@@ -30,7 +30,7 @@ import {
   lockOlderQuizBlocks,
 } from '../components/messages';
 import { getElementById, isScrolledToBottom } from '../utils/dom';
-import { programmaticScrollToBottom } from '../utils/programmatic-scroll';
+import { repinToBottom } from '../utils/programmatic-scroll';
 import type { Message } from '../types/api';
 import { updateConversationTitle } from './conversation-actions';
 import { updateConversationCost } from './toolbar';
@@ -541,7 +541,7 @@ function renderRecoveredInDom(
 
   // Keep a reader who was at the bottom there; never yank one who
   // scrolled up (the anchored send-to-top view included)
-  if (wasAtBottom) programmaticScrollToBottom(container);
+  if (wasAtBottom) repinToBottom(container);
 }
 
 /**

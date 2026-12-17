@@ -4,6 +4,7 @@
  * smooth scroll once every visible image has loaded - and stand down as soon
  * as the user scrolls up.
  */
+import { scrollOwner } from '../../utils/scroll-owner';
 import { getElementById, scrollToBottom, isScrolledToBottom, cancelSmoothScroll, userScrolledRecently } from '../../utils/dom';
 import { beginProgrammaticScroll, endProgrammaticScroll, isProgrammaticScrollActive } from '../../utils/programmatic-scroll';
 import { onMessagesScroll, offMessagesScroll } from '../../utils/scroll-manager';
@@ -59,6 +60,7 @@ let previousScrollTopForImageLoad = 0;
  * Automatically disables when user scrolls (indicating they want to view history).
  */
 export function enableScrollOnImageLoad(): void {
+    if (scrollOwner()) return; // following covers images too
     // Guard against rapid concurrent calls during conversation switching
     // This prevents multiple scroll listeners from being set up during a single call
     if (isEnablingScrollMode) {
