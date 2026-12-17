@@ -161,6 +161,13 @@
     cursor: pointer;
 }
 
+@media (pointer: coarse) {
+    .device-check-stop,
+    .device-check-close {
+        min-height: 44px;
+    }
+}
+
 .device-check-stop:hover,
 .device-check-close:hover {
     background: var(--bg-hover);

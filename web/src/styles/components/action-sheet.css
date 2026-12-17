@@ -11,6 +11,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
+    padding-left: var(--page-left); /* centred on the page, like the dialogs */
 }
 
 .action-sheet {

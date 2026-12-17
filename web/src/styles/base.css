@@ -54,10 +54,6 @@ body {
     display: none !important;
 }
 
-.text-muted {
-    color: var(--text-muted);
-}
-
 .visually-hidden {
     position: absolute;
     width: 1px;

@@ -65,11 +65,6 @@
     padding: var(--space-5) var(--space-4) var(--space-2) var(--space-6);
 }
 
-/* The title says it; the icon stays for popups whose body repeats it */
-.info-popup-icon {
-    display: none;
-}
-
 .info-popup-header h3 {
     flex: 1;
     margin: 0;
@@ -128,5 +123,13 @@
     :root.kb-open .info-popup-content {
         max-height: calc(var(--app-vh, 100vh) - var(--keyboard-inset, 0px) - var(--space-6));
         margin-bottom: 0;
+    }
+}
+
+/* Opened from the phone's drawer: the sheet takes its place, and closing it
+   brings the drawer back where it was */
+@media (max-width: 768px) {
+    body:has(.info-popup:not(.hidden)) .sidebar.open {
+        visibility: hidden;
     }
 }

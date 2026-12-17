@@ -110,7 +110,7 @@ describe("the project's bar", () => {
     expect(projectMeta(p, membersText(p, 'user-1'), 0).textContent).toContain('Shared with Jana, Viktor');
   });
 
-  it('the owner gets Share, and Share, Rename and Delete in the menu', () => {
+  it('the owner gets Share in the bar, Rename and Delete in the menu; phones have Share there too', () => {
     const actions = headerActions();
     renderProjectHeader(project(), 0, actions);
     bar.querySelector<HTMLButtonElement>('.project-share')?.click();
@@ -118,12 +118,16 @@ describe("the project's bar", () => {
 
     bar.querySelector<HTMLButtonElement>('.chat-header-more')?.click();
     expect(sheetActions().map((a) => [a.label, Boolean(a.danger)])).toEqual([
-      ['Share', false],
       ['Rename', false],
       ['Delete project', true],
     ]);
-    sheetActions()[2]?.onSelect();
+    sheetActions()[1]?.onSelect();
     expect(actions.onDelete).toHaveBeenCalled();
+
+    vi.stubGlobal('innerWidth', 390);
+    bar.querySelector<HTMLButtonElement>('.chat-header-more')?.click();
+    expect(sheetActions()[0]?.label).toBe('Share');
+    vi.unstubAllGlobals();
   });
 
   it('the menu is titled with the current name after a rename', () => {

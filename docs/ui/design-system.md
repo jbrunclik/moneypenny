@@ -51,26 +51,25 @@ full set.
 **Neutral scale** (dark theme values; the light theme redefines the same names):
 
 ```css
---color-neutral-950: #0f0f0f;   /* primary bg */
---color-neutral-900: #1a1a1a;   /* secondary bg */
---color-neutral-850: #1f1f1f;   /* assistant message bg */
---color-neutral-800: #242424;   /* tertiary bg */
---color-neutral-700: #2a2a2a;   /* hover bg */
---color-neutral-600: #383838;   /* borders */
---color-neutral-400: #8a8a8a;   /* muted text (AA on bg-primary) */
---color-neutral-300: #a0a0a0;   /* secondary text */
---color-neutral-100: #e5e5e5;   /* primary text */
+--color-neutral-950: #101115;   /* primary bg */
+--color-neutral-900: #191b22;   /* secondary bg */
+--color-neutral-800: #232631;   /* tertiary bg */
+--color-neutral-700: #292d38;   /* hover bg */
+--color-neutral-600: #30333e;   /* borders */
+--color-neutral-400: #9ca2b2;   /* muted text (AA on bg-primary) */
+--color-neutral-300: #b3b7c5;   /* secondary text */
+--color-neutral-100: #f2f3f7;   /* primary text */
 ```
 
 **Brand** (indigo, refreshed Aug 2026 - deeper/warmer than stock Tailwind):
-`--color-brand-300` `#a9a6f7` ... `--color-brand-500` `#5753e8` (primary accent),
+`--color-brand-300` `#b9b7ff` ... `--color-brand-500` `#5753e8` (primary accent),
 `--color-brand-600` `#4a46c6` (pressed state / user bubble) ... `--color-brand-950`
 `#1d1b4f`. There is deliberately a single accent family: the user bubble uses
 `--bg-user: var(--color-brand-600)` in both themes (the old blue `--color-user-500` was
-removed). `--color-purple-400/500` exist only for gradients.
+removed).
 
-**Status**: `--color-success-*`, `--color-error-*`, `--color-warning-*` (400/500/600,
-plus a translucent `-900` badge background), `--color-info-500`, and the theme-aware
+**Status**: `--color-success-*`, `--color-error-*`, `--color-warning-*` (`-400` on dark,
+`-600`/`-700` on light, a translucent `-900` badge background), `--color-info-500`, and the theme-aware
 `--warning-text`.
 
 **Semantic aliases** - use these in component CSS:
@@ -80,7 +79,7 @@ plus a translucent `-900` badge background), `--color-info-500`, and the theme-a
 --text-primary / --text-secondary / --text-muted
 --accent: var(--color-brand-500);  --accent-hover;  --accent-muted
 --border: var(--color-neutral-600);  --border-light
---success / --error / --error-hover / --warning
+--success / --error / --warning
 --overlay-bg / --lightbox-bg / --code-bg / --code-inline-bg / --scrollbar-thumb
 ```
 
@@ -128,7 +127,6 @@ the iOS keyboard covers). Tests: `web/tests/e2e/mobile-sheets.spec.ts`.
 **Sizes** (semantic: `base` = 16px body/message text, `ui` = 14px chrome default):
 
 ```css
---font-size-2xs: 0.5rem;     /* 8px - dropdown arrows */
 --font-size-xs: 0.75rem;     /* 12px - badges, timestamps, captions */
 --font-size-sm: 0.8125rem;   /* 13px - helper text, secondary meta */
 --font-size-ui: 0.875rem;    /* 14px - UI chrome default */
@@ -139,11 +137,10 @@ the iOS keyboard covers). Tests: `web/tests/e2e/mobile-sheets.spec.ts`.
 --font-size-2xl: 1.25rem;    /* 20px */
 --font-size-answer: 1.3125rem; /* 21px - an answer's headings, dialog titles */
 --font-size-3xl: 1.5rem;     /* 24px */
---font-size-4xl: 2rem;       /* 32px */
 ```
 
 There is no `--font-size-lg`. 12px is the floor for readable text (Oct 2026: xs/sm were
-11/12px and metadata sat below comfortable reading size); `2xs` is for glyphs only. Line heights: `--line-height` 1.45,
+11/12px and metadata sat below comfortable reading size). Line heights: `--line-height` 1.45,
 `--line-height-relaxed` 1.6.
 
 **Families** (self-hosted via Fontsource, latin + latin-ext for Czech; no external font
@@ -169,7 +166,7 @@ answer's own headings. Fonts are imported at the top of `main.ts`
 --duration-slow: 240ms;   /* phone sheets, the drawer */
 --ease-out: cubic-bezier(0.2, 0, 0, 1);
 --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
---transition-fast / --transition-normal / --transition-slow   /* the three with --ease-out */
+--transition-fast / --transition-slow   /* with --ease-out */
 ```
 
 Glass holds still while it appears: a dialog or menu fades in place (`popup-in`) while
@@ -194,9 +191,9 @@ installed app goes from its launch screen to the app without a jump.
   16px, `--radius-bubble` 14px (chat bubble), `--radius-panel` 20px (bar, dialogs, sheets),
   `--radius-pill` 10px (buttons, badges), `--radius-full`; legacy alias `--radius`
   = `--radius-md`.
-- **Shadows**: `--shadow-sm`, `--shadow-md`, `--shadow-lg`, `--shadow-glow-accent`,
+- **Shadows**: `--shadow-sm`, `--shadow-md`, `--shadow-lg`,
   `--shadow-scroll-btn` (lighter values in the light theme).
-- **Layout**: `--sidebar-width` 280px, `--header-height` 56px, `--input-height` 60px,
+- **Layout**: `--sidebar-width` 280px, `--header-height` 56px,
   `--message-max-width` 800px, `--message-gutter` 52px (desktop avatar gutter),
   `--dialog-width-sm` 440px (confirms, small dialogs) / `--dialog-width-md` 560px (forms,
   editors). Dialog surfaces use `--radius-panel`.

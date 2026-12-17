@@ -518,9 +518,6 @@
     .message-speak-btn,
     .message-delete-btn,
     .message-actions-overflow,
-    .conversation-rename,
-    .conversation-move,
-    .conversation-archive,
     .conversation-delete
 ):active {
     transform: scale(0.9);

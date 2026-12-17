@@ -478,7 +478,6 @@
     }
 
     .conversation-more-swipe,
-    .conversation-rename-swipe,
     .conversation-archive-swipe,
     .conversation-delete-swipe {
         width: 80px;
@@ -493,10 +492,6 @@
         justify-content: center;
         gap: var(--space-1);
         flex-shrink: 0;
-    }
-
-    .conversation-rename-swipe {
-        background-color: var(--accent);
     }
 
     .conversation-archive-swipe {
@@ -520,7 +515,6 @@
         cursor: pointer;
     }
 
-    .conversation-rename-swipe svg,
     .conversation-archive-swipe svg,
     .conversation-delete-swipe svg {
         width: 20px;

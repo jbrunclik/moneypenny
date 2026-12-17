@@ -178,7 +178,7 @@ function spendSections(spend: Spend, asOf: string): HTMLElement[] {
         rows: people,
       }),
       el('p', { class: 'field-hint money-note' }, [
-        `Chats and agent runs only. An amount over ${spend.threshold.formatted} a day is marked.`,
+        `Chats and agent runs only. An amount over ${spend.threshold.formatted.replace(' ', '\u00a0')} a day is marked.`,
       ]),
       fold('Where it went', 'This month', [
         el('div', { class: 'admin-columns' }, [

@@ -144,11 +144,11 @@ describe('memories', () => {
   it('keeping it from clean-up marks the row, allowing it again takes that back', async () => {
     const a = actions();
     const page = mount(data({ memories: { items: [memory('m1')], deleted: [], limit: 200 } }), a);
-    menuOf(rows(page, '.memory-section')[0])('Keep from automatic clean-up');
+    menuOf(rows(page, '.memory-section')[0])('Keep from auto-deletion');
     await vi.waitFor(() => expect(page.querySelector('.knowledge-protected')).not.toBeNull());
     expect(a.memory.setProtected).toHaveBeenCalledWith('m1', true);
 
-    menuOf(rows(page, '.memory-section')[0])('Allow automatic clean-up');
+    menuOf(rows(page, '.memory-section')[0])('Allow auto-deletion');
     await vi.waitFor(() => expect(page.querySelector('.knowledge-protected')).toBeNull());
     expect(a.memory.setProtected).toHaveBeenLastCalledWith('m1', false);
   });

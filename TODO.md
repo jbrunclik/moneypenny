@@ -111,6 +111,10 @@ Every item with a date, in date order (add a line here when an item gets one, ho
 
 ## Chat & UI
 
+- [ ] **Redesign: the last open parts** (Dec 17 2026; everything else of [the plan](docs/superpowers/plans/2026-12-16-redesign.md) is live) -
+  1. **Scroll controller and steadier streaming** (release 10): one owner of the scroll position behind a switch, off until checked on an installed iPhone app. Until then today's code stays, with its faults fixed one by one.
+  2. **What's new note** for the whole redesign, once the maintainer says it is finished.
+  3. **Review ideas not taken yet** (each needs a yes first): the correction of a contradicted claim shown in the answer itself (weigh against the false-alarm rate), a short reply toolbar on desktop (copy, feedback, more), "wrap lines" on code, a button to the hidden columns of a wide table, hiding chat titles, readable app-data values instead of JSON.
 - [ ] **Artifacts are falling off** (Dec 9 2026 review) - new artifacts per week 19, 9, 4 (weeks of Nov 16, Nov 23, and Dec 7-9 partial) against 477, 419, 176 user turns (4.0% -> 2.1% -> 2.3%; 12 in 432 on Nov 21-27 after the proactive wording); 6 of 636 replies over 1,500 characters in 30 days carry one. Re-count ~Dec 23; still near 2%, read what the long replies were (comparisons, how-tos, buy lists) against the Nov 20 wording in [artifacts.md](docs/features/artifacts.md#usage-and-the-proactive-wording-nov-20-2026).
 - [ ] **iPhone session** (last `device_check_runs` on builds from Oct 26 - Nov 10 2026, all passing) - on the current build, home-screen app; then after each iOS-facing change:
   1. **Before it**: record whether the list was moving at each scroll write (a scroll event within ~100 ms) and count mid-motion writes per step, a pass with none reading "not tested"; start the flick step a few screens further from the top, so the page usually lands mid-coast (the Nov 10 run proved only the at-rest case).

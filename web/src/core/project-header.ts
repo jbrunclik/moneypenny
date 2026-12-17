@@ -8,6 +8,7 @@ import { renderChatHeader } from '../components/ChatHeader';
 import { startInlineRename } from '../components/inline-rename';
 import { membersText } from '../components/project-glyph';
 import { projectMeta } from '../components/ProjectPage';
+import { MOBILE_BREAKPOINT_PX } from '../config';
 import { useStore } from '../state/store';
 import type { Project } from '../types/api';
 import { createElement } from '../utils/dom';
@@ -20,14 +21,15 @@ export interface ProjectHeaderActions {
   onLeave: () => void;
 }
 
-function menuActions(project: Project, actions: ProjectHeaderActions): SheetAction[] {
+/** `shareShown`: the bar has its own Share button (not on phones). */
+function menuActions(project: Project, actions: ProjectHeaderActions, shareShown: boolean): SheetAction[] {
   if (!project.is_owner) return [{ label: 'Leave project', icon: LOGOUT_ICON, danger: true, onSelect: actions.onLeave }];
   const rename = (): void => {
     const title = document.querySelector<HTMLElement>('.chat-header-title');
     if (title) startInlineRename(title, actions.onRename);
   };
   return [
-    { label: 'Share', icon: USERS_ICON, onSelect: actions.onShare },
+    ...(shareShown ? [] : [{ label: 'Share', icon: USERS_ICON, onSelect: actions.onShare }]),
     { label: 'Rename', icon: EDIT_ICON, onSelect: rename },
     { label: 'Delete project', icon: DELETE_ICON, danger: true, startsGroup: true, onSelect: actions.onDelete },
   ];
@@ -41,7 +43,7 @@ export function renderProjectHeader(project: Project, chatTotal: number, actions
   more.addEventListener('click', () => {
     // The name as it is now: a rename in place doesn't re-render the bar
     const name = useStore.getState().projects.find((p) => p.id === project.id)?.name ?? project.name;
-    showActionSheet(name, menuActions(project, actions), { anchor: more });
+    showActionSheet(name, menuActions(project, actions, window.innerWidth > MOBILE_BREAKPOINT_PX), { anchor: more });
   });
   const share = createElement('button', { type: 'button', class: 'btn btn-secondary btn-sm project-share' }, [
     createIconElement('project-share-icon', USERS_ICON),

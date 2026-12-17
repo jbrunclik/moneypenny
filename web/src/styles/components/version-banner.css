@@ -122,11 +122,3 @@
         width: 100%;
     }
 }
-
-.info-popup-footer {
-    padding: var(--space-3) var(--space-4);
-    border-top: 1px solid var(--border);
-    background-color: var(--bg-tertiary);
-    display: flex;
-    justify-content: center;
-}
