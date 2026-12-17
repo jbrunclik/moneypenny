@@ -248,9 +248,10 @@ def card_fields(spec: Spec) -> tuple[str, dict[str, object], list[ProposalOption
     """A schedule card's summary, details and option - the same for the tool's
     cards and the memory review's (src/agent/open_loops.py)."""
     label = _KIND_LABELS[spec["kind"]]
+    until = {"Repeat": "Once"} if spec["kind"] in _ONE_OFFS else {"Ends": spec["ends"]}
     return (
         f'{label.capitalize()}: "{spec["text"]}"',
-        {"When": f"{spec['when']} ({Config.APP_TIMEZONE})", "Ends": spec["ends"]},
+        {"When": f"{spec['when']} ({Config.APP_TIMEZONE})", **until},
         [{"label": _APPROVE_LABEL, "description": "", "payload": dict(spec)}],
     )
 

@@ -234,66 +234,6 @@ class CostMixin:
 
             return float(row["total"] or 0.0) if row else 0.0
 
-    def get_user_monthly_cost(self, user_id: str, year: int, month: int) -> dict[str, Any]:
-        """Get cost for a user in a specific month.
-
-        Args:
-            user_id: The user ID
-            year: Year (e.g., 2025)
-            month: Month (1-12)
-
-        Returns:
-            Dict with 'total_usd', 'message_count', and 'breakdown' (by model)
-
-        Raises:
-            ValueError: If month is not in range 1-12
-        """
-        # Validate month range
-        if not (1 <= month <= 12):
-            raise ValueError(f"Month must be between 1 and 12, got {month}")
-
-        # The month's range in APP_TIMEZONE
-        month_start, month_end = local_month_bounds(year, month)
-
-        with self._pool.get_connection() as conn:
-            start_date = to_db(month_start)
-            end_date = to_db(month_end)
-            # Get total cost and message count
-            total_row = self._execute_with_timing(
-                conn,
-                """SELECT SUM(cost_usd) as total, COUNT(*) as count
-                   FROM message_costs
-                   WHERE user_id = ? AND created_at >= ? AND created_at < ?""",
-                (user_id, start_date, end_date),
-            ).fetchone()
-
-            # Get breakdown by model
-            breakdown_rows = self._execute_with_timing(
-                conn,
-                """SELECT model, SUM(cost_usd) as total, COUNT(*) as count
-                   FROM message_costs
-                   WHERE user_id = ? AND created_at >= ? AND created_at < ?
-                   GROUP BY model""",
-                (user_id, start_date, end_date),
-            ).fetchall()
-
-            total_usd = float(total_row["total"] or 0.0) if total_row else 0.0
-            message_count = int(total_row["count"] or 0) if total_row else 0
-
-            breakdown = {
-                row["model"]: {
-                    "total_usd": float(row["total"] or 0.0),
-                    "message_count": int(row["count"] or 0),
-                }
-                for row in breakdown_rows
-            }
-
-            return {
-                "total_usd": total_usd,
-                "message_count": message_count,
-                "breakdown": breakdown,
-            }
-
     def get_user_daily_costs(self, user_id: str, year: int, month: int) -> list[tuple[str, float]]:
         """A month's spend as (day, USD) (APP_TIMEZONE), newest first; days without a cost are left out."""
         month_start, month_end = local_month_bounds(year, month)

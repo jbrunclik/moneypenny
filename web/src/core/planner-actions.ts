@@ -61,7 +61,7 @@ export function chooseOwner(event: PlannerEvent, anchor: Element, show: (dashboa
     })
   );
   const usually: SheetAction[] = members.map((member, index) => ({
-    label: `${member.name} by default in ${event.calendar_summary ?? 'this calendar'}`,
+    label: `Usually ${member.name} in ${event.calendar_summary ?? 'this calendar'}`,
     icon: USER_ICON,
     startsGroup: index === 0,
     onSelect: () => set([member.id], true),

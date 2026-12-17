@@ -108,7 +108,7 @@
     position: absolute;
     top: 50%;
     transform: translateY(-50%);
-    background: var(--white-a15);
+    background: var(--black-a55);
     border: 1px solid var(--white-a30);
     border-radius: var(--radius-full);
     color: white;
@@ -133,7 +133,7 @@
 }
 
 .lightbox-nav:hover:not(:disabled) {
-    background: var(--white-a25);
+    background: var(--black-a70);
 }
 
 .lightbox-nav:disabled {

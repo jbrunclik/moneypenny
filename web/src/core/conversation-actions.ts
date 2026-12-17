@@ -12,7 +12,7 @@ import { renderConversationsList } from '../components/Sidebar';
 import { renderMessages, updateChatTitle } from '../components/messages';
 import { clearConversationHash } from '../router/deeplink';
 import { DEFAULT_CONVERSATION_TITLE } from '../types/api';
-import { APP_NAME, TRASH_RETENTION_DAYS } from '../config';
+import { TRASH_RETENTION_DAYS } from '../config';
 import { MS_PER_DAY } from '../constants';
 import { renderChatHeader } from '../components/ChatHeader';
 import { updateConversationCost } from './toolbar';
@@ -37,7 +37,7 @@ function removeConversationsFromUI(ids: string[]): void {
   if (currentId && ids.includes(currentId)) {
     store.setCurrentConversation(null);
     renderMessages([]);
-    updateChatTitle(APP_NAME);
+    updateChatTitle(DEFAULT_CONVERSATION_TITLE);
     renderChatHeader(null);
     // The mobile cost chip lives in the persistent mobile header (not the
     // re-rendered chat header) - clear it or the deleted conversation's

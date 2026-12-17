@@ -21,7 +21,7 @@ import src.api.routes.chat as chat_routes
 import src.api.routes.planner as planner_routes
 from src.api.schemas.base import QueryModel
 from src.api.validation import validate_query
-from src.db.models import Conversation, Database, User
+from src.db.models import Conversation, Database
 from src.enums import PaginationDirection
 
 
@@ -87,11 +87,11 @@ class TestValidateQuery:
         self, client: FlaskClient, auth_headers: dict[str, str]
     ) -> None:
         # Through the real app, so the error has the API's standard shape
-        response = client.get("/api/users/me/costs/monthly?year=10000", headers=auth_headers)
+        response = client.get("/api/users/me/costs/history?limit=-1", headers=auth_headers)
         assert response.status_code == 400
         error = response.get_json()["error"]
         assert error["code"] == "VALIDATION_ERROR"
-        assert error["details"]["field"] == "year"
+        assert error["details"]["field"] == "limit"
 
     def test_the_spec_documents_the_parameters(self, app: Flask) -> None:
         params = app.spec["paths"]["/api/conversations/{conv_id}/messages"]["get"]["parameters"]  # type: ignore[attr-defined]
@@ -421,29 +421,6 @@ def test_resume_after_seq(
 
 
 class TestCostQueries:
-    def test_monthly_defaults_to_this_month(
-        self, client: FlaskClient, auth_headers: dict[str, str], test_user: User
-    ) -> None:
-        from datetime import UTC, datetime
-
-        now = datetime.now(UTC)
-        for query in ("", "year=abc&month=", "year=0&month=0"):
-            data = client.get(
-                f"/api/users/me/costs/monthly?{query}", headers=auth_headers
-            ).get_json()
-            assert (data["year"], data["month"]) == (now.year, now.month), query
-
-    @pytest.mark.parametrize(
-        ("query", "field"),
-        [("month=13", "month"), ("year=10000", "year"), ("year=-1", "year")],
-    )
-    def test_monthly_rejects_out_of_range(
-        self, client: FlaskClient, auth_headers: dict[str, str], query: str, field: str
-    ) -> None:
-        response = client.get(f"/api/users/me/costs/monthly?{query}", headers=auth_headers)
-        assert response.status_code == 400
-        assert _field(response) == field
-
     @pytest.mark.parametrize(
         ("query", "limit"),
         [("", 12), ("limit=0", 12), ("limit=abc", 12), ("limit=999", 120), ("limit=3", 3)],

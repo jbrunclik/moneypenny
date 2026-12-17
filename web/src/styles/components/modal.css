@@ -11,15 +11,10 @@
     justify-content: center;
     background-color: var(--overlay-bg);
     padding: var(--space-4);
+    padding-left: calc(var(--page-left) + var(--space-4));
     /* Dim only (iOS alerts/sheets): the DIALOG is the glass. A blurred scrim
        became the dialog's backdrop root, so its own glass saw only grey. */
     animation: scrim-in var(--duration-base) var(--ease-out);
-}
-
-@media (min-width: 769px) {
-    .modal-container {
-        padding-left: var(--dialog-inset-left);
-    }
 }
 
 .modal-container.modal-hidden {

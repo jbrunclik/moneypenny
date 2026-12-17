@@ -14,7 +14,7 @@ const FAILED_CLASS = 'message--send-failed';
 
 function createActionButton(action: string, icon: IconHtml, label: string): HTMLButtonElement {
   const button = document.createElement('button');
-  button.className = 'send-status-action';
+  button.className = 'btn btn-secondary btn-sm send-status-action';
   button.dataset.action = action;
   setIcon(button, icon);
   button.appendChild(document.createTextNode(label));

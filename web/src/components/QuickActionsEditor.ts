@@ -164,7 +164,7 @@ function showList(session: EditorSession): void {
   add.addEventListener('click', () => showForm(session, {}, null));
 
   const review = reviewButton(session);
-  session.dialog.show({ title: 'Quick actions', body: [list], footer: review ? [review, add] : [add] });
+  session.dialog.show({ title: 'Quick actions', body: draftList.length > 0 ? [createElement('p', { class: 'field-hint' }, ['Choose an action to change what it asks.']), list] : [list], footer: review ? [review, add] : [add] });
 }
 
 /** The Review button (only when the sheet was given review handlers). */

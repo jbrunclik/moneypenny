@@ -4,8 +4,8 @@
 
    One glass bar over the reading column (#chat-header in the app shell;
    content by ChatHeader.ts). It never moves or changes while scrolling. On
-   desktop, pages with their own heading hide it (.chat-header--page); phones
-   always show it, with the menu and the quick navigation.
+   desktop, pages with their own heading hide it (.chat-header--page); where
+   the sidebar is a drawer it always shows, with the menu button.
 */
 
 .chat-header {
@@ -27,7 +27,7 @@
 }
 
 /* A new chat names itself on the page; on desktop the bar would only repeat it */
-@media (min-width: 769px) {
+@media (min-width: 960px) {
     .main:has(.welcome-message) .chat-header:not(:has(.chat-header-back)) {
         display: none;
     }
@@ -283,7 +283,9 @@
             100% - 2 * var(--space-6) - 2 * var(--message-gutter)
         );
     }
+}
 
+@media (min-width: 960px) {
     .chat-header--page,
     .chat-header #menu-btn,
     #header-new-chat-btn {
@@ -347,7 +349,9 @@
         ) {
         display: none;
     }
+}
 
+@media (max-width: 959px) {
     .chat-header:has(.chat-header-back, .chat-header-create, .chat-header-identity)
         #header-new-chat-btn,
     .main:has(.welcome-message) #header-new-chat-btn {

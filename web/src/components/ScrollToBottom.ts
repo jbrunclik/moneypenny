@@ -183,7 +183,11 @@ function updateScrollButtonVisibility(container: HTMLElement): void {
 
   // Use a larger threshold to show button earlier
   const atBottom = isScrolledToBottom(container, SCROLL_BUTTON_SHOW_THRESHOLD_PX);
-  scrollButton.classList.toggle('hidden', atBottom);
+  // Reading the planner's agenda, above its chat: the top bar has the way down
+  const agendaBottom = document.getElementById('planner-dashboard')?.getBoundingClientRect().bottom ?? 0;
+  const inAgenda =
+    agendaBottom > container.getBoundingClientRect().bottom && !scrollButton.classList.contains(NEW_MESSAGES_CLASS);
+  scrollButton.classList.toggle('hidden', atBottom || inAgenda);
   // Reached the new messages: the pill has done its job
   if (atBottom) scrollButton.classList.remove(NEW_MESSAGES_CLASS);
 }

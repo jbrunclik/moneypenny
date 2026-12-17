@@ -162,7 +162,11 @@ a.welcome-date:hover,
         right: var(--space-6);
         bottom: calc(var(--welcome-box-top) + var(--space-6));
         left: var(--space-6);
-        max-width: var(--message-max-width);
+        /* The message box's column */
+        max-width: min(
+            var(--message-max-width),
+            100% - 2 * var(--space-6) - 2 * var(--message-gutter)
+        );
         margin: 0 auto;
     }
 
@@ -685,6 +689,18 @@ a.welcome-date:hover,
     }
 }
 
+.message-sources-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+}
+
+.message-sources-count {
+    font-size: var(--font-size-sm);
+    font-variant-numeric: tabular-nums;
+}
+
 .message-time {
     font-size: var(--font-size-sm);
     color: var(--text-muted);
@@ -862,6 +878,9 @@ body.has-quick-actions .message-save-quick-action-btn {
 
 .reply-failed {
     display: flex;
+    /* At the top of the room a lost reply leaves under its question */
+    flex-wrap: wrap;
+    align-content: flex-start;
     align-items: center;
     flex-shrink: 0;
     gap: var(--space-3);
@@ -928,8 +947,9 @@ body.has-quick-actions .message-save-quick-action-btn {
     opacity: 0.6;
 }
 
-.message--send-failed .message-content {
-    opacity: 0.75;
+/* Its own row says what can be done with it; the usual actions wait */
+.message--send-failed .message-actions {
+    display: none;
 }
 
 .message-send-status {
@@ -956,25 +976,12 @@ body.has-quick-actions .message-save-quick-action-btn {
 .send-status-action {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-1);
-    padding: var(--space-1) var(--space-2);
-    background: none;
-    border: 1px solid var(--border);
-    min-height: 32px;
-    border-radius: var(--radius-sm);
-    color: var(--text-secondary);
-    font-size: var(--font-size-sm);
-    cursor: pointer;
-}
-
-.send-status-action:hover {
-    color: var(--text-primary);
-    border-color: var(--text-secondary);
+    gap: var(--space-1-5);
 }
 
 .send-status-action svg {
-    width: 13px;
-    height: 13px;
+    width: 16px;
+    height: 16px;
 }
 
 /* ----------------------------------------
@@ -2027,6 +2034,11 @@ a.document-name:hover {
    What's new posts (release cards): the card surface, no avatar or actions.
    The card's inner layout is in release-card.css.
    ---------------------------------------- */
+/* A page to read, not a chat to continue: it starts at the top */
+.messages > .message--release:first-child {
+    margin-top: 0;
+}
+
 .message.message--release {
     margin-bottom: var(--space-8);
 }

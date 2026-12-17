@@ -9,15 +9,13 @@ from apiflask import APIBlueprint
 
 from src.agent.conversation_compaction import get_compaction_status
 from src.agent.history import enrich_history
-from src.api.errors import raise_not_found_error, raise_validation_error
+from src.api.errors import raise_not_found_error
 from src.api.schemas.costs import (
     ConversationCompactionResponse,
     ConversationCostResponse,
     CostHistoryQuery,
     CostHistoryResponse,
     MessageCostResponse,
-    MonthlyCostQuery,
-    MonthlyCostResponse,
 )
 from src.api.validation import validate_query
 from src.auth.jwt_auth import require_auth
@@ -210,73 +208,6 @@ def get_message_cost(user: User, message_id: str) -> tuple[dict[str, Any], int]:
         response["image_generation_cost_formatted"] = image_gen_cost_formatted
 
     return response, 200
-
-
-@api.route("/users/me/costs/monthly", methods=["GET"])
-@api.output(MonthlyCostResponse)
-@api.doc(responses=[400])
-@require_auth
-@validate_query(MonthlyCostQuery)
-def get_user_monthly_cost(user: User, query: MonthlyCostQuery) -> tuple[dict[str, Any], int]:
-    """Get cost for the current user in a specific month."""
-    # Get year and month from query params (default to current month)
-    today = local_today()
-    year = query.year or today.year
-    month = query.month or today.month
-
-    # Validate month range
-    if not (1 <= month <= 12):
-        logger.warning(
-            "Invalid month in request",
-            extra={"user_id": user.id, "year": year, "month": month},
-        )
-        raise_validation_error("Month must be between 1 and 12", field="month")
-
-    logger.debug(
-        "Getting user monthly cost",
-        extra={"user_id": user.id, "year": year, "month": month},
-    )
-
-    # Get message costs
-    cost_data = db.get_user_monthly_cost(user.id, year, month)
-    total_usd = cost_data["total_usd"]
-    cost_display = convert_currency(total_usd, Config.COST_CURRENCY)
-    formatted_cost = format_cost(cost_display, Config.COST_CURRENCY)
-
-    # Convert breakdown to display currency (message costs by model)
-    breakdown_display = {}
-    for model, data in cost_data["breakdown"].items():
-        breakdown_display[model] = {
-            "total": convert_currency(data["total_usd"], Config.COST_CURRENCY),
-            "total_usd": data["total_usd"],
-            "message_count": data["message_count"],
-            "formatted": format_cost(
-                convert_currency(data["total_usd"], Config.COST_CURRENCY), Config.COST_CURRENCY
-            ),
-        }
-
-    logger.info(
-        "User monthly cost retrieved",
-        extra={
-            "user_id": user.id,
-            "year": year,
-            "month": month,
-            "total_usd": total_usd,
-            "message_count": cost_data["message_count"],
-        },
-    )
-
-    return {
-        "user_id": user.id,
-        "year": year,
-        "month": month,
-        "total_usd": total_usd,
-        "total": cost_display,
-        "currency": Config.COST_CURRENCY,
-        "formatted": formatted_cost,
-        "message_count": cost_data["message_count"],
-        "breakdown": breakdown_display,
-    }, 200
 
 
 @api.route("/users/me/costs/history", methods=["GET"])

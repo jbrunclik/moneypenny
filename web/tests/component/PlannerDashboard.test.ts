@@ -116,7 +116,7 @@ describe('PlannerDashboard tasks', () => {
     const rows = [...render(d).querySelector('.dashboard-day')!.querySelectorAll<HTMLElement>('.planner-item-task')];
     expect(rows.map((row) => row.querySelector('.planner-item-title')!.textContent)).toEqual(['Send the form', 'Pay rent']);
     expect(rows[0]!.dataset.overdue).toBe('true');
-    expect(rows[0]!.querySelector('.planner-item-due')!.textContent).toMatch(/^Due .*7/);
+    expect(rows[0]!.querySelector('.planner-item-due')!.textContent).toMatch(/^Overdue · .*7/);
     expect(rows[1]!.querySelector('.planner-item-due')!.textContent).toBe('Due today');
   });
 

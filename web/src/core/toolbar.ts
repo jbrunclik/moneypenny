@@ -8,7 +8,6 @@ import { useStore } from '../state/store';
 import { conversations } from '../api/conversations';
 import { costs } from '../api/costs';
 import { toast } from '../components/Toast';
-import { updateMonthlyCost } from '../components/Sidebar';
 import { refreshSpendWarning } from '../components/SpendBanner';
 import { updateCompactionIndicator } from '../components/CompactionIndicator';
 import { updateFactsIndicator } from '../components/FactsIndicator';
@@ -28,7 +27,7 @@ export function getOpenChatCost(convId: string): string | null {
 }
 
 /**
- * Update the open chat's cost and the monthly cost in the sidebar.
+ * Update the open chat's cost.
  * Also refreshes the compaction, facts and schedules chips, which
  * change at the same moments (conversation load, end of each turn).
  */
@@ -53,8 +52,7 @@ export async function updateConversationCost(convId: string | null): Promise<voi
     if (useStore.getState().currentConversation?.id === convId) {
       setCost(costData.cost_usd > 0 ? costData.formatted : '');
     }
-    // Also update the monthly cost in the sidebar, and the spend warning (S12)
-    void updateMonthlyCost();
+    // And the spend warning (S12)
     void refreshSpendWarning();
   } catch {
     // Ignore errors - cost display is optional

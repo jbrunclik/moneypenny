@@ -290,10 +290,10 @@ test.describe('Mobile - iPad', () => {
     await page.goto('/');
     await appReady(page);
 
-    // iPad is above mobile breakpoint, sidebar behavior may differ
-    // This depends on your CSS breakpoints (768px mentioned in CLAUDE.md)
-    const sidebar = page.locator('#sidebar');
-    await expect(sidebar).toBeVisible();
+    // The sidebar is a drawer below 960px, so the chat has the whole width
+    await expect(page.locator('#sidebar')).not.toBeInViewport();
+    await page.click('#menu-btn');
+    await expect(page.locator('#sidebar')).toBeInViewport();
   });
 
   test('can send messages on iPad', async ({ page }) => {
@@ -307,9 +307,6 @@ test.describe('Mobile - iPad', () => {
       await streamBtn.dispatchEvent('click');
     }
 
-    // iPad is above mobile breakpoint (768px), so sidebar should be visible
-    // and new-chat-btn should be clickable without opening sidebar
-    await page.click('#new-chat-btn');
     await page.fill('#message-input', 'iPad test message');
     await page.click('#send-btn');
 

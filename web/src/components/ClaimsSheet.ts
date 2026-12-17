@@ -2,10 +2,11 @@
  * Every claim of one answer, problems first. Bottom sheet on mobile, popover
  * on desktop; a row scrolls to the claim in the answer and flashes it.
  */
-import { CLAIM_FLASH_MS, MOBILE_BREAKPOINT_PX } from '../config';
+import { CLAIM_FLASH_MS, MENU_GAP_PX, MOBILE_BREAKPOINT_PX } from '../config';
 import { useStore } from '../state/store';
 import type { ClaimAnnotation, ClaimVerdict, Message, Source } from '../types/api';
 import { createElement, prefersReducedMotion } from '../utils/dom';
+import { CLOSE_ICON, createIconButton } from '../utils/icons';
 import { attachSheetDismiss } from '../utils/sheet-gesture';
 import { closeClaimCard, plainQuote } from './ClaimCard';
 import { displayHost, getMessageAnnotations, getMessageGrounding } from './messages/annotations';
@@ -32,14 +33,20 @@ function citation(ann: ClaimAnnotation, sources: Source[] | null | undefined): s
 function row(ann: ClaimAnnotation, index: number, sources?: Source[] | null): HTMLButtonElement {
   const s = groundingStrings();
   const detail = ann.verdict === 'supported' ? citation(ann, sources) : (ann.reason ?? '');
-  // An inline row: the spaces between verdict, quote and detail show
-  return createElement('button', { type: 'button', class: 'claims-sheet__row', 'data-claim': String(index) }, [
+  const quote = createElement('span', { class: 'claims-sheet__quote' }, [plainQuote(ann.quote)]);
+  const note = detail ? createElement('span', { class: 'claims-sheet__detail' }, [detail]) : null;
+  // What the page says comes before what the answer got wrong
+  const correctionFirst = ann.verdict === 'contradicted' && note;
+  const parts = correctionFirst ? [note, quote] : [quote, note];
+  return createElement('button', {
+    type: 'button',
+    class: `claims-sheet__row${correctionFirst ? ' claims-sheet__row--corrected' : ''}`,
+    'data-claim': String(index),
+  }, [
     createElement('span', { class: `claims-sheet__verdict claims-sheet__verdict--${ann.verdict}` }, [
       s.verdictLabels[ann.verdict],
     ]),
-    ' ',
-    createElement('span', { class: 'claims-sheet__quote' }, [plainQuote(ann.quote)]),
-    ...(detail ? [' ', createElement('span', { class: 'claims-sheet__detail' }, [detail])] : []),
+    ...parts.flatMap((part) => (part ? [' ', part] : [])), // the spaces between them show
   ]);
 }
 
@@ -86,6 +93,7 @@ function openClaimsSheet(messageEl: HTMLElement): void {
     createElement('div', { class: 'claims-sheet__backdrop' }),
     createElement('div', { class: 'claims-sheet__panel' }, [
       mobile && createElement('div', { class: 'claims-sheet__grab' }),
+      createIconButton({ type: 'button', class: 'info-popup-close dialog-close claims-sheet__close', 'aria-label': 'Close' }, CLOSE_ICON),
       createElement('h4', { class: 'claims-sheet__title' }, [s.sheetTitle]),
       meta,
       createElement(
@@ -95,7 +103,9 @@ function openClaimsSheet(messageEl: HTMLElement): void {
       ),
     ])
   );
-  sheet.querySelector('.claims-sheet__backdrop')?.addEventListener('click', () => closeClaimsSheet(true));
+  for (const closer of sheet.querySelectorAll('.claims-sheet__backdrop, .claims-sheet__close')) {
+    closer.addEventListener('click', () => closeClaimsSheet(true));
+  }
   sheet.addEventListener('click', (e) => {
     const row = (e.target as Element).closest<HTMLElement>('.claims-sheet__row');
     if (!row) return;
@@ -108,12 +118,16 @@ function openClaimsSheet(messageEl: HTMLElement): void {
   if (mobile && panel) attachSheetDismiss(panel, () => closeClaimsSheet(true));
   opener = messageEl.querySelector<HTMLElement>('.grounding-footer');
   sheet.querySelector<HTMLElement>('.claims-sheet__row')?.focus();
-  const footerEl = messageEl.querySelector('.grounding-footer');
-  if (!mobile && footerEl && panel) {
-    const footer = footerEl.getBoundingClientRect();
-    panel.style.left = `${footer.left + window.scrollX}px`;
-    panel.style.top = `${Math.max(16, footer.top + window.scrollY - panel.offsetHeight - 8)}px`;
-  }
+  if (!mobile && opener && panel) placeByFooter(panel, opener);
+}
+
+/** Under the line it explains, so the answer stays readable; above it when there is no room. */
+function placeByFooter(panel: HTMLElement, footerEl: HTMLElement): void {
+  const footer = footerEl.getBoundingClientRect();
+  const below = footer.bottom + MENU_GAP_PX;
+  const fits = below + panel.offsetHeight + MENU_GAP_PX <= window.innerHeight;
+  panel.style.left = `${footer.left}px`;
+  panel.style.top = `${fits ? below : Math.max(MENU_GAP_PX, footer.top - panel.offsetHeight - MENU_GAP_PX)}px`;
 }
 
 export function initClaimsSheet(): void {

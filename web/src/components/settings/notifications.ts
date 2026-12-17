@@ -157,7 +157,7 @@ function whatsappGroup(): HTMLElement | null {
   const number = (): string => input.value.replace(/[\s()-]/g, '');
   const valid = (): boolean => !number() || PHONE_PATTERN.test(number());
   const showError = (): void => {
-    error.textContent = valid() ? '' : 'Include the country code, for example +420 777 123 456.';
+    error.textContent = valid() ? '' : 'Include the country code, for example +420\u00a0777\u00a0123\u00a0456.';
     input.setAttribute('aria-invalid', String(!valid()));
   };
   const save = rowButton('whatsapp-save', 'Save number', (button) => void send(button), 'primary');

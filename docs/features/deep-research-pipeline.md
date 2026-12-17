@@ -140,7 +140,7 @@ push says so (see [Cost](deep-research-ops.md#cost)).
   subagent stuck after its cut"), releases its slots, keeps its board pages and
   moves on; the thread finishes on its own. Before this an eval run waited the
   full 900 s for one blocked subagent.
-- **Finish now**: the progress panel's button calls
+- **Report what’s ready** (Finish now in the code): the progress panel's button calls
   `POST /api/conversations/<id>/chat/finish-now` with `{message_id}` (the
   turn's assistant message id, same body as Stop). The route writes a kv flag
   (namespace `deep_research_finish`, value = message id; cross-worker like

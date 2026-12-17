@@ -131,7 +131,7 @@ interface TodayParts {
 /** A day: its events, then its tasks. Today also has the Now line, what is overdue, and health. */
 function daySection(day: PlannerDay, nothing: string, shared: Agenda, today?: TodayParts): HTMLElement {
   const tasks: HTMLElement[] = [
-    ...(today?.overdue ?? []).map((task) => taskItem(task, task.due_date ? `Due ${shortDate(task.due_date)}` : 'Overdue', shared, true)),
+    ...(today?.overdue ?? []).map((task) => taskItem(task, task.due_date ? `Overdue · ${shortDate(task.due_date)}` : 'Overdue', shared, true)),
     ...day.tasks.map((task) => taskItem(task, dueOnDay(task, !!today), shared)),
   ];
   // Today and tomorrow can be planned whole; a later day in the chat
@@ -308,7 +308,7 @@ function taskItem(task: PlannerTask, due: string, { actions, reserved, canPlan }
       el('span', { class: 'planner-item-source' }, [
         !!task.project_name && el('span', { class: 'planner-item-project' }, [task.project_name]),
         !!due && el('span', { class: 'planner-item-due' }, [due]),
-        !!time && el('span', { class: 'planner-item-reserved', title: 'Reserved in your calendar' }, [time]),
+        !!time && el('span', { class: 'planner-item-reserved', title: 'Reserved in your calendar' }, [`Reserved ${time}`]),
       ]),
       canPlan && !time && planTaskButton(task, actions),
       copyButton(),

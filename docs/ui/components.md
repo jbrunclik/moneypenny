@@ -294,7 +294,7 @@ into the `#chat-header` mount in the app shell (above `#messages`):
   a back button, emoji/icon and their action button (Reset / New Lesson /
   Edit). The variant's legacy class (e.g. `.sports-program-header`) is kept
   on the mount as a styling/test hook.
-- Phones (<= 768px) also show the menu button and New chat
+- Below 960px (the sidebar is a drawer there) it also shows the menu button and New chat
   (`#header-new-chat-btn`) and drop the chips, which the More menu lists. A standing or
   program chat has no More menu: its chips and own actions stay, New chat goes.
 - `renderChatHeader(null)` (dashboards, new chat): hidden on desktop, the plain page

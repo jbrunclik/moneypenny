@@ -549,6 +549,12 @@ describe('Messages - addMessageToUI special messages', () => {
     expect(container.querySelector('.message-content')).toBeNull();
   });
 
+  it('a session start says which day it was', () => {
+    addMessageToUI({ ...createMessage('u1', '[System: session-start]'), created_at: '2026-01-15T09:00:00Z' }, container);
+    expect(container.querySelector('.trigger-label')?.textContent).toBe('Session started');
+    expect(container.querySelector('.trigger-time')?.textContent).toMatch(/15 Jan/);
+  });
+
   it('escapes user text, keeps line breaks and links URLs', () => {
     addMessageToUI(createMessage('u1', '<b>hi</b>\nsee https://example.com'), container);
     const content = container.querySelector('.message.user .message-content')!;

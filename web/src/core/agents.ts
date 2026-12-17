@@ -41,7 +41,7 @@ import { createWelcomeMessage } from '../components/WelcomeMessage';
 import { renderAgentsHeader } from './agent-header';
 import { updateConversationCost, updateAnonymousButtonState } from './toolbar';
 import { selectConversation } from './conversation';
-import { APP_NAME } from '../config';
+import { DEFAULT_CONVERSATION_TITLE } from '../types/api';
 
 const log = createLogger('agents');
 
@@ -301,7 +301,7 @@ export function leaveAgentsView(clearMessages: boolean = true): void {
     store.setCurrentConversation(null);
 
     // Reset the header title
-    updateChatTitle(APP_NAME);
+    updateChatTitle(DEFAULT_CONVERSATION_TITLE);
 
     // Clear stale UI state
     renderModelDropdown();

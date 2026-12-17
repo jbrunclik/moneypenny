@@ -13,9 +13,6 @@ import {
 } from '@/components/SidebarSelection';
 import type { Conversation } from '@/types/api';
 
-vi.mock('@/api/costs', () => ({
-  costs: { getMonthlyCost: vi.fn().mockResolvedValue({ formatted: '0 CZK' }) },
-}));
 const bulkDelete = vi.fn(() => Promise.resolve());
 const bulkMove = vi.fn(() => Promise.resolve());
 const leaveViews = { trash: vi.fn(), archive: vi.fn() };

@@ -119,6 +119,13 @@ export function createLibraryTabs(): HTMLElement {
     }
   };
   mark();
+  // Opening a disclosure grows the page: the section on screen may be another one
+  const container = document.getElementById('messages');
+  const onToggle = (): void => {
+    if (nav.isConnected) requestAnimationFrame(mark);
+    else container?.removeEventListener('toggle', onToggle, true);
+  };
+  container?.addEventListener('toggle', onToggle, true);
   onMessagesScroll(TABS_SCROLL_KEY, () => {
     if (nav.isConnected) mark();
     else offMessagesScroll(TABS_SCROLL_KEY);

@@ -22,10 +22,19 @@ test.describe('Chat - server error before any text', () => {
 
     await page.fill('#message-input', 'Hello there');
     await page.click('#send-btn');
+    const question = page.locator('.message.user');
+    const bar = page.locator('#chat-header');
 
     const retry = page.locator('.reply-failed button', { hasText: 'Retry' });
     await expect(retry).toBeVisible({ timeout: 3000 });
     await expect(page.locator('#send-btn.btn-stop')).toHaveCount(0);
+    // The question stays at the top, where it was while the reply was awaited
+    await expect
+      .poll(async () => {
+        const [q, b] = await Promise.all([question.boundingBox(), bar.boundingBox()]);
+        return q && b ? Math.round(q.y - (b.y + b.height)) : -1;
+      })
+      .toBeLessThan(40);
     await expect(page.locator('.toast', { hasText: 'incomplete' })).toHaveCount(0);
 
     await setMockResponse(page, 'Here is the answer');

@@ -42,6 +42,7 @@
 @import "./components/sidebar.css";
 @import "./components/input.css";
 @import "./components/lightbox.css";
+@import "./components/code-colors.css";
 @import "./components/info-popup.css";
 @import "./components/details.css";
 @import "./components/compaction-popup.css";

@@ -27,7 +27,7 @@ import { mountQuickActionsBar, unmountQuickActionsBar, openQuickActionsEditor } 
 import { createProgramsPage, type Program } from '../components/ProgramsPage';
 import { showNewProgramDialog, type NewProgram } from '../components/NewProgramDialog';
 import { createErrorLine, createLoadingLine, createPage } from '../components/PageParts';
-import { APP_NAME, PROGRAMS_CACHE_MS } from '../config';
+import { PROGRAMS_CACHE_MS } from '../config';
 import { setCurrentConversationForBlobs } from '../utils/thumbnail-blob-urls';
 import {
   ensureInputAreaVisible,
@@ -41,6 +41,7 @@ import { renderChatHeader } from '../components/ChatHeader';
 import { createWelcomeMessage } from '../components/WelcomeMessage';
 import { updateConversationCost, updateAnonymousButtonState } from './toolbar';
 import { renderProgramHeader, renderProgramsHeader } from './program-header';
+import { DEFAULT_CONVERSATION_TITLE } from '../types/api';
 
 const log = createLogger('programs');
 
@@ -290,7 +291,7 @@ function leave(config: ProgramAreaConfig): void {
   config.setActive(false);
   clearConversationHash();
   store.setCurrentConversation(null);
-  updateChatTitle(APP_NAME);
+  updateChatTitle(DEFAULT_CONVERSATION_TITLE);
   renderModelDropdown();
   void updateConversationCost(null);
   renderChatHeader(null);

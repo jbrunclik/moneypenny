@@ -56,8 +56,8 @@ function compactionDetails(status: ConversationCompactionResponse): HTMLElement[
   const verbatim = status.total_count - status.summarized_count;
   const passes = generationLabel(status);
   const lossNote = isDeep(status)
-    ? 'The oldest messages have been condensed several times, so early specifics are likely lost. ' +
-      'Moneypenny can still search them for exact details.'
+    ? 'The oldest messages have been condensed several times, so the summary may miss early details. ' +
+      'Moneypenny can still search the original messages.'
     : 'A summary keeps the gist, not every detail. Moneypenny can still search the ' +
       'summarized messages for exact details.';
   const summary = createElement('div', { class: 'compaction-summary markdown-body' });

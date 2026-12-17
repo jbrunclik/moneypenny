@@ -56,10 +56,10 @@ function contextFor(target: HTMLElement): CardContext | null {
 
 function sourceLine(ctx: CardContext): HTMLElement | null {
   if (!ctx.ann.source) return null;
-  const host = ctx.source ? displayHost(ctx.source.url) : `${ctx.ann.source}`;
+  const host = ctx.source ? displayHost(ctx.source.url) : groundingStrings().sourceNumber(ctx.ann.source);
   return createElement('span', { class: 'claim-card__source' }, [
-    createElement('sup', {}, [String(ctx.ann.source)]),
-    ` ${host}`,
+    ...(ctx.source ? [createElement('sup', {}, [String(ctx.ann.source)]), ' '] : []),
+    host,
   ]);
 }
 

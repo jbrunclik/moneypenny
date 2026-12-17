@@ -381,7 +381,9 @@
     }
 
     .job-runs-failed {
-        display: none;
+        display: block;
+        margin-left: 0;
+        font-size: var(--font-size-sm);
     }
 }
 

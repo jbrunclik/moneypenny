@@ -446,7 +446,6 @@ STREAM_CLEANUP_WAIT_DELAY_SECONDS = 1.0      # Delay before checking if message 
 
 - `GET /api/messages/<message_id>/cost` - Get cost for a single message
 - `GET /api/conversations/<conv_id>/cost` - Get total cost for a conversation
-- `GET /api/users/me/costs/monthly` - Get current month cost
 - `GET /api/users/me/costs/history?limit=12` - Monthly cost history, and this month day by day (`days`)
 
 ## See Also

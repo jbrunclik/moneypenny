@@ -30,7 +30,7 @@ import {
 import type { Conversation, Message, PlannerConversation, PlannerDashboard, Proposal } from '../types/api';
 import { createDashboardElement, createDashboardLoadingElement, type DashboardActions } from '../components/PlannerDashboard';
 import { createErrorLine } from '../components/PageParts';
-import { APP_NAME, PLANNER_DASHBOARD_CACHE_MS } from '../config';
+import { PLANNER_DASHBOARD_CACHE_MS } from '../config';
 import { setCurrentConversationForBlobs } from '../utils/thumbnail-blob-urls';
 import { getSyncManager } from '../sync/SyncManager';
 
@@ -47,6 +47,7 @@ import { createWelcomeMessage } from '../components/WelcomeMessage';
 import { askForTime, chooseOwner } from './planner-actions';
 import { renderPlannerHeader } from './planner-header';
 import { updateConversationCost, updateAnonymousButtonState } from './toolbar';
+import { DEFAULT_CONVERSATION_TITLE } from '../types/api';
 
 const log = createLogger('planner');
 
@@ -327,7 +328,7 @@ export function leavePlannerView(): void {
   store.setCurrentConversation(null);
 
   // Reset the header title
-  updateChatTitle(APP_NAME);
+  updateChatTitle(DEFAULT_CONVERSATION_TITLE);
 
   // Clear stale UI state from planner
   renderModelDropdown(); // Reset to default model display

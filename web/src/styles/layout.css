@@ -75,8 +75,9 @@
     flex-shrink: 0;
 }
 
-/* Desktop: an inset panel, level with the floating bar */
-@media (min-width: 769px) {
+/* Wide enough to stay beside the page: an inset panel, level with the
+   floating bar. Narrower (phones, upright tablets) it is a drawer. */
+@media (min-width: 960px) {
     .sidebar {
         margin: calc(env(safe-area-inset-top, 0px) + var(--header-inset)) 0 var(--header-inset)
             var(--header-inset);
@@ -216,11 +217,7 @@
    Mobile Responsiveness
    ============================================ */
 
-@media (max-width: 768px) {
-    :root {
-        --thread-top: calc(var(--header-bottom) + var(--space-4));
-    }
-
+@media (max-width: 959px) {
     .sidebar {
         position: fixed;
         left: 0;
@@ -235,6 +232,12 @@
 
     .sidebar.open {
         transform: translateX(0);
+    }
+}
+
+@media (max-width: 768px) {
+    :root {
+        --thread-top: calc(var(--header-bottom) + var(--space-4));
     }
 
     /* The bar and the composer float OVER the message list, so messages scroll
@@ -289,7 +292,7 @@
         right: 0;
         z-index: 5;
         padding: var(--space-3) var(--space-4);
-        padding-bottom: calc(var(--space-2) + env(safe-area-inset-bottom, 0));
+        padding-bottom: max(var(--space-3), env(safe-area-inset-bottom, 0px));
         /* Transparent bar with a soft fade so messages dissolve into the
            background at the very bottom. The blur lives ONLY on the pill
            (.input-container in glass.css) - one blur layer, not two. */
@@ -324,11 +327,6 @@
    views hide them, the welcome screen hides the toolbar), so :has() gates each
    inset on the chrome actually being shown - no dead gap when it isn't. */
 @media (min-width: 769px) {
-    /* Pages with their own heading show no bar, so nothing to dissolve under */
-    .main:has(.chat-header--page)::before {
-        display: none;
-    }
-
     /* Floating composer: a transparent bar with a soft upward fade so the
        column dissolves into the background behind the pill. The blur lives
        only on the pill (.input-container, glass.css) - one blur layer. */
@@ -378,22 +376,13 @@
         content: "";
         display: block;
         flex-shrink: 0;
-        /* Default top breathing room when no toolbar is shown (welcome). */
-        height: var(--space-6);
-    }
-
-    /* Bar shown: the spacer grows to clear it (the list gap is the rest). */
-    .main:has(.chat-header:not(.chat-header--page)) .messages::before {
+        /* Clears the bar (the list gap is the rest) */
         height: calc(var(--thread-top) - var(--space-4));
     }
 
     /* Scrolls TO an element land it where the first message rests (spacer +
        list gap) - below the toolbar, not under it (see the mobile rule). */
     .messages {
-        scroll-padding-top: calc(var(--space-6) + var(--space-4));
-    }
-
-    .main:has(.chat-header:not(.chat-header--page)) .messages {
         scroll-padding-top: var(--thread-top);
     }
 
@@ -412,4 +401,24 @@
     }
     /* NB: the scroll-to-bottom lift lives in buttons.css (imported after this
        file) so it wins the cascade over that button's base position. */
+}
+
+/* Beside a persistent sidebar, pages with their own heading show no bar: no
+   clearance for it and nothing to dissolve under */
+@media (min-width: 960px) {
+    .sidebar-overlay.visible {
+        display: none;
+    }
+
+    .main:has(.chat-header--page)::before {
+        display: none;
+    }
+
+    .main:has(.chat-header--page) .messages::before {
+        height: var(--space-6);
+    }
+
+    .main:has(.chat-header--page) .messages {
+        scroll-padding-top: calc(var(--space-6) + var(--space-4));
+    }
 }

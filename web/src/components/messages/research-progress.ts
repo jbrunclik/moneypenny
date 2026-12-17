@@ -123,7 +123,7 @@ function clock(ms: number): string {
 }
 
 function elapsedText(progress: ResearchProgress, now: number): string {
-  const of = progress.minutes ? ` · ~${progress.minutes} min` : '';
+  const of = progress.minutes ? ` of ~${progress.minutes} min` : '';
   return `${clock(now - progress.startedAt)}${of}`;
 }
 
@@ -137,7 +137,7 @@ function panelContent(progress: ResearchProgress, messageId: string, now: number
     ? `Writing the report${progress.sources ? ` from ${String(progress.sources)} sources` : ''}…`
     : 'Researching…';
   const finish = createElement('button', { type: 'button', class: 'research-progress__finish' }, [
-    finishing ? 'Finishing…' : 'Finish now',
+    finishing ? 'Finishing…' : 'Report what’s ready',
   ]);
   finish.disabled = finishing;
   return [

@@ -565,35 +565,6 @@ class TestCostOperations:
         total = test_database.get_conversation_cost(test_conversation.id)
         assert total == 0.0
 
-    def test_get_user_monthly_cost(
-        self,
-        test_database: Database,
-        test_user: User,
-        test_conversation: Conversation,
-    ) -> None:
-        """Should get monthly cost breakdown."""
-        msg = test_database.add_message(test_conversation.id, "assistant", "R1")
-        test_database.save_message_cost(
-            msg.id, test_conversation.id, test_user.id, "gemini-3-flash-preview", 100, 50, 0.05
-        )
-
-        now = datetime.now()
-        result = test_database.get_user_monthly_cost(test_user.id, now.year, now.month)
-
-        assert result["total_usd"] == pytest.approx(0.05)
-        assert result["message_count"] == 1
-        assert "gemini-3-flash-preview" in result["breakdown"]
-
-    def test_get_user_monthly_cost_invalid_month(
-        self, test_database: Database, test_user: User
-    ) -> None:
-        """Should raise ValueError for invalid month."""
-        with pytest.raises(ValueError, match="Month must be between"):
-            test_database.get_user_monthly_cost(test_user.id, 2024, 13)
-
-        with pytest.raises(ValueError, match="Month must be between"):
-            test_database.get_user_monthly_cost(test_user.id, 2024, 0)
-
     def test_get_user_cost_history(
         self,
         test_database: Database,

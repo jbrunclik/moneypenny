@@ -52,12 +52,12 @@ describe('research progress panel', () => {
     ]);
     renderResearchProgress(el, progress, { convId: 'c1', messageId: 'a1' }, START + 192_000);
     expect(lines()).toEqual(['✓ Ceny? 7 pages', '◷ Doba?', '⏱ Doklady? 1 page']);
-    expect(el.querySelector('.research-progress__elapsed')!.textContent).toBe('3:12 · ~5 min');
+    expect(el.querySelector('.research-progress__elapsed')!.textContent).toBe('3:12 of ~5 min');
     // One of three finished (done, failed, skipped and timed out all count)
     expect(el.querySelector<HTMLElement>('.research-progress__bar span')!.style.width).toBe('67%');
   });
 
-  it('keeps the same Finish now button across progress updates', () => {
+  it('keeps the same early-report button across progress updates', () => {
     // The panel refreshes on every event; a recreated button loses a click
     // that lands on the old node (WebKit E2E flake, run 42424240288)
     const el = bubble();
@@ -94,7 +94,7 @@ describe('research progress panel', () => {
     expect(el.querySelector('.research-progress__label')!.textContent).toBe('Shared findings');
   });
 
-  it('Finish now asks the server and shows Finishing…', async () => {
+  it('asking for the report early asks the server and shows Finishing…', async () => {
     const el = bubble();
     const progress = run([PLAN]);
     renderResearchProgress(el, progress, { convId: 'c1', messageId: 'a1' }, START);
@@ -107,7 +107,7 @@ describe('research progress panel', () => {
     expect(button.textContent).toBe('Finishing…');
   });
 
-  it('writing hides Finish now and says so', () => {
+  it('writing hides the early-report button and says so', () => {
     const el = bubble();
     renderResearchProgress(el, run([PLAN, { type: 'research_sources', count: 12 }, { type: 'research_writing' }]), { convId: 'c1', messageId: 'a1' }, START);
     expect(el.querySelector('.research-progress__finish')).toBeNull();

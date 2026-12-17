@@ -19,7 +19,6 @@ import { renderModelDropdown } from '../components/ModelSelector';
 import { createLoadingLine, createPage } from '../components/PageParts';
 import { closeSidebar, setActiveConversation } from '../components/Sidebar';
 import { createWelcomeMessage } from '../components/WelcomeMessage';
-import { APP_NAME } from '../config';
 import { clearConversationHash, setStorageHash } from '../router/deeplink';
 import { useStore } from '../state/store';
 import { getElementById } from '../utils/dom';
@@ -28,6 +27,7 @@ import { createLogger } from '../utils/logger';
 import { setCurrentConversationForBlobs } from '../utils/thumbnail-blob-urls';
 import { documentActions, memoryActions } from './knowledge';
 import { updateAnonymousButtonState, updateConversationCost } from './toolbar';
+import { DEFAULT_CONVERSATION_TITLE } from '../types/api';
 
 const log = createLogger('library');
 
@@ -131,7 +131,7 @@ export function leaveLibraryView(clearMessages: boolean = true): void {
   if (!clearMessages) return;
   clearConversationHash();
   store.setCurrentConversation(null);
-  updateChatTitle(APP_NAME);
+  updateChatTitle(DEFAULT_CONVERSATION_TITLE);
   renderModelDropdown();
   void updateConversationCost(null);
   renderChatHeader(null);

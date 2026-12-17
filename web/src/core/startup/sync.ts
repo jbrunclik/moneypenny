@@ -6,7 +6,6 @@ import { renderChatHeader } from '../../components/ChatHeader';
 import { renderConversationsList, loadArchivedConversations } from '../../components/Sidebar';
 import { renderMessages, updateChatTitle } from '../../components/messages';
 import { toast } from '../../components/Toast';
-import { APP_NAME } from '../../config';
 import { clearConversationHash, pushEmptyHash } from '../../router/deeplink';
 import { useStore } from '../../state/store';
 import { initSyncManager, getSyncManager } from '../../sync/SyncManager';
@@ -18,6 +17,7 @@ import { mergeExternalChanges } from '../remote-merge';
 import { attemptRecovery, cancelRecovery, hasPendingRecovery } from '../stream-recovery';
 import { updateConversationCost } from '../toolbar';
 import { loadTrashedConversations } from '../trash';
+import { DEFAULT_CONVERSATION_TITLE } from '../../types/api';
 
 const log = createLogger('init');
 
@@ -29,7 +29,7 @@ const log = createLogger('init');
 function onCurrentConversationDeleted(): void {
   useStore.getState().setCurrentConversation(null);
   renderMessages([]);
-  updateChatTitle(APP_NAME);
+  updateChatTitle(DEFAULT_CONVERSATION_TITLE);
   // The deleted chat's header controls and cost chip go too (as for a
   // delete on this device - removeConversationFromUI)
   renderChatHeader(null);

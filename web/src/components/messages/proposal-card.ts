@@ -117,6 +117,13 @@ function details(proposal: Proposal): HTMLElement | null {
   );
 }
 
+/** What the one option does, when it says so: where the change goes and what stays. */
+function effectNote(proposal: Proposal): HTMLElement | null {
+  const [option, ...others] = proposal.options;
+  if (!option?.description || others.length) return null;
+  return createElement('p', { class: 'proposal-card__scope' }, [option.description]);
+}
+
 function buttons(proposal: Proposal): HTMLElement {
   // A question's options are equals (no default), and a reply in the user's
   // own words is its way out - no Not now
@@ -192,7 +199,7 @@ export function renderProposalCard(proposal: Proposal, options: { live?: boolean
       createElement('span', { class: 'proposal-card__summary' }, [proposal.summary]),
     ]),
     ...(setupChange(proposal) ?? []),
-    ...[details(proposal)].filter((n): n is HTMLElement => n !== null),
+    ...[details(proposal), effectNote(proposal)].filter((n): n is HTMLElement => n !== null),
     buttons(proposal)
   );
   return card;

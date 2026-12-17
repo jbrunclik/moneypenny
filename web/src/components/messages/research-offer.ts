@@ -120,7 +120,7 @@ function editor(plan: ResearchPlan): HTMLElement[] {
     createElement('ol', { class: 'research-offer__items' }, plan.sub_questions.map(item)),
     button('research-offer__add', '+ Add a question or topic'),
     createElement('div', { class: 'proposal-card__actions research-offer__actions' }, [
-      button('btn btn-primary btn-sm research-offer__start', 'Start'),
+      button('btn btn-primary btn-sm research-offer__start', 'Start research'),
       button('btn btn-secondary btn-sm proposal-card__decline', DECLINE_LABEL, { 'data-proposal-decline': '' }),
     ]),
   ];
@@ -226,7 +226,7 @@ function stopCountdown(card: HTMLElement): void {
   card.querySelector('.research-offer__countdown')?.remove();
   card.querySelector('.research-offer__edit')?.remove();
   const startButton = card.querySelector('.research-offer__start');
-  if (startButton) startButton.textContent = 'Start';
+  if (startButton) startButton.textContent = 'Start research';
 }
 
 /** The user sent a message: it answers or expires the cards, so no

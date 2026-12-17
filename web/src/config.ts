@@ -252,6 +252,9 @@ export const GOOGLE_SCRIPT_TIMEOUT_MS = 10_000;
 /** Mobile breakpoint width - matches CSS media queries in layout.css */
 export const MOBILE_BREAKPOINT_PX = 768;
 
+/** Below this the sidebar is a drawer - matches --page-left in variables.css and layout.css */
+export const SIDEBAR_DRAWER_BELOW_PX = 960;
+
 /** Space between a desktop menu and the button that opened it, and to the window's edges. */
 export const MENU_GAP_PX = 8;
 

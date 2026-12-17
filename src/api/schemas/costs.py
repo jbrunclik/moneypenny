@@ -52,29 +52,6 @@ class MessageCostResponse(ResponseModel):
     image_generation_cost_formatted: str | None = None
 
 
-class ModelCostBreakdown(ResponseModel):
-    """Cost breakdown by model."""
-
-    total: float
-    total_usd: float
-    message_count: int
-    formatted: str
-
-
-class MonthlyCostResponse(ResponseModel):
-    """Monthly cost for a user."""
-
-    user_id: str
-    year: int
-    month: int
-    total_usd: float
-    total: float = Field(..., description="Total in display currency")
-    currency: str
-    formatted: str
-    message_count: int
-    breakdown: dict[str, ModelCostBreakdown]
-
-
 class MonthCostEntry(ResponseModel):
     """Single month in cost history."""
 
@@ -103,18 +80,6 @@ class CostHistoryResponse(ResponseModel):
         ..., description="This month's days with a cost, newest first (chats and agent runs)"
     )
     history: list[MonthCostEntry]
-
-
-class MonthlyCostQuery(QueryModel):
-    """Query for GET /api/users/me/costs/monthly; a missing or 0 value means this year/month."""
-
-    year: int | None = Field(default=None, ge=0, le=9998)
-    month: int | None = Field(default=None, description="1-12")
-
-    @field_validator("year", "month", mode="before")
-    @classmethod
-    def _parse(cls, value: Any) -> Any:
-        return parse_int(value, None)
 
 
 class CostHistoryQuery(QueryModel):

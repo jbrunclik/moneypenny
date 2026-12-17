@@ -29,7 +29,7 @@ export function showNewProjectDialog(create: (name: string) => Promise<string | 
       createElement('span', { class: 'field-label' }, ['Project name']),
       input,
       error,
-      createElement('span', { class: 'field-hint' }, ['Its chats share instructions, memories and documents.']),
+      createElement('span', { class: 'field-hint' }, ['Its chats use the same instructions, memories and documents. Only you see it until you share it.']),
     ]),
   ]);
   form.noValidate = true;

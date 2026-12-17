@@ -85,7 +85,7 @@ function credentialsForm(): HTMLFormElement {
       { id: 'garmin-password', label: 'Garmin password', type: 'password', autocomplete: 'current-password' },
     ],
     note: 'Your password is used to sign in once and is never stored.',
-    submitLabel: 'Connect Garmin',
+    submitLabel: useStore.getState().integrationStatuses.garmin?.needs_reconnect ? 'Reconnect Garmin' : 'Connect Garmin',
     busyLabel: 'Connecting…',
     missing: 'Enter both your email and your password.',
     failed: 'Couldn’t connect to Garmin. Check your email and password.',

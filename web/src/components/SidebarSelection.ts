@@ -45,6 +45,7 @@ export function renderSelectionChrome(): void {
   document.getElementById('sidebar')?.classList.toggle('selecting', state.isSelecting);
   document.getElementById('selection-bar')?.classList.toggle('hidden', !state.isSelecting);
   document.getElementById('selection-footer')?.classList.toggle('hidden', !state.isSelecting);
+  document.querySelector('.sidebar-nav')?.toggleAttribute('inert', state.isSelecting);
   if (!state.isSelecting) return;
 
   const count = selectedCount(state);

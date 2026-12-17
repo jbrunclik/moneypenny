@@ -143,68 +143,6 @@ class TestGetMessageCost:
         assert response.status_code == 401
 
 
-class TestGetMonthlyCost:
-    """Tests for GET /api/users/me/costs/monthly endpoint."""
-
-    def test_returns_current_month_cost(
-        self,
-        client: FlaskClient,
-        auth_headers: dict[str, str],
-        test_conversation: Conversation,
-        test_database: Database,
-        test_user: User,
-    ) -> None:
-        """Should return cost for current month."""
-        msg = test_database.add_message(test_conversation.id, "assistant", "R1")
-        test_database.save_message_cost(
-            msg.id, test_conversation.id, test_user.id, "gemini-3-flash-preview", 100, 50, 0.05
-        )
-
-        response = client.get(
-            "/api/users/me/costs/monthly",
-            headers=auth_headers,
-        )
-
-        assert response.status_code == 200
-        data = json.loads(response.data)
-        assert "total_usd" in data
-        assert "message_count" in data
-        assert data["total_usd"] >= 0.05
-        assert data["message_count"] >= 1
-
-    def test_returns_zero_for_no_data(
-        self, client: FlaskClient, auth_headers: dict[str, str]
-    ) -> None:
-        """Should return 0 when no cost data exists."""
-        response = client.get(
-            "/api/users/me/costs/monthly",
-            headers=auth_headers,
-        )
-
-        assert response.status_code == 200
-        data = json.loads(response.data)
-        assert data["total_usd"] == 0.0
-        assert data["message_count"] == 0
-
-    def test_accepts_year_month_params(
-        self, client: FlaskClient, auth_headers: dict[str, str]
-    ) -> None:
-        """Should accept year and month query parameters."""
-        now = datetime.now()
-
-        response = client.get(
-            f"/api/users/me/costs/monthly?year={now.year}&month={now.month}",
-            headers=auth_headers,
-        )
-
-        assert response.status_code == 200
-
-    def test_requires_auth(self, client: FlaskClient) -> None:
-        """Should return 401 without authentication."""
-        response = client.get("/api/users/me/costs/monthly")
-        assert response.status_code == 401
-
-
 class TestGetCostHistory:
     """Tests for GET /api/users/me/costs/history endpoint."""
 

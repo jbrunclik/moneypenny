@@ -55,14 +55,14 @@ function menu(memory: Memory, actions: MemoryActions, replace: (next: Memory) =>
     try {
       await actions.setProtected(memory.id, !isProtected);
       replace({ ...memory, protected: !isProtected });
-      toast.success(isProtected ? 'Protection removed.' : 'Memory protected. Only you can delete it.');
+      toast.success(isProtected ? 'It can be cleaned up automatically again.' : 'Kept. Only you can delete it.');
     } catch {
       toast.error('Couldn’t change this memory. Try again.');
     }
   };
   const previous = memory.previous_content;
   return [
-    { label: isProtected ? 'Remove protection' : 'Protect', icon: isProtected ? UNLOCK_ICON : LOCK_ICON, onSelect: () => void toggle() },
+    { label: isProtected ? 'Allow automatic clean-up' : 'Keep from automatic clean-up', icon: isProtected ? UNLOCK_ICON : LOCK_ICON, onSelect: () => void toggle() },
     ...(previous
       ? [{ label: 'Show previous version', icon: HISTORY_ICON, onSelect: () => showPrevious(memory, previous, actions, replace) }]
       : []),

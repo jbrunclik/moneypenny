@@ -46,7 +46,7 @@ import { leavePlannerView, navigateToPlanner } from '@/core/planner';
 import { mergeExternalChanges } from '@/core/remote-merge';
 import { updateConversationCost } from '@/core/toolbar';
 import { loadTrashedConversations } from '@/core/trash';
-import { APP_NAME } from '@/config';
+import { DEFAULT_CONVERSATION_TITLE } from '@/types/api';
 import { useStore } from '@/state/store';
 import type { Conversation } from '@/types/api';
 
@@ -90,7 +90,7 @@ describe('sync callbacks', () => {
     callbacks().onCurrentConversationDeleted();
     expect(useStore.getState().currentConversation).toBeNull();
     expect(renderMessages).toHaveBeenCalledWith([]);
-    expect(updateChatTitle).toHaveBeenCalledWith(APP_NAME);
+    expect(updateChatTitle).toHaveBeenCalledWith(DEFAULT_CONVERSATION_TITLE);
     expect(renderChatHeader).toHaveBeenCalledWith(null);
     expect(updateConversationCost).toHaveBeenCalledWith(null);
     expect(clearConversationHash).toHaveBeenCalled();

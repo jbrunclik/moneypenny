@@ -6,7 +6,6 @@ import {
   type ConversationCostResponse,
   type ConversationCompactionResponse,
   type MessageCostResponse,
-  type MonthlyCostResponse,
 } from '../types/api';
 import { requestWithRetry } from './http';
 
@@ -20,14 +19,6 @@ export const costs = {
     return requestWithRetry<ConversationCompactionResponse>(
       `/api/conversations/${conversationId}/compaction`
     );
-  },
-
-  async getMonthlyCost(year?: number, month?: number): Promise<MonthlyCostResponse> {
-    const params = new URLSearchParams();
-    if (year) params.set('year', year.toString());
-    if (month) params.set('month', month.toString());
-    const query = params.toString();
-    return requestWithRetry<MonthlyCostResponse>(`/api/users/me/costs/monthly${query ? `?${query}` : ''}`);
   },
 
   async getCostHistory(limit?: number): Promise<CostHistoryResponse> {

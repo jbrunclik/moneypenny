@@ -22,10 +22,10 @@ describe('createMessageActions', () => {
 
     expect(buttons(actions)).toEqual([
       'message-copy-btn',
+      'message-sources-btn',
       'message-actions-overflow',
       'message-regenerate-btn',
       'message-continue-btn',
-      'message-sources-btn',
       'message-imagegen-btn',
       'message-cost-btn',
       'message-speak-btn',

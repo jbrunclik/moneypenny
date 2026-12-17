@@ -34,7 +34,6 @@ import { getElementById } from '../utils/dom';
 import { clearConversationHash, setProjectHash } from '../router/deeplink';
 import { setCurrentConversationForBlobs } from '../utils/thumbnail-blob-urls';
 import { updateAnonymousButtonState, updateConversationCost } from './toolbar';
-import { APP_NAME } from '../config';
 import type { BulkTrashRequest, Conversation, Person, Project, ProjectDetail } from '../types/api';
 import { openShareSheet } from '../components/ShareSheet';
 import type { ProjectChats, ProjectPageActions } from '../components/ProjectPage';
@@ -44,6 +43,7 @@ import { openProjectPicker } from '../components/ProjectPicker';
 import { renderSelectionChrome } from '../components/SidebarSelection';
 import { buildBulkTrashRequest } from '../state/slices/selection';
 import { isTempConversation, projectDraftKey } from '../utils/conversation-id';
+import { DEFAULT_CONVERSATION_TITLE } from '../types/api';
 
 const log = createLogger('projects');
 
@@ -259,7 +259,7 @@ export function leaveProjectView(clearMessages: boolean = true): void {
   clearMessageInput();
   clearConversationHash();
   store.setCurrentConversation(null);
-  updateChatTitle(APP_NAME);
+  updateChatTitle(DEFAULT_CONVERSATION_TITLE);
   renderModelDropdown();
   void updateConversationCost(null);
   renderChatHeader(null);

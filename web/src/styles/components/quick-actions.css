@@ -46,6 +46,9 @@
     min-width: 0;
     overflow-x: auto;
     scrollbar-width: none;
+    /* More actions fade out at the edge; the last one scrolls clear of it */
+    padding-right: var(--space-4);
+    mask-image: linear-gradient(to right, black calc(100% - var(--space-4)), transparent);
 }
 
 .quick-actions-scroller::-webkit-scrollbar {
@@ -217,6 +220,10 @@
    The editor (QuickActionsEditor.ts, in components/Dialog.ts)
    ---------------------------------------- */
 
+.field-hint + .qa-editor-list {
+    margin-top: var(--space-3);
+}
+
 .qa-editor-row {
     padding: var(--space-1) 0;
 }
@@ -274,6 +281,14 @@
 .qa-move {
     display: flex;
     flex-shrink: 0;
+}
+
+@media (pointer: coarse) {
+    .qa-move .btn-icon,
+    .qa-detail-field-remove {
+        min-width: 44px;
+        min-height: 44px;
+    }
 }
 
 .qa-move .btn-icon:disabled {

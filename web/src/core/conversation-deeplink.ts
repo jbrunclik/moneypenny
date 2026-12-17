@@ -23,7 +23,6 @@ import {
   getLanguageProgramFromHash,
 } from '../router/deeplink';
 import type { ConversationDetailResponse } from '../types/api';
-import { APP_NAME } from '../config';
 import {
   getPendingConversationId,
   selectConversation,
@@ -40,6 +39,7 @@ import { leaveSportsView, navigateToSportsProgram, navigateToSports } from './sp
 import { leaveLanguageView, navigateToLanguageProgram, navigateToLanguage } from './language';
 import { leaveAgentsView, navigateToAgents } from './agents';
 import { leaveProjectView, navigateToProject } from './projects';
+import { DEFAULT_CONVERSATION_TITLE } from '../types/api';
 
 const log = createLogger('conversation');
 
@@ -242,7 +242,7 @@ function showHomeFromHash(store: ReturnType<typeof useStore.getState>): void {
   if (currentConv && !store.getActiveRequest(currentConv.id)) {
     store.setCurrentConversation(null);
     renderMessages([]);
-    updateChatTitle(APP_NAME);
+    updateChatTitle(DEFAULT_CONVERSATION_TITLE);
     setActiveConversation('');
     renderConversationsList();
     if (shouldAutoFocusInput()) {

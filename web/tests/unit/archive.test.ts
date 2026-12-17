@@ -39,7 +39,7 @@ vi.mock('@/router/deeplink', () => hash);
 vi.mock('@/sync/SyncManager', () => ({ getSyncManager: () => ({ noteLocalChange }) }));
 
 import { archiveConversation, leaveArchiveView, navigateToArchive, unarchiveConversation } from '@/core/archive';
-import { APP_NAME } from '@/config';
+import { DEFAULT_CONVERSATION_TITLE } from '@/types/api';
 import { useStore } from '@/state/store';
 import type { Conversation } from '@/types/api';
 
@@ -124,7 +124,7 @@ describe('archiveConversation', () => {
 
     expect(useStore.getState().currentConversation).toBeNull();
     expect(view.renderMessages).toHaveBeenCalledWith([]);
-    expect(view.updateChatTitle).toHaveBeenCalledWith(APP_NAME);
+    expect(view.updateChatTitle).toHaveBeenCalledWith(DEFAULT_CONVERSATION_TITLE);
     expect(view.renderChatHeader).toHaveBeenCalledWith(null);
     expect(hash.clearConversationHash).toHaveBeenCalled();
   });

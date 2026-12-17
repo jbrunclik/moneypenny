@@ -384,7 +384,6 @@ export type ConversationCompactionResponse = Schemas['ConversationCompactionResp
 
 export type ConversationFactsResponse = Schemas['ConversationFactsResponse'];
 
-export type MonthlyCostResponse = Schemas['MonthlyCostResponse'];
 
 export type CostHistoryResponse = Schemas['CostHistoryResponse'];
 

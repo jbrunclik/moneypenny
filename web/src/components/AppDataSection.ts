@@ -3,6 +3,7 @@
  * owner, its entries loaded when it opens. Deleting here can't be undone, so
  * both deletes ask first.
  */
+import { useStore } from '../state/store';
 import { createElement } from '../utils/dom';
 import { DELETE_ICON, MORE_ICON, createIconButton } from '../utils/icons';
 import { createJsonBlock } from '../utils/json-highlight';
@@ -50,9 +51,24 @@ function entryRow(entry: KVKeysResponse['keys'][number], onDelete: (row: HTMLEle
   return row;
 }
 
+const PLACE_NAMES: Record<string, string> = {
+  sports: 'Sports programs',
+  language: 'Language programs',
+  planner_usual_owner: 'Who usually takes care of a calendar',
+};
+
+/** What keeps the entries, in words; a namespace the app does not know is shown as it is. */
+function namespaceName(namespace: string): string {
+  const agentId = namespace.startsWith('agent:') ? namespace.slice('agent:'.length) : null;
+  if (agentId === null) return PLACE_NAMES[namespace] ?? namespace;
+  const title = useStore.getState().conversations.find((c) => c.id === agentId)?.title;
+  return title ? `Agent: ${title}` : 'Agent';
+}
+
 function groupRow(namespace: string, count: number, actions: AppDataActions, onGone: () => void): HTMLElement {
+  const name = namespaceName(namespace);
   const content = createElement('div', { class: 'app-data-entries' });
-  const disclosure = createDisclosure([createElement('span', { class: 'app-data-name' }, [namespace])], [content], { detail: entryCount(count) });
+  const disclosure = createDisclosure([createElement('span', { class: 'app-data-name', title: namespace }, [name])], [content], { detail: entryCount(count) });
   const detail = disclosure.querySelector('.disclosure-detail');
 
   const deleteEntry = async (key: string, row: HTMLElement): Promise<void> => {
@@ -94,7 +110,7 @@ function groupRow(namespace: string, count: number, actions: AppDataActions, onG
   const clear = async (): Promise<void> => {
     const confirmed = await showConfirm({
       title: 'Delete all entries?',
-      subject: namespace,
+      subject: name,
       message: ' will lose everything it keeps here, for good.',
       confirmLabel: 'Delete all',
       danger: true,
@@ -109,9 +125,9 @@ function groupRow(namespace: string, count: number, actions: AppDataActions, onG
     toast.success('Entries deleted.');
     onGone();
   };
-  const more = createIconButton({ type: 'button', class: 'btn-icon app-data-more', title: 'More', 'aria-label': `More actions for ${namespace}`, 'aria-haspopup': 'menu' }, MORE_ICON);
+  const more = createIconButton({ type: 'button', class: 'btn-icon app-data-more', title: 'More', 'aria-label': `More actions for ${name}`, 'aria-haspopup': 'menu' }, MORE_ICON);
   more.addEventListener('click', () => {
-    showActionSheet(namespace, [{ label: 'Delete all entries', icon: DELETE_ICON, danger: true, onSelect: () => void clear() }], { anchor: more });
+    showActionSheet(name, [{ label: 'Delete all entries', icon: DELETE_ICON, danger: true, onSelect: () => void clear() }], { anchor: more });
   });
   return createElement('li', { class: 'page-row app-data-group' }, [disclosure, more]);
 }

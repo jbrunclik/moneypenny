@@ -13,7 +13,7 @@
                 env(safe-area-inset-bottom, 0px) + var(--space-4)
             )
     );
-    left: 50%;
+    left: calc(50% + var(--page-left) / 2);
     transform: translateX(-50%);
     z-index: var(--z-toast);
     display: flex;
@@ -21,7 +21,7 @@
     align-items: center;
     gap: var(--space-2);
     pointer-events: none;
-    max-width: calc(100vw - 32px);
+    max-width: calc(100vw - var(--page-left) - 32px);
 }
 
 .toast {

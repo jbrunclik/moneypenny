@@ -176,7 +176,7 @@ def seed_proposal() -> tuple[dict[str, Any], int]:
         "ends": "then done",
     }
     kind, summary, label = "schedule_item", 'Reminder: "Call the plumber"', "Set it up"
-    details = {"When": "Fri 13 Nov 2099 08:00 (Europe/Prague)", "Ends": "then done"}
+    details = {"When": "Fri 13 Nov 2099 08:00 (Europe/Prague)", "Repeat": "Once"}
     if blocks := (request.get_json(silent=True) or {}).get("time_blocks"):
         conv = g.db.get_or_create_planner_conversation(user.id)
         g.db.add_message(conv.id, MessageRole.USER, "Plan tomorrow")

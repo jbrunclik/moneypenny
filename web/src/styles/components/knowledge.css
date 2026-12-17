@@ -238,3 +238,13 @@
         padding-left: 0;
     }
 }
+
+/* Two actions side by side, each with a finger's room */
+@media (pointer: coarse) {
+    .knowledge-download,
+    .knowledge-more,
+    .app-data-more {
+        min-width: 44px;
+        min-height: 44px;
+    }
+}

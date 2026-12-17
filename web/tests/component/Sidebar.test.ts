@@ -18,13 +18,6 @@ import {
 } from '@/components/Sidebar';
 import type { Conversation, Project, User } from '@/types/api';
 
-// Mock the costs API
-vi.mock('@/api/costs', () => ({
-  costs: {
-    getMonthlyCost: vi.fn().mockResolvedValue({ formatted: '10.50 CZK' }),
-  },
-}));
-
 // Helper to create mock conversation
 function createConversation(id: string, title: string): Conversation {
   return {
@@ -391,7 +384,7 @@ describe('Sidebar', () => {
       expect(archiveItem?.querySelector('.archive-count')?.textContent).toBe('2');
     });
 
-    it('hides archive entry when totalCount is 0 and no archived conversations', () => {
+    it('keeps the archive entry without a count when nothing is archived', () => {
       useStore.setState({
         user: createUser(),
         conversations: [createConversation('1', 'Active Chat')],
@@ -408,7 +401,7 @@ describe('Sidebar', () => {
       renderConversationsList();
 
       const archiveItem = document.querySelector('.user-menu-archive');
-      expect(archiveItem?.classList.contains('hidden')).toBe(true);
+      expect(archiveItem?.textContent?.trim()).toBe('Archive');
     });
 
     it('re-renders the trash entry badge on list render (after a delete)', () => {
@@ -419,14 +412,13 @@ describe('Sidebar', () => {
         trashPagination: { nextCursor: null, hasMore: false, totalCount: 0, isLoadingMore: false },
       });
       renderUserInfo();
-      expect(document.querySelector('.user-menu-trash')?.classList.contains('hidden')).toBe(true);
+      expect(document.querySelector('.trash-count')?.textContent).toBe('');
 
       // A delete adds the row to the trash store, then re-renders the list only
       useStore.getState().addTrashedConversation(createConversation('2', 'Deleted'));
       renderConversationsList();
 
       const trashItem = document.querySelector('.user-menu-trash');
-      expect(trashItem?.classList.contains('hidden')).toBe(false);
       expect(trashItem?.querySelector('.trash-count')?.textContent).toBe('1');
     });
 
@@ -443,7 +435,7 @@ describe('Sidebar', () => {
       useStore.setState({ conversations: [] });
       renderConversationsList();
 
-      expect(document.querySelector('.user-menu-trash')?.classList.contains('hidden')).toBe(false);
+      expect(document.querySelector('.trash-count')?.textContent).toBe('1');
     });
 
     it('renders archive view with back button and items when isArchiveView is true', () => {
@@ -632,12 +624,12 @@ describe('Sidebar', () => {
       expect(logoutBtn).not.toBeNull();
     });
 
-    it('renders monthly cost chip and user menu items', () => {
+    it('renders the user menu items and no spending', () => {
       useStore.setState({ user: createUser() });
 
       renderUserInfo();
 
-      expect(document.getElementById('monthly-cost')).not.toBeNull();
+      expect(document.getElementById('user-menu-btn')?.textContent).not.toMatch(/\d/);
       expect(document.getElementById('user-menu-btn')).not.toBeNull();
       expect(document.getElementById('settings-btn')).not.toBeNull();
       expect(document.getElementById('cost-history-btn')).not.toBeNull();

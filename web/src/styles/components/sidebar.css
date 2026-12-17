@@ -558,14 +558,6 @@
     background-color: var(--bg-hover);
 }
 
-.user-cost {
-    margin-left: auto;
-    flex-shrink: 0;
-    font-size: var(--font-size-xs);
-    color: var(--text-muted);
-    font-variant-numeric: tabular-nums;
-}
-
 .user-menu {
     position: absolute;
     bottom: calc(100% + var(--space-2));
@@ -579,6 +571,15 @@
     z-index: var(--z-dropdown);
     display: flex;
     flex-direction: column;
+    max-height: calc(var(--app-vh, 100vh) - 120px);
+    overflow-y: auto;
+}
+
+.user-menu-divider {
+    flex-shrink: 0;
+    margin: var(--space-1) var(--space-2-5);
+    border: none;
+    border-top: 1px solid var(--border);
 }
 
 .user-menu.hidden {
@@ -591,6 +592,8 @@
 
 .user-menu-item {
     display: flex;
+    flex-shrink: 0;
+    min-height: 36px;
     align-items: center;
     gap: var(--space-2-5);
     padding: var(--space-2) var(--space-2-5);
@@ -620,6 +623,13 @@
 
 .user-menu-item .archive-count {
     margin-left: auto;
+}
+
+@media (pointer: coarse) {
+    .user-menu-item {
+        min-height: 44px;
+        font-size: var(--font-size-base);
+    }
 }
 
 .user-menu-item-danger:hover {
@@ -751,10 +761,6 @@
     .search-container {
         flex-basis: 44px;
     }
-
-    .search-input {
-        min-height: 44px;
-    }
 }
 
 .search-input-wrapper {
@@ -794,6 +800,13 @@
         border-color var(--transition-fast),
         box-shadow var(--transition-fast),
         background-color var(--transition-fast);
+}
+
+@media (pointer: coarse) {
+    .search-input {
+        min-height: 44px;
+        font-size: var(--font-size-md);
+    }
 }
 
 .search-input::placeholder {
@@ -905,9 +918,10 @@
     line-height: 1.4;
 }
 
-.search-result-snippet mark {
+.search-result-item mark {
     background-color: var(--accent-muted);
-    color: var(--accent-hover);
+    color: var(--accent-text);
+    font-weight: 600;
     border-radius: 2px;
     padding: 0 2px;
 }
@@ -1101,8 +1115,9 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-2);
-    padding: var(--space-3);
-    border-bottom: 1px solid var(--border);
+    /* As high as the header it stands in for: the chats stay where they were */
+    min-height: 52px;
+    padding: 0 var(--space-2);
     flex-shrink: 0;
 }
 
@@ -1142,10 +1157,13 @@
 
 .sidebar.selecting .sidebar-header,
 .sidebar.selecting .sidebar-footer,
-.sidebar.selecting .sidebar-nav,
 .sidebar.selecting .conversation-actions,
 .sidebar.selecting .conversation-actions-swipe {
     display: none;
+}
+
+.sidebar.selecting .sidebar-nav {
+    opacity: 0.4;
 }
 
 /* No button takes the timestamp's place while selecting */

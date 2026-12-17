@@ -11,7 +11,6 @@ vi.mock('@/api/costs', () => ({ costs: {} }));
 vi.mock('@/components/Toast', () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() },
 }));
-vi.mock('@/components/Sidebar', () => ({ updateMonthlyCost: vi.fn() }));
 vi.mock('@/components/SpendBanner', () => ({ refreshSpendWarning: vi.fn() }));
 vi.mock('@/components/CompactionIndicator', () => ({ updateCompactionIndicator: vi.fn() }));
 vi.mock('@/components/FactsIndicator', () => ({ updateFactsIndicator: vi.fn() }));

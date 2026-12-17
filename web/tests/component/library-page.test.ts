@@ -141,14 +141,14 @@ describe('memories', () => {
     expect(text(mount(data()), '.memory-section .knowledge-empty')).toBe('What matters from your chats is remembered here.');
   });
 
-  it('Protect marks the row, Remove protection takes it back', async () => {
+  it('keeping it from clean-up marks the row, allowing it again takes that back', async () => {
     const a = actions();
     const page = mount(data({ memories: { items: [memory('m1')], deleted: [], limit: 200 } }), a);
-    menuOf(rows(page, '.memory-section')[0])('Protect');
+    menuOf(rows(page, '.memory-section')[0])('Keep from automatic clean-up');
     await vi.waitFor(() => expect(page.querySelector('.knowledge-protected')).not.toBeNull());
     expect(a.memory.setProtected).toHaveBeenCalledWith('m1', true);
 
-    menuOf(rows(page, '.memory-section')[0])('Remove protection');
+    menuOf(rows(page, '.memory-section')[0])('Allow automatic clean-up');
     await vi.waitFor(() => expect(page.querySelector('.knowledge-protected')).toBeNull());
     expect(a.memory.setProtected).toHaveBeenLastCalledWith('m1', false);
   });
@@ -256,6 +256,11 @@ describe('app data', () => {
     await vi.waitFor(() => expect(page.querySelectorAll('.app-data-entry')).toHaveLength(2));
   };
   const withGroup = data({ appData: { namespaces: [{ namespace: 'ns', key_count: 2 }] } });
+
+  it('names what keeps the entries; an unknown namespace stays as it is', () => {
+    const page = mount(data({ appData: { namespaces: ['agent:gone', 'ns', 'sports'].map((namespace) => ({ namespace, key_count: 1 })) } }));
+    expect([...page.querySelectorAll('.app-data-name')].map((n) => n.textContent)).toEqual(['Agent', 'ns', 'Sports programs']);
+  });
 
   it('opening a group loads its entries, JSON coloured by token', async () => {
     const page = mount(withGroup);

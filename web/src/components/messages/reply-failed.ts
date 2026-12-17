@@ -6,6 +6,7 @@
 import { createElement, getElementById } from '../../utils/dom';
 import { createIconElement, WARNING_ICON } from '../../utils/icons';
 import { programmaticScrollToBottom } from '../../utils/programmatic-scroll';
+import { isTurnAnchored, reserveTurnSpace } from './turn-anchor';
 
 const NOTE_CLASS = 'reply-failed';
 
@@ -23,13 +24,17 @@ export function showReplyFailed(text: string, onRetry: () => void): boolean {
     clearReplyFailed(container);
     onRetry();
   });
-  container.append(
-    createElement('div', { class: NOTE_CLASS, role: 'alert' }, [
-      createIconElement('reply-failed-icon', WARNING_ICON),
-      createElement('span', { class: 'reply-failed-text' }, [text]),
-      retry,
-    ])
-  );
-  programmaticScrollToBottom(container);
+  const note = createElement('div', { class: NOTE_CLASS, role: 'alert' }, [
+    createIconElement('reply-failed-icon', WARNING_ICON),
+    createElement('span', { class: 'reply-failed-text' }, [text]),
+    retry,
+  ]);
+  container.append(note);
+  if (isTurnAnchored()) {
+    // The question stays where it was read: the note takes the reply's room
+    reserveTurnSpace(container, note);
+  } else {
+    programmaticScrollToBottom(container);
+  }
   return true;
 }

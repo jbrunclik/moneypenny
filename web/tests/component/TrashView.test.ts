@@ -89,20 +89,19 @@ describe('renderTrashView', () => {
 describe('renderTrashEntry', () => {
   beforeEach(() => {
     document.body.innerHTML = `
-      <button class="user-menu-trash hidden"><span class="trash-count">0</span></button>`;
+      <button class="user-menu-trash"><span class="trash-count"></span></button>`;
   });
 
-  it('hides the menu entry when the trash is empty', () => {
+  it('shows no count when the trash is empty', () => {
     setTrash([]);
     renderTrashEntry();
-    expect(document.querySelector('.user-menu-trash')?.classList.contains('hidden')).toBe(true);
+    expect(document.querySelector('.trash-count')?.textContent).toBe('');
   });
 
   it('shows the entry with the count', () => {
     setTrash([trashed('a', 'A', ''), trashed('b', 'B', '')]);
     renderTrashEntry();
     const entry = document.querySelector('.user-menu-trash');
-    expect(entry?.classList.contains('hidden')).toBe(false);
     expect(entry?.querySelector('.trash-count')?.textContent).toBe('2');
   });
 });

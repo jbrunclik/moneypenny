@@ -212,14 +212,19 @@ function secondaryButtons(timeStr: string, show: ActionButtons): (Node | false)[
     show.edit && createIconButton({ class: 'message-edit-btn', title: 'Edit and resend' }, EDIT_ICON),
     show.saveQuickAction &&
       createIconButton({ class: 'message-save-quick-action-btn', title: 'Save as quick action' }, PIN_ICON),
-    !!show.sources &&
-      createIconButton({ class: 'message-sources-btn', title: `View sources (${show.sources.length})` }, SOURCES_ICON),
     !!show.generatedImages &&
       createIconButton({ class: 'message-imagegen-btn', title: 'View image generation info' }, SPARKLES_ICON),
     show.cost && createIconButton({ class: 'message-cost-btn', title: 'View message cost' }, COST_ICON),
     show.speak && createIconButton({ class: 'message-speak-btn', title: 'Read aloud' }, SPEAKER_ICON),
     createIconButton({ class: 'message-delete-btn', title: 'Delete message' }, DELETE_ICON),
   ];
+}
+
+/** What the answer read: always in sight, with how many. */
+function sourcesButton(count: number): HTMLElement {
+  const button = createIconButton({ class: 'message-sources-btn', title: `View sources (${count})` }, SOURCES_ICON);
+  button.append(createElement('span', { class: 'message-sources-count' }, [String(count)]));
+  return button;
 }
 
 function attachActionHandlers(
@@ -262,6 +267,7 @@ export function createMessageActions(
   // overflow toggle is hidden and everything reveals on hover as before.
   actions.append(
     createIconButton({ class: 'message-copy-btn', title: 'Copy message' }, COPY_ICON),
+    ...(show.sources ? [sourcesButton(show.sources.length)] : []),
     createElement(
       'button',
       { class: 'message-actions-overflow', 'aria-label': 'Message actions', 'aria-expanded': 'false' },

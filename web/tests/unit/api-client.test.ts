@@ -562,31 +562,6 @@ describe('API Client', () => {
       });
     });
 
-    describe('getMonthlyCost', () => {
-      it('returns monthly cost without params', async () => {
-        const costResponse = { cost: 10.5, currency: 'CZK' };
-        global.fetch = mockFetchResponse(costResponse);
-
-        await costs.getMonthlyCost();
-
-        expect(fetch).toHaveBeenCalledWith(
-          '/api/users/me/costs/monthly',
-          expect.any(Object)
-        );
-      });
-
-      it('includes year and month params', async () => {
-        global.fetch = mockFetchResponse({ cost: 10.5, currency: 'CZK' });
-
-        await costs.getMonthlyCost(2024, 6);
-
-        expect(fetch).toHaveBeenCalledWith(
-          '/api/users/me/costs/monthly?year=2024&month=6',
-          expect.any(Object)
-        );
-      });
-    });
-
     describe('getCostHistory', () => {
       it('returns cost history', async () => {
         const history = { months: [], currency: 'CZK' };

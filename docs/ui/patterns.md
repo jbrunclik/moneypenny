@@ -158,14 +158,15 @@ footer, Cancel before the action, a Delete first with `.dialog-footer-aside`.
 
 ### Sidebar
 
-On desktop an inset glass panel, level with the floating top bar; on phones a drawer.
+From 960px an inset glass panel, level with the floating top bar; below that (phones and an
+upright tablet) a drawer (`SIDEBAR_DRAWER_BELOW_PX`).
 Top to bottom: brand with search and New chat, the list (places, projects, chats), the
 user menu. The chats get the height: full-width rows for the places left room for five
 chats on a phone (Dec 2026).
 
 - **Places** (`#sidebar-nav`, `.nav-entry`): planner, agents, sports and language, an icon
   over its name in one row. They are the list's first row and scroll away with the chats;
-  search results, the archive, the trash and selection mode don't draw them. Badges sit on
+  search results, the archive and the trash don't draw them; selection mode dims them in place. Badges sit on
   the icon's corners, never beside the label, which they once cut to "A...".
 - **Search** (`#search-container`) is an icon over the real input, so a tap focuses it
   directly (iOS opens the keyboard only then). While search is on it takes the brand's
@@ -227,7 +228,7 @@ When navigating between views:
 Cost tracking is built into the messaging system and works for all conversation types:
 
 - **Per-conversation**: `#conversation-cost` element, updated via `updateConversationCost(convId)`
-- **Monthly total**: `#monthly-cost` in sidebar, updated via `updateMonthlyCost()`
+- **Monthly total**: in Cost history only; the sidebar shows no amount
 - **Persistence**: Costs survive conversation resets (stored in `message_costs` table by `user_id`)
 - **Display**: Call `updateConversationCost(convId)` when loading a conversation
 

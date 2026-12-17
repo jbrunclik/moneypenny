@@ -27,12 +27,18 @@ const MORNING_FROM_HOUR = 5;
 const AFTERNOON_FROM_HOUR = 12;
 const EVENING_FROM_HOUR = 18;
 
-/** Personal greeting (plain text); nameless until the user is known (the pre-auth shell). */
+/** Incognito is on for what is written next: the welcome then says nothing personal. */
+function isIncognito(): boolean {
+  const { currentConversation, pendingAnonymousMode, getAnonymousMode } = useStore.getState();
+  return currentConversation ? getAnonymousMode(currentConversation.id) : pendingAnonymousMode;
+}
+
+/** Personal greeting (plain text); nameless in incognito, and until the user is known (the pre-auth shell). */
 function greeting(now = new Date()): string {
   const hour = now.getHours();
   const part =
     hour < MORNING_FROM_HOUR || hour >= EVENING_FROM_HOUR ? 'evening' : hour < AFTERNOON_FROM_HOUR ? 'morning' : 'afternoon';
-  const firstName = useStore.getState().user?.name.trim().split(/\s+/)[0];
+  const firstName = isIncognito() ? null : useStore.getState().user?.name.trim().split(/\s+/)[0];
   return firstName ? `Good ${part}, ${firstName}.` : `Good ${part}.`;
 }
 
@@ -46,7 +52,7 @@ function hasPlanner(): boolean {
 function dateLine(now = new Date()): HTMLElement {
   const weekday = now.toLocaleDateString('en-GB', { weekday: 'long' });
   const day = `${weekday}, ${now.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}`;
-  if (!hasPlanner()) return createElement('p', { class: 'welcome-date' }, [day]);
+  if (isIncognito() || !hasPlanner()) return createElement('p', { class: 'welcome-date' }, [day]);
   const note = agendaNote(useStore.getState().plannerDashboard, now);
   const agenda =
     note &&
@@ -160,7 +166,7 @@ export function createWelcomeMessage(): HTMLDivElement {
       dateLine(),
       createElement('h2', {}, [greeting()]),
     ]),
-    continueLink(),
+    isIncognito() ? null : continueLink(),
   ]);
 }
 
@@ -173,7 +179,11 @@ function refreshWelcome(): void {
 /** Keep the welcome current: the user, their last chat, the calendar, the time of day. */
 export function initWelcome(): void {
   useStore.subscribe(
-    (state) => [state.user, state.conversations, state.plannerDashboard] as const,
+    (state) =>
+      [
+        state.user, state.conversations, state.plannerDashboard,
+        state.pendingAnonymousMode, state.anonymousModeByConversation,
+      ] as const,
     refreshWelcome,
     { equalityFn: (a, b) => a.every((value, i) => value === b[i]) }
   );

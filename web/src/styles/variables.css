@@ -263,8 +263,9 @@
     --input-height: 60px;
     --message-max-width: 800px;
     --scrollbar-width: 8px;
-    /* Dialogs centre on the page beside the sidebar, not on the window */
-    --dialog-inset-left: calc(var(--sidebar-width) + 2 * var(--space-3) + var(--space-4));
+    /* Where the page starts: beside the persistent sidebar (set below).
+       Dialogs and toasts centre on the page, not on the window */
+    --page-left: 0px;
     --dialog-width-sm: 440px; /* confirms, prompts, small single-purpose dialogs */
     --dialog-width-md: 560px; /* forms and editors */
     /* Desktop empty chat: the message box is translated up until its bottom
@@ -321,6 +322,7 @@
     --memory-preference-text: #cfb5ff;
     --purple-a15: rgba(124, 92, 232, 0.15);
     --success-a15: rgba(34, 197, 94, 0.15);
+    --syntax-function: #cfb5ff;
     --syntax-keyword: #ffabc1;
     --syntax-number: #f1bf82;
     --syntax-string: #99d3ff;
@@ -401,6 +403,13 @@
     );
 }
 
+/* Same breakpoint as the drawer in layout.css and SIDEBAR_DRAWER_BELOW_PX */
+@media (min-width: 960px) {
+    :root {
+        --page-left: calc(var(--sidebar-width) + var(--header-inset));
+    }
+}
+
 /* ============================================
    Light Theme
    ============================================
@@ -450,6 +459,7 @@
     --code-bg: #f0f2f7;
     --code-inline-bg: rgba(31, 36, 62, 0.07);
     --scrollbar-thumb: #bcc2d0;
+    --syntax-function: #6b21a8;
     --syntax-keyword: #a52235;
     --syntax-number: #85420e;
     --syntax-string: #075985;

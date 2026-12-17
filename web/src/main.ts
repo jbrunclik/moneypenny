@@ -21,7 +21,6 @@
 import '@fontsource-variable/inter';
 import '@fontsource-variable/bricolage-grotesque';
 import './styles/main.css';
-import 'highlight.js/styles/github-dark.css';
 // KaTeX (and its CSS) is not here: utils/markdown.ts imports it on the
 // first formula (Nov 30 2026). A *static* import's split CSS would never be
 // injected (app.py links only the entry's css from the Vite manifest); a

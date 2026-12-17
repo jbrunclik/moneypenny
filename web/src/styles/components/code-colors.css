@@ -1,0 +1,61 @@
+/* ----------------------------------------
+   Code colours (highlight.js spans), in both themes
+   ---------------------------------------- */
+
+.hljs-keyword,
+.hljs-doctag,
+.hljs-template-tag,
+.hljs-template-variable,
+.hljs-type,
+.hljs-selector-tag,
+.hljs-name,
+.hljs-deletion {
+    color: var(--syntax-keyword);
+}
+
+.hljs-title,
+.hljs-section,
+.hljs-built_in,
+.hljs-symbol,
+.hljs-selector-class,
+.hljs-selector-id,
+.hljs-selector-pseudo {
+    color: var(--syntax-function);
+}
+
+.hljs-number,
+.hljs-literal,
+.hljs-attr,
+.hljs-attribute,
+.hljs-variable,
+.hljs-meta,
+.hljs-bullet,
+.hljs-selector-attr {
+    color: var(--syntax-number);
+}
+
+.hljs-string,
+.hljs-regexp,
+.hljs-addition,
+.hljs-link {
+    color: var(--syntax-string);
+}
+
+.hljs-comment,
+.hljs-quote {
+    color: var(--text-secondary);
+}
+
+/* What an f-string puts in is code again, not text */
+.hljs-subst {
+    color: var(--text-primary);
+}
+
+.hljs-section,
+.hljs-strong {
+    font-weight: 600;
+}
+
+.hljs-emphasis {
+    font-style: italic;
+}

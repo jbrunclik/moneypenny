@@ -147,7 +147,7 @@
     flex: none;
     min-width: 44px;
     min-height: 44px;
-    margin: -6px -8px;
+    margin: 0 -8px;
     border: 0;
     background: transparent;
     color: var(--text-muted);

@@ -9,7 +9,6 @@ import { isTempConversation } from '../utils/conversation-id';
 import { shownTitle } from '../utils/conversation-title';
 import type { Conversation, JobsOverviewResponse, Project, User } from '../types/api';
 import { conversations as conversationsApi } from '../api/conversations';
-import { costs } from '../api/costs';
 import { createLogger } from '../utils/logger';
 import { getSyncManager } from '../sync/SyncManager';
 import { isSearchResultsVisible, renderSearchResults } from './SearchResults';
@@ -24,7 +23,7 @@ import {
   CONVERSATIONS_MIN_PAGE_SIZE,
   VIEWPORT_BUFFER_MULTIPLIER,
   SIDEBAR_TIME_REFRESH_INTERVAL_MS,
-  MOBILE_BREAKPOINT_PX,
+  SIDEBAR_DRAWER_BELOW_PX,
 } from '../config';
 import { folderHead, listNotice } from './FolderView';
 import { createLoadingLine } from './PageParts';
@@ -143,7 +142,8 @@ function agentsEntryWithCounts(isAgentsView: boolean, commandCenterData: JobsOve
 
 /** The places above the chats: planner, agents, sports, language; none when none show. */
 function navEntries(): HTMLElement[] {
-  const { user, isPlannerView, isAgentsView, isSportsView, isLanguageView, commandCenterData } = useStore.getState();
+  const { user, isPlannerView, isSportsView, isLanguageView, commandCenterData, ...state } = useStore.getState();
+  const isAgentsView = state.isAgentsView || !!state.currentConversation?.is_agent;
   // Before sign-in finishes, the row the chat list kept on the device implies
   // (else it appears later above the list and pushes the chats down)
   const cachedNav = user ? null : cachedNavShown();
@@ -163,7 +163,9 @@ function navEntries(): HTMLElement[] {
 /** The places as the list's first row: they scroll away with the chats. */
 function placesNav(): HTMLElement[] {
   const entries = navEntries();
-  return entries.length > 0 ? [el('nav', { id: 'sidebar-nav', class: 'sidebar-nav', 'aria-label': 'Places' }, entries)] : [];
+  if (!entries.length) return [];
+  const inert = useStore.getState().isSelecting ? { inert: '' } : {};
+  return [el('nav', { id: 'sidebar-nav', class: 'sidebar-nav', 'aria-label': 'Places', ...inert }, entries)];
 }
 
 function groupLabel(text: string): HTMLElement {
@@ -509,58 +511,30 @@ export function renderUserInfo(): void {
     el('button', { id: 'user-menu-btn', class: 'user-menu-btn', 'aria-haspopup': 'menu', 'aria-expanded': 'false' }, [
       createUserAvatarElement(user.picture || undefined, name),
       el('span', { class: 'user-name' }, [name]),
-      el('span', { id: 'monthly-cost', class: 'user-cost', title: "This month's cost" }, ['—']),
     ]),
     el('div', { class: 'user-menu hidden', role: 'menu' }, [
       menuItem({ id: 'settings-btn', class: 'user-menu-item' }, SETTINGS_ICON, 'Settings'),
       menuItem({ id: 'memories-btn', class: 'user-menu-item' }, DATABASE_ICON, 'Library'),
-      menuItem({ class: 'user-menu-item user-menu-archive hidden', 'data-route': 'archive' }, ARCHIVE_ICON, 'Archive', [
-        el('span', { class: 'archive-count' }, ['0']),
+      el('hr', { class: 'user-menu-divider' }),
+      menuItem({ class: 'user-menu-item user-menu-archive', 'data-route': 'archive' }, ARCHIVE_ICON, 'Archive', [
+        el('span', { class: 'archive-count' }, []),
       ]),
-      menuItem({ class: 'user-menu-item user-menu-trash hidden', 'data-route': 'trash' }, DELETE_ICON, 'Trash', [
-        el('span', { class: 'archive-count trash-count' }, ['0']),
+      menuItem({ class: 'user-menu-item user-menu-trash', 'data-route': 'trash' }, DELETE_ICON, 'Trash', [
+        el('span', { class: 'archive-count trash-count' }, []),
       ]),
       menuItem({ id: 'new-project-btn', class: 'user-menu-item' }, FOLDER_ICON, 'New project'),
       menuItem({ id: 'select-chats-btn', class: 'user-menu-item' }, CHECK_ICON, 'Select chats'),
+      el('hr', { class: 'user-menu-divider' }),
       menuItem({ id: 'cost-history-btn', class: 'user-menu-item' }, COST_ICON, 'Cost history'),
       ...(user.is_admin ? [menuItem({ id: 'admin-btn', class: 'user-menu-item' }, ACTIVITY_ICON, 'Admin')] : []),
+      el('hr', { class: 'user-menu-divider' }),
       menuItem({ id: 'logout-btn', class: 'user-menu-item user-menu-item-danger' }, LOGOUT_ICON, 'Log out'),
     ])
   );
 
-  // Fetch monthly cost after rendering
-  const now = new Date();
-  costs.getMonthlyCost(now.getFullYear(), now.getMonth() + 1)
-    .then(monthlyCost => {
-      const costValueEl = container.querySelector('#monthly-cost');
-      if (costValueEl) {
-        costValueEl.textContent = monthlyCost.formatted;
-      }
-    })
-    .catch((error) => {
-      // Ignore errors - cost display is optional, but log for debugging
-      log.warn('Failed to fetch monthly cost', { error });
-    });
-
   // Re-apply archive/trash badge state (the menu was just re-rendered)
   renderArchiveEntry();
   renderTrashEntry();
-}
-
-/**
- * Update the monthly cost display in the sidebar
- */
-export async function updateMonthlyCost(): Promise<void> {
-  const costValueEl = document.querySelector('#user-info #monthly-cost');
-  if (!costValueEl) return;
-
-  try {
-    const now = new Date();
-    const monthlyCost = await costs.getMonthlyCost(now.getFullYear(), now.getMonth() + 1);
-    costValueEl.textContent = monthlyCost.formatted;
-  } catch {
-    // Ignore errors - cost display is optional
-  }
 }
 
 // Timer that keeps relative-time labels ("2m", "3h") and date-group headers
@@ -609,6 +583,10 @@ export function setActiveConversation(convId: string | null): void {
       `.conversation-item-wrapper[data-conv-id="${convId}"]`
     );
     wrapper?.classList.add('active');
+    // An agent's chat belongs to Agents
+    const { currentConversation, conversations } = useStore.getState();
+    const open = currentConversation?.id === convId ? currentConversation : conversations.find((c) => c.id === convId);
+    if (open?.is_agent) setAgentsActive(true);
   }
 }
 
@@ -640,9 +618,9 @@ export function toggleSidebar(): void {
   updateSidebarVisibility();
 }
 
-/** Open the sidebar where it is a drawer (mobile) */
+/** Open the sidebar where it is a drawer */
 export function openSidebar(): void {
-  if (window.innerWidth <= MOBILE_BREAKPOINT_PX && !useStore.getState().isSidebarOpen) toggleSidebar();
+  if (window.innerWidth < SIDEBAR_DRAWER_BELOW_PX && !useStore.getState().isSidebarOpen) toggleSidebar();
 }
 
 /**
@@ -714,9 +692,8 @@ function renderArchiveEntry(): void {
   const { archivedConversations, archivedPagination } = useStore.getState();
 
   const total = archivedPagination.totalCount || archivedConversations.length;
-  archiveItem.classList.toggle('hidden', total === 0);
   const badge = archiveItem.querySelector('.archive-count');
-  if (badge) badge.textContent = String(total);
+  if (badge) badge.textContent = total ? String(total) : '';
 }
 
 /**

@@ -61,7 +61,6 @@ class TestOpenAPISpec:
         # Cost endpoints
         assert "/api/conversations/{conv_id}/cost" in paths
         assert "/api/messages/{message_id}/cost" in paths
-        assert "/api/users/me/costs/monthly" in paths
         assert "/api/users/me/costs/history" in paths
 
         # Settings endpoints

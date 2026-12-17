@@ -467,12 +467,15 @@ function addTriggerMessageToUI(message: Message, container: HTMLElement): void {
   // "2026-01-15 09:00", in UTC
   const started = parsed?.timestamp ? new Date(parsed.timestamp.replace(' ', 'T') + ':00Z') : null;
   const when = started && !Number.isNaN(started.getTime()) ? formatDayTime(started.toISOString()) : null;
+  // A session's "today" needs its day when read later
+  const day = systemDisplay && message.created_at ? formatDayTime(message.created_at).day : null;
 
   messageEl.append(
     createElement('div', { class: 'trigger-message-content' }, [
       createIconElement('trigger-icon', display.icon),
       createElement('span', { class: 'trigger-label' }, [display.label]),
       !!when && createElement('span', { class: 'trigger-time' }, [`${when.day}, ${when.time}`]),
+      !!day && createElement('span', { class: 'trigger-time' }, [day]),
     ])
   );
 

@@ -132,7 +132,7 @@ header ("Researching…", or "Writing the report from N sources…") with the
 clock ("2:31 · ~5 min"), a progress bar (share of items finished; full while
 writing), the items with a leading status icon (spinner, ✓, ◷ waiting, ✕,
 –, ⏱, ○ queued) and the pages each read, every shared finding ("② ...",
-already clipped at a word by the server), and **Finish now** ("Finishing…"
+already clipped at a word by the server), and **Report what’s ready** (Finish now in the code) ("Finishing…"
 once pressed; gone while writing). A one-second tick updates the clock only.
 On `done`, `finishResearchMessage()` replaces the panel with the report
 summary, a `<details>` pill "Deep research · 5 questions · 34 pages · 6 min"

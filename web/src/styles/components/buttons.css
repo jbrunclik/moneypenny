@@ -10,7 +10,6 @@
    - .btn-toolbar      Toolbar button
    - .btn-send         Send message button
    - .btn-logout       Logout button
-   - .btn-monthly-cost Monthly cost button
    - .btn-voice        Voice input button
    - .scroll-to-bottom Scroll to bottom button
 */
@@ -93,6 +92,11 @@
    Used by settings integrations and agent editor. Declared after
    btn-primary/btn-secondary so its sizing overrides theirs.
 */
+
+/* Destructive but undoable: named in red, no red fill */
+.btn-secondary.btn-danger-text {
+    color: var(--error);
+}
 
 .btn-sm {
     padding: var(--space-1-5) var(--space-3);
@@ -387,8 +391,6 @@
 .scroll-to-bottom {
     position: sticky;
     bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0));
-    left: 50%;
-    transform: translateX(-50%);
     width: 44px;
     height: 44px;
     border-radius: var(--radius-full);
@@ -426,7 +428,7 @@
 }
 
 .scroll-to-bottom:active {
-    transform: translateX(-50%) scale(0.95);
+    transform: scale(0.95);
 }
 
 .scroll-to-bottom svg {

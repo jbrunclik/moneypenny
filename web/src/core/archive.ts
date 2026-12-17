@@ -14,10 +14,10 @@ import {
 } from '../components/Sidebar';
 import { renderMessages, updateChatTitle } from '../components/messages';
 import { setArchiveHash, setConversationHash, clearConversationHash } from '../router/deeplink';
-import { APP_NAME } from '../config';
 import { renderChatHeader } from '../components/ChatHeader';
 import { quotedTitle } from '../utils/conversation-title';
 import { isTempConversation } from '../utils/conversation-id';
+import { DEFAULT_CONVERSATION_TITLE } from '../types/api';
 
 const log = createLogger('conversation');
 
@@ -48,7 +48,7 @@ export async function archiveConversation(convId: string): Promise<void> {
     if (wasOpen) {
       store.setCurrentConversation(null);
       renderMessages([]);
-      updateChatTitle(APP_NAME);
+      updateChatTitle(DEFAULT_CONVERSATION_TITLE);
       renderChatHeader(null);
       clearConversationHash();
     }

@@ -234,8 +234,8 @@ class TestCard:
         card = self._card(test_database, test_conversation)
         assert card.summary == "Reserve time for 2 tasks"
         assert list(card.details.items()) == [
-            ("Thu 17 Dec, 12:00–13:00", "Finish the newsletter · due 16:00"),
-            ("Thu 17 Dec, 17:30–18:15", "Sort the photos · due that day"),
+            ("Thu 17 Dec, 12:00–13:00", "Finish the newsletter · due\u00a016:00"),
+            ("Thu 17 Dec, 17:30–18:15", "Sort the photos · due\u00a0that\u00a0day"),
         ]
         assert card.options[0]["label"] == "Reserve 2 time blocks"
         assert planner_chat == []

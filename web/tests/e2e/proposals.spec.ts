@@ -31,7 +31,7 @@ for (const viewport of [
     test('approve on the card sets the reminder', async ({ page }) => {
       const card = page.locator('.proposal-card');
       await expect(card.locator('.proposal-card__summary')).toHaveText('Reminder: "Call the plumber"');
-      await expect(card.locator('.proposal-card__row dt')).toHaveText(['When', 'Ends']);
+      await expect(card.locator('.proposal-card__row dt')).toHaveText(['When', 'Repeat']);
 
       await card.getByRole('button', { name: 'Set it up' }).click();
 

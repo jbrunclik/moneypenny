@@ -12,10 +12,6 @@ import { renderConversationsList } from '@/components/Sidebar';
 import { LIST_PRESS_RENDER_HOLD_MAX_MS } from '@/config';
 import type { Conversation } from '@/types/api';
 
-vi.mock('@/api/costs', () => ({
-  costs: { getMonthlyCost: vi.fn().mockResolvedValue({ formatted: '0 CZK' }) },
-}));
-
 function conv(id: string, title: string): Conversation {
   return { id, title, model: 'm', created_at: '', updated_at: new Date().toISOString() };
 }

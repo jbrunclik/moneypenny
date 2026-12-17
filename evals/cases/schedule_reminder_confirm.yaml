@@ -10,7 +10,7 @@ proposals:
     summary: 'Reminder: "Zavolat instalatérovi"'
     details:
       When: "Wed 15 Mar 2028 08:00 (Europe/Prague)"
-      Ends: "then done"
+      Repeat: "Once"
     label: "Set it up"
     payload:
       kind: reminder

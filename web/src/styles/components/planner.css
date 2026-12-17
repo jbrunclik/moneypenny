@@ -317,7 +317,7 @@
 }
 
 .planner-item[data-priority="3"] .planner-task-ring {
-    border-color: var(--color-warning-500);
+    border-color: var(--warning);
 }
 
 .planner-item[data-priority="4"] .planner-task-ring {

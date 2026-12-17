@@ -154,7 +154,7 @@ class TestCreate:
         _confirm()
 
         assert "How's the tail looking" in preview
-        assert "then done" in preview
+        assert "Once" in preview
         [item] = database.list_items(user.id)
         assert item.kind == "check_in"
         assert item.text == "How's the tail looking - is the fur growing back?"

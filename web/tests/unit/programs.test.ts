@@ -78,7 +78,8 @@ vi.mock('@/core/toolbar', () => h.toolbar);
 
 import { createProgramArea } from '@/core/programs';
 import { leaveLanguageView, navigateToLanguage, navigateToLanguageProgram } from '@/core/language';
-import { APP_NAME, PROGRAMS_CACHE_MS } from '@/config';
+import { PROGRAMS_CACHE_MS } from '@/config';
+import { DEFAULT_CONVERSATION_TITLE } from '@/types/api';
 import { useStore } from '@/state/store';
 
 function program(id: string, extra: Partial<LanguageProgram> = {}): LanguageProgram {
@@ -332,7 +333,7 @@ describe('leaving the view', () => {
     expect(state.currentConversation).toBeNull();
     expect(h.sidebar.setLanguageActive).toHaveBeenLastCalledWith(false);
     expect(h.hash.clearConversationHash).toHaveBeenCalled();
-    expect(h.messages.updateChatTitle).toHaveBeenLastCalledWith(APP_NAME);
+    expect(h.messages.updateChatTitle).toHaveBeenLastCalledWith(DEFAULT_CONVERSATION_TITLE);
     expect(h.toolbar.updateAnonymousButtonState).toHaveBeenLastCalledWith(expect.anything(), true);
     expect(container().querySelector('.welcome')).not.toBeNull();
     expect(h.input.ensureInputAreaVisible).toHaveBeenCalled();

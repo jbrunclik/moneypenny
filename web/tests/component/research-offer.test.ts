@@ -209,7 +209,7 @@ describe('deep-research card', () => {
     vi.advanceTimersByTime(20_000);
     expect(startDeepResearch).not.toHaveBeenCalled();
     expect(card().querySelector('.research-offer__countdown')).toBeNull();
-    expect(startBtn().textContent).toBe('Start');
+    expect(startBtn().textContent).toBe('Start research');
     vi.useRealTimers();
   });
 
@@ -237,7 +237,7 @@ describe('deep-research card', () => {
     render(proposal({ autostart: true }), { live: true });
     vi.advanceTimersByTime(8000);
     vi.useRealTimers();
-    await vi.waitFor(() => expect(startBtn()?.textContent).toBe('Start'));
+    await vi.waitFor(() => expect(startBtn()?.textContent).toBe('Start research'));
   });
 
   it('autostart never fires from history', () => {

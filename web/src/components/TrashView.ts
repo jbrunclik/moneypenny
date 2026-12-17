@@ -33,7 +33,7 @@ export function daysLeftLabel(purgeAt: string | null | undefined, now: Date = ne
 }
 
 /**
- * Show the user-menu Trash entry with its count; hidden when the trash is empty.
+ * Show the user-menu Trash entry with its count (none when empty).
  */
 export function renderTrashEntry(): void {
   const trashItem = document.querySelector<HTMLButtonElement>('.user-menu-trash');
@@ -41,9 +41,8 @@ export function renderTrashEntry(): void {
 
   const { trashedConversations, trashPagination } = useStore.getState();
   const total = trashPagination.totalCount || trashedConversations.length;
-  trashItem.classList.toggle('hidden', total === 0);
   const badge = trashItem.querySelector('.trash-count');
-  if (badge) badge.textContent = String(total);
+  if (badge) badge.textContent = total ? String(total) : '';
 }
 
 function trashedConversationItem(conv: Conversation): HTMLElement {
@@ -52,8 +51,8 @@ function trashedConversationItem(conv: Conversation): HTMLElement {
     createElement('div', { class: 'conversation-item trash-item', tabindex: '-1' }, [
       createElement('div', { class: 'conversation-text' }, [
         createElement('div', { class: 'conversation-title' }, [shownTitle(conv.title)]),
+        createElement('div', { class: 'conversation-preview trash-days-left' }, [daysLeftLabel(conv.purge_at)]),
       ]),
-      createElement('span', { class: 'conversation-time trash-days-left' }, [daysLeftLabel(conv.purge_at)]),
       createElement('div', { class: 'conversation-actions' }, [
         createIconButton({ class: 'conversation-unarchive', 'data-restore-id': id, 'aria-label': 'Restore' }, RESTORE_ICON),
         createIconButton(

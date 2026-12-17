@@ -26,5 +26,5 @@ export function openProjectPicker(options: ProjectPickerOptions): void {
     actions.push({ label: 'Remove from project', icon: FOLDER_MINUS_ICON, onSelect: options.onRemove });
   }
   actions.push({ label: 'New project…', icon: PLUS_ICON, onSelect: options.onNew });
-  showActionSheet(options.title, actions);
+  showActionSheet(options.title, actions, { note: 'The chat stays private. The project’s instructions, memories and documents apply from the next message.' });
 }

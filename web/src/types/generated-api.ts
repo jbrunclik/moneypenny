@@ -4305,63 +4305,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/users/me/costs/monthly": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get cost for the current user in a specific month. */
-        get: {
-            parameters: {
-                query?: {
-                    year?: number | null;
-                    month?: number | null;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Successful response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["MonthlyCostResponse"];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["HTTPError"];
-                    };
-                };
-                /** @description Validation error */
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ValidationError"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/users/me/costs/history": {
         parameters: {
             query?: never;
@@ -14404,49 +14347,6 @@ export interface components {
             threshold_usd: number;
             /** Over Threshold */
             over_threshold: boolean;
-        };
-        /**
-         * ModelCostBreakdown
-         * @description Cost breakdown by model.
-         */
-        "MonthlyCostResponse.ModelCostBreakdown": {
-            /** Total */
-            total: number;
-            /** Total Usd */
-            total_usd: number;
-            /** Message Count */
-            message_count: number;
-            /** Formatted */
-            formatted: string;
-        };
-        /**
-         * MonthlyCostResponse
-         * @description Monthly cost for a user.
-         */
-        MonthlyCostResponse: {
-            /** User Id */
-            user_id: string;
-            /** Year */
-            year: number;
-            /** Month */
-            month: number;
-            /** Total Usd */
-            total_usd: number;
-            /**
-             * Total
-             * @description Total in display currency
-             */
-            total: number;
-            /** Currency */
-            currency: string;
-            /** Formatted */
-            formatted: string;
-            /** Message Count */
-            message_count: number;
-            /** Breakdown */
-            breakdown: {
-                [key: string]: components["schemas"]["MonthlyCostResponse.ModelCostBreakdown"];
-            };
         };
         /**
          * DayCostEntry
