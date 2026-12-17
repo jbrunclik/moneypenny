@@ -10,6 +10,8 @@ import httpx
 
 from src.config import Config
 from src.services.planner.models import PlannerEvent
+from src.services.planner.responsibility import owner_of
+from src.services.planner.time_blocks import TASK_PROPERTY
 from src.utils.clock import local_day_start, to_api, utc_now
 from src.utils.logging import carry_request_id, get_logger
 
@@ -58,6 +60,8 @@ def format_event(event: _Json) -> PlannerEvent:
             for a in event.get("attendees", [])
         ],
         organizer=organizer,
+        task_id=((event.get("extendedProperties") or {}).get("private") or {}).get(TASK_PROPERTY),
+        owner_ids=owner_of(event),
     )
 
 
@@ -283,3 +287,52 @@ def fetch_calendar_dashboard_data(
         },
     )
     return all_events, _overall_error(errors, calendar_ids, calendar_names)
+
+
+class CalendarWriteError(Exception):
+    """Google did not take a write; the message is for the user."""
+
+
+def _write(method: str, token: str, path: str, body: _Json) -> httpx.Response:
+    try:
+        return httpx.request(
+            method,
+            f"{Config.GOOGLE_CALENDAR_API_BASE_URL}/calendars/{path}",
+            headers={"Authorization": f"Bearer {token}"},
+            params={"sendUpdates": "none"},
+            json=body,
+            timeout=Config.GOOGLE_CALENDAR_API_TIMEOUT_SECONDS,
+        )
+    except httpx.HTTPError as e:
+        logger.warning("Calendar write failed", extra={"method": method, "error": str(e)})
+        raise CalendarWriteError("Google Calendar did not answer.") from e
+
+
+def _refused(method: str, response: httpx.Response) -> CalendarWriteError:
+    logger.warning(
+        "Calendar write refused",
+        extra={"method": method, "status": response.status_code, "error": response.text[:300]},
+    )
+    if response.status_code == 403:
+        return CalendarWriteError("You can only view this calendar, not change it.")
+    if response.status_code in (404, 410):
+        return CalendarWriteError("This event is no longer in the calendar.")
+    if response.status_code == 401:
+        return CalendarWriteError("Google Calendar needs you to sign in again, in Settings.")
+    return CalendarWriteError("Google Calendar did not accept the change.")
+
+
+def insert_own_event(token: str, body: _Json) -> None:
+    """Add an event to the user's own calendar. Its id comes from us, so a
+    second send (a retry after a lost answer) is the same event: 409 is success."""
+    response = _write("POST", token, "primary/events", body)
+    if response.status_code >= 400 and response.status_code != 409:
+        raise _refused("POST", response)
+
+
+def patch_event(token: str, calendar_id: str, event_id: str, body: _Json) -> None:
+    """Change fields of one event (one occurrence, for a recurring one)."""
+    path = f"{quote(calendar_id, safe='')}/events/{quote(event_id, safe='')}"
+    response = _write("PATCH", token, path, body)
+    if response.status_code >= 400:
+        raise _refused("PATCH", response)

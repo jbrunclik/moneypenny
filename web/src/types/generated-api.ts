@@ -3399,6 +3399,103 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/planner/event-owner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Say who takes care of a shared calendar's event (one occurrence).
+         * @description Saved on the Google Calendar event itself, where every member's planner
+         *     reads it; `usual` also makes it the calendar's answer for events nobody
+         *     is named on. Nothing else about the event changes and nobody is emailed.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SetEventOwnerRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HTTPError"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HTTPError"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HTTPError"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HTTPError"];
+                    };
+                };
+                /** @description Validation error */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ValidationError"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HTTPError"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/kv/{namespace}": {
         parameters: {
             query?: never;
@@ -10487,6 +10584,34 @@ export interface components {
              * @default null
              */
             calendar_summary: string | null;
+            /**
+             * Task Id
+             * @description The Todoist task this time is reserved for
+             * @default null
+             */
+            task_id: string | null;
+            /**
+             * Members
+             * @description Shared calendars only: who could take care of it
+             */
+            members: components["schemas"]["PlannerDashboardResponse.PlannerMemberResponse"][];
+            /**
+             * Owner Ids
+             * @description Who takes care of it (none: everyone)
+             */
+            owner_ids: string[];
+            /**
+             * Owner Is Usual
+             * @description Nobody was named: the calendar's usual person has it
+             * @default false
+             */
+            owner_is_usual: boolean;
+            /**
+             * Takes My Time
+             * @description It fills this user's time
+             * @default true
+             */
+            takes_my_time: boolean;
         };
         /**
          * PlannerHealthSummaryResponse
@@ -10531,6 +10656,16 @@ export interface components {
             recent_activities: {
                 [key: string]: unknown;
             }[];
+        };
+        /**
+         * PlannerMemberResponse
+         * @description Someone a shared calendar's event can belong to.
+         */
+        "PlannerDashboardResponse.PlannerMemberResponse": {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
         };
         /**
          * PlannerTaskResponse
@@ -12890,6 +13025,27 @@ export interface components {
              * @description Number of conversations permanently deleted
              */
             deleted: number;
+        };
+        /**
+         * SetEventOwnerRequest
+         * @description Who takes care of one event of a shared calendar.
+         */
+        SetEventOwnerRequest: {
+            /** Calendar Id */
+            calendar_id: string;
+            /** Event Id */
+            event_id: string;
+            /**
+             * Owner Ids
+             * @description Member user ids
+             */
+            owner_ids: string[];
+            /**
+             * Usual
+             * @description Also the calendar's usual choice, for events nobody is named on
+             * @default false
+             */
+            usual?: boolean;
         };
         /**
          * KVKeyItem

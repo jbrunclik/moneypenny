@@ -2,8 +2,10 @@
  * Tests for the planner dashboard rendering.
  */
 import { describe, it, expect, vi } from 'vitest';
-import { createDashboardElement } from '@/components/PlannerDashboard';
-import type { PlannerDashboard, PlannerDay, PlannerTask } from '@/types/api';
+import { createDashboardElement, type DashboardActions } from '@/components/PlannerDashboard';
+import type { PlannerDashboard, PlannerDay, PlannerEvent, PlannerTask } from '@/types/api';
+
+const actions: DashboardActions = { onRefresh: vi.fn(), onPlan: vi.fn(), onOwner: vi.fn() };
 
 function day(date: string, overrides: Partial<PlannerDay> = {}): PlannerDay {
   return { date, day_name: 'Monday', events: [], tasks: [], weather: null, ...overrides };
@@ -29,7 +31,7 @@ function dashboard(overrides: Partial<PlannerDashboard> = {}): PlannerDashboard 
 }
 
 function render(d: PlannerDashboard): HTMLElement {
-  return createDashboardElement(d, () => {});
+  return createDashboardElement(d, actions);
 }
 
 describe('PlannerDashboard empty state', () => {
@@ -58,7 +60,7 @@ describe('PlannerDashboard empty state', () => {
 describe('PlannerDashboard sources', () => {
   it('offers Retry next to a source that did not answer', () => {
     const onRefresh = vi.fn();
-    const el = createDashboardElement(dashboard({ todoist_error: 'Token expired' }), onRefresh);
+    const el = createDashboardElement(dashboard({ todoist_error: 'Token expired' }), { ...actions, onRefresh });
     const line = el.querySelector('.error-line')!;
     expect(line.querySelector('strong')!.textContent).toBe('Todoist unavailable');
     expect(line.textContent).toContain('Token expired');
@@ -108,7 +110,7 @@ describe('PlannerDashboard tasks', () => {
 
   it('lists overdue tasks first, in today, with their date', () => {
     const d = dashboard({
-      days: [day('2026-10-09', { tasks: [task] }), day('2026-10-10')],
+      days: [day('2026-10-09', { tasks: [{ ...task, due_date: '2026-10-09' }] }), day('2026-10-10')],
       overdue_tasks: [{ ...task, id: 't0', content: 'Send the form', due_date: '2026-10-07', project_name: 'Admin' }],
     });
     const rows = [...render(d).querySelector('.dashboard-day')!.querySelectorAll<HTMLElement>('.planner-item-task')];
@@ -174,5 +176,69 @@ describe('PlannerDashboard today timeline', () => {
 
   it('shows no Now line among only all-day events', () => {
     expect(timeline([event('Holiday', '2026-10-09', '2026-10-10', true)])).toEqual(['Holiday']);
+  });
+});
+
+describe('PlannerDashboard planning', () => {
+  const task = (id: string, due: string): PlannerTask => ({ id, content: `Task ${id}`, priority: 1, due_date: due }) as PlannerTask;
+  const event = (overrides: Partial<PlannerEvent>): PlannerEvent =>
+    ({
+      id: 'e1',
+      summary: 'School play',
+      start: '2026-10-09T14:00:00',
+      end: '2026-10-09T15:00:00',
+      is_all_day: false,
+      calendar_id: 'family',
+      calendar_summary: 'Family',
+      ...overrides,
+    }) as PlannerEvent;
+  const today = (overrides: Partial<PlannerDay>): PlannerDashboard =>
+    dashboard({ days: [day('2026-10-09', { day_name: 'Today', ...overrides }), day('2026-10-10', { day_name: 'Tomorrow' })] });
+  const button = (el: HTMLElement, name: string): HTMLButtonElement | undefined =>
+    [...el.querySelectorAll('button')].find((b) => b.textContent === name);
+
+  it('asks for time for one task, and for the whole day', () => {
+    const onPlan = vi.fn();
+    const el = createDashboardElement(today({ tasks: [task('a', '2026-10-09')] }), { ...actions, onPlan });
+    button(el, 'Plan')!.click();
+    button(el, 'Plan today')!.click();
+    expect(onPlan.mock.calls).toEqual([[{ task: 'Task a' }], [{ day: 'Today' }]]);
+    expect(button(el, 'Plan tomorrow')).toBeUndefined();
+  });
+
+  it('a task with time shows the time instead of Plan', () => {
+    const el = render(today({ tasks: [task('a', '2026-10-09')], events: [event({ task_id: 'a' })] }));
+    expect(el.querySelector('.planner-item-reserved')!.textContent).toMatch(/14:00–15:00$/);
+    expect(button(el, 'Plan')).toBeUndefined();
+    expect(button(el, 'Plan today')).toBeUndefined();
+  });
+
+  it('a task due at a time says so', () => {
+    const el = render(today({ tasks: [task('a', '2026-10-09T16:00:00')] }));
+    expect(el.querySelector('.planner-item-due')!.textContent).toBe('Due today 16:00');
+  });
+
+  it('offers no planning while a source does not answer: its time is unknown, not free', () => {
+    const el = render({ ...today({ tasks: [task('a', '2026-10-09')] }), calendar_error: 'timeout' });
+    expect(button(el, 'Plan')).toBeUndefined();
+  });
+
+  it('a shared event says who has it, and lets that change', () => {
+    const onOwner = vi.fn();
+    const members = [
+      { id: 'u1', name: 'Eva' },
+      { id: 'u2', name: 'Petr' },
+    ];
+    const name = (owners: string[]): string =>
+      render(today({ events: [event({ members, owner_ids: owners })] })).querySelector('.planner-item-owner-name')!.textContent;
+    expect(name(['u2'])).toBe('Petr');
+    expect(name([])).toBe('Everyone');
+    expect(name(['u1', 'u2'])).toBe('Everyone');
+
+    const shared = event({ members, owner_ids: ['u2'], takes_my_time: false });
+    const el = createDashboardElement(today({ events: [shared] }), { ...actions, onOwner });
+    el.querySelector<HTMLButtonElement>('.planner-item-owner')!.click();
+    expect(onOwner.mock.calls[0]![0]).toBe(shared);
+    expect(el.querySelector('[data-someone-else]')).not.toBeNull();
   });
 });

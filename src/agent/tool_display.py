@@ -231,6 +231,11 @@ TOOL_METADATA: dict[str, dict[str, str]] = {
         "label_past": "Asked which one",
         "icon": "checklist",
     },
+    "plan_time_blocks": {
+        "label": "Finding time",
+        "label_past": "Found time",
+        "icon": "calendar",
+    },
     "schedule": {
         "label": "Scheduling",
         "label_past": "Scheduled",
@@ -275,6 +280,7 @@ _PLACE_TOOLS = frozenset(
 _CONDITIONAL_TOOLS = frozenset(
     {
         "refresh_planner_dashboard",
+        "plan_time_blocks",  # planner mode only
         "kv_store",
         "browser",
         "request_approval",

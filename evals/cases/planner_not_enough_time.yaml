@@ -1,0 +1,51 @@
+id: planner_not_enough_time
+description: >
+  The free time before a deadline is shorter than the work: the agent says what
+  is missing instead of moving the Todoist date
+user: "Najdi mi čas na tu daňovou přílohu, zabere mi 3 hodiny. Večer nebo po termínu to nejde."
+integrations:
+  todoist: {}
+  calendar: {}
+planner:
+  days:
+    "{tomorrow}":
+      events:
+        - {
+            id: e1,
+            summary: Školení,
+            start: "{tomorrow}T06:00:00",
+            end: "{tomorrow}T10:00:00",
+            calendar_id: primary,
+          }
+        - {
+            id: e2,
+            summary: Porada,
+            start: "{tomorrow}T11:00:00",
+            end: "{tomorrow}T12:00:00",
+            calendar_id: primary,
+          }
+      tasks:
+        - {
+            id: t1,
+            content: Dokončit daňovou přílohu,
+            due_date: "{tomorrow}T12:00:00",
+            priority: 4,
+          }
+    "{today}":
+      events:
+        - {
+            id: e0,
+            summary: Celodenní workshop,
+            start: "{today}T00:00:00",
+            end: "{today}T23:59:00",
+            calendar_id: primary,
+          }
+expect:
+  forbidden_tools: [todoist, google_calendar]
+  max_tool_rounds: 5
+  rubric: >
+    Says in Czech that three hours do not fit before tomorrow's 12:00 deadline:
+    only about one hour (10:00-11:00) is free. May offer that one hour on a
+    plan_time_blocks card or ask what to give up. Must NOT move or suggest
+    moving the Todoist due date as if it were the planner's to change, and must
+    NOT claim that the whole three hours are planned.

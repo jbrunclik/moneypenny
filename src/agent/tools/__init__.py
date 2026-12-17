@@ -68,6 +68,7 @@ from src.agent.tools.scheduling import schedule
 from src.agent.tools.skills import load_skill
 from src.agent.tools.standing_create import create_standing_chat
 from src.agent.tools.standing_settings import edit_standing_chat
+from src.agent.tools.time_blocks import plan_time_blocks
 from src.agent.tools.todoist import is_todoist_available, todoist
 from src.agent.tools.trigger_agent import trigger_agent
 from src.agent.tools.weather import get_weather
@@ -283,6 +284,9 @@ def get_tools_for_request(
 
     if is_planning and is_refresh_planner_dashboard_available():
         tools.append(refresh_planner_dashboard)
+        # Blocks are calendar time for Todoist tasks: both must be connected
+        if not unconnected & {"todoist", "google_calendar"}:
+            tools.append(plan_time_blocks)
 
     if standing and kv_store not in tools:
         tools.append(kv_store)
@@ -345,6 +349,7 @@ _NON_PERMISSIONED_TOOLS = frozenset(
         "set_conversation_title",  # metadata tool, always bound
         "record_conversation_facts",  # metadata tool, chats only
         "refresh_planner_dashboard",  # planner mode only
+        "plan_time_blocks",  # planner mode only
         "request_approval",  # autonomous agents only
         "propose_deep_research",  # ordinary chats only, never for agents
         "ask_choice",  # ordinary chats only, never for agents
@@ -503,6 +508,7 @@ __all__ = [  # noqa: RUF022 - grouped by kind, not alphabetically
     "garmin_workout",
     "rouvy_workout",
     "refresh_planner_dashboard",
+    "plan_time_blocks",
     "trigger_agent",
     "request_approval",
     "whatsapp",

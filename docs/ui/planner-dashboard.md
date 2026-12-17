@@ -40,6 +40,17 @@ other pages.
   it (opens Google Maps), and the calendar's name at the right when it is not the user's own
 - **Tasks**: the ring's colour is the Todoist priority (muted, blue, amber, red with a 2px
   border); project and due date at the right, under the title on phones
+- **Plan** (`.planner-item-plan` on a task without reserved time, "Plan today" /
+  "Plan tomorrow" in the day's header): sends "Find time for “…”" or "Plan today" to
+  the planner chat, which answers with a card
+  ([time blocks](../features/planner.md#time-blocks)). Hidden while Todoist or the
+  calendar does not answer: the free time is unknown then, not free
+- **Reserved time**: the task shows its next block after the due date; the block
+  itself is an event with an accent rule (`data-reserved`)
+- **Who takes care of it** (`.planner-item-owner`, on a calendar the family shares):
+  the name opens a menu ([planner-actions.ts](../../web/src/core/planner-actions.ts)); the
+  choice shows at once and goes back if it could not be saved. Someone else's event is
+  quieter (`data-someone-else`)
 - **Copy** (`.planner-item-copy`, from `data-copy-text`): over the row's end on hover or
   focus. Not on phones, where a long press selects the text
 
@@ -70,7 +81,7 @@ messagesContainer.scrollTop = 0; // NOT scrollToBottom()
 ## Key Files
 
 - [web/src/components/PlannerDashboard.ts](../../web/src/components/PlannerDashboard.ts) - dashboard rendering, copy handlers
-- [web/src/core/planner.ts](../../web/src/core/planner.ts) - `navigateToPlanner()`, refresh/reset handlers
+- [web/src/core/planner.ts](../../web/src/core/planner.ts) - `navigateToPlanner()`, refresh/reset handlers; an approved card updates the agenda in place
 - [web/src/styles/components/planner.css](../../web/src/styles/components/planner.css) - dashboard styles
 
 ## See Also

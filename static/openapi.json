@@ -2786,6 +2786,90 @@
         "summary": "Cancel one of the user's scheduled items."
       }
     },
+    "/api/planner/event-owner": {
+      "put": {
+        "parameters": [],
+        "responses": {
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "tags": [
+          "Planner"
+        ],
+        "summary": "Say who takes care of a shared calendar's event (one occurrence).",
+        "description": "Saved on the Google Calendar event itself, where every member's planner\nreads it; `usual` also makes it the calendar's answer for events nobody\nis named on. Nothing else about the event changes and nobody is emailed.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetEventOwnerRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/kv/{namespace}": {
       "get": {
         "parameters": [
@@ -10463,6 +10547,47 @@
             "default": null,
             "description": "Source calendar name/title",
             "title": "Calendar Summary"
+          },
+          "task_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The Todoist task this time is reserved for",
+            "title": "Task Id"
+          },
+          "members": {
+            "description": "Shared calendars only: who could take care of it",
+            "items": {
+              "$ref": "#/components/schemas/PlannerDashboardResponse.PlannerMemberResponse"
+            },
+            "title": "Members",
+            "type": "array"
+          },
+          "owner_ids": {
+            "description": "Who takes care of it (none: everyone)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Owner Ids",
+            "type": "array"
+          },
+          "owner_is_usual": {
+            "default": false,
+            "description": "Nobody was named: the calendar's usual person has it",
+            "title": "Owner Is Usual",
+            "type": "boolean"
+          },
+          "takes_my_time": {
+            "default": true,
+            "description": "It fills this user's time",
+            "title": "Takes My Time",
+            "type": "boolean"
           }
         },
         "required": [
@@ -10479,7 +10604,12 @@
           "attendees",
           "organizer",
           "calendar_id",
-          "calendar_summary"
+          "calendar_summary",
+          "task_id",
+          "members",
+          "owner_ids",
+          "owner_is_usual",
+          "takes_my_time"
         ],
         "title": "PlannerEventResponse",
         "type": "object"
@@ -10580,6 +10710,25 @@
           "recent_activities"
         ],
         "title": "PlannerHealthSummaryResponse",
+        "type": "object"
+      },
+      "PlannerDashboardResponse.PlannerMemberResponse": {
+        "description": "Someone a shared calendar's event can belong to.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "PlannerMemberResponse",
         "type": "object"
       },
       "PlannerDashboardResponse.PlannerTaskResponse": {
@@ -15056,6 +15205,46 @@
           "deleted"
         ],
         "title": "EmptyTrashResponse",
+        "type": "object"
+      },
+      "SetEventOwnerRequest": {
+        "description": "Who takes care of one event of a shared calendar.",
+        "properties": {
+          "calendar_id": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Calendar Id",
+            "type": "string"
+          },
+          "event_id": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Event Id",
+            "type": "string"
+          },
+          "owner_ids": {
+            "description": "Member user ids",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Owner Ids",
+            "type": "array"
+          },
+          "usual": {
+            "default": false,
+            "description": "Also the calendar's usual choice, for events nobody is named on",
+            "title": "Usual",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "calendar_id",
+          "event_id",
+          "owner_ids"
+        ],
+        "title": "SetEventOwnerRequest",
         "type": "object"
       },
       "KVKeysResponse.KVKeyItem": {

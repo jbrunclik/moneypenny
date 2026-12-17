@@ -6,7 +6,7 @@ from typing import Any
 import httpx
 
 from src.config import Config
-from src.services.planner.dates import parse_date
+from src.services.planner.dates import due_day
 from src.services.planner.models import PlannerTask
 from src.utils.clock import local_today
 from src.utils.logging import get_logger
@@ -148,7 +148,7 @@ def _enrichment_maps(
     return section_map, project_map
 
 
-def _split_overdue(
+def split_overdue(
     tasks: list[dict[str, Any]],
     section_map: dict[str, str],
     project_map: dict[str, str],
@@ -159,7 +159,7 @@ def _split_overdue(
     overdue: list[PlannerTask] = []
     for task in tasks:
         planner_task = format_task(task, section_map, project_map)
-        task_date = parse_date(planner_task.due_date) if planner_task.due_date else None
+        task_date = due_day(planner_task.due_date)
         if task_date and task_date < today:
             overdue.append(planner_task)
         else:
@@ -189,7 +189,7 @@ def fetch_todoist_dashboard_data(
             return [], [], error
 
         section_map, project_map = _enrichment_maps(tasks, headers)
-        upcoming, overdue = _split_overdue(tasks, section_map, project_map)
+        upcoming, overdue = split_overdue(tasks, section_map, project_map)
         logger.debug(
             "Todoist dashboard data fetched",
             extra={"tasks_7_days": len(upcoming), "overdue": len(overdue)},

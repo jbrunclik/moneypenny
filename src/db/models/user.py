@@ -168,6 +168,15 @@ class UserMixin:
 
             return self._row_to_user(row)
 
+    def calendar_users(self) -> list[User]:
+        """Everyone with a connected Google Calendar (who shares which calendar)."""
+        with self._pool.get_connection() as conn:
+            rows = self._execute_with_timing(
+                conn,
+                "SELECT * FROM users WHERE google_calendar_access_token IS NOT NULL ORDER BY name",
+            ).fetchall()
+        return [self._row_to_user(row) for row in rows]
+
     def update_user_custom_instructions(self, user_id: str, instructions: str | None) -> bool:
         """Update a user's custom instructions.
 

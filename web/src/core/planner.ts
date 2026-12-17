@@ -28,7 +28,7 @@ import {
   setPlannerHash,
 } from '../router/deeplink';
 import type { Conversation, Message, PlannerConversation, PlannerDashboard, Proposal } from '../types/api';
-import { createDashboardElement, createDashboardLoadingElement } from '../components/PlannerDashboard';
+import { createDashboardElement, createDashboardLoadingElement, type DashboardActions } from '../components/PlannerDashboard';
 import { createErrorLine } from '../components/PageParts';
 import { APP_NAME, PLANNER_DASHBOARD_CACHE_MS } from '../config';
 import { setCurrentConversationForBlobs } from '../utils/thumbnail-blob-urls';
@@ -44,6 +44,7 @@ import {
 import { sendAppMessage } from './messaging';
 import { renderChatHeader } from '../components/ChatHeader';
 import { createWelcomeMessage } from '../components/WelcomeMessage';
+import { askForTime, chooseOwner } from './planner-actions';
 import { renderPlannerHeader } from './planner-header';
 import { updateConversationCost, updateAnonymousButtonState } from './toolbar';
 
@@ -95,6 +96,25 @@ function plannerConversationOf(convResponse: PlannerConversation): Conversation 
   };
 }
 
+const dashboardActions: DashboardActions = {
+  onRefresh: () => void handlePlannerRefresh(),
+  onPlan: askForTime,
+  onOwner: (event, button) => chooseOwner(event, button, showDashboard),
+};
+
+/** Put a newer dashboard where the old one is; what is being read stays where it is. */
+function showDashboard(dashboard: PlannerDashboard): void {
+  const store = useStore.getState();
+  store.setPlannerDashboard(dashboard);
+  const current = getElementById<HTMLElement>('planner-dashboard');
+  const messages = getElementById<HTMLDivElement>('messages');
+  if (!store.isPlannerView || !current || !messages) return;
+  const isAbove = current.getBoundingClientRect().bottom <= messages.getBoundingClientRect().top;
+  const before = { height: messages.scrollHeight, top: messages.scrollTop };
+  current.replaceWith(createDashboardElement(dashboard, dashboardActions));
+  messages.scrollTop = isAbove ? before.top + messages.scrollHeight - before.height : before.top;
+}
+
 /** Replace the loading state with the dashboard and the planner messages, scrolled to the top. */
 function renderPlannerContent(
   messagesContainer: HTMLDivElement,
@@ -103,7 +123,7 @@ function renderPlannerContent(
 ): void {
   clearElement(messagesContainer);
 
-  const dashboardEl = createDashboardElement(dashboard, () => void handlePlannerRefresh());
+  const dashboardEl = createDashboardElement(dashboard, dashboardActions);
   messagesContainer.appendChild(dashboardEl);
 
   // Render messages after dashboard
@@ -272,12 +292,22 @@ async function handlePlannerRefresh(): Promise<void> {
   await navigateToPlanner(true); // Force backend to bypass cache too
 }
 
-// A delete approved on its card in the planner: the dashboard was refreshed
-// before the approval (no agent turn follows a tap), so show it gone now
+/** Read the sources again and update the agenda in place. */
+async function updateDashboard(): Promise<void> {
+  try {
+    showDashboard(await planner.getDashboard(true));
+  } catch (error) {
+    log.warn('Failed to update the dashboard after an approval', { error });
+  }
+}
+
+// A delete or a plan approved on its card: the dashboard was read before the
+// approval (no agent turn follows a tap), so show what it changed
+const DASHBOARD_PROPOSALS = new Set(['chat_change', 'time_blocks']);
 document.addEventListener('proposal:resolved', (event) => {
   const resolved = (event as CustomEvent<Proposal>).detail;
-  if (!useStore.getState().isPlannerView || resolved.kind !== 'chat_change' || resolved.state !== 'approved') return;
-  void handlePlannerRefresh();
+  if (!useStore.getState().isPlannerView || !DASHBOARD_PROPOSALS.has(resolved.kind) || resolved.state !== 'approved') return;
+  void updateDashboard();
 });
 
 /**

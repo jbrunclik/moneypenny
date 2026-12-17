@@ -9,7 +9,7 @@ from typing import Any
 
 from apiflask import APIBlueprint
 
-from src.api.errors import raise_not_found_error
+from src.api.errors import raise_conflict_error, raise_not_found_error, raise_validation_error
 from src.api.rate_limiting import rate_limit_conversations
 from src.api.schemas.planner import (
     PlannerConversationResponse,
@@ -17,14 +17,16 @@ from src.api.schemas.planner import (
     PlannerDashboardResponse,
     PlannerResetResponse,
     PlannerSyncResponse,
+    SetEventOwnerRequest,
 )
 from src.api.utils import serialize_messages_for_response
-from src.api.validation import validate_query
+from src.api.validation import validate_query, validate_request
 from src.auth.google_calendar import get_valid_calendar_access_token
 from src.auth.jwt_auth import require_auth
 from src.config import Config
 from src.db.models import User, db
 from src.services.planner.dashboard import build_planner_dashboard
+from src.services.planner.google_calendar import CalendarWriteError, patch_event
 from src.services.planner.models import (
     PlannerDashboard,
     PlannerDay,
@@ -32,6 +34,11 @@ from src.services.planner.models import (
     PlannerHealthSummary,
     PlannerTask,
     PlannerWeather,
+)
+from src.services.planner.responsibility import (
+    OWNER_PROPERTY,
+    USUAL_OWNER_NAMESPACE,
+    shared_calendar_members,
 )
 from src.utils.clock import to_api, utc_now
 from src.utils.logging import get_logger
@@ -62,6 +69,11 @@ def _event_to_dict(e: PlannerEvent) -> dict[str, Any]:
         "organizer": e.organizer,
         "calendar_id": e.calendar_id,
         "calendar_summary": e.calendar_summary,
+        "task_id": e.task_id,
+        "members": e.members,
+        "owner_ids": e.owner_ids,
+        "owner_is_usual": e.owner_is_usual,
+        "takes_my_time": e.takes_my_time,
     }
 
 
@@ -203,6 +215,49 @@ def get_planner_dashboard(user: User, query: PlannerDashboardQuery) -> dict[str,
 
     # Convert dataclasses to dict for response
     return _dashboard_to_dict(dashboard)
+
+
+@api.route("/planner/event-owner", methods=["PUT"])
+@api.doc(responses=[204, 400, 401, 404, 409, 429])
+@rate_limit_conversations
+@require_auth
+@validate_request(SetEventOwnerRequest)
+def set_event_owner(user: User, data: SetEventOwnerRequest) -> tuple[str, int]:
+    """Say who takes care of a shared calendar's event (one occurrence).
+
+    Saved on the Google Calendar event itself, where every member's planner
+    reads it; `usual` also makes it the calendar's answer for events nobody
+    is named on. Nothing else about the event changes and nobody is emailed.
+    """
+    members = shared_calendar_members(db.calendar_users()).get(data.calendar_id, [])
+    member_ids = {member["id"] for member in members}
+    if user.id not in member_ids:
+        raise_not_found_error("Shared calendar")
+    if not set(data.owner_ids) <= member_ids:
+        raise_validation_error("Only people who share this calendar can have its events")
+    token = get_valid_calendar_access_token(user)
+    if not token:
+        raise_validation_error("Google Calendar is not connected")
+
+    owners = ",".join(data.owner_ids)
+    try:
+        patch_event(
+            token,
+            data.calendar_id,
+            data.event_id,
+            {"extendedProperties": {"shared": {OWNER_PROPERTY: owners}}},
+        )
+    except CalendarWriteError as e:
+        raise_conflict_error(str(e))
+    for member_id in member_ids:
+        if data.usual:
+            db.kv_set(member_id, USUAL_OWNER_NAMESPACE, data.calendar_id, owners)
+        db.delete_cached_dashboard(member_id)
+    logger.info(
+        "Event owner set",
+        extra={"user_id": user.id, "owners": len(data.owner_ids), "usual": data.usual},
+    )
+    return "", 204
 
 
 @api.route("/planner/conversation", methods=["GET"])

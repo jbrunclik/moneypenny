@@ -52,6 +52,7 @@ all-tools jobs (`["*"]`) or when granted explicitly.
 | `create_artifact`, `update_artifact`, `read_artifact` | Sandboxed HTML/JS [artifact](artifacts.md) under the reply; versions by find/replace edits | Regular chats (incl. anonymous), behind `ARTIFACTS_ENABLED`; not programs; never for agents (`_NON_PERMISSIONED_TOOLS`) |
 | `propose_deep_research` | Offer a [deep research](deep-research.md) run with an editable plan (side-effect free; the offer is read off the call when the reply is saved) | Ordinary chats only, behind `DEEP_RESEARCH_ENABLED`; never for agents, programs, the planner or subagents |
 | `ask_choice` | Ask a clarifying question with 2-4 options on a card ([proposals](proposals.md#questions-step-5-nov-9-2026)); a tap sends the option's label as the user's reply | Ordinary chats; never for agents, programs or the planner |
+| `plan_time_blocks` | Propose calendar time for Todoist tasks on a card ([planner.md](planner.md#time-blocks)) | The planner only, with Todoist and Calendar connected |
 | `propose_instruction_change` | Offer a lasting correction of how the assistant responds for the user's custom instructions, on a card ([memory-and-context.md](memory-and-context.md#self-tuning)); only the user's yes applies it | Ordinary non-anonymous chats; never for agents, programs or the planner |
 | `record_conversation_facts` | Record the facts settled in this conversation ([conversation facts](conversation-facts.md)); extract-only, applied when the reply is saved | Ordinary chats, requires `CONVERSATION_FACTS_ENABLED`; never for agents |
 

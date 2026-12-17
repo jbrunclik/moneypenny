@@ -47,7 +47,7 @@ export interface ProposalActions {
 
 /** The pending card's icon tile, by kind (looked up at render: no import-time reads). */
 function kindIcon(kind: string): IconHtml {
-  if (kind === 'schedule_item') return CLOCK_ICON;
+  if (kind === 'schedule_item' || kind === 'time_blocks') return CLOCK_ICON;
   if (kind === 'create_agent' || kind === 'agent_action') return ROBOT_ICON;
   if (kind === 'edit_agent') return SLIDERS_ICON;
   if (kind === 'deep_research') return SPARKLES_ICON;

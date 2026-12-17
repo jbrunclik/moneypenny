@@ -6,6 +6,7 @@ import {
   type PlannerDashboard,
   type PlannerResetResponse,
   type PlannerSyncResponse,
+  type SetEventOwnerRequest,
 } from '../types/api';
 import { request, requestWithRetry } from './http';
 
@@ -38,6 +39,11 @@ export const planner = {
     return request<PlannerResetResponse>('/api/planner/reset', {
       method: 'POST',
     });
+  },
+
+  /** Save who takes care of a shared calendar's event, on the event itself. */
+  async setEventOwner(body: SetEventOwnerRequest): Promise<void> {
+    await request('/api/planner/event-owner', { method: 'PUT', body: JSON.stringify(body) });
   },
 
   /**

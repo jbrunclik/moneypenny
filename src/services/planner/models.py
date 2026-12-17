@@ -1,7 +1,14 @@
 """Planner dashboard data shapes and their conversion from the cached dict."""
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, TypedDict
+
+
+class Member(TypedDict):
+    """Someone a shared calendar's events can belong to."""
+
+    id: str
+    name: str
 
 
 @dataclass
@@ -39,6 +46,13 @@ class PlannerEvent:
     organizer: dict[str, Any] | None = None  # Event organizer/creator
     calendar_id: str | None = None  # Source calendar ID
     calendar_summary: str | None = None  # Source calendar name
+    task_id: str | None = None  # The Todoist task this time is reserved for (time_blocks.py)
+    # A shared calendar's event (responsibility.py): who could have it, who has
+    # it, whether only because they usually do, and if it fills this user's time
+    members: list[Member] = field(default_factory=list)
+    owner_ids: list[str] = field(default_factory=list)
+    owner_is_usual: bool = False
+    takes_my_time: bool = True
 
 
 @dataclass

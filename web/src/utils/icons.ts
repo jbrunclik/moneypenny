@@ -646,6 +646,12 @@ export const ACTIVITY_ICON = icon(`<svg viewBox="0 0 24 24" fill="none" stroke="
   <path d="M3.5 12h4l1.5-3 2 6 1.5-3h8"/>
 </svg>`);
 
+/** One person (who takes care of a shared event - Lucide-style) */
+export const USER_ICON = icon(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>
+  <circle cx="12" cy="7" r="4"/>
+</svg>`);
+
 /** Users icon (sharing a project - Lucide-style) */
 export const USERS_ICON = icon(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
   <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>

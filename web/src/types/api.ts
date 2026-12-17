@@ -507,6 +507,8 @@ export type SearchResponse = Schemas['SearchResultsResponse'];
 
 export type PlannerTask = Schemas['PlannerDashboardResponse.PlannerTaskResponse'];
 
+export type SetEventOwnerRequest = Schemas['SetEventOwnerRequest'];
+
 export type PlannerEvent = Schemas['PlannerDashboardResponse.PlannerEventResponse'];
 
 /** The spec types the Garmin blocks as open dicts; these are the keys the planner reads */

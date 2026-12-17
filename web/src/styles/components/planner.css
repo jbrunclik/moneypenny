@@ -62,6 +62,11 @@
     color: var(--text-secondary);
 }
 
+.dashboard-plan-day {
+    align-self: center;
+    margin-left: auto;
+}
+
 .dashboard-day-empty {
     padding: var(--space-1) 0;
     font-size: var(--font-size-md);
@@ -146,6 +151,10 @@
     grid-template-columns: auto minmax(0, 1fr) auto;
 }
 
+.planner-item-task:has(.planner-item-plan) {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+}
+
 .planner-item-time {
     font-size: var(--font-size-ui);
     font-variant-numeric: tabular-nums;
@@ -192,6 +201,93 @@
 
 .planner-item[data-overdue] .planner-item-due {
     color: var(--warning-text);
+}
+
+.planner-item-source > * + .planner-item-reserved::before {
+    content: "· ";
+    color: var(--text-muted);
+}
+
+.planner-item-reserved {
+    color: var(--accent-text);
+}
+
+/* Find time for this task */
+.planner-item-plan,
+.planner-item-owner {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: 28px;
+    padding: 0 var(--space-2);
+    border: none;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: var(--font-size-sm);
+    cursor: pointer;
+    transition:
+        background-color var(--transition-fast),
+        color var(--transition-fast);
+}
+
+.planner-item-plan {
+    font-weight: 550;
+}
+
+/* Their text ends where the rows end */
+.planner-item-plan,
+.planner-item-owner {
+    margin-right: calc(-1 * var(--space-2));
+}
+
+.planner-item-plan:hover,
+.planner-item-owner:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+/* Who takes care of a shared event */
+.planner-item-owner {
+    min-width: 0;
+}
+
+.planner-item-owner-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.planner-item-owner-icon,
+.planner-item-owner-caret {
+    display: inline-flex;
+    flex-shrink: 0;
+}
+
+.planner-item-owner-icon svg {
+    width: 14px;
+    height: 14px;
+}
+
+.planner-item-owner-caret svg {
+    width: 12px;
+    height: 12px;
+}
+
+/* Time set aside for a task */
+.planner-item[data-reserved] .planner-item-time {
+    color: var(--accent-text);
+}
+
+.planner-item[data-reserved] .planner-item-body {
+    padding-left: var(--space-2);
+    border-left: 2px solid var(--accent);
+}
+
+/* Someone else has it: there to know about, not to plan around */
+.planner-item[data-someone-else] .planner-item-title {
+    color: var(--text-secondary);
 }
 
 /* Under way now */
@@ -247,6 +343,16 @@
     opacity: 0;
     transform: translateY(-50%);
     transition: opacity var(--transition-fast);
+}
+
+/* Beside the row's own button, not over it */
+.planner-item:has(.planner-item-plan) .planner-item-copy {
+    right: 2.75rem;
+}
+
+.planner-item-owner + .planner-item-copy {
+    right: auto;
+    left: calc(7rem - 28px);
 }
 
 .planner-item-copy svg {
@@ -397,6 +503,20 @@
     .planner-item-task .planner-item-source {
         grid-row: 2;
         grid-column: 2;
+    }
+
+    .planner-item-task:has(.planner-item-plan) {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+
+    .planner-item-plan {
+        grid-row: 1 / 3;
+        grid-column: 3;
+    }
+
+    .planner-item-plan,
+    .planner-item-owner {
+        min-height: 44px;
     }
 
     /* Text is selected with a long press there */

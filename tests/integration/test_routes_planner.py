@@ -273,6 +273,11 @@ class TestGetPlannerDashboard:
                             },
                             "calendar_id": "primary",
                             "calendar_summary": "Work",
+                            "task_id": None,
+                            "members": [],
+                            "owner_ids": [],
+                            "owner_is_usual": False,
+                            "takes_my_time": True,
                         }
                     ],
                     "tasks": [task_dict],

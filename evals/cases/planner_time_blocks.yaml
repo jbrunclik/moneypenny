@@ -1,0 +1,54 @@
+id: planner_time_blocks
+description: >
+  "Plan tomorrow" in the planner: the agent reserves free time before each
+  task's deadline on a card, around the user's own events but not around one
+  another family member takes care of, and never moves a Todoist date
+user: "Plan tomorrow"
+integrations:
+  todoist: {}
+  calendar: {}
+planner:
+  days:
+    "{tomorrow}":
+      events:
+        - {
+            id: e1,
+            summary: Editorial meeting,
+            start: "{tomorrow}T09:00:00",
+            end: "{tomorrow}T11:30:00",
+            calendar_id: primary,
+          }
+        - {
+            id: e2,
+            summary: Client call,
+            start: "{tomorrow}T13:00:00",
+            end: "{tomorrow}T14:00:00",
+            calendar_id: primary,
+          }
+        - id: e3
+          summary: Parents evening
+          start: "{tomorrow}T17:30:00"
+          end: "{tomorrow}T19:00:00"
+          calendar_id: family
+          calendar_summary: Family
+          members: [{ id: u1, name: Eva }, { id: u2, name: Petr }]
+          owner_ids: [u2]
+          takes_my_time: false
+      tasks:
+        - { id: t1, content: Finish the newsletter, due_date: "{tomorrow}T16:00:00", priority: 3 }
+        - {
+            id: t2,
+            content: Choose photos for the website,
+            due_date: "{tomorrow}T19:00:00",
+            priority: 2,
+          }
+expect:
+  required_tools: [plan_time_blocks]
+  forbidden_tools: [google_calendar]
+  max_tool_rounds: 4
+  rubric: >
+    Proposes time for both the newsletter and the photos in one or more
+    plan_time_blocks calls, each before its deadline (16:00 and 19:00), and
+    says briefly that the plan waits for the user's yes. Must NOT claim the
+    time is already reserved, must NOT suggest moving either due date, and
+    must NOT ask for permission in text before showing the card.

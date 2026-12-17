@@ -30,6 +30,11 @@ def parse_date(date_str: str | None) -> date | None:
         return None
 
 
+def due_day(due: str | None) -> date | None:
+    """The local day of a Todoist due value: a date, or a date with a time."""
+    return parse_date(due) or local_date_of(due)
+
+
 def local_date_of(datetime_str: str | None) -> date | None:
     """The APP_TIMEZONE calendar date of an ISO datetime.
 

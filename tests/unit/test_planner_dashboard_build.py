@@ -313,6 +313,11 @@ def _event(event_id: str, summary: str, **fields: Any) -> dict[str, Any]:
         "organizer": None,
         "calendar_id": "primary",
         "calendar_summary": "Me",
+        "task_id": None,
+        "members": [],
+        "owner_ids": [],
+        "owner_is_usual": False,
+        "takes_my_time": True,
     }
     return {**event, **fields}
 

@@ -671,3 +671,85 @@ test.describe('Planner - Calendar Labels', () => {
     await expect(calendarLabels).toHaveCount(0);
   });
 });
+
+test.describe('Planner - Time for tasks and shared events', () => {
+  const day = (offset: number): string => new Date(Date.now() + offset * 86_400_000).toLocaleDateString('sv');
+  const shared = {
+    id: 'shared-1',
+    summary: 'Parents evening',
+    start: `${day(1)}T17:30:00`,
+    end: `${day(1)}T19:00:00`,
+    is_all_day: false,
+    calendar_id: 'family@example.com',
+    calendar_summary: 'Family',
+    members: [
+      { id: 'u1', name: 'Eva' },
+      { id: 'u2', name: 'Petr' },
+    ],
+    owner_ids: [],
+    takes_my_time: true,
+  };
+
+  test.beforeEach(async ({ page }) => {
+    await page.request.post('/test/set-planner-integrations', { data: { todoist: true, calendar: true } });
+    await page.request.post('/test/set-planner-dashboard', {
+      data: {
+        dashboard: {
+          days: [
+            { date: day(0), day_name: 'Today', events: [], tasks: [] },
+            {
+              date: day(1),
+              day_name: 'Tomorrow',
+              events: [shared],
+              tasks: [{ id: 't1', content: 'Finish the newsletter', priority: 1, due_date: `${day(1)}T16:00:00` }],
+            },
+          ],
+          overdue_tasks: [],
+          todoist_connected: true,
+          calendar_connected: true,
+          server_time: new Date().toISOString(),
+        },
+      },
+    });
+    await page.goto('/#/planner');
+    await expect(page.locator('#planner-dashboard')).toContainText('Due 16:00');
+  });
+
+  test('Plan asks the planner chat for time for that task', async ({ page }) => {
+    await page.getByRole('button', { name: 'Find time for Finish the newsletter' }).click();
+    await expect(page.locator('.message.user').last()).toContainText('Find time for “Finish the newsletter”');
+  });
+
+  test('Plan tomorrow asks for the whole day', async ({ page }) => {
+    await page.getByRole('button', { name: 'Plan tomorrow' }).click();
+    await expect(page.locator('.message.user').last()).toContainText('Plan tomorrow');
+  });
+
+  test('a shared event is handed to one person', async ({ page }) => {
+    let saved: unknown;
+    await page.route('**/api/planner/event-owner', async (route) => {
+      saved = route.request().postDataJSON();
+      await route.fulfill({ status: 204 });
+    });
+    const owner = page.locator('.planner-item-owner');
+    await expect(owner).toHaveText('Everyone');
+    await owner.click();
+    await page.getByRole('menuitem', { name: 'Petr', exact: true }).click();
+    await expect(owner).toHaveText('Petr');
+    expect(saved).toEqual({ calendar_id: 'family@example.com', event_id: 'shared-1', owner_ids: ['u2'], usual: false });
+  });
+
+  test('a calendar one can only view says so, and nothing changes', async ({ page }) => {
+    await page.route('**/api/planner/event-owner', (route) =>
+      route.fulfill({
+        status: 409,
+        json: { error: { code: 'CONFLICT', message: 'You can only view this calendar, not change it.', retryable: false } },
+      })
+    );
+    const owner = page.locator('.planner-item-owner');
+    await owner.click();
+    await page.getByRole('menuitem', { name: 'Petr', exact: true }).click();
+    await expect(page.locator('.toast', { hasText: 'You can only view this calendar' })).toBeVisible();
+    await expect(owner).toHaveText('Everyone');
+  });
+});

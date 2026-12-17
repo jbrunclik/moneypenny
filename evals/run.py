@@ -36,7 +36,7 @@ import threading
 import time
 from collections import Counter
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Any, cast
@@ -166,6 +166,9 @@ class EvalCase:
     proposals: list[dict[str, Any]] = field(default_factory=list)
     # Fake integration backends (evals/fakes.py): {todoist: {...}, garmin: {...}}
     integrations: dict[str, Any] = field(default_factory=dict)
+    # The turn is the planner's, over this week: {days: {date: {events, tasks}},
+    # overdue_tasks} (evals/fake_planner.py)
+    planner: dict[str, Any] = field(default_factory=dict)
     # Canned web ({results, pages}; None = canned with no results) or "live"
     # for the real ddgs path (evals/fake_web.py)
     web: dict[str, Any] | str | None = None
@@ -255,6 +258,11 @@ def _resolve_dates(value: Any) -> Any:
     return re.sub(r"\{([a-z0-9_]+)\}", sub, value)
 
 
+def _resolve_keys(days: dict[str, Any] | None) -> dict[str, Any]:
+    """A planner week's date keys, placeholders resolved."""
+    return {_resolve_dates(str(day)): content for day, content in (days or {}).items()}
+
+
 def _parse_history(raw: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """A case's prior turns, date placeholders resolved in content and metadata."""
     return [
@@ -340,6 +348,11 @@ def load_cases(directory: Path) -> list[EvalCase]:
                 ],
                 proposals=[dict(p) for p in (data.get("proposals") or [])],
                 integrations=_resolve_dates(dict(data.get("integrations") or {})),
+                planner=_resolve_dates(
+                    {**data["planner"], "days": _resolve_keys(data["planner"].get("days"))}
+                    if data.get("planner")
+                    else {}
+                ),
                 web=_web_spec(data.get("web")),
                 memory_review=bool(data.get("memory_review", False)),
                 history_from=str(data["history_from"]) if data.get("history_from") else None,
@@ -1340,6 +1353,7 @@ def _agent_turn(
     facts: list[Any] | None,
 ) -> tuple[str, list[dict[str, Any]], dict[str, Any], list[Any], dict[str, list[str]]]:
     """_run_turn's agent call, with the case's facts flag already set."""
+    from evals.fake_planner import fake_planner
     from evals.fakes import fake_integrations, recorded_actions
     from src.agent.agent import ChatAgent
     from src.db.models import db
@@ -1347,9 +1361,13 @@ def _agent_turn(
     # Fake integration backends replace only the HTTP/client seams, so
     # the real tool code runs (no-op when the case declares none). The agent
     # is built inside them: its tools follow the case's connected integrations.
-    with fake_integrations(case.integrations, web=case.web) as fakes:
+    with (
+        fake_integrations(case.integrations, web=case.web) as fakes,
+        fake_planner(case.planner) as dashboard,
+    ):
         agent = ChatAgent(
             model_name=chat_model(),
+            is_planning=dashboard is not None,
             standing=standing,
             user_id=user.id,
             project=_project_context(user, conversation_id),
@@ -1369,6 +1387,8 @@ def _agent_turn(
                 user_id=user.id,
                 conversation_id=conversation_id,
                 conversation_facts=facts,
+                is_planning=dashboard is not None,
+                dashboard_data=asdict(dashboard) if dashboard else None,
             )
         if fakes.get("web") is not None:
             usage["eval_web"] = fakes["web"].summary()

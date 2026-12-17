@@ -31,6 +31,19 @@ def _health_data(health: dict[str, Any]) -> dict[str, Any]:
     return health_data
 
 
+def _event_extras(event: dict[str, Any]) -> dict[str, object]:
+    """What only some events carry: the task they reserve time for, and who has a shared one."""
+    extras: dict[str, object] = {}
+    if event.get("task_id"):
+        extras["reserved_for_task_id"] = event["task_id"]
+        extras["event_id"] = event.get("id")
+    if event.get("members"):
+        names = {m["id"]: m["name"] for m in event["members"]}
+        extras["taken_care_of_by"] = [names[o] for o in event.get("owner_ids", []) if o in names]
+        extras["takes_my_time"] = event.get("takes_my_time", True)
+    return extras
+
+
 def _day_data(day: dict[str, Any]) -> dict[str, Any] | None:
     """One day's events, tasks and weather, or None for a day with none of them."""
     events = day.get("events", [])
@@ -57,11 +70,13 @@ def _day_data(day: dict[str, Any]) -> dict[str, Any] | None:
                 "organizer": event.get("organizer"),
                 "calendar_id": event.get("calendar_id"),
                 "calendar_summary": event.get("calendar_summary"),
+                **_event_extras(event),
             }
             for event in events
         ],
         "tasks": [
             {
+                "id": task.get("id"),
                 "content": task.get("content", ""),
                 "priority": task.get("priority", 1),
                 "project_name": task.get("project_name"),
@@ -110,6 +125,7 @@ def get_dashboard_context_prompt(dashboard: dict[str, Any]) -> str:
         },
         "overdue_tasks": [
             {
+                "id": task.get("id"),
                 "content": task.get("content", ""),
                 "priority": task.get("priority", 1),
                 "project_name": task.get("project_name"),
@@ -152,6 +168,9 @@ The following JSON contains your complete schedule data:
 **Priority levels**: 1 (lowest) to 4 (highest/urgent)
 **Integration status**: Check `integrations` object for connection status and errors
 **Overdue tasks**: Listed separately in `overdue_tasks` array (requires immediate attention)
+**Deadlines**: a task's `due_date` is its deadline, with a time when it has one; the user's dates never move
+**Reserved time**: an event with `reserved_for_task_id` is time already set aside for that task
+**Shared events**: `taken_care_of_by` says who has it; `takes_my_time: false` means it is not the user's to attend
 **Days**: Array of upcoming days with events (calendar), tasks (Todoist), and weather forecast
 **Weather**: Temperature range and precipitation for each day (if location configured)
 **Health data**: Current vitals, sleep, training readiness, and recent activities from Garmin (if connected)

@@ -31,6 +31,7 @@ logger = get_logger(__name__)
 # in step with the modules' constants
 RESERVED_NAMESPACES = frozenset(
     {
+        "planner_usual_owner",  # who usually has a shared calendar's events
         "cancel",
         "cancel_pending",
         "deep_research_finish",

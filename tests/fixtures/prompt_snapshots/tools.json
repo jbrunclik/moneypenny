@@ -760,6 +760,45 @@
     }
   },
   {
+    "description": "Propose time in the user's own calendar for working on their Todoist tasks.\n\nUse it whenever they ask you to plan a day, find time for a task, or agree to\nyour suggestion of focus time for a task. The user sees a card with each task,\nits time and its deadline, and only their yes reserves it. A changed plan is\nthis tool again with every block that should be on the card.\n\nThe rules it enforces: only free time (an event with \"takes_my_time\": false is\nsomeone else's and does not count), nothing in the past, and nothing after the\ntask's deadline. The night (23:00-06:00) is for sleep: never offer it unless the\nuser asks for it. Todoist dates are deadlines: never move one to make a plan fit -\nwhen the time is too short, say how much is missing.\n\nArgs:\n    blocks: 1-8 blocks, each {task_id, start, end}, times local. Split a long\n        task only when the user wants to. Estimate a length you don't know and\n        say that it is your estimate.",
+    "name": "plan_time_blocks",
+    "parameters": {
+      "properties": {
+        "blocks": {
+          "items": {
+            "description": "One block of time for one task.",
+            "properties": {
+              "task_id": {
+                "description": "The task's `id` in the schedule data",
+                "type": "STRING"
+              },
+              "start": {
+                "description": "Local start, YYYY-MM-DDTHH:MM",
+                "type": "STRING"
+              },
+              "end": {
+                "description": "Local end, YYYY-MM-DDTHH:MM",
+                "type": "STRING"
+              }
+            },
+            "required": [
+              "task_id",
+              "start",
+              "end"
+            ],
+            "type": "OBJECT"
+          },
+          "type": "ARRAY"
+        }
+      },
+      "required": [
+        "blocks"
+      ],
+      "title": "plan_time_blocks",
+      "type": "OBJECT"
+    }
+  },
+  {
     "description": "Offer the user a deep research run on this question (several minutes of parallel web research by subagents, then a report with numbered sources). The user sees your plan and a cost estimate, can edit the plan, and decides.\n\nOffer it ONLY when the question needs several options compared (products, providers, agencies, trips, financial products), several current facts checked across sources, or a decision with trade-offs - and your quick answer cannot do that well. NEVER for single facts, definitions, chit-chat, or a question your answer already covers well.\n\nCall it together with a brief normal answer. Set run_now only when the user explicitly asked for deep or thorough research.\n\nquestion: the user's question in their own words.\ncontext: what matters about the user for this question (from the conversation and memories), one short paragraph.\nsub_questions: 3-6 concrete, separately researchable questions, in the user's language.",
     "name": "propose_deep_research",
     "parameters": {

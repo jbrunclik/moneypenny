@@ -5,10 +5,10 @@ out over the next 7 days, and cache the dashboard in SQLite.
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass
 from datetime import date, timedelta
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from src.config import Config
-from src.services.planner.dates import day_name, local_date_of, parse_date
+from src.services.planner.dates import day_name, due_day, local_date_of, parse_date
 from src.services.planner.garmin import fetch_health_summary
 from src.services.planner.google_calendar import fetch_calendar_dashboard_data
 from src.services.planner.models import (
@@ -19,11 +19,20 @@ from src.services.planner.models import (
     PlannerTask,
     dashboard_from_dict,
 )
+from src.services.planner.responsibility import (
+    USUAL_OWNER_NAMESPACE,
+    assign_owners,
+    shared_calendar_members,
+    split_ids,
+)
 from src.services.planner.todoist import fetch_todoist_dashboard_data
 from src.services.planner.weather import daily_weather, fetch_forecast
 from src.utils.clock import local_today, to_api, utc_now
 from src.utils.logging import carry_request_id, get_logger
 from src.utils.weather import WeatherForecast
+
+if TYPE_CHECKING:
+    from src.db.models import Database
 
 logger = get_logger(__name__)
 
@@ -63,7 +72,7 @@ def _fetch_todoist(todoist_token: str | None) -> tuple[list[Any], list[Any], str
     return [], [], None
 
 
-def _selected_calendar_ids(user_id: str | None, db: Any) -> list[str]:
+def _selected_calendar_ids(user_id: str | None, db: Database | None) -> list[str]:
     """The user's selected calendars, or just the primary one."""
     if user_id and db:
         try:
@@ -80,13 +89,27 @@ def _selected_calendar_ids(user_id: str | None, db: Any) -> list[str]:
     return ["primary"]
 
 
+def _assign_owners(events: list[PlannerEvent], user_id: str | None, db: Database | None) -> None:
+    """Who has each event of a calendar the family shares (responsibility.py)."""
+    if not (user_id and db):
+        return
+    try:
+        members = shared_calendar_members(db.calendar_users())
+        usual = {key: split_ids(value) for key, value in db.kv_list(user_id, USUAL_OWNER_NAMESPACE)}
+        assign_owners(events, user_id, members, usual)
+    except Exception:  # without it every event counts for everyone, as before
+        logger.warning("Failed to read event owners", extra={"user_id": user_id}, exc_info=True)
+
+
 def _fetch_calendar(
     calendar_token: str | None, user_id: str | None, db: Any
 ) -> tuple[list[PlannerEvent], str | None]:
     try:
         if calendar_token:
             calendar_ids = _selected_calendar_ids(user_id, db)
-            return fetch_calendar_dashboard_data(calendar_token, calendar_ids)
+            events, error = fetch_calendar_dashboard_data(calendar_token, calendar_ids)
+            _assign_owners(events, user_id, db)
+            return events, error
         return [], None
     finally:
         _close_thread_pool_connections(db)
@@ -152,12 +175,13 @@ def _empty_days(today: date) -> list[PlannerDay]:
     return days
 
 
-def _place_tasks(days: list[PlannerDay], tasks: list[PlannerTask]) -> None:
+def place_tasks(days: list[PlannerDay], tasks: list[PlannerTask]) -> None:
     """Put each task on its due day; tasks without a due date go to today."""
     date_to_day = {day.date: day for day in days}
     for task in tasks:
-        if task.due_date and task.due_date in date_to_day:
-            date_to_day[task.due_date].tasks.append(task)
+        due = due_day(task.due_date)
+        if due and due.isoformat() in date_to_day:
+            date_to_day[due.isoformat()].tasks.append(task)
         elif not task.due_date:
             days[0].tasks.append(task)
 
@@ -206,7 +230,7 @@ def _apply_sources(dashboard: PlannerDashboard, sources: _SourceData) -> None:
     dashboard.overdue_tasks = sources.overdue_tasks
     dashboard.todoist_error = sources.todoist_error
     dashboard.calendar_error = sources.calendar_error
-    _place_tasks(dashboard.days, sources.tasks)
+    place_tasks(dashboard.days, sources.tasks)
     _place_events(dashboard.days, sources.events)
     _apply_weather(dashboard, sources)
 
@@ -225,7 +249,7 @@ def _apply_sources(dashboard: PlannerDashboard, sources: _SourceData) -> None:
     )
 
 
-def _cache_dashboard(dashboard: PlannerDashboard, user_id: str | None, db: Any) -> None:
+def _cache_dashboard(dashboard: PlannerDashboard, user_id: str | None, db: Database | None) -> None:
     if user_id and db:
         db.cache_dashboard(
             user_id, asdict(dashboard), ttl_seconds=Config.DASHBOARD_CACHE_TTL_SECONDS

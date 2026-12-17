@@ -37,6 +37,42 @@ In planner mode, the LLM has access to an additional tool that ensures it always
 - Uses the `planner_dashboard_context` contextvar (in [agent.py](../../src/agent/agent.py)) to update the dashboard mid-conversation
 - System prompt checks contextvar for updated data before using the initial dashboard_data
 
+## Time blocks
+
+A task's Todoist date is its **deadline** and is never moved; a time block says when
+the work happens. `plan_time_blocks` ([tools/time_blocks.py](../../src/agent/tools/time_blocks.py),
+planner chat only, with both Todoist and Calendar connected) files a `time_blocks`
+[card](proposals.md): each task, its time, its deadline. Only a yes writes anything.
+
+- **The rules** are code ([services/planner/time_blocks.py](../../src/services/planner/time_blocks.py)),
+  checked on a fresh dashboard when the card is made and again right before writing:
+  in the next 7 days, not in the past, not after the deadline (a date without a time
+  means the end of that day; an overdue task has no bound), not over an event that takes
+  the user's time, one block per task. If a source did not answer, nothing is
+  proposed. A schedule that changed meanwhile fails the card with the reason
+- **The night** (23:00-06:00) is left alone by instruction, not by code: the user may
+  ask for it. Evenings and breaks are free unless the calendar says otherwise
+- **What is written**: a private event in the user's own calendar, with the task's id in
+  `extendedProperties.private.moneypenny_task`. That property is the only record, so
+  moving or deleting the event in Google Calendar is all it takes. Its id is made with
+  the card, so a retry cannot create it twice. A partial failure names what was not
+  reserved
+- **Training sessions** move only in their program's chat
+
+## Who takes care of a shared event
+
+A calendar that at least two people here selected is shared
+([responsibility.py](../../src/services/planner/responsibility.py)). Its events show who
+has them; an event someone else has does not take the user's time when planning.
+
+- The answer is on the Google event (`extendedProperties.shared.moneypenny_owner`, user
+  ids), so every member's planner reads the same one. Google's own apps do not show it,
+  and nobody is emailed. A recurring event is answered per occurrence
+- "By default" also stores the calendar's usual person for every member (`kv_store`,
+  namespace `planner_usual_owner`), for events nobody is named on. Without either, an
+  event counts for everyone
+- Writing needs edit rights on the calendar; a view-only one is refused with that reason
+
 ## Dashboard Data Structure
 
 The dashboard data is injected into the system prompt as JSON with this structure:
@@ -107,6 +143,7 @@ per calendar, one page, so a busy week lost its later events).
 |----------|--------|-------------|
 | `/api/planner` | GET | Fetch planner dashboard data (7 days) |
 | `/api/planner/conversation` | GET | Get or create planner conversation |
+| `/api/planner/event-owner` | PUT | Say who takes care of a shared event |
 | `/api/planner/reset` | POST | Manually reset planner conversation |
 | `/api/planner/sync` | GET | Get planner state for real-time sync |
 
@@ -131,6 +168,7 @@ Dashboard data is cached in SQLite (`dashboard_cache` table, one row per user) w
 **Backend:**
 - [services/planner/](../../src/services/planner/) - Dashboard building: [dashboard.py](../../src/services/planner/dashboard.py) (parallel fetch, 7-day layout, cache) with one module per source ([todoist.py](../../src/services/planner/todoist.py), [google_calendar.py](../../src/services/planner/google_calendar.py), [garmin.py](../../src/services/planner/garmin.py), [weather.py](../../src/services/planner/weather.py)) and the dataclasses in [models.py](../../src/services/planner/models.py)
 - [tools/planner.py](../../src/agent/tools/planner.py) - refresh_planner_dashboard tool
+- [tools/time_blocks.py](../../src/agent/tools/time_blocks.py) - plan_time_blocks tool and its card
 - [routes/planner.py](../../src/api/routes/planner.py) - Planner API endpoints
 - [prompt_texts/planner.py](../../src/agent/prompt_texts/planner.py) - `PLANNER_SYSTEM_PROMPT`; [prompt_dashboard.py](../../src/agent/prompt_dashboard.py) - dashboard context injection
 - [models/](../../src/db/models/) - Planner conversation management and caching
@@ -143,6 +181,7 @@ Dashboard data is cached in SQLite (`dashboard_cache` table, one row per user) w
 ## Testing
 
 - Unit tests: [test_planner.py](../../tests/unit/test_planner.py) - Dashboard building, tool behavior
+- Time blocks and owners: [test_planner_time_blocks.py](../../tests/unit/test_planner_time_blocks.py); evals `planner_*` (a case's `planner:` block is its week, [fake_planner.py](../../evals/fake_planner.py))
 - E2E tests: [planner.spec.ts](../../web/tests/e2e/planner.spec.ts) - User flows
 - Visual tests: [planner.visual.ts](../../web/tests/visual/planner.visual.ts) - Dashboard snapshots
 - Coverage details: [Frontend and E2E Testing](../testing/frontend.md#planner-tests), [Backend Testing](../testing/backend.md#planner-tests-backend)

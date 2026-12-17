@@ -6,7 +6,7 @@ from typing import Any
 
 from pydantic import Field, field_validator
 
-from src.api.schemas.base import QueryModel, ResponseModel, Timestamp, parse_flag
+from src.api.schemas.base import QueryModel, RequestModel, ResponseModel, Timestamp, parse_flag
 from src.api.schemas.chat import MessageResponse
 
 
@@ -46,6 +46,13 @@ class PlannerEventOrganizerResponse(ResponseModel):
     self: bool = Field(default=False, description="True if this is the current user")
 
 
+class PlannerMemberResponse(ResponseModel):
+    """Someone a shared calendar's event can belong to."""
+
+    id: str
+    name: str
+
+
 class PlannerEventResponse(ResponseModel):
     """A calendar event for the planner dashboard."""
 
@@ -73,6 +80,19 @@ class PlannerEventResponse(ResponseModel):
         default=None, description="Source calendar ID (e.g., 'primary', email address)"
     )
     calendar_summary: str | None = Field(default=None, description="Source calendar name/title")
+    task_id: str | None = Field(
+        default=None, description="The Todoist task this time is reserved for"
+    )
+    members: list[PlannerMemberResponse] = Field(
+        default_factory=list, description="Shared calendars only: who could take care of it"
+    )
+    owner_ids: list[str] = Field(
+        default_factory=list, description="Who takes care of it (none: everyone)"
+    )
+    owner_is_usual: bool = Field(
+        default=False, description="Nobody was named: the calendar's usual person has it"
+    )
+    takes_my_time: bool = Field(default=True, description="It fills this user's time")
 
 
 class PlannerWeatherResponse(ResponseModel):
@@ -188,3 +208,15 @@ class PlannerDashboardQuery(QueryModel):
     force_refresh: bool = Field(default=False, description="Bypass the dashboard cache")
 
     _force_refresh = field_validator("force_refresh", mode="before")(parse_flag)
+
+
+class SetEventOwnerRequest(RequestModel):
+    """Who takes care of one event of a shared calendar."""
+
+    calendar_id: str = Field(..., min_length=1, max_length=300)
+    event_id: str = Field(..., min_length=1, max_length=300)
+    owner_ids: list[str] = Field(..., min_length=1, max_length=20, description="Member user ids")
+    usual: bool = Field(
+        default=False,
+        description="Also the calendar's usual choice, for events nobody is named on",
+    )

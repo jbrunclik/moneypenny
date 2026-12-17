@@ -20,15 +20,17 @@ logger = get_logger(__name__)
 
 
 def _get_user_tokens() -> tuple[str | None, str | None, str | None, str | None]:
-    """Get the current user's ID and integration tokens.
+    """The current user's id and integration tokens (user_tokens)."""
+    _, user_id = get_conversation_context()
+    return user_tokens(user_id) if user_id else (None, None, None, None)
+
+
+def user_tokens(user_id: str) -> tuple[str | None, str | None, str | None, str | None]:
+    """Get a user's ID and integration tokens.
 
     Returns:
         Tuple of (user_id, todoist_token, calendar_token, garmin_token)
     """
-    _, user_id = get_conversation_context()
-    if not user_id:
-        return None, None, None, None
-
     user = db.get_user_by_id(user_id)
     if not user:
         return None, None, None, None
