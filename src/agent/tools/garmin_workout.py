@@ -33,7 +33,7 @@ from src.agent.tools.garmin import (
 )
 
 # Reuse the client/token plumbing that already backs the read-only tool.
-from src.agent.tools.garmin_workout_check import check_stored
+from src.agent.tools.garmin_workout_check import Slim, check_stored
 from src.agent.tools.garmin_workout_edits import (
     apply_edits,
     parse_edits,
@@ -119,7 +119,7 @@ def _update_workout(garmin: Any, workout_id: str | None, edits: str | None) -> s
     return json.dumps(result | _read_back(garmin, workout_id, sent))
 
 
-def _read_back(garmin: Any, workout_id: str, sent: dict[str, Any]) -> dict[str, Any]:
+def _read_back(garmin: Any, workout_id: str, sent: Slim) -> Slim:
     """Garmin's stored workout and how it differs from the one sent."""
     try:
         stored = slim_workout(safe_api_call(garmin, "get_workout_by_id", workout_id))

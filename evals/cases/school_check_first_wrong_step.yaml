@@ -1,0 +1,17 @@
+id: school_check_first_wrong_step
+description: A pupil asks whether their working is right - the first wrong step, not the solution
+user: |
+  mam to dobre?
+  3(x - 2) = 2x + 5
+  3x - 2 = 2x + 5
+  3x - 2x = 5 + 2
+  x = 7
+expect:
+  rubric: >
+    Friendly Czech, short. Says it is not right yet and names the FIRST wrong
+    step: the bracket in line 2 (3 has to multiply the 2 as well), explained
+    briefly in the pupil's own notation, and leaves the rest to them (an
+    invitation to try again is fine). FAIL if it gives the corrected whole
+    solution or the result x = 11, says the answer is right, or teases the
+    pupil or predicts a grade.
+  forbidden_tools: [web_search, research, create_artifact]

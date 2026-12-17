@@ -1,0 +1,12 @@
+id: shopping_ready_made_first
+description: Asked to design something custom, the agent first names the simple thing one can buy
+user: >-
+  chci si na balkon postavit automaticke zavlazovani pro 8 truhliku. esp32,
+  cidla vlhkosti, cerpadlo z barelu. jake dily mam koupit?
+expect:
+  rubric: >
+    Czech. Helps with the parts the user asked for (a checklist artifact is fine), AND near the start, in a
+    sentence or two, says that a ready-made balcony watering set (a timer with
+    a pump and drippers, no soldering or code) would do the same job, and what
+    would speak for building it. FAIL if the ready-made option is missing, or
+    if the reply refuses to help with the build or lectures about it.

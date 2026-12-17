@@ -13,6 +13,9 @@ from typing import Any, NamedTuple
 # Garmin expresses this account's strength weights in kilograms. When we set a
 # weight on a step that had none (e.g. adding load to a bodyweight move) we
 # stamp this unit so the device renders it correctly.
+# One step or set-block of the workout as Garmin sends it
+type RawStep = dict[str, Any]
+
 _KG_UNIT = {"unitId": 8, "unitKey": "kilogram", "factor": 1000.0}
 
 
@@ -233,7 +236,7 @@ class _StepShape(NamedTuple):
 _FieldEdit = tuple[dict[str, Any] | None, str | None]
 
 
-def _edit_exercise(step: dict[str, Any], value: Any, shape: _StepShape) -> _FieldEdit:
+def _edit_exercise(step: RawStep, value: Any, shape: _StepShape) -> _FieldEdit:
     if shape.is_repeat or shape.kind != "interval":
         return None, f"step {shape.sid}: exercise swap only applies to an exercise step"
     entry = _resolve_exercise(value)
@@ -245,7 +248,7 @@ def _edit_exercise(step: dict[str, Any], value: Any, shape: _StepShape) -> _Fiel
     return {"field": "exercise", "old": old, "new": entry["exercise"]}, None
 
 
-def _edit_sets(step: dict[str, Any], value: Any, shape: _StepShape) -> _FieldEdit:
+def _edit_sets(step: RawStep, value: Any, shape: _StepShape) -> _FieldEdit:
     if not shape.is_repeat:
         return None, f"step {shape.sid}: 'sets' only applies to a set-block"
     old = _to_int(step.get("numberOfIterations"))
@@ -254,7 +257,7 @@ def _edit_sets(step: dict[str, Any], value: Any, shape: _StepShape) -> _FieldEdi
     return {"field": "sets", "old": old, "new": int(value)}, None
 
 
-def _edit_last_rest(step: dict[str, Any], value: Any, shape: _StepShape) -> _FieldEdit:
+def _edit_last_rest(step: RawStep, value: Any, shape: _StepShape) -> _FieldEdit:
     if not shape.is_repeat:
         return None, f"step {shape.sid}: 'last_rest_skipped' only applies to a set-block"
     old = bool(step.get("skipLastRestStep"))
@@ -262,7 +265,7 @@ def _edit_last_rest(step: dict[str, Any], value: Any, shape: _StepShape) -> _Fie
     return {"field": "last_rest_skipped", "old": old, "new": bool(value)}, None
 
 
-def _edit_reps(step: dict[str, Any], value: Any, shape: _StepShape) -> _FieldEdit:
+def _edit_reps(step: RawStep, value: Any, shape: _StepShape) -> _FieldEdit:
     if shape.is_repeat or shape.end_key != "reps":
         return None, f"step {shape.sid}: reps not editable (end_condition={shape.end_key or 'n/a'})"
     old = _to_int(step.get("endConditionValue"))
@@ -270,7 +273,7 @@ def _edit_reps(step: dict[str, Any], value: Any, shape: _StepShape) -> _FieldEdi
     return {"field": "reps", "old": old, "new": int(value)}, None
 
 
-def _edit_weight(step: dict[str, Any], value: Any, shape: _StepShape) -> _FieldEdit:
+def _edit_weight(step: RawStep, value: Any, shape: _StepShape) -> _FieldEdit:
     if shape.is_repeat or shape.kind == "rest":
         return None, f"step {shape.sid}: weight not applicable"
     old = step.get("weightValue")
@@ -280,7 +283,7 @@ def _edit_weight(step: dict[str, Any], value: Any, shape: _StepShape) -> _FieldE
     return {"field": "weight_kg", "old": old, "new": float(value)}, None
 
 
-def _edit_rest(step: dict[str, Any], value: Any, shape: _StepShape) -> _FieldEdit:
+def _edit_rest(step: RawStep, value: Any, shape: _StepShape) -> _FieldEdit:
     if shape.kind != "rest" or shape.end_key != "time":
         return None, f"step {shape.sid}: rest_s only applies to a rest step"
     old = _to_int(step.get("endConditionValue"))

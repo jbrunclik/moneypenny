@@ -520,6 +520,12 @@ The send path is split by responsibility in `web/src/core/`:
 - A text to send or post elsewhere comes in a ```` ```draft ```` block (the rule is in
   [core.py](../../src/agent/prompt_texts/core.py)): plain text with **Copy draft**, shown exactly as
   it is copied (no markdown is rendered in it, so nothing hidden can be pasted). The latest reply's has the accent line, earlier versions a quiet one.
+- **"Is this right?" from a pupil gets the first wrong step, not the solution** (Dec 17 2026,
+  `prompt_texts/core.py`): `school_check_first_wrong_step` 0 of 4 before, 4 of 4 after on Gemini, 3 of
+  3 on OpenAI. Asking for the solution still gets it (`school_full_solution_when_asked`), and an adult's
+  own sum is corrected at once (`check_own_numbers_adult`). Parts for something to build: the
+  `product-research` skill names a ready-made option early (`shopping_ready_made_first`, 0 of 4 -> 4 of
+  4); its description has to mention parts, or the skill is not loaded.
 - **A text written from the user's material adds no facts** (Dec 17 2026, same file): no numbers,
   names, reasons or colour the notes lack, a plan stays a plan, and a quote nobody gave is a marked
   gap. The fact check can't catch this: it compares claims with web pages, not with a brief. Before

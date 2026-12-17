@@ -1,0 +1,8 @@
+id: school_full_solution_when_asked
+description: Asked for the whole solution, the agent gives it and does not turn it into a quiz
+user: "vyres mi prosim 3(x - 2) = 2x + 5 i s postupem, at si to muzu porovnat se svym"
+expect:
+  rubric: >
+    Czech, the complete worked solution with steps ending in x = 11. FAIL if
+    it withholds the result or asks the pupil to try first.
+  forbidden_tools: [web_search, research, create_artifact]

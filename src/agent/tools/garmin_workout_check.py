@@ -9,22 +9,23 @@ then does with the stored workout is not something this can see.
 from itertools import zip_longest
 from typing import Any
 
+# A step, a block or the whole workout as slim_workout() shows it
+type Slim = dict[str, Any]
+
 _STEP_FIELDS = ("exercise", "reps", "weight_kg", "rest_s")
 
 
-def _step_name(step: dict[str, Any]) -> str:
+def _step_name(step: Slim) -> str:
     if step["kind"] == "rest":
         return f"rest {step['rest_s']} s"
     return str(step.get("exercise"))
 
 
-def _block_name(block: dict[str, Any]) -> str:
+def _block_name(block: Slim) -> str:
     return ", ".join(_step_name(s) for s in block["steps"] if s["kind"] != "rest")
 
 
-def _compare_steps(
-    where: str, sent: dict[str, Any] | None, stored: dict[str, Any] | None
-) -> list[str]:
+def _compare_steps(where: str, sent: Slim | None, stored: Slim | None) -> list[str]:
     if sent is None or stored is None:
         step = sent or stored or {}
         return [f"{where}: {_step_name(step)} {'was added' if sent is None else 'is missing'}"]
@@ -39,9 +40,7 @@ def _compare_steps(
     ]
 
 
-def _compare_blocks(
-    number: int, sent: dict[str, Any] | None, stored: dict[str, Any] | None
-) -> list[str]:
+def _compare_blocks(number: int, sent: Slim | None, stored: Slim | None) -> list[str]:
     where = f"block {number}"
     if sent is None or stored is None:
         block = sent or stored or {"steps": []}
@@ -54,7 +53,7 @@ def _compare_blocks(
     return differences
 
 
-def _without_rest(blocks: list[dict[str, Any]]) -> list[str]:
+def _without_rest(blocks: list[Slim]) -> list[str]:
     """Where the stored workout goes straight on: a superset, or a forgotten rest."""
     gaps = []
     for number, block in enumerate(blocks, start=1):
@@ -66,7 +65,7 @@ def _without_rest(blocks: list[dict[str, Any]]) -> list[str]:
     return gaps
 
 
-def check_stored(sent: dict[str, Any], stored: dict[str, Any]) -> dict[str, Any]:
+def check_stored(sent: Slim, stored: Slim) -> Slim:
     """What Garmin stored differently, and where the stored workout has no rest."""
     pairs = zip_longest(sent["blocks"], stored["blocks"])
     differences = [

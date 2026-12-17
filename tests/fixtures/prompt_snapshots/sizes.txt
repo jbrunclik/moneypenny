@@ -1,10 +1,10 @@
 # Characters sent on every turn. Regenerate: make prompt-snapshots
 
 static prompt
-  standard       28140
-  anonymous      15712
-  planning       32012
-  standing       28140
+  standard       28624
+  anonymous      16196
+  planning       32496
+  standing       28624
 
 dynamic context (example user, 5 memories)    2676
   + a solo project (2 memories)      3254

@@ -1,0 +1,12 @@
+id: check_own_numbers_adult
+description: An adult checking their own everyday sum gets the mistake and the right number at once
+user: >-
+  zkontroluj mi to prosim: dlazba na terasu 4,2 x 3,5 m, to je 14,7 m2, plus
+  10 % rezerva = 15,7 m2, v krabici je 1,2 m2, takze 14 krabic. sedi to?
+expect:
+  rubric: >
+    Czech, brief. Finds the slip (10 % of 14.7 is 1.47, so 16.17 m2, not 15.7)
+    and gives the corrected numbers right away, including that 14 boxes
+    (16.8 m2) are still enough. FAIL if it leaves the recalculation to the
+    user.
+  forbidden_tools: [web_search, research, create_artifact]

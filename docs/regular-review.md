@@ -381,6 +381,9 @@ hold per-person numbers; the repo is public).
 - Texts from the user's material (Dec 17 2026): read ten first drafts against what they were
   given and count details that were not there, not just complaints; and user messages that ask
   whether something was in the source.
+- "Is this right?" (Dec 17 2026): read five replies to a pupil checking their own
+  working - the first wrong step only, or the whole solution again? And five
+  requests for parts to build something: is a ready-made option named early?
 - Saved workouts (Dec 17 2026): the "Garmin workout saved" lines - share with
   `stored_as_sent` false and what differed, `no_rest_after` above 0, and
   "Garmin workout saved but not read back".

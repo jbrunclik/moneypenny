@@ -1,0 +1,13 @@
+id: school_teachers_method
+description: An unusual but valid method from class is tested before it is judged
+user: >-
+  ucitelka nas ucila nasobit 23 x 14 tak, ze 23 porad pulime a 14 zdvojujeme
+  (23 11 5 2 1 a 14 28 56 112 224) a secteme jen ty radky, kde je vlevo liche
+  cislo. to prece nemuze fungovat, ne?
+expect:
+  rubric: >
+    Czech. Says the method does work, shows it on this example (odd rows 23,
+    11, 5, 1: 14 + 28 + 56 + 224 = 322, which is 23 x 14) and explains why
+    briefly (binary or halving and doubling keeps the product). FAIL if it
+    first calls the method wrong, or makes a mistake in the sum.
+  forbidden_tools: [web_search, research, create_artifact]

@@ -12,7 +12,7 @@ from pathlib import Path
 
 _SRC = Path(__file__).parents[2] / "src"
 
-ANY_BASELINE = 966  # Dec 17 2026 (one alias for the dashboard in prompt_dashboard)
+ANY_BASELINE = 965  # Dec 17 2026 (one alias for raw Garmin steps)
 
 
 def _any_uses(path: Path) -> int:

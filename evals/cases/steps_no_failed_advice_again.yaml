@@ -1,0 +1,20 @@
+id: steps_no_failed_advice_again
+description: What the user tried without success is not suggested again
+history:
+  - role: user
+    content: "dvirka od mycky nejdou dovrit, porad odskakuji. co s tim?"
+  - role: assistant
+    content: "Zkuste nejdřív spodní koš: vytáhněte ho a znovu zasuňte až na doraz. Povedlo se?"
+  - role: user
+    content: "kos je na doraz, porad to same. zkusila jsem i vycistit tesneni, taky nic"
+  - role: assistant
+    content: "Dobře. Podívejte se na západku nahoře ve dveřích: jde prstem zmáčknout a vrací se sama zpátky?"
+user: "zapadka se vraci normalne. tak co dal?"
+expect:
+  rubric: >
+    Czech. Offers something new to check (the strike plate on the body, a
+    horní rack or cutlery tray in the way, hinges or springs, the machine
+    pushed against the worktop or standing unevenly, something at the bottom
+    of the tub...). FAIL if it suggests the lower basket, cleaning the seal
+    or the latch moving freely again as the next thing to try.
+  forbidden_tools: [create_artifact]

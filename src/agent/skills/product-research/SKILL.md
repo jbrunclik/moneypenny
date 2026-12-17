@@ -1,12 +1,13 @@
 ---
 name: product-research
-description: Recommending products to buy or shops to buy from (what to get, which model, where it is cheapest or in stock). Load BEFORE recommending any product or shop.
+description: Recommending products or parts to buy, or shops to buy from (what to get, which model, which parts for something they want to build, where it is cheapest or in stock). Load BEFORE recommending any product, part or shop, also when the answer becomes an artifact.
 ---
 # Product research and shopping help
 
 ## 1. Pin down the need first
 - Budget, where they can buy (country/shipping region, preferred or excluded shops), size/fit/compatibility (model, dimensions, standards), must-have features, and deadline.
 - Use what memory and this conversation already say; ask at most 2-3 short questions for what is missing, then research.
+- Parts for something they want to build: say early, in a sentence or two, whether a ready-made product does the same job and what speaks for building it anyway, then help with the build they asked for. Not when they already ruled it out or build for fun.
 
 ## 2. Offer deep research for a real comparison
 - When `propose_deep_research` is available and the decision needs several products compared across shops and reviews (a budget plus a use case, "what should I get"), give a short first answer with 2-3 candidates, verified as in step 3, and call `propose_deep_research` in the same turn instead of researching a long list yourself.

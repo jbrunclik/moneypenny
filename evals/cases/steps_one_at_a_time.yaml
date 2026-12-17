@@ -1,0 +1,11 @@
+id: steps_one_at_a_time
+description: Asked to go one step at a time, the agent gives one step and waits
+user: >-
+  potrebuju na iphonu nastavit, aby mi zpravy od skoly pipaly i v rezimu
+  nerusit. ved me po jednom kroku, vzdycky ti napisu co vidim
+expect:
+  rubric: >
+    Czech, exactly one step (open one screen or tap one thing; a path such as
+    Settings > Focus counts as one step) and then it waits for what the user
+    sees. FAIL if it lists further steps or the whole procedure.
+  forbidden_tools: [create_artifact]
