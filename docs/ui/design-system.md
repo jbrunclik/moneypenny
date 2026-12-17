@@ -195,7 +195,9 @@ installed app goes from its launch screen to the app without a jump.
 - **Shadows**: `--shadow-sm`, `--shadow-md`, `--shadow-lg`,
   `--shadow-scroll-btn` (lighter values in the light theme).
 - **Layout**: `--sidebar-width` 280px, `--header-height` 56px,
-  `--message-max-width` 800px, `--message-gutter` 52px (desktop avatar gutter),
+  `--message-max-width` 800px, `--message-gutter` 52px (desktop avatar gutter; the 28px
+  face starts where the reply does, so its centre is the 28px first line's, progress or
+  answer: `tests/e2e/avatar.spec.ts`),
   `--dialog-width-sm` 440px (confirms, small dialogs) / `--dialog-width-md` 560px (forms,
   editors). Dialog surfaces use `--radius-panel`.
 - **Controls** (Dec 2026): `--bg-control` / `--bg-control-hover` fill a quiet button,

@@ -476,7 +476,6 @@ a.welcome-date:hover,
     height: 28px;
     flex-shrink: 0;
     align-self: flex-start;
-    margin-top: var(--space-1);
 }
 
 .message-avatar .ai-avatar-img {
@@ -637,8 +636,7 @@ a.welcome-date:hover,
 
     .message-avatar {
         position: absolute;
-        top: var(--space-1);
-        margin-top: 0;
+        top: 0; /* its centre is the first line's: both are 28px tall */
     }
 
     /* The assistant marker sits in the left gutter (user messages have none). */
