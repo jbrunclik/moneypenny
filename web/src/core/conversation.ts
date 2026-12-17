@@ -46,6 +46,7 @@ import type { Conversation, ConversationDetailResponse, Message } from '../types
 import { getSyncManager } from '../sync/SyncManager';
 import { renderChatHeaderForConversation } from './conversation-header';
 import { switchToConversation } from './conversation-switch';
+import { showUnavailableChat } from './unavailable-chat';
 import { updateConversationCost, updateAnonymousButtonState } from './toolbar';
 import { leaveLibraryView } from './library';
 import { isTempConversation, projectDraftKey } from '../utils/conversation-id';
@@ -270,8 +271,11 @@ export async function selectConversation(convId: string): Promise<void> {
   } catch (error) {
     log.error('Failed to load conversation', { error, conversationId: convId });
     hideConversationLoader();
-    toast.error('Couldn’t load the chat.', {
-      action: { label: 'Retry', onClick: () => void selectConversation(convId) },
+    // The user may be elsewhere by now
+    if (pendingConversationId !== convId || !useStore.getState().isNavigationValid(navToken)) return;
+    showUnavailableChat(convId, error, {
+      onRetry: () => void selectConversation(convId),
+      onNewChat: () => createConversation(),
     });
   } finally {
     store.setLoading(false);

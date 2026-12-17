@@ -73,7 +73,7 @@ function headerActions(): AgentHeaderActions | null {
  * Clean up per-conversation listeners and streaming UI left over from the
  * previously shown conversation.
  */
-function cleanupPreviousConversation(convId: string): void {
+export function cleanupPreviousConversation(convId: string): void {
   // Clean up blob URLs from the previous conversation to prevent memory leaks
   // This must happen before we set the new conversation ID
   setCurrentConversationForBlobs(convId);

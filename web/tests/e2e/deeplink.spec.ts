@@ -143,14 +143,35 @@ test.describe('Deep Linking', () => {
     await page.goto('/#/conversations/non-existent-id-12345');
     await appReady(page);
 
-    // Should show error toast
-    const toast = page.locator('.toast-error');
-    await expect(toast).toBeVisible({ timeout: 10000 });
-    await expect(toast).toContainText("This chat doesn’t exist");
+    // It says so in place: no welcome, no message box, the address kept
+    await expect(page.locator('#messages')).toContainText('This chat isn’t here', { timeout: 10000 });
+    await expect(page.locator('.input-area')).toBeHidden();
+    await expect(page.locator('.welcome-message')).toHaveCount(0);
+    expect(await page.evaluate(() => window.location.hash)).toBe('#/conversations/non-existent-id-12345');
 
-    // Hash should be cleared
-    const hash = await page.evaluate(() => window.location.hash);
-    expect(hash).toBe('');
+    await page.locator('#messages').getByRole('button', { name: 'New chat' }).click();
+    await expect(page.locator('.input-area')).toBeVisible();
+    await expect(page.locator('.welcome-message')).toBeVisible();
+  });
+
+  test('a chat that fails to load offers Retry in its place', async ({ page }) => {
+    await page.request.post('/test/seed', {
+      data: { conversations: [{ title: 'Trip', messages: [{ role: 'user', content: 'Pack the tent' }] }] },
+    });
+    await page.goto('/');
+    await appReady(page);
+    let fail = true;
+    await page.route(/\/api\/conversations\/[^/?]+(\?.*)?$/, (route) => (fail ? route.abort() : route.continue()));
+    if (await page.locator('#menu-btn').isVisible()) await page.click('#menu-btn');
+    await page.locator('.conversation-item-wrapper', { hasText: 'Trip' }).click();
+    await expect(page.locator('#messages')).toContainText('Couldn’t open this chat', { timeout: 20000 });
+    await expect(page.locator('#chat-header')).toContainText('Trip');
+    await expect(page.locator('.input-area')).toBeHidden();
+
+    fail = false;
+    await page.locator('#messages').getByRole('button', { name: 'Retry' }).click();
+    await expect(page.locator('#messages')).toContainText('Pack the tent');
+    await expect(page.locator('.input-area')).toBeVisible();
   });
 
   test('browser back button navigates between conversations', async ({ page }) => {

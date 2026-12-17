@@ -7,7 +7,6 @@ import { renderChatHeader } from '../components/ChatHeader';
 import { useStore } from '../state/store';
 import { createLogger } from '../utils/logger';
 import { conversations } from '../api/conversations';
-import { toast } from '../components/Toast';
 import { reconcileOutboxWithServer } from './outbox';
 import { renderConversationsList, setActiveConversation } from '../components/Sidebar';
 import {
@@ -18,12 +17,12 @@ import {
 } from '../components/messages';
 import { focusMessageInput, shouldAutoFocusInput } from '../components/MessageInput';
 import {
-  clearConversationHash,
   getSportsProgramFromHash,
   getLanguageProgramFromHash,
 } from '../router/deeplink';
 import type { ConversationDetailResponse } from '../types/api';
 import {
+  createConversation,
   getPendingConversationId,
   selectConversation,
   setPendingConversationId,
@@ -31,6 +30,7 @@ import {
   trackViewedAgentConversation,
 } from './conversation';
 import { switchToConversation } from './conversation-switch';
+import { showUnavailableChat } from './unavailable-chat';
 import { navigateToArchive, leaveArchiveView } from './archive';
 import { navigateToTrash, leaveTrashView } from './trash';
 import { leavePlannerView, navigateToPlanner } from './planner';
@@ -69,6 +69,16 @@ async function fetchDeepLinked(conversationId: string): Promise<ConversationDeta
   return response;
 }
 
+function showFailedDeepLink(conversationId: string, error: unknown): void {
+  log.error('Failed to load deep-linked conversation', { error, conversationId });
+  if (getPendingConversationId() !== conversationId) return; // the user is elsewhere by now
+  hideConversationLoader();
+  showUnavailableChat(conversationId, error, {
+    onRetry: () => void loadDeepLinkedConversation(conversationId),
+    onNewChat: () => createConversation(),
+  });
+}
+
 /** Deep link to a conversation that is already in the sidebar list. */
 async function openKnownDeepLinked(conversationId: string): Promise<void> {
   // Conversation is in the list, fetch full details and switch
@@ -85,14 +95,7 @@ async function openKnownDeepLinked(conversationId: string): Promise<void> {
     // Use total message count from pagination for correct sync behavior
     switchToConversation(toConversation(response, mergedMessages), response.message_pagination.total_count);
   } catch (error) {
-    log.error('Failed to load deep-linked conversation', { error, conversationId });
-    hideConversationLoader();
-    setActiveConversation('');
-    // Clear the invalid hash and show error
-    clearConversationHash();
-    toast.error('Couldn’t open this chat.', {
-      action: { label: 'Retry', onClick: () => void loadDeepLinkedConversation(conversationId) },
-    });
+    showFailedDeepLink(conversationId, error);
   }
 }
 
@@ -128,15 +131,7 @@ async function openUnlistedDeepLinked(conversationId: string): Promise<void> {
     // Switch to the conversation
     switchToConversation(conv, response.message_pagination.total_count);
   } catch (error) {
-    log.error('Failed to load deep-linked conversation from API', { error, conversationId });
-    hideConversationLoader();
-    setActiveConversation('');
-    // Fall back to the welcome state - the boot path replaced it with
-    // the loader, so it must be re-rendered explicitly
-    renderMessages([]);
-    // Clear the invalid hash - conversation likely doesn't exist or user doesn't have access
-    clearConversationHash();
-    toast.error('This chat doesn’t exist or isn’t yours to open.');
+    showFailedDeepLink(conversationId, error);
   }
 }
 

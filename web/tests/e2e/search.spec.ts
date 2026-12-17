@@ -817,7 +817,7 @@ test.describe('Search - Navigation with Pagination', () => {
     await expect(targetMessage).not.toHaveClass(/search-highlight/, { timeout: 5000 });
   });
 
-  test('shows toast when message not found', async ({ page }) => {
+  test('says so when the chat of a result is gone', async ({ page }) => {
     // Create a simple conversation
     await page.request.post('/test/seed', {
       data: {
@@ -857,9 +857,8 @@ test.describe('Search - Navigation with Pagination', () => {
     await expect(resultItem).toBeVisible({ timeout: 5000 });
     await resultItem.click();
 
-    // Should show an info/error toast
-    const toast = page.locator('.toast');
-    await expect(toast).toBeVisible({ timeout: 5000 });
+    // The chat is gone too: its place says so
+    await expect(page.locator('#messages')).toContainText('This chat isn’t here', { timeout: 5000 });
 
     // Clean up
     await page.request.post('/test/clear-search-results');
