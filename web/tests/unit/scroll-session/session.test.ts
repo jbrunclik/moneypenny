@@ -150,6 +150,23 @@ describe('the planner', () => {
   });
 });
 
+describe('folding what ends above the reading place', () => {
+  it('moves with it and stays there, also at the end of the chat', () => {
+    for (const start of [2000, null]) {
+      session.follow(false);
+      if (start !== null) userScroll(start);
+      rest();
+      const folded = list.children[1] as HTMLElement;
+      const read = list.lastElementChild as HTMLElement;
+      const before = onScreen(read);
+      heights.set(folded, heightOf(folded) - 150);
+      session.shiftBy(onScreen(read) - before);
+      session.reconcile();
+      expect(onScreen(read)).toBe(before);
+    }
+  });
+});
+
 describe('a sent message', () => {
   let question: HTMLElement;
   let reply: HTMLElement;

@@ -21,6 +21,8 @@ export interface ScrollOwner {
   reset(): void;
   /** Something around the list changed size (the composer). */
   reconcile(): void;
+  /** The user folded something that ends above what they read: move by as much as that moved. */
+  shiftBy(px: number): void;
   /** The user scrolls: a wheel, a finger or a key. */
   takeOver(): void;
   cancelGlide(): void;

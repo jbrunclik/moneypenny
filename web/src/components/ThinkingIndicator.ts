@@ -83,7 +83,12 @@ function keepingInPlace(element: HTMLElement, edge: 'top' | 'bottom', change: ()
   const before = element.getBoundingClientRect()[edge];
   change();
   const moved = element.getBoundingClientRect()[edge] - before;
-  if (!list || scrollOwner(list) || Math.abs(moved) < 1) return;
+  if (!list || Math.abs(moved) < 1) return;
+  const owner = scrollOwner(list);
+  if (owner) {
+    owner.shiftBy(moved);
+    return;
+  }
   endProgrammaticScroll(beginProgrammaticScroll());
   writeScrollTop(list, list.scrollTop + moved, 'thinking-toggle');
 }

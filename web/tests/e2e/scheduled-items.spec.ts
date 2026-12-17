@@ -5,6 +5,7 @@
  */
 import type { Page } from '@playwright/test';
 import { test, expect } from '../global-setup';
+import { appReady } from './waits';
 
 interface SeedItem {
   kind: 'reminder' | 'check_in' | 'watcher' | 'recurring';
@@ -108,6 +109,7 @@ test.describe('Scheduled items', () => {
   test('the Agents page lists them as jobs; a row opens its chat', async ({ page }) => {
     const convId = await seedChat(page, [WATCHER]);
     await page.goto('/#/agents');
+    await appReady(page);
 
     const row = page.locator('.job-row', { hasText: "the school's job board" });
     await expect(row.locator('.job-schedule')).toContainText("Dog's tail");

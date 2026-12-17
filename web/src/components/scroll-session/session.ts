@@ -93,6 +93,14 @@ export class ScrollSession implements ScrollOwner {
     this.heldUntil = performance.now() + DISCLOSURE_HOLD_MS;
   }
 
+  shiftBy(px: number): void {
+    this.glide.cancel();
+    this.write(this.list.scrollTop + px);
+    if (this.mode === 'FOLLOW') this.heldUntil = performance.now() + DISCLOSURE_HOLD_MS;
+    else this.setMode('READ');
+    this.remember();
+  }
+
   // ---- What the rest of the app asks ----------------------------------------
 
   cancelGlide(): void {

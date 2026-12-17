@@ -87,8 +87,8 @@ export function captureMark(list: HTMLElement, topInset: number): Mark | null {
   return chain.length > 0 ? { chain, scrollTop: list.scrollTop } : null;
 }
 
-/** How far the marked content has moved since; null when it is gone. */
+/** How far the marked content has moved since; null when it is gone or hidden. */
 export function markShift(list: HTMLElement, mark: Mark): number | null {
-  const known = mark.chain.find(({ el }) => el.isConnected && list.contains(el));
+  const known = mark.chain.find(({ el }) => el.offsetParent !== null && list.contains(el));
   return known ? contentTop(list, known.el) - known.top : null;
 }
