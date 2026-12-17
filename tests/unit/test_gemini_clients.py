@@ -27,6 +27,7 @@ from src.agent import (
     title,
 )
 from src.agent.deep_research import writer
+from src.agent.deep_research.plan import DeepResearchPlan
 from src.config import Config
 
 _REPLY = {
@@ -132,7 +133,7 @@ def _thinking_level(body: dict[str, Any]) -> str | None:
             id="instructions-review",
         ),
         pytest.param(
-            lambda: writer.extract_followups("A report."),
+            lambda: writer.extract_followups("A report.", DeepResearchPlan("o", "Q", "", [], [])),
             "DEEP_RESEARCH_FOLLOWUP_THINKING_LEVEL",
             id="deep-research-followups",
         ),

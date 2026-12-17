@@ -1,5 +1,6 @@
 """The deep-research report writer and follow-up extraction."""
 
+from dataclasses import replace
 from unittest.mock import MagicMock
 
 import pytest
@@ -75,18 +76,30 @@ def test_extract_followups_uses_structured_output_and_fails_soft(monkeypatch) ->
     )
     structured.invoke.return_value = {
         "raw": raw,
-        "parsed": writer.FollowUps(questions=["a?", "b?"]),
+        "parsed": writer.FollowUps(could_change_recommendation=True, questions=["a?", "b?"]),
     }
     llm = MagicMock()
     llm.with_structured_output.return_value = structured
     monkeypatch.setattr(writer, "create_chat_model", MagicMock(return_value=llm))
 
-    questions, usage = writer.extract_followups("report")
+    questions, usage = writer.extract_followups("report", _plan())
     assert questions == ["a?", "b?"]
     assert (usage["input_tokens"], usage["output_tokens"]) == (300, 20)
 
+    assert "EARLIER ROUND" not in structured.invoke.call_args.args[0]
+
+    # Nothing left that could change the answer: no further round is offered
+    later = replace(_plan(), previous_report="the first report", round=2)
+    structured.invoke.return_value = {
+        "raw": raw,
+        "parsed": writer.FollowUps(could_change_recommendation=False, questions=["a?"]),
+    }
+    assert writer.extract_followups("report", later)[0] == []
+    prompt = structured.invoke.call_args.args[0]
+    assert "Which agency?" in prompt and "the first report" in prompt
+
     structured.invoke.side_effect = RuntimeError("down")
-    assert writer.extract_followups("report") == ([], {})
+    assert writer.extract_followups("report", _plan()) == ([], {})
 
 
 def test_shared_findings_are_framed_as_untrusted_data() -> None:
@@ -113,3 +126,13 @@ def test_a_digest_without_pages_is_marked_unverified() -> None:
     # Nothing it found could be checked: its specifics never reach the writer
     assert "Cena 5 490 Kč" not in human.content
     assert "withheld" in human.content
+
+
+def test_a_later_round_is_told_to_report_only_what_is_new() -> None:
+    later = replace(_plan(), previous_report="the first report", round=2)
+    board = ResearchBoard()
+    first, _ = writer.report_messages(_plan(), [], board, [], today="2026-12-17")
+    second, human = writer.report_messages(later, [], board, [], today="2026-12-17")
+    assert "FOLLOW-UP round" not in first.content
+    assert "FOLLOW-UP round" in second.content
+    assert "the first report" in human.content

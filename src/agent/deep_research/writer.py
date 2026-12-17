@@ -17,7 +17,11 @@ from src.agent.content import extract_text_content
 from src.agent.deep_research.board import ResearchBoard, agent_label
 from src.agent.deep_research.plan import DeepResearchPlan
 from src.agent.deep_research.subagent import ItemResult
-from src.agent.prompt_texts.deep_research import FOLLOWUP_PROMPT, REPORT_PROMPT
+from src.agent.prompt_texts.deep_research import (
+    FOLLOWUP_PROMPT,
+    FOLLOWUP_REPORT_RULES,
+    REPORT_PROMPT,
+)
 from src.agent.source_pages import SourcePage
 from src.agent.tools.web_content import wrap_untrusted_content
 from src.agent.turn_usage import TokenTotals
@@ -33,7 +37,10 @@ _UNTRUSTED_MARK = "[UNTRUSTED WEB CONTENT"
 class FollowUps(BaseModel):
     """Follow-up research questions for the next round."""
 
-    questions: list[str] = Field(default_factory=list, description="2-4 questions, or none")
+    could_change_recommendation: bool = Field(
+        description="Whether more web research could change what the report recommends"
+    )
+    questions: list[str] = Field(default_factory=list, description="1-4 questions, or none")
 
 
 def _page_block(number: int, page: SourcePage) -> str:
@@ -77,9 +84,10 @@ def report_messages(
     today: str,
 ) -> tuple[SystemMessage, HumanMessage]:
     """The writer's input: question, context, digests, board, numbered pages."""
-    system = SystemMessage(
-        content=REPORT_PROMPT.format(today=today, max_words=Config.DEEP_RESEARCH_REPORT_MAX_WORDS)
-    )
+    rules = REPORT_PROMPT.format(today=today, max_words=Config.DEEP_RESEARCH_REPORT_MAX_WORDS)
+    if plan.previous_report:
+        rules += "\n" + FOLLOWUP_REPORT_RULES
+    system = SystemMessage(content=rules)
     board_lines = [
         f"{agent_label(e.agent)} {'lead: ' if e.kind == 'lead' else ''}{e.text}"
         for e in board.entries()
@@ -114,11 +122,13 @@ def stream_report(messages: Any, model: Any, totals: TokenTotals) -> Iterator[st
             yield text
 
 
-def extract_followups(report: str) -> tuple[list[str], dict[str, int]]:
-    """2-4 follow-up research questions from the report, and the call's usage.
+def extract_followups(report: str, plan: DeepResearchPlan) -> tuple[list[str], dict[str, int]]:
+    """The follow-up questions that could change the report's recommendation
+    (usually none after a round that changed nothing), and the call's usage.
 
     ([], {}) on any failure.
     """
+    earlier = plan.previous_report
     try:
         llm = create_chat_model(
             resolve("standard"),
@@ -128,7 +138,12 @@ def extract_followups(report: str) -> tuple[list[str], dict[str, int]]:
             role="standard",
         )
         out = llm.with_structured_output(FollowUps, include_raw=True).invoke(
-            FOLLOWUP_PROMPT.format(report=report)
+            FOLLOWUP_PROMPT.format(
+                question=plan.question,
+                earlier_note=f" (round {plan.round} on it)" if earlier else "",
+                earlier=f"\nEARLIER ROUND'S REPORT:\n{earlier}\n" if earlier else "",
+                report=report,
+            )
         )
     except Exception:
         logger.warning("Deep research follow-up extraction failed", exc_info=True)
@@ -142,6 +157,8 @@ def extract_followups(report: str) -> tuple[list[str], dict[str, int]]:
         "cached_input_tokens": totals.cached_tokens,
     }
     parsed = out.get("parsed") if isinstance(out, dict) else None
-    questions = parsed.questions if isinstance(parsed, FollowUps) else []
+    questions: list[str] = []
+    if isinstance(parsed, FollowUps) and parsed.could_change_recommendation:
+        questions = parsed.questions
     cleaned = [q.strip() for q in questions if q.strip()]
     return cleaned[: Config.DEEP_RESEARCH_MAX_SUB_QUESTIONS], usage

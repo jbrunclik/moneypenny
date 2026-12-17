@@ -107,7 +107,9 @@ agent loop:
    prompt tells the writer to say what is missing instead. Answer first, a
    section per sub-question, a table for comparisons, failed or skipped items
    named, what is still open; at most `DEEP_RESEARCH_REPORT_MAX_WORDS`; no
-   citation markers. A writer that is unavailable before its first token falls
+   citation markers. A later round adds `FOLLOWUP_REPORT_RULES`: open with
+   whether the recommendation changes, then only what is new or corrected
+   (Dec 17 2026: five rounds on one question repeated most of their text). A writer that is unavailable before its first token falls
    back to its `"fallback"` model (`other_model_tier()`; Carbon -> Hydrogen).
 8. **Check**: `check_grounding_pages()` ([grounding_check.py](../../src/agent/grounding_check.py))
    on the report with the merged pages, the run's search snippets as
@@ -120,8 +122,11 @@ agent loop:
    check gets 10 s, too short for up to 200 000 chars of pages).
    A `grounding_started` event comes first.
 9. **Follow-ups**: `extract_followups()` makes one structured Flash call
-   (`FollowUps`, temperature 0) for 2-4 questions in the report's language;
-   they become `run.followup` via `build_offer(kind="followup")`. Fails to
+   (`FollowUps`, temperature 0) that first decides whether more web research
+   could change the recommendation, knowing the question and the earlier
+   report. Only then its 1-4 questions, in the report's language, are offered
+   (Dec 17 2026: every round offered another, though none could change the
+   answer); they become `run.followup` via `build_offer(kind="followup")`. Fails to
    `([], {})`; otherwise it also returns the call's usage, which joins
    `deep_research_usage` so it is priced.
 

@@ -169,7 +169,7 @@ def _report(
         max_claims=Config.DEEP_RESEARCH_GROUNDING_MAX_CLAIMS,
         timeout_seconds=Config.DEEP_RESEARCH_GROUNDING_TIMEOUT_SECONDS,
     )
-    followups, followup_usage = extract_followups(report)
+    followups, followup_usage = extract_followups(report, plan)
     if followups:
         run["followup"] = build_offer(
             {"question": plan.question, "context": plan.context, "sub_questions": followups},
