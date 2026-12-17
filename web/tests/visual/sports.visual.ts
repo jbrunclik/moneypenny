@@ -148,7 +148,12 @@ test.describe('Visual: Program Chat Header', () => {
 
     await page.goto('/#/sports/pushups');
 
-    await page.locator('.chat-header-more').click();
+    // The chat's cost arrives after the reply; the menu names it when it opens
+    await expect(async () => {
+      await page.keyboard.press('Escape');
+      await page.locator('.chat-header-more').click();
+      await expect(page.locator('.action-sheet-note')).toBeVisible({ timeout: 500 });
+    }).toPass();
     await pageSettled(page);
 
     await expect(page.locator('.action-sheet')).toHaveScreenshot('program-menu.png');

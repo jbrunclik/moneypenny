@@ -45,8 +45,12 @@ test.describe('A brand-new chat', () => {
     for (const label of ['Pin', 'Rename', 'Export as Markdown', 'Archive', 'Move to trash']) {
       await expect(page.getByRole('menuitem', { name: label, exact: true })).toBeVisible();
     }
-    // What the chat cost shows here, on request only
-    await expect(page.locator('.action-sheet-note')).toContainText('This chat has cost');
+    // What the chat cost shows here, on request only; it arrives after the reply
+    await expect(async () => {
+      await page.keyboard.press('Escape');
+      await page.click('.chat-header-more');
+      await expect(page.locator('.action-sheet-note')).toContainText('This chat has cost', { timeout: 500 });
+    }).toPass();
   });
 });
 
