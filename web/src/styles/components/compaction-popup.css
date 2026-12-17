@@ -2,59 +2,18 @@
    Conversation Compaction Popup
    ---------------------------------------- */
 
-.compaction-table {
-    width: 100%;
-    border-collapse: separate;
-    border-spacing: 0;
-    font-size: var(--font-size-md);
-}
-
-.compaction-table td {
-    padding: var(--space-2) 0;
-    border-bottom: 1px solid var(--glass-rule);
-}
-
-.compaction-table tr:last-child td {
-    border-bottom: none;
-}
-
-.compaction-label {
-    color: var(--text-secondary);
-    padding-right: var(--space-4);
-    white-space: nowrap;
-}
-
-.compaction-value {
-    color: var(--text-primary);
-    text-align: right;
-}
-
-.compaction-note {
-    margin: var(--space-3) 0 0;
-    font-size: var(--font-size-sm);
-    color: var(--text-secondary);
-}
-
 .compaction-note.compaction--deep {
     color: var(--warning-text);
-}
-
-.compaction-summary-heading {
-    margin: var(--space-4) 0 var(--space-2);
-    font-size: var(--font-size-sm);
-    font-weight: 600;
-    color: var(--text-primary);
 }
 
 .compaction-summary {
     font-size: var(--font-size-sm);
     color: var(--text-secondary);
-    background: var(--bg-secondary);
-    border: 1px solid var(--border-light);
-    border-radius: var(--radius-sm);
-    padding: var(--space-3);
-    max-height: 50vh;
-    overflow-y: auto;
+    line-height: 1.55;
+}
+
+.compaction-summary p {
+    margin: var(--space-2) 0;
 }
 
 /* Summaries are markdown; keep them at popup scale */

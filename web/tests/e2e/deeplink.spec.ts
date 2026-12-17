@@ -146,7 +146,7 @@ test.describe('Deep Linking', () => {
     // Should show error toast
     const toast = page.locator('.toast-error');
     await expect(toast).toBeVisible({ timeout: 10000 });
-    await expect(toast).toContainText("Conversation not found");
+    await expect(toast).toContainText("This chat doesn’t exist");
 
     // Hash should be cleared
     const hash = await page.evaluate(() => window.location.hash);
@@ -414,7 +414,7 @@ test.describe('Deep link - Archived conversations', () => {
 test.describe('Deep link - Archive view', () => {
   test('#/trash opens the trash view directly', async ({ page }) => {
     await page.goto('/#/trash');
-    await expect(page.locator('.trash-view-header')).toBeVisible({ timeout: 20000 });
+    await expect(page.locator('.archive-view-header')).toBeVisible({ timeout: 20000 });
   });
 
   test('#/archive opens the archive view directly', async ({ page }) => {

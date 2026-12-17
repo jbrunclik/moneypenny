@@ -18,7 +18,7 @@ vi.mock('@/api/settings', () => ({
   instructionsReview: { review: api.review, apply: api.apply, reject: api.reject },
 }));
 
-import { bindInstructionsField, renderInstructionsSection } from '@/components/settings/instructions';
+import { leaveInstructions, renderInstructionsSection } from '@/components/settings/instructions';
 import { useStore } from '@/state/store';
 import { CUSTOM_INSTRUCTIONS_MAX_CHARS } from '@/config';
 
@@ -41,8 +41,7 @@ function mount(saved = 'Answer in Czech.'): void {
     ...(useStore.getState().userSettings ?? {}),
     custom_instructions: saved,
   } as never);
-  document.body.replaceChildren(renderInstructionsSection());
-  bindInstructionsField();
+  document.body.replaceChildren(...renderInstructionsSection());
 }
 
 describe('instructions Review in Settings', () => {
@@ -56,7 +55,7 @@ describe('instructions Review in Settings', () => {
 
   it('shows the suggestions with their field rows and evidence kinds', async () => {
     mount();
-    q<HTMLButtonElement>('.settings-instructions-review')?.click();
+    q<HTMLButtonElement>('.instructions-suggest-btn')?.click();
     await flush();
     await flush();
 
@@ -68,7 +67,7 @@ describe('instructions Review in Settings', () => {
 
   it('an accepted change lands in the textarea, the counter and the store', async () => {
     mount();
-    q<HTMLButtonElement>('.settings-instructions-review')?.click();
+    q<HTMLButtonElement>('.instructions-suggest-btn')?.click();
     await flush();
     await flush();
     q<HTMLButtonElement>('.qa-review-accept')?.click();
@@ -76,7 +75,7 @@ describe('instructions Review in Settings', () => {
 
     const text = `Answer in Czech.\n\n${RULE}`;
     expect(q<HTMLTextAreaElement>('#custom-instructions')?.value).toBe(text);
-    expect(q('.settings-char-count')?.textContent).toBe(`${text.length}/${CUSTOM_INSTRUCTIONS_MAX_CHARS}`);
+    expect(q<HTMLButtonElement>('.instructions-save')?.disabled).toBe(true); // nothing left to save
     expect(useStore.getState().userSettings?.custom_instructions).toBe(text);
     expect(q('.qa-review-item')?.getAttribute('data-state')).toBe('applied');
   });
@@ -85,7 +84,7 @@ describe('instructions Review in Settings', () => {
     mount();
     const textarea = q<HTMLTextAreaElement>('#custom-instructions');
     if (textarea) textarea.value = 'Answer in Czech. Be brief.';
-    q<HTMLButtonElement>('.settings-instructions-review')?.click();
+    q<HTMLButtonElement>('.instructions-suggest-btn')?.click();
     await flush();
     await flush();
 
@@ -93,12 +92,12 @@ describe('instructions Review in Settings', () => {
     expect(api.update.mock.invocationCallOrder[0]).toBeLessThan(api.review.mock.invocationCallOrder[0] ?? 0);
   });
 
-  it('Accept waits for a save the blur started (typing after the Review opened)', async () => {
+  it('Accept waits for a save still running (typing after the Review opened)', async () => {
     // Final review I3: an apply that beat the PATCH was overwritten by it
     let saved: () => void = () => undefined;
     api.update.mockImplementation(() => new Promise<void>((r) => (saved = r)));
     mount();
-    q<HTMLButtonElement>('.settings-instructions-review')?.click();
+    q<HTMLButtonElement>('.instructions-suggest-btn')?.click();
     await flush();
     saved();
     await flush();
@@ -106,8 +105,9 @@ describe('instructions Review in Settings', () => {
     const textarea = q<HTMLTextAreaElement>('#custom-instructions');
     if (textarea) {
       textarea.value = 'Answer in Czech. Typed later.';
-      textarea.dispatchEvent(new Event('blur'));
+      textarea.dispatchEvent(new Event('input'));
     }
+    q<HTMLButtonElement>('.instructions-save')?.click();
     q<HTMLButtonElement>('.qa-review-accept')?.click();
     await flush();
     expect(api.apply).not.toHaveBeenCalled(); // the save is still running
@@ -119,12 +119,12 @@ describe('instructions Review in Settings', () => {
 
   it('the Review button is the small secondary button used across the app', () => {
     mount();
-    expect(q('.settings-instructions-review')?.className).toContain('btn btn-secondary btn-sm');
+    expect(q('.instructions-suggest-btn')?.className).toContain('btn btn-secondary btn-sm');
   });
 
   it('closes with an icon button in the header, not a Done that reads as finished', async () => {
     mount();
-    q<HTMLButtonElement>('.settings-instructions-review')?.click();
+    q<HTMLButtonElement>('.instructions-suggest-btn')?.click();
     await flush();
     await flush();
 
@@ -137,13 +137,53 @@ describe('instructions Review in Settings', () => {
   it('says when there is nothing to change, and closing ends the Review', async () => {
     api.review.mockResolvedValue([]);
     mount();
-    q<HTMLButtonElement>('.settings-instructions-review')?.click();
+    q<HTMLButtonElement>('.instructions-suggest-btn')?.click();
     await flush();
     await flush();
 
     expect(q('.qa-review-empty .empty-state__title')?.textContent).toBe('Nothing to change');
     q<HTMLButtonElement>('.qa-review-back')?.click();
     expect(q('.qa-review-list')).toBeNull();
-    expect(q<HTMLButtonElement>('.settings-instructions-review')?.hidden).toBe(false);
+    expect(q<HTMLElement>('.instructions-actions')?.hidden).toBe(false);
+  });
+});
+
+describe('the instructions field', () => {
+  const type = (text: string): void => {
+    const textarea = q<HTMLTextAreaElement>('#custom-instructions');
+    if (!textarea) throw new Error('no field');
+    textarea.value = text;
+    textarea.dispatchEvent(new Event('input'));
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    api.update.mockResolvedValue(undefined);
+    mount();
+  });
+
+  it('can be saved only while there is something to save', async () => {
+    expect(q<HTMLButtonElement>('.instructions-save')?.disabled).toBe(true);
+    type('Answer in Czech, briefly.');
+    q<HTMLButtonElement>('.instructions-save')?.click();
+    await flush();
+    expect(api.update).toHaveBeenCalledWith({ custom_instructions: 'Answer in Czech, briefly.' });
+    expect(q<HTMLButtonElement>('.instructions-save')?.disabled).toBe(true);
+  });
+
+  it('counts characters only near the limit', () => {
+    type('short');
+    expect(q('.instructions-count')?.textContent).toBe('');
+    type('x'.repeat(CUSTOM_INSTRUCTIONS_MAX_CHARS));
+    expect(q('.instructions-count')?.textContent).toBe(
+      `${CUSTOM_INSTRUCTIONS_MAX_CHARS} of ${CUSTOM_INSTRUCTIONS_MAX_CHARS} characters`
+    );
+  });
+
+  it('keeps typing when Settings close', async () => {
+    type('Typed, then closed.');
+    leaveInstructions();
+    await flush();
+    expect(api.update).toHaveBeenCalledWith({ custom_instructions: 'Typed, then closed.' });
   });
 });

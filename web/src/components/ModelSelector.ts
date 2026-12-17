@@ -164,7 +164,7 @@ async function selectModel(modelId: string): Promise<void> {
     if (previousModel) {
       updateCurrentModelDisplay(previousModel.short_name);
     }
-    toast.error('Failed to change model. Please try again.');
+    toast.error('Couldn’t change the model. Try again.');
   }
 }
 

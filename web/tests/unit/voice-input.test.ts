@@ -85,10 +85,10 @@ describe('voice input', () => {
   });
 
   it.each([
-    ['not-allowed', 'Microphone access denied'],
-    ['network', 'requires an internet connection'],
-    ['service-not-allowed', 'not available'],
-    ['bad-grammar', 'Speech recognition failed'],
+    ['not-allowed', 'The microphone is blocked'],
+    ['network', 'Dictation needs a connection'],
+    ['service-not-allowed', 'isn’t available here'],
+    ['bad-grammar', 'Dictation failed'],
   ])('explains a %s error', (error, text) => {
     btn.click();
     rec().onerror?.({ error });

@@ -15,21 +15,21 @@ const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 
 vi.mock('@/utils/location', () => location);
 vi.mock('@/components/Toast', () => ({ toast: toastMock }));
-/** A stand-in field: an empty div of that data-section. */
+/** A stand-in field: an empty div of that data-service. */
 const field = vi.hoisted(() => (section: string) => (): HTMLElement => {
   const el = document.createElement('div');
-  el.dataset.section = section;
+  el.dataset.service = section;
   return el;
 });
-vi.mock('@/components/settings/todoist', () => ({ renderTodoistField: field('todoist') }));
-vi.mock('@/components/settings/calendar', () => ({ renderCalendarField: field('calendar') }));
-vi.mock('@/components/settings/garmin', () => ({ renderGarminField: field('garmin') }));
-vi.mock('@/components/settings/rouvy', () => ({ renderRouvyField: field('rouvy') }));
+vi.mock('@/components/settings/todoist', () => ({ renderTodoistRow: field('todoist') }));
+vi.mock('@/components/settings/calendar', () => ({ renderCalendarRow: field('calendar') }));
+vi.mock('@/components/settings/garmin', () => ({ renderGarminRow: field('garmin') }));
+vi.mock('@/components/settings/rouvy', () => ({ renderRouvyRow: field('rouvy') }));
 
-import { handleIntegrationsChange, renderIntegrationsSection } from '@/components/settings/integrations';
+import { renderIntegrationsSection } from '@/components/settings/integrations';
 
 function mount(): HTMLInputElement {
-  document.body.replaceChildren(renderIntegrationsSection());
+  document.body.replaceChildren(...renderIntegrationsSection());
   const box = document.getElementById('location-sharing-enabled');
   if (!(box instanceof HTMLInputElement)) throw new Error('location toggle not rendered');
   return box;
@@ -41,13 +41,10 @@ beforeEach(() => {
 });
 
 describe('integrations section', () => {
-  it('renders every integration, divided, then location', () => {
+  it('lists every service, the one that most needs signing in first', () => {
     mount();
-    const sections = Array.from(document.querySelectorAll<HTMLElement>('[data-section]')).map(
-      (el) => el.dataset.section
-    );
-    expect(sections).toEqual(['todoist', 'calendar', 'garmin', 'rouvy', 'location']);
-    expect(document.querySelectorAll('.settings-divider')).toHaveLength(4);
+    const services = [...document.querySelectorAll<HTMLElement>('[data-service]')].map((el) => el.dataset.service);
+    expect(services).toEqual(['garmin', 'calendar', 'todoist', 'rouvy']);
   });
 
   it('reflects the stored location preference', () => {
@@ -61,10 +58,9 @@ describe('location toggle', () => {
     location.isLocationSharingEnabled.mockReturnValue(true);
     const box = mount();
     box.checked = false;
-    handleIntegrationsChange(box);
+    box.dispatchEvent(new Event('change'));
     expect(location.setLocationSharingEnabled).toHaveBeenCalledWith(false);
     expect(location.requestLocationFix).not.toHaveBeenCalled();
-    expect(toastMock.success).toHaveBeenCalledWith('Location sharing disabled');
   });
 
   it('enabling asks for a fix and confirms it', async () => {
@@ -74,32 +70,24 @@ describe('location toggle', () => {
     });
     const box = mount();
     box.checked = true;
-    handleIntegrationsChange(box);
+    box.dispatchEvent(new Event('change'));
     expect(location.setLocationSharingEnabled).toHaveBeenCalledWith(true);
-    await vi.waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('Location sharing enabled'));
+    await vi.waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('Location sharing is on'));
     expect(box.checked).toBe(true);
   });
 
   it.each([
-    ['denied', 'Location permission denied'],
-    ['unsupported', 'does not support location'],
-    ['unavailable', "couldn't determine a location"],
-    ['timeout', 'Timed out'],
+    ['denied', 'Location is blocked'],
+    ['unsupported', 'does not share its location'],
+    ['unavailable', 'couldn’t tell where it is'],
+    ['timeout', 'took too long'],
   ] as const)('turns itself back off when the fix fails (%s)', async (reason, text) => {
     location.requestLocationFix.mockResolvedValue({ ok: false, reason });
     const box = mount();
     box.checked = true;
-    handleIntegrationsChange(box);
+    box.dispatchEvent(new Event('change'));
     await vi.waitFor(() => expect(toastMock.error).toHaveBeenCalledWith(expect.stringContaining(text)));
     expect(location.setLocationSharingEnabled).toHaveBeenLastCalledWith(false);
     expect(box.checked).toBe(false);
-  });
-
-  it('ignores changes from other controls', () => {
-    mount();
-    const other = document.createElement('input');
-    other.id = 'something-else';
-    handleIntegrationsChange(other);
-    expect(location.setLocationSharingEnabled).not.toHaveBeenCalled();
   });
 });

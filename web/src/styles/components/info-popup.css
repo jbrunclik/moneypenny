@@ -76,6 +76,22 @@
     overscroll-behavior: contain;
 }
 
+/* A dialog of one size whatever it shows: Settings, Cost history, Admin */
+.dialog-tall .info-popup-content {
+    height: 720px;
+    max-width: 640px;
+    max-height: calc(var(--app-vh, 100vh) - 2 * var(--space-8));
+}
+
+.dialog-tall .info-popup-header h3 {
+    font-size: var(--font-size-3xl);
+}
+
+.dialog-tall .info-popup-body {
+    flex: 1;
+    min-height: 0;
+}
+
 /* A row of buttons under it brings its own space */
 .info-popup-body:has(+ .dialog-footer:not(:empty)) {
     padding-bottom: var(--space-2);

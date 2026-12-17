@@ -1,7 +1,7 @@
 /**
  * A server-reported error before any text: the client ran the network-drop
  * resume and recovery anyway (~15s of a Stop button and no bubble), ended
- * with "Response may be incomplete" plus the error, and left no way to retry
+ * with 'The reply may be incomplete.' plus the error, and left no way to retry
  * the reply - the conversation ended on the user's message.
  */
 import { test, expect, enableStreaming, failNextStream, setMockResponse, clearMockResponse } from './fixtures';

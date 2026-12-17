@@ -203,7 +203,7 @@ async function handleJobRun(job: Job): Promise<void> {
   } catch (error) {
     log.error('Failed to run job', { error });
     // The server says why (over budget, waiting for approval, running)
-    toast.error(error instanceof ApiError ? error.message : 'Could not run it right now.');
+    toast.error(error instanceof ApiError ? error.message : 'Couldn’t run it right now.');
   }
   await refreshAgents();
 }
@@ -223,7 +223,7 @@ export async function handleStandingRun(jobId: string): Promise<void> {
   } catch (error) {
     log.error('Failed to run standing chat', { jobId, error });
     loadingToast.dismiss();
-    toast.error(error instanceof ApiError ? error.message : 'Could not run it right now.');
+    toast.error(error instanceof ApiError ? error.message : 'Couldn’t run it right now.');
   }
 }
 
@@ -235,7 +235,7 @@ async function handleJobAction(job: Job, action: () => Promise<unknown>, done: s
     await refreshAgents();
   } catch (error) {
     log.error('Job action failed', { jobId: job.id, error });
-    toast.error(error instanceof ApiError ? error.message : 'That did not work - try again.');
+    toast.error(error instanceof ApiError ? error.message : 'That didn’t work. Try again.');
   }
 }
 
@@ -260,10 +260,10 @@ async function editAgent(load: () => Promise<[agent?: JobDetail | undefined, dra
   }
 }
 
-/** Built-in agents are set up in Settings. */
+/** The built-in agents' schedule is set in Settings, under Notifications. */
 export async function openSettings(): Promise<void> {
   const { openSettingsPopup } = await import('../components/SettingsPopup');
-  await openSettingsPopup();
+  await openSettingsPopup('notifications');
 }
 
 /** Edit an agent by its id (the job's menu, the agent chat's menu). */

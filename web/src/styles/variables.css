@@ -15,6 +15,16 @@
 */
 
 :root {
+    /* The theme pictures in Settings: their own colours in either theme */
+    --picture-light-paper: #f7f8fc;
+    --picture-light-row: #aeb5c8;
+    --picture-light-field: #ffffff;
+    --picture-light-edge: #dce0eb;
+    --picture-dark-paper: #14151b;
+    --picture-dark-row: #62697d;
+    --picture-dark-field: #282b37;
+    --picture-dark-edge: #3e4251;
+
     /* ----------------------------------------
        Color Palette - Neutrals (Gray scale)
        Dark theme values

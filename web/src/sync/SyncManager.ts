@@ -214,7 +214,7 @@ export class SyncManager {
     // Only conversations known BEFORE the request can be "missing" from
     // its answer: one created, restored or unarchived here while it was
     // in flight is absent from the server's older snapshot - it was
-    // removed (open: "This conversation was deleted.") until the change
+    // removed (open: "This chat was deleted.") until the change
     // log re-added it a minute later
     const knownBefore = new Set(useStore.getState().conversations.map((c) => c.id));
     this.state.markSyncRequest();
@@ -458,7 +458,7 @@ export class SyncManager {
       // Pending stream recovery starts first so the recovered message shows
       // up promptly - but NOT awaited: it retries a missing message for
       // seconds, and a sync waiting behind it noticed a conversation deleted
-      // on another device only after "Response may be incomplete" (two
+      // on another device only after 'The reply may be incomplete.' (two
       // contradictory toasts). The sync cancels the recovery of a removed one.
       void this.attemptPendingStreamRecovery(hiddenDuration);
 

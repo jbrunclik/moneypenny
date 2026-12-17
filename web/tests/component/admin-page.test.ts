@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AdminOverview } from '@/types/api';
-import { renderAdminOverview, openAdminPage, closeAdminPage } from '@/components/AdminPage';
+import { renderAdminOverview, openAdminPage } from '@/components/AdminPage';
+import { closeDialog } from '@/components/Dialog';
 import { admin } from '@/api/admin';
 import { ApiError } from '@/api/http';
+import { initPopupEscapeListener } from '@/utils/popupEscapeHandler';
 
 function at<T>(items: ArrayLike<T>, i: number): T {
   const item = items[i];
@@ -111,12 +113,12 @@ function render(data: AdminOverview): HTMLElement {
 describe('renderAdminOverview', () => {
   it('shows the family totals and a row per person', () => {
     const page = render(overview());
-    expect(page.querySelector('.admin-spend-today')?.textContent).toContain('287.50 Kč');
-    expect(page.querySelectorAll('.admin-user-row')).toHaveLength(2);
+    expect(page.querySelector('.money-lead')?.textContent).toContain('287.50 Kč today');
+    expect(page.querySelectorAll('#admin-people tbody tr')).toHaveLength(2);
   });
 
   it('shows how many chats and turns each person had this month', () => {
-    const cells = [...at(render(overview()).querySelectorAll('.admin-user-row'), 0).querySelectorAll('td')];
+    const cells = [...at(render(overview()).querySelectorAll('#admin-people tbody tr'), 0).querySelectorAll('td')];
     expect(cells.map((c) => c.textContent)).toEqual(['Jana', expect.any(String), expect.any(String), '31', '412']);
   });
 
@@ -127,7 +129,7 @@ describe('renderAdminOverview', () => {
     expect(side[1]).toContain('412 calls');
     const features = [...page.querySelectorAll('.admin-shares li')].map((li) => li.textContent ?? '');
     expect(features.some((f) => f.startsWith('Side calls'))).toBe(true);
-    expect(page.textContent).toContain('People: chat turns only');
+    expect(page.textContent).toContain('Chats and agent runs only.');
   });
 
   it('leaves the side-call list out when there were none', () => {
@@ -137,9 +139,9 @@ describe('renderAdminOverview', () => {
   });
 
   it('highlights a person past the daily threshold', () => {
-    const rows = render(overview()).querySelectorAll('.admin-user-row');
-    expect(rows[0]?.classList.contains('admin-over-threshold')).toBe(true);
-    expect(rows[1]?.classList.contains('admin-over-threshold')).toBe(false);
+    const rows = render(overview()).querySelectorAll('#admin-people tbody tr');
+    expect(rows[0]?.querySelector('.ledger-warn')?.textContent).toBe('276.00 Kč');
+    expect(rows[1]?.querySelector('.ledger-warn')).toBeNull();
   });
 
   it('escapes names and error messages', () => {
@@ -149,27 +151,41 @@ describe('renderAdminOverview', () => {
     expect(page.textContent).toContain('Timeout <x>');
   });
 
+  const heights = (page: HTMLElement) =>
+    [...page.querySelectorAll<HTMLElement>('.spend-bar')].map((bar) => parseFloat(bar.style.height));
+
   it('draws one bar per day, scaled to the busiest day', () => {
-    const bars = render(overview()).querySelectorAll('.admin-chart rect');
+    const bars = heights(render(overview()));
     expect(bars).toHaveLength(30);
-    const heights = Array.from(bars, (bar) => Number(bar.getAttribute('height')));
-    expect(Math.max(...heights)).toBe(heights[29]);
+    expect(bars[29]).toBe(100);
+    expect(bars[0]).toBe(16);
+  });
+
+  it('reads out any day of the chart, the latest first', () => {
+    const page = render(overview());
+    const input = page.querySelector<HTMLInputElement>('.spend-input');
+    expect(page.querySelector('.spend-amount')?.textContent).toBe('287.50 Kč');
+    if (input) input.value = '0';
+    input?.dispatchEvent(new Event('input'));
+    expect(page.querySelector('.spend-amount')?.textContent).toBe('46.00 Kč');
+    expect(input?.getAttribute('aria-valuetext')).toContain('46.00 Kč');
+    expect(page.querySelectorAll('.spend-bar-current')).toHaveLength(1);
   });
 
   it('copes with a month without spend', () => {
     const empty = overview();
     empty.spend.daily = empty.spend.daily.map((d) => ({ ...d, amount: money(0) }));
-    const heights = Array.from(render(empty).querySelectorAll('.admin-chart rect'), (bar) =>
-      bar.getAttribute('height')
-    );
-    expect(heights.every((h) => h === '0')).toBe(true);
+    expect(heights(render(empty)).every((h) => h === 0)).toBe(true);
   });
 
   it('flags exhausted search providers and the fallback', () => {
     const page = render(overview());
     expect(page.querySelector('.admin-search-degraded')).not.toBeNull();
-    expect(page.querySelector('[data-provider="brave"]')?.textContent).toContain('1000 / 1000');
-    expect(page.querySelector('[data-provider="ddgs"]')?.textContent).toContain('unmetered');
+    const rows = [...page.querySelectorAll('#admin-search tbody tr')].map((tr) => [...tr.children].map((td) => td.textContent));
+    expect(rows).toEqual([
+      ['brave', '1000 of 1000', 'Used up or down'],
+      ['ddgs', 'no limit', 'In use'],
+    ]);
   });
 
   it('lists browser errors with how often, for how many and where', () => {
@@ -189,7 +205,7 @@ describe('renderAdminOverview', () => {
 
   it('groups layout checks by build, the deployed one first and marked', () => {
     const builds = [...render(overview()).querySelectorAll('.admin-layout-build')];
-    expect(builds.map((b) => b.querySelector('h3 span')?.textContent)).toEqual(['abc123 · kb20', 'old999 · kb19']);
+    expect(builds.map((b) => b.querySelector('h5 span')?.textContent)).toEqual(['abc123 · kb20', 'old999 · kb19']);
     expect(at(builds, 0).querySelector('.admin-layout-current')?.textContent).toBe('Deployed');
     expect(at(builds, 1).querySelector('.admin-layout-current')).toBeNull();
     expect(at(builds, 0).querySelector('.admin-layout-total')?.textContent).toBe('5×');
@@ -229,51 +245,49 @@ describe('renderAdminOverview', () => {
 
 describe('openAdminPage', () => {
   afterEach(() => {
-    closeAdminPage();
+    closeDialog('admin-tools');
     vi.restoreAllMocks();
   });
 
-  it('opens a full-screen page, loads the overview and closes on Escape', async () => {
+  it('opens a dialog, loads the overview and closes on Escape', async () => {
+    initPopupEscapeListener();
     vi.spyOn(admin, 'getOverview').mockResolvedValue(overview());
     await openAdminPage();
-    const page = document.querySelector('.admin-page');
-    expect(page?.getAttribute('aria-modal')).toBe('true');
-    expect(page?.querySelector('.admin-user-row')).not.toBeNull();
+    const page = document.getElementById('admin-tools');
+    expect(page?.querySelector('#admin-people')).not.toBeNull();
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    expect(document.querySelector('.admin-page')).toBeNull();
+    expect(document.getElementById('admin-tools')).toBeNull();
   });
 
-  it('offers the device checks: the page closes, then the run starts', async () => {
+  it('offers the device checks: the dialog closes, then the run starts', async () => {
     vi.spyOn(admin, 'getOverview').mockResolvedValue(overview());
     vi.spyOn(admin, 'listDeviceCheckRuns').mockResolvedValue([]);
     const onRunDeviceChecks = vi.fn(() => {
-      expect(document.querySelector('.admin-page')).toBeNull();
+      expect(document.getElementById('admin-tools')).toBeNull();
     });
     await openAdminPage({ onRunDeviceChecks });
-    const section = document.querySelector('.admin-page .device-check-section');
-    expect(section?.querySelector('h2')?.textContent).toBe('Device checks');
-    // Before the closing "Updated" note
-    expect(section?.nextElementSibling?.textContent).toContain('Updated');
+    const section = document.querySelector('#admin-tools .device-check-fold');
+    expect(section?.querySelector('summary')?.textContent).toContain('Device checks');
     section?.querySelector<HTMLButtonElement>('.device-check-run-btn')?.click();
     expect(onRunDeviceChecks).toHaveBeenCalledOnce();
   });
 
-  it('has no device checks section without a runner', async () => {
+  it('has no device checks without a runner', async () => {
     vi.spyOn(admin, 'getOverview').mockResolvedValue(overview());
     await openAdminPage();
-    expect(document.querySelector('.device-check-section')).toBeNull();
+    expect(document.querySelector('.device-check-fold')).toBeNull();
   });
 
   it('shows an error state when the overview fails to load', async () => {
     vi.spyOn(admin, 'getOverview').mockRejectedValue(new Error('403'));
     await openAdminPage();
-    expect(document.querySelector('.admin-page .admin-error')).not.toBeNull();
+    expect(document.getElementById('admin-tools')?.textContent).toContain('Couldn’t load the family’s numbers');
   });
 });
 
-describe('model provider section', () => {
+describe('model provider', () => {
   afterEach(() => {
-    closeAdminPage();
+    closeDialog('admin-tools');
     vi.restoreAllMocks();
   });
 
@@ -284,7 +298,7 @@ describe('model provider section', () => {
     await vi.waitFor(() => {
       expect(document.querySelectorAll('.model-provider-option')).toHaveLength(2);
     });
-    return document.querySelector<HTMLElement>('.model-provider-section');
+    return document.querySelector<HTMLElement>('.model-provider-field');
   }
 
   function option(section: HTMLElement | null, provider: string): HTMLButtonElement {
@@ -295,7 +309,6 @@ describe('model provider section', () => {
 
   it('renders both providers, the active one pressed', async () => {
     const section = await openWith({ active: 'gemini', available: ['gemini', 'openai'] });
-    expect(section?.querySelector('h2')?.textContent).toBe('Model provider');
     expect(option(section, 'gemini').getAttribute('aria-pressed')).toBe('true');
     expect(option(section, 'openai').getAttribute('aria-pressed')).toBe('false');
     expect(option(section, 'openai').disabled).toBe(false);
@@ -304,7 +317,7 @@ describe('model provider section', () => {
   it('disables a provider without credentials', async () => {
     const section = await openWith({ active: 'gemini', available: ['gemini'] });
     expect(option(section, 'openai').disabled).toBe(true);
-    expect(option(section, 'openai').textContent).toContain('credentials missing');
+    expect(option(section, 'openai').textContent).toContain('(not set up)');
   });
 
   it('switches the provider on click', async () => {
@@ -324,7 +337,7 @@ describe('model provider section', () => {
     vi.spyOn(admin, 'setModelProvider').mockRejectedValue(new Error('openai has no credentials'));
     option(section, 'openai').click();
     await vi.waitFor(() => {
-      expect(section?.querySelector('.admin-error')?.textContent).toContain('could not be switched');
+      expect(section?.querySelector('.model-provider-status')?.textContent).toContain('Couldn’t change the provider');
     });
     expect(option(section, 'gemini').getAttribute('aria-pressed')).toBe('true');
   });
@@ -335,7 +348,7 @@ describe('model provider section', () => {
     vi.spyOn(admin, 'setModelProvider').mockRejectedValue(new ApiError(reason, 400));
     option(section, 'openai').click();
     await vi.waitFor(() => {
-      expect(section?.querySelector('.admin-error')?.textContent).toBe(reason);
+      expect(section?.querySelector('.model-provider-status')?.textContent).toBe(reason);
     });
   });
 });

@@ -7,7 +7,7 @@
  */
 
 import { createElement } from '../utils/dom';
-import { CHEVRON_RIGHT_ICON, DELETE_ICON, RESTORE_ICON, createIconButton, createIconElement } from '../utils/icons';
+import { DELETE_ICON, RESTORE_ICON, createIconButton } from '../utils/icons';
 import { useStore } from '../state/store';
 import { shownTitle } from '../utils/conversation-title';
 import type { Conversation } from '../types/api';
@@ -15,6 +15,8 @@ import { conversations as conversationsApi } from '../api/conversations';
 import { createLogger } from '../utils/logger';
 import { MS_PER_DAY } from '../constants';
 import { INFINITE_SCROLL_DEBOUNCE_MS, LOAD_MORE_THRESHOLD_PX, TRASH_RETENTION_DAYS } from '../config';
+import { folderHead, listNotice } from './FolderView';
+import { createLoadingLine } from './PageParts';
 
 const log = createLogger('sidebar');
 
@@ -70,20 +72,15 @@ function trashedConversationItem(conv: Conversation): HTMLElement {
   ]);
 }
 
-function trashHeader(totalCount: number, hasItems: boolean): HTMLElement {
+function trashHead(totalCount: number, hasItems: boolean): HTMLElement {
   const emptying = useStore.getState().isEmptyingTrash;
-  const emptyBtn =
-    hasItems &&
-    createElement('button', { class: 'trash-empty-btn', 'data-empty-trash': '' }, [emptying ? 'Emptying…' : 'Empty']);
+  const emptyBtn = hasItems
+    ? createElement('button', { type: 'button', class: 'trash-empty-btn', 'data-empty-trash': '' }, [
+        emptying ? 'Emptying…' : 'Empty trash',
+      ])
+    : null;
   if (emptyBtn) emptyBtn.disabled = emptying;
-  return createElement('div', { class: 'archive-view-header trash-view-header' }, [
-    createElement('button', { class: 'archive-back-btn', 'data-trash-back': '', 'aria-label': 'Back to conversations' }, [
-      createIconElement('archive-back-icon', CHEVRON_RIGHT_ICON),
-    ]),
-    createElement('span', { class: 'archive-view-title' }, ['Trash']),
-    createElement('span', { class: 'archive-count' }, [String(totalCount)]),
-    emptyBtn,
-  ]);
+  return folderHead({ title: 'Trash', count: totalCount, backAttribute: 'data-trash-back', action: emptyBtn });
 }
 
 /** Three bouncing dots under the list while more rows can load. */
@@ -99,27 +96,16 @@ function loadMoreDots(loading: boolean): HTMLElement {
  */
 export function renderTrashView(container: HTMLDivElement, renderList: () => void): void {
   renderTrashEntry();
-  const { trashedConversations, trashPagination } = useStore.getState();
-  const header = trashHeader(trashPagination.totalCount, trashedConversations.length > 0);
-
-  if (trashedConversations.length === 0 && trashPagination.isLoadingMore) {
-    container.replaceChildren(
-      header,
-      createElement('div', { class: 'conversations-loading' }, [createElement('div', { class: 'loading-spinner' })])
-    );
-    return;
-  }
+  const { trashedConversations, trashPagination, trashLoadFailed } = useStore.getState();
+  const header = trashHead(trashPagination.totalCount, trashedConversations.length > 0);
 
   if (trashedConversations.length === 0) {
-    container.replaceChildren(
-      header,
-      createElement('div', { class: 'conversations-empty' }, [
-        createElement('p', {}, ['Trash is empty']),
-        createElement('p', { class: 'trash-empty-hint' }, [
-          `Deleted conversations stay here for ${TRASH_RETENTION_DAYS} days.`,
-        ]),
-      ])
-    );
+    const notice = trashPagination.isLoadingMore
+      ? createLoadingLine('Loading the trash…')
+      : trashLoadFailed
+        ? listNotice('Couldn’t load the trash', 'Check your connection and try again.', { 'data-trash-retry': '' })
+        : listNotice('Trash is empty', `Deleted chats stay here for ${TRASH_RETENTION_DAYS} days.`);
+    container.replaceChildren(header, notice);
     return;
   }
 

@@ -457,7 +457,7 @@ test.describe('Chat - Video Upload', () => {
 
       await attachVideo(page);
 
-      await expect(page.locator('.toast:has-text("exceeds")')).toBeVisible();
+      await expect(page.locator('.toast:has-text("is too big")')).toBeVisible();
       // Nothing was added to the pending preview
       await expect(page.locator('#file-preview')).not.toContainText('clip.mp4');
     });

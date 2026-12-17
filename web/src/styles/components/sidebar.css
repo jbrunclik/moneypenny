@@ -201,25 +201,6 @@
     -webkit-overflow-scrolling: touch;
 }
 
-.conversations-empty {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: var(--space-8) var(--space-4);
-    text-align: center;
-    color: var(--text-secondary);
-    min-height: 120px;
-}
-
-.conversations-empty p {
-    margin: var(--space-1) 0;
-}
-
-.conversations-empty .text-muted {
-    font-size: var(--font-size-ui);
-}
-
 /* Skeleton rows shown while the conversation list loads */
 .conversation-skeleton {
     height: 44px;
@@ -951,33 +932,37 @@
     color: var(--text-muted);
 }
 
-.search-result-date {
-    /* Uses inherited color from .search-result-meta */
+/* Earlier results while the new ones are on their way */
+.search-results-list[aria-busy="true"] {
+    opacity: 0.5;
 }
 
-/* ----------------------------------------
-   Search Empty & Loading States
-   ---------------------------------------- */
+.conversations-list > .loading-line {
+    padding: var(--space-3);
+}
 
-.search-empty,
-.search-loading {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
+/* Nothing to list: search without a match, an empty archive or trash */
+.list-notice {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-1);
     padding: var(--space-12) var(--space-4);
+    color: var(--text-secondary);
+    font-size: var(--font-size-ui);
     text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.list-notice p {
+    margin: 0;
+}
+
+.list-notice .list-notice-detail {
     color: var(--text-muted);
-    min-height: 200px;
-}
-
-.search-empty p,
-.search-loading p {
     font-size: var(--font-size-sm);
-    line-height: 1.5;
 }
 
-.search-loading p {
+.list-notice .btn {
     margin-top: var(--space-3);
 }
 
@@ -1083,12 +1068,6 @@
 /* Trash rows have two hover actions (restore, delete forever) */
 .trash-item:hover .conversation-text {
     margin-right: 56px;
-}
-
-.conversations-empty .trash-empty-hint {
-    font-size: var(--font-size-xs);
-    color: var(--text-muted);
-    margin-top: var(--space-1);
 }
 
 /* Swipe actions for archived items */

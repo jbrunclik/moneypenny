@@ -95,3 +95,19 @@ export function formatMoment(moment: Date | string, timeZone?: string): string {
 export function zoneCity(timeZone: string): string {
   return timeZone.split('/').pop()?.replaceAll('_', ' ') ?? timeZone;
 }
+
+/** A calendar date ("YYYY-MM-DD") as "16 Dec". */
+export function formatDay(day: string): string {
+  return new Date(`${day}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+}
+
+/** A month (1 to 12) by its name. */
+export function monthName(month: number): string {
+  return new Date(2000, month - 1, 1).toLocaleDateString('en-GB', { month: 'long' });
+}
+
+/** The month up to today: "1–16 December 2026". */
+export function monthSoFar(now: Date = new Date()): string {
+  const day = now.getDate();
+  return `${day === 1 ? '1' : `1–${day}`} ${monthName(now.getMonth() + 1)} ${now.getFullYear()}`;
+}

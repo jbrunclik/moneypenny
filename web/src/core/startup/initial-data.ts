@@ -179,7 +179,7 @@ export async function loadInitialData(initialRoute?: InitialRoute | null): Promi
     );
   } catch (error) {
     log.error('Failed to load initial data', { error });
-    toast.error('Failed to load data. Please refresh the page.', {
+    toast.error('Couldn’t load your chats. Reload the page.', {
       action: { label: 'Refresh', onClick: () => window.location.reload() },
     });
     markAppReady();

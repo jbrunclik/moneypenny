@@ -284,7 +284,7 @@ describe('saving', () => {
     api.update.mockRejectedValue(new Error('down'));
     await open(agent());
     save();
-    await vi.waitFor(() => expect(api.toastError).toHaveBeenCalledWith('Could not save the agent. Try again.'));
+    await vi.waitFor(() => expect(api.toastError).toHaveBeenCalledWith('Couldn’t save the agent. Try again.'));
     await vi.waitFor(() => expect(field<HTMLButtonElement>('.agent-save').disabled).toBe(false));
     expect(field('.agent-save').textContent).toBe('Save changes');
   });

@@ -43,7 +43,7 @@ export async function saveOutboxFiles(messageId: string, files: FileUpload[]): P
     const plain = files.map(({ name, type, data }) => ({ name, type, data }));
     await run('readwrite', (store) => store.put(plain, messageId));
   } catch (error) {
-    log.warn('Could not store outbox attachments', { error, messageId });
+    log.warn('Couldn’t store outbox attachments', { error, messageId });
   }
 }
 
@@ -52,7 +52,7 @@ export async function loadOutboxFiles(messageId: string): Promise<FileUpload[] |
     const files = await run<FileUpload[] | undefined>('readonly', (store) => store.get(messageId));
     return files?.length ? files : null;
   } catch (error) {
-    log.warn('Could not read outbox attachments', { error, messageId });
+    log.warn('Couldn’t read outbox attachments', { error, messageId });
     return null;
   }
 }
@@ -61,6 +61,6 @@ export async function deleteOutboxFiles(messageId: string): Promise<void> {
   try {
     await run('readwrite', (store) => store.delete(messageId));
   } catch (error) {
-    log.warn('Could not delete outbox attachments', { error, messageId });
+    log.warn('Couldn’t delete outbox attachments', { error, messageId });
   }
 }

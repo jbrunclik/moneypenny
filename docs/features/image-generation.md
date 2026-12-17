@@ -98,8 +98,7 @@ tool-call arguments (sources come from the pages the turn read - `extract_read_s
 - [models/](../../src/db/models/) - `Message.generated_images` field
 - [chat_turn.py](../../src/api/helpers/chat_turn.py) - sets files and conversation context before the agent call
 - [chat_save.py](../../src/api/helpers/chat_save.py), [utils/images.py](../../src/utils/images.py) - image extraction from tool results when the turn is saved
-- [ImageGenPopup.ts](../../web/src/components/ImageGenPopup.ts) - Popup showing generation info
-- [InfoPopup.ts](../../web/src/components/InfoPopup.ts) - Generic popup component used by both sources and image gen
+- [ImageGenPopup.ts](../../web/src/components/ImageGenPopup.ts) - the prompts of a message's pictures and their cost, in the app's one dialog ([Dialog.ts](../../web/src/components/Dialog.ts))
 - [messages/actions.ts](../../web/src/components/messages/actions.ts) - Sparkles button rendering
 
 ## See Also

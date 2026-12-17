@@ -103,7 +103,7 @@ test.describe('Stream Recovery - Visibility Changes', () => {
 
     // No recovery toast should appear (nothing to recover)
     await page.waitForTimeout(1000); // a span for a wrong recovery toast to show (none must)
-    const recoveryToast = page.locator('.toast-info:has-text("Recovering")');
+    const recoveryToast = page.locator('.toast-info:has-text("Getting the reply back")');
     await expect(recoveryToast).toHaveCount(0);
 
     // Original message should still be there
@@ -133,7 +133,7 @@ test.describe('Stream Recovery - Visibility Changes', () => {
 
     // Abort removes the streaming bubble and confirms via toast
     await expect(page.locator('.message.assistant.streaming')).toHaveCount(0);
-    await expect(page.locator('.toast:has-text("Response stopped")')).toBeVisible();
+    await expect(page.locator('.toast:has-text("Reply stopped")')).toBeVisible();
 
     // Simulate visibility change
     await page.evaluate(() => {
@@ -158,7 +158,7 @@ test.describe('Stream Recovery - Visibility Changes', () => {
 
     // No recovery toast should appear - user abort clears pending recovery
     await page.waitForTimeout(1000); // a span for a wrong recovery toast to show (none must)
-    const recoveryToast = page.locator('.toast-info:has-text("Recovering")');
+    const recoveryToast = page.locator('.toast-info:has-text("Getting the reply back")');
     await expect(recoveryToast).toHaveCount(0);
 
     // Note: When user aborts, the streaming message is removed from UI.
@@ -264,7 +264,7 @@ test.describe('Stream Recovery - Quick Return', () => {
 
     // No recovery toast should appear (hidden too briefly)
     await page.waitForTimeout(500); // a span for a wrong recovery toast to show (none must)
-    const recoveryToast = page.locator('.toast-info:has-text("Recovering")');
+    const recoveryToast = page.locator('.toast-info:has-text("Getting the reply back")');
     await expect(recoveryToast).toHaveCount(0);
 
     // Stream should continue normally

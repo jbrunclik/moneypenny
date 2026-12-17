@@ -79,7 +79,7 @@ function idleCurrentConversationId(): string | null {
   const convId = useStore.getState().currentConversation?.id;
   if (!convId) return null;
   if (useStore.getState().getActiveRequest(convId)) {
-    toast.info('Please wait for the current response in this conversation to finish.');
+    toast.info('Wait for the reply in this chat to finish first.');
     return null;
   }
   return convId;
@@ -111,7 +111,7 @@ async function dispatchRerun(
     log.error('Rerun failed', { error, conversationId: convId });
     hideLoadingIndicator();
     if (!extras.replacesMessageId) {
-      toast.error(error instanceof ApiError ? error.message : 'Failed to re-run the response.');
+      toast.error(error instanceof ApiError ? error.message : 'Couldn’t write the reply again.');
     }
     return false;
   }
@@ -189,7 +189,7 @@ async function submitAttachmentEdit(convId: string, messageId: string, newText: 
     await messages.edit(messageId, trimmed);
   } catch (error) {
     log.error('Failed to edit the message', { error, conversationId: convId, messageId });
-    toast.error('Failed to edit the message.');
+    toast.error('Couldn’t save the edit. Try again.');
     return;
   }
   const store = useStore.getState();
@@ -217,7 +217,7 @@ async function submitMessageEdit(convId: string, messageId: string, newText: str
     await conversations.truncate(convId, messageId, true);
   } catch (error) {
     log.error('Failed to truncate for edit', { error, conversationId: convId, messageId });
-    toast.error('Failed to edit the message.');
+    toast.error('Couldn’t save the edit. Try again.');
     return;
   }
   useStore.getState().truncateMessagesFrom(convId, messageId);
@@ -235,9 +235,9 @@ async function submitMessageEdit(convId: string, messageId: string, newText: str
   if (input && !input.value.trim()) {
     input.value = trimmed;
     input.dispatchEvent(new Event('input', { bubbles: true }));
-    toast.info('The edit could not be sent right now - it is in the message box.');
+    toast.info('The edit couldn’t be sent now. It is in the message box.');
   } else {
-    toast.error('The edit could not be sent right now. Please try again.');
+    toast.error('The edit couldn’t be sent now. Try again.');
   }
 }
 
@@ -245,7 +245,7 @@ async function retryFailedMessage(messageId: string): Promise<void> {
   const convId = useStore.getState().currentConversation?.id;
   if (!convId) return;
   if (useStore.getState().getActiveRequest(convId)) {
-    toast.info('Please wait for the current response in this conversation to finish.');
+    toast.info('Wait for the reply in this chat to finish first.');
     return;
   }
   log.info('Retrying failed message', { conversationId: convId, messageId });
@@ -287,7 +287,7 @@ async function resendNow(convId: string, messageId: string): Promise<void> {
   // A resend earns a fresh automatic retry on transient failure
   resetAutoRetry(messageId);
   if (entry.filesDropped) {
-    toast.warning('Attachments could not be restored after reload - sending text only.');
+    toast.warning('The files were lost when the page reloaded. Sending the text only.');
   }
   await dispatchSend(convId, entry);
 }

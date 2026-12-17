@@ -1,7 +1,7 @@
 /**
  * A live stream that dropped and whose resume says the turn is dead: nothing
  * was saved, so there is nothing to poll for. Dec 16 2026: this path polled
- * for two minutes under "Response still being generated...".
+ * for two minutes under "The reply is still being written…".
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 

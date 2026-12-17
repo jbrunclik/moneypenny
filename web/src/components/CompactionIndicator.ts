@@ -23,10 +23,10 @@ import { createElement, getElementById, isScrolledToBottom, setSanitizedHtml } f
 import { COMPACTION_ICON, setIcon } from '../utils/icons';
 import { renderMarkdown } from '../utils/markdown';
 import type { SheetAction } from './ActionSheet';
-import { createPopup, createPopupShell, type PopupInstance } from './InfoPopup';
+import { openDialog } from './Dialog';
+import { detailRows } from './PageParts';
 
 const POPUP_ID = 'compaction-popup';
-const EVENT_NAME = 'compaction:open';
 const CHIP_ID = 'conversation-compaction';
 const DIVIDER_CLASS = 'compaction-divider';
 const COMPACTED_CLASS = 'message--compacted';
@@ -57,56 +57,34 @@ function compactionDetails(status: ConversationCompactionResponse): HTMLElement[
   const passes = generationLabel(status);
   const lossNote = isDeep(status)
     ? 'The oldest messages have been condensed several times, so early specifics are likely lost. ' +
-      'The assistant can still search them for exact details.'
-    : 'A summary keeps the gist, not every detail. The assistant can still search the ' +
+      'Moneypenny can still search them for exact details.'
+    : 'A summary keeps the gist, not every detail. Moneypenny can still search the ' +
       'summarized messages for exact details.';
   const summary = createElement('div', { class: 'compaction-summary markdown-body' });
   if (status.summary) setSanitizedHtml(summary, renderMarkdown(status.summary));
-  const row = (label: string, value: string): HTMLTableRowElement =>
-    createElement('tr', {}, [
-      createElement('td', { class: 'compaction-label' }, [label]),
-      createElement('td', { class: 'compaction-value' }, [value]),
-    ]);
   return [
-    createElement('div', { class: 'compaction-content' }, [
-      createElement('table', { class: 'compaction-table' }, [
-        createElement('tbody', {}, [
-          row('Summarized', `${status.summarized_count} of ${status.total_count} messages`),
-          row('Summary passes', `${passes}${status.generation_estimated ? ' (estimated)' : ''}`),
-          row('Sent verbatim', `last ${verbatim} messages`),
-        ]),
-      ]),
-      createElement('p', { class: `compaction-note${isDeep(status) ? ` ${DEEP_CLASS}` : ''}` }, [lossNote]),
-      createElement('h4', { class: 'compaction-summary-heading' }, ['What the model remembers']),
-      summary,
+    detailRows([
+      ['Summarized', `${status.summarized_count} of ${status.total_count} messages`],
+      ['Summary passes', `${passes}${status.generation_estimated ? ' (estimated)' : ''}`],
+      ['Sent word for word', `last ${verbatim} messages`],
     ]),
+    createElement('p', { class: `field-hint compaction-note${isDeep(status) ? ` ${DEEP_CLASS}` : ''}` }, [lossNote]),
+    createElement('h4', { class: 'settings-group-title' }, ['What Moneypenny remembers']),
+    summary,
   ];
 }
 
-const compactionPopup: PopupInstance<ConversationCompactionResponse> = createPopup(
-  {
-    id: POPUP_ID,
-    eventName: EVENT_NAME,
-    icon: COMPACTION_ICON,
-    title: 'Conversation Compaction',
-    styleClass: 'compaction',
-  },
-  compactionDetails
-);
-
-/** The popup's shell (embedded in the app shell by core/startup/app-shell.ts) */
-export function createCompactionPopupShell(): HTMLElement {
-  return createPopupShell(POPUP_ID);
+function openCompaction(status: ConversationCompactionResponse): void {
+  openDialog({ id: POPUP_ID, title: 'Summarized messages', body: compactionDetails(status), className: 'dialog-stack' });
 }
 
 function openCompactionPopup(): void {
   const status = statusForOpenConversation();
-  if (status) compactionPopup.open(status);
+  if (status) openCompaction(status);
 }
 
-/** Initialize popup handlers and delegated clicks on the chip/divider */
+/** Delegated clicks on the chip and the divider */
 export function initCompactionIndicator(): void {
-  compactionPopup.init();
   // Delegated: the desktop chip is re-created whenever the chat header
   // re-renders, and the divider whenever messages re-render.
   document.addEventListener('click', (e) => {
@@ -128,7 +106,7 @@ export function initCompactionIndicator(): void {
 /** The chip as an entry of the chat's More menu (phones show no chips). */
 export function compactionMenuAction(): SheetAction | null {
   const data = statusForOpenConversation();
-  return data && { label: 'Summarized messages', icon: COMPACTION_ICON, onSelect: () => compactionPopup.open(data) };
+  return data && { label: 'Summarized messages', icon: COMPACTION_ICON, onSelect: () => openCompaction(data) };
 }
 
 function renderChip(): void {

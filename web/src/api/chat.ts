@@ -65,7 +65,7 @@ function classifyStreamConnectError(error: unknown, userAborted: boolean): unkno
   // in Chromium, "Load failed" in WebKit) - never match on the message.
   if (error instanceof TypeError) {
     return new ApiError(
-      'Network error. Please check your connection.',
+      'No connection. Check it and try again.',
       0,
       { code: 'NETWORK_ERROR', retryable: true, isNetworkError: true }
     );

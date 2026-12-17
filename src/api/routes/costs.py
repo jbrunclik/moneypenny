@@ -284,7 +284,7 @@ def get_user_monthly_cost(user: User, query: MonthlyCostQuery) -> tuple[dict[str
 @require_auth
 @validate_query(CostHistoryQuery)
 def get_user_cost_history(user: User, query: CostHistoryQuery) -> tuple[dict[str, Any], int]:
-    """Get monthly cost history for the current user."""
+    """Monthly cost history for the current user, and this month day by day."""
     limit = query.limit or Config.COST_HISTORY_DEFAULT_LIMIT
     # Cap limit to prevent performance issues
     limit = min(limit, Config.COST_HISTORY_MAX_MONTHS)
@@ -296,6 +296,15 @@ def get_user_cost_history(user: User, query: CostHistoryQuery) -> tuple[dict[str
     today = local_today()
     current_year = today.year
     current_month = today.month
+
+    days = [
+        {
+            "date": day["date"],
+            "total": (amount := convert_currency(day["total_usd"], Config.COST_CURRENCY)),
+            "formatted": format_cost(amount, Config.COST_CURRENCY),
+        }
+        for day in db.get_user_daily_costs(user.id, current_year, current_month)
+    ]
 
     # Convert to display format
     history_display = []
@@ -340,5 +349,6 @@ def get_user_cost_history(user: User, query: CostHistoryQuery) -> tuple[dict[str
 
     return {
         "user_id": user.id,
+        "days": days,
         "history": history_display,
     }, 200

@@ -4272,7 +4272,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get monthly cost history for the current user. */
+        /** Monthly cost history for the current user, and this month day by day. */
         get: {
             parameters: {
                 query?: {
@@ -14293,6 +14293,24 @@ export interface components {
             };
         };
         /**
+         * DayCostEntry
+         * @description One day's spend.
+         */
+        "CostHistoryResponse.DayCostEntry": {
+            /**
+             * Date
+             * @description YYYY-MM-DD
+             */
+            date: string;
+            /**
+             * Total
+             * @description In display currency
+             */
+            total: number;
+            /** Formatted */
+            formatted: string;
+        };
+        /**
          * MonthCostEntry
          * @description Single month in cost history.
          */
@@ -14319,6 +14337,11 @@ export interface components {
         CostHistoryResponse: {
             /** User Id */
             user_id: string;
+            /**
+             * Days
+             * @description This month's days with a cost, newest first (chats and agent runs)
+             */
+            days: components["schemas"]["CostHistoryResponse.DayCostEntry"][];
             /** History */
             history: components["schemas"]["CostHistoryResponse.MonthCostEntry"][];
         };

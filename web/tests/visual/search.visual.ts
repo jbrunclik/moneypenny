@@ -49,7 +49,7 @@ test.describe('Visual: Search Empty States', () => {
     await searchInput.focus();
 
     // Wait for hint to appear
-    await expect(page.locator('.search-empty')).toBeVisible();
+    await expect(page.locator('#conversations-list .list-notice')).toBeVisible();
     await pageSettled(page);
 
     await expect(page.locator('#conversations-list')).toHaveScreenshot('search-empty-hint.png');
@@ -69,8 +69,8 @@ test.describe('Visual: Search Empty States', () => {
     await searchInput.fill('xyznonexistent');
 
     // Wait for empty state (past the debounce)
-    const searchEmpty = page.locator('.search-empty');
-    await expect(searchEmpty).toContainText('No results found');
+    const searchEmpty = page.locator('#conversations-list .list-notice');
+    await expect(searchEmpty).toContainText('No matching chats');
 
     await expect(page.locator('#conversations-list')).toHaveScreenshot('search-no-results.png');
 
@@ -183,7 +183,7 @@ test.describe('Visual: Search Results', () => {
 });
 
 test.describe('Visual: Search Loading', () => {
-  test('search loading spinner', async ({ page }) => {
+  test('searching', async ({ page }) => {
     await page.goto('/');
     await appReady(page);
     await page.waitForSelector('#search-input');
@@ -203,13 +203,13 @@ test.describe('Visual: Search Loading', () => {
     await searchInput.focus();
     await searchInput.fill('te');
 
-    await expect(page.locator('.search-loading')).toBeVisible();
+    await expect(page.locator('#conversations-list .loading-line')).toBeVisible();
     await nextFrames(page);
     await expect(page.locator('#conversations-list')).toHaveScreenshot('search-loading.png');
 
     // Let the search finish before the page closes (a held route then errors)
     release();
-    await expect(page.locator('.search-loading')).toHaveCount(0);
+    await expect(page.locator('#conversations-list .loading-line')).toHaveCount(0);
   });
 });
 

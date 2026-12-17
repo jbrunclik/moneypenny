@@ -1,5 +1,5 @@
 /**
- * The admin page's "Model provider" section: which provider (Gemini or
+ * The admin tools' model provider field: which provider (Gemini or
  * OpenAI) serves every chat, agent and side call. One switch for everyone;
  * a provider without credentials on the server can't be picked
  * (docs/features/model-providers.md).
@@ -28,36 +28,25 @@ function optionButton(
     'button',
     {
       type: 'button',
-      class: `btn btn-sm ${active ? 'btn-primary' : 'btn-secondary'} model-provider-option`,
+      class: 'segment model-provider-option',
       'data-provider': provider.id,
       'aria-pressed': String(active),
     },
-    [
-      provider.label,
-      ...(available
-        ? []
-        : [createElement('span', { class: 'model-provider-missing' }, ['credentials missing'])]),
-    ],
+    [available ? provider.label : `${provider.label} (not set up)`],
   );
   button.disabled = !available;
   if (!active) button.addEventListener('click', () => onPick(provider.id));
   return button;
 }
 
-/** The section element: the two options once the state has loaded. */
-export function createModelProviderSection(): HTMLElement {
-  const options = createElement(
-    'div',
-    { class: 'model-provider-options', role: 'group', 'aria-label': 'Model provider' },
-    [createElement('p', { class: 'admin-loading' }, ['Loading…'])],
-  );
-  const status = createElement('div', { class: 'model-provider-status' });
-  const section = createElement('section', { class: 'admin-section model-provider-section' }, [
-    createElement('h2', {}, ['Model provider']),
-    createElement('p', { class: 'admin-note' }, [
-      'Serves every chat, agent and side call for everyone, from the next message.',
-    ]),
+/** The field: the two providers once the state has loaded. */
+export function createModelProviderField(): HTMLElement {
+  const options = createElement('div', { class: 'segments model-provider-options', role: 'group', 'aria-label': 'Model provider' });
+  const status = createElement('p', { class: 'field-error model-provider-status', role: 'alert' });
+  const section = createElement('div', { class: 'field model-provider-field' }, [
+    createElement('span', { class: 'field-label' }, ['Model provider']),
     options,
+    createElement('span', { class: 'field-hint' }, ['Answers every chat, agent and background call from the next message on.']),
     status,
   ]);
 
@@ -65,7 +54,7 @@ export function createModelProviderSection(): HTMLElement {
     options.replaceChildren(...PROVIDERS.map((p) => optionButton(p, state, pick)));
   };
   const pick = (provider: ModelProvider): void => {
-    status.replaceChildren();
+    status.textContent = '';
     options.querySelectorAll('button').forEach((b) => (b.disabled = true));
     admin
       .setModelProvider(provider)
@@ -76,8 +65,8 @@ export function createModelProviderSection(): HTMLElement {
         const reason =
           error instanceof ApiError && error.status === 400 && error.message
             ? error.message
-            : 'The provider could not be switched.';
-        status.replaceChildren(createElement('p', { class: 'admin-error' }, [reason]));
+            : 'Couldn’t change the provider. Try again.';
+        status.textContent = reason;
         return admin.getModelProvider().then(render);
       })
       .catch((error: unknown) => log.error('Failed to reload the model provider', { error }));
@@ -88,9 +77,7 @@ export function createModelProviderSection(): HTMLElement {
     .then(render)
     .catch((error: unknown) => {
       log.error('Failed to load the model provider', { error });
-      options.replaceChildren(
-        createElement('p', { class: 'admin-error' }, ['The model provider could not be loaded.']),
-      );
+      status.textContent = 'Couldn’t load the model provider.';
     });
   return section;
 }

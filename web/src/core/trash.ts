@@ -16,6 +16,7 @@ import { getSyncManager } from '../sync/SyncManager';
 import { cleanupTrashInfiniteScroll } from '../components/TrashView';
 import { setTrashHash, setConversationHash, clearConversationHash } from '../router/deeplink';
 import type { Conversation } from '../types/api';
+import { quotedTitle, shownTitle } from '../utils/conversation-title';
 import { isTempConversation } from '../utils/conversation-id';
 import { CONVERSATIONS_BULK_MAX_IDS } from '../config';
 
@@ -53,10 +54,10 @@ export async function restoreConversation(convId: string, conv?: Conversation): 
       void loadArchivedConversations();
       void getSyncManager()?.incrementalSync();
     }
-    toast.success('Conversation restored.');
+    toast.success(source ? `Restored ${quotedTitle(source.title)}.` : 'Chat restored.');
   } catch (error) {
     log.error('Failed to restore conversation', { error, conversationId: convId });
-    toast.error('Failed to restore conversation.');
+    toast.error('Couldn’t restore the chat. Try again.');
   }
 }
 
@@ -80,7 +81,7 @@ export async function restoreConversations(ids: string[], snapshot: Conversation
     }
   } catch (error) {
     log.error('Failed to bulk restore conversations', { error, count: ids.length });
-    toast.error('Failed to restore chats.');
+    toast.error('Couldn’t restore the chats. Try again.');
     return;
   }
 
@@ -92,7 +93,7 @@ export async function restoreConversations(ids: string[], snapshot: Conversation
   });
   if (restored.some((id) => !byId.has(id))) void sync?.incrementalSync();
   renderConversationsList();
-  toast.success(restored.length === 1 ? 'Conversation restored.' : `Restored ${restored.length} chats.`);
+  toast.success(restored.length === 1 ? 'Chat restored.' : `Restored ${restored.length} chats.`);
 }
 
 /**
@@ -101,7 +102,8 @@ export async function restoreConversations(ids: string[], snapshot: Conversation
 export async function deleteConversationForever(convId: string): Promise<void> {
   const confirmed = await showConfirm({
     title: 'Delete chat forever?',
-    message: 'It cannot be restored after this.',
+    subject: shownTitle(useStore.getState().trashedConversations.find((c) => c.id === convId)?.title),
+    message: ' cannot be restored after this.',
     confirmLabel: 'Delete forever',
     cancelLabel: 'Cancel',
     danger: true,
@@ -118,7 +120,7 @@ export async function deleteConversationForever(convId: string): Promise<void> {
     // 404: already purged (or deleted on another device) - drop the stale row
     if (!(error instanceof ApiError && error.status === 404)) {
       log.error('Failed to delete conversation permanently', { error, conversationId: convId });
-      toast.error('Failed to delete conversation.');
+      toast.error('Couldn’t delete the chat. Try again.');
       return;
     }
   }
@@ -148,7 +150,7 @@ export async function emptyTrash(): Promise<void> {
     useStore.getState().clearTrash();
   } catch (error) {
     log.error('Failed to empty trash', { error });
-    toast.error('Failed to empty trash.');
+    toast.error('Couldn’t empty the trash. Try again.');
   } finally {
     useStore.getState().setEmptyingTrash(false);
     renderConversationsList();
@@ -172,6 +174,9 @@ export async function loadTrashedConversations(): Promise<void> {
     renderConversationsList();
   } catch (error) {
     log.error('Failed to load trashed conversations', { error });
+    if (generation !== trashLoadGeneration) return;
+    useStore.getState().setTrashLoadFailed(true);
+    renderConversationsList();
   }
 }
 

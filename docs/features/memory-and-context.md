@@ -650,7 +650,7 @@ Users can customize LLM behavior via a free-text custom instructions field in th
 - [routes/chat.py](../../src/api/routes/chat.py) - Passes `custom_instructions` to agent
 
 **Frontend:**
-- [settings/instructions.ts](../../web/src/components/settings/instructions.ts) - Custom instructions textarea, character count, save on blur
+- [settings/instructions.ts](../../web/src/components/settings/instructions.ts) - Custom instructions: saved with its button (or when Settings close), a character count near the limit
 - [Sidebar.ts](../../web/src/components/Sidebar.ts) - Gear icon button in user actions
 - [api/settings.ts](../../web/src/api/settings.ts) - `settings.get()`, `settings.update()` API methods
 - [api.ts](../../web/src/types/api.ts) - `UserSettings` type

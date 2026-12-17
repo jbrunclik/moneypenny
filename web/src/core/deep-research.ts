@@ -105,7 +105,7 @@ export async function reopenResearchRun(convId: string, reason: ReopenReason): P
     showAnsweredProposals([card]);
   } catch (error) {
     log.warn('Re-offering deep research failed', { conversationId: convId, error: String(error) });
-    toast.error(error instanceof ApiError ? error.message : 'Could not re-open the research offer.');
+    toast.error(error instanceof ApiError ? error.message : 'Couldn’t re-open the research offer.');
   }
   return true;
 }

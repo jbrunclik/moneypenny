@@ -16,19 +16,18 @@ test.describe('Location sharing', () => {
 
     await page.locator('#user-menu-btn').click();
     await page.locator('#settings-btn').click();
-    await page.waitForSelector('#settings-popup:not(.hidden)');
+    await page.waitForSelector('#settings-popup .settings-section');
 
     // Location lives in the Integrations tab
     await page.locator('[data-settings-tab="integrations"]').click();
     const toggle = page.locator('#location-sharing-enabled');
     await expect(toggle).not.toBeChecked();
 
-    // The checkbox input is visually hidden (styled toggle) - click its label
-    await page.locator('label.toggle-label:has(#location-sharing-enabled)').click();
+    await toggle.click();
     await expect(toggle).toBeChecked();
     // Success toast confirms a fix was obtained (permission granted via test.use)
     await expect(
-      page.locator('.toast-success', { hasText: 'Location sharing enabled' })
+      page.locator('.toast-success', { hasText: 'Location sharing is on' })
     ).toBeVisible();
 
     // Persisted per device

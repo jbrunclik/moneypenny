@@ -108,7 +108,7 @@ export function createKnowledgeSection<T extends KnowledgeItem>(
     } catch (error) {
       // 409: the list is full, and the message says what to do
       const full = error instanceof ApiError && error.status === 409;
-      toast.error(full ? error.message : `Could not restore this ${kind.noun.toLowerCase()}. Try again.`);
+      toast.error(full ? error.message : `Couldn’t restore this ${kind.noun.toLowerCase()}. Try again.`);
       return;
     }
     deleted = deleted.filter((other) => other.id !== item.id);
@@ -123,7 +123,7 @@ export function createKnowledgeSection<T extends KnowledgeItem>(
     try {
       await kind.remove(item.id);
     } catch {
-      toast.error(`Could not delete this ${kind.noun.toLowerCase()}. Try again.`);
+      toast.error(`Couldn’t delete this ${kind.noun.toLowerCase()}. Try again.`);
       return;
     }
     const index = items.findIndex((other) => other.id === item.id);

@@ -286,7 +286,7 @@ describe('SyncManager', () => {
       syncManager = new SyncManager(callbacks, RECOVERY, toast);
       await syncManager.fullSync();
 
-      expect(toast.warning).toHaveBeenCalledWith('This conversation was deleted.');
+      expect(toast.warning).toHaveBeenCalledWith('This chat was deleted.');
       expect(callbacks.onCurrentConversationDeleted).toHaveBeenCalled();
     });
 
@@ -1266,7 +1266,7 @@ describe('SyncManager', () => {
       mockSyncChanges().mockResolvedValue(changes([], { removed_ids: ['other'] }));
       await syncManager.incrementalSync();
       expect(callbacks.onCurrentConversationDeleted).toHaveBeenCalled();
-      expect(toast.warning).toHaveBeenCalledWith('This conversation was deleted on another device.');
+      expect(toast.warning).toHaveBeenCalledWith('This chat was deleted on another device.');
     });
 
     describe('projects', () => {

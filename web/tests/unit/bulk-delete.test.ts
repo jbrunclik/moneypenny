@@ -77,7 +77,7 @@ describe('bulkDeleteConversations', () => {
     expect(s().isSelecting).toBe(false);
     expect(syncMock.noteLocalChange).toHaveBeenCalledWith('a');
     expect(toastMock.success).toHaveBeenCalledWith(
-      'Moved 2 chats to trash.',
+      '2 chats moved to the trash.',
       expect.objectContaining({ action: expect.objectContaining({ label: 'Undo' }) })
     );
   });
@@ -92,7 +92,7 @@ describe('bulkDeleteConversations', () => {
     expect(s().isSelecting).toBe(true);
     expect(s().selectedIds.has('a')).toBe(true);
     expect(s().isBulkDeleting).toBe(false);
-    expect(toastMock.error).toHaveBeenCalledWith('Failed to move chats to trash. Please try again.');
+    expect(toastMock.error).toHaveBeenCalledWith('Couldn’t move the chats to the trash. Try again.');
   });
 
   it('ignores a second call while one is running', async () => {
@@ -160,7 +160,7 @@ describe('bulkDeleteConversations', () => {
 
     await bulkDeleteConversations();
 
-    expect(toastMock.success).toHaveBeenCalledWith('Moved 1 chat to trash.', expect.anything());
+    expect(toastMock.success).toHaveBeenCalledWith('1 chat moved to the trash.', expect.anything());
   });
 });
 
@@ -200,6 +200,6 @@ describe('restoreConversations', () => {
 
     await restoreConversations(['a'], [conv('a')]);
 
-    expect(toastMock.error).toHaveBeenCalledWith('Failed to restore chats.');
+    expect(toastMock.error).toHaveBeenCalledWith('Couldn’t restore the chats. Try again.');
   });
 });

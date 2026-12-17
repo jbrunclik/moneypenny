@@ -166,7 +166,7 @@ export async function addFilesToPending(files: File[]): Promise<void> {
   for (let file of files) {
     // Check total file count
     if (pendingFiles.length >= uploadConfig.maxFilesPerMessage) {
-      toast.warning(`Maximum ${uploadConfig.maxFilesPerMessage} files per message`);
+      toast.warning(`A message can carry ${uploadConfig.maxFilesPerMessage} files at most.`);
       break;
     }
 
@@ -180,7 +180,7 @@ export async function addFilesToPending(files: File[]): Promise<void> {
 
     // Check file type
     if (!uploadConfig.allowedFileTypes.includes(file.type)) {
-      toast.warning(`File type '${file.type || 'unknown'}' is not allowed`);
+      toast.warning(`“${file.name}” is a kind of file Moneypenny can’t read.`);
       continue;
     }
 
@@ -202,7 +202,7 @@ export async function addFilesToPending(files: File[]): Promise<void> {
       const maxSize = maxSizeForType(uploadConfig, processed.type);
       if (processed.size > maxSize) {
         const maxMB = maxSize / (1024 * 1024);
-        toast.warning(`File '${file.name}' exceeds ${maxMB}MB limit`);
+        toast.warning(`“${file.name}” is too big. ${maxMB} MB is the most.`);
         continue;
       }
 
@@ -224,7 +224,7 @@ export async function addFilesToPending(files: File[]): Promise<void> {
       });
     } catch (error) {
       log.error('Failed to read file', { error, fileName: file.name });
-      toast.error(`Failed to read file '${file.name}'`);
+      toast.error(`Couldn’t read “${file.name}”. Try again.`);
     }
   }
 

@@ -67,7 +67,7 @@ function groupRow(namespace: string, count: number, actions: AppDataActions, onG
     try {
       await actions.deleteKey(namespace, key);
     } catch {
-      toast.error('Could not delete this entry. Try again.');
+      toast.error('Couldn’t delete this entry. Try again.');
       return;
     }
     row.remove();
@@ -103,7 +103,7 @@ function groupRow(namespace: string, count: number, actions: AppDataActions, onG
     try {
       await actions.clear(namespace);
     } catch {
-      toast.error('Could not delete these entries. Try again.');
+      toast.error('Couldn’t delete these entries. Try again.');
       return;
     }
     toast.success('Entries deleted.');

@@ -57,7 +57,7 @@ async function navigateToSearchResult(convId: string, messageId: string | null):
     // If streaming is active in this conversation, don't navigate away from the current view
     // as it would break the streaming UI. Just show a toast instead.
     if (streamingConversationId === convId && messageId) {
-      toast.info('Please wait for the response to complete.');
+      toast.info('Wait for the reply to finish first.');
       return;
     }
 
@@ -84,11 +84,11 @@ async function navigateToSearchResult(convId: string, messageId: string | null):
 function reportAroundLoadError(error: unknown, messageId: string): void {
   if (error instanceof ApiError && error.status === 404) {
     log.warn('Message not found via around_message_id', { messageId });
-    toast.info('Message not found in this conversation.');
+    toast.info('That message is no longer in this chat.');
     return;
   }
   log.error('Failed to load messages around search result', { error, messageId });
-  toast.error('Failed to navigate to message.');
+  toast.error('Couldn’t open that message. Try again.');
 }
 
 /**
@@ -207,7 +207,7 @@ async function scrollToAndHighlightMessage(messageId: string): Promise<void> {
   // If still not found after loading, show a toast
   if (!messageEl) {
     log.warn('Message element not found after loading around page', { messageId });
-    toast.info('Message not found in this conversation.');
+    toast.info('That message is no longer in this chat.');
     return;
   }
 

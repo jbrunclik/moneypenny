@@ -246,7 +246,7 @@ async function create(config: ProgramAreaConfig, data: NewProgram): Promise<void
     await openList(config, true);
   } catch (error) {
     log.error('Failed to create program', { namespace, error });
-    toast.error('Could not save this program. Try again.');
+    toast.error('Couldn’t save this program. Try again.');
   }
 }
 
@@ -259,7 +259,7 @@ async function remove(config: ProgramAreaConfig, id: string): Promise<void> {
     await openList(config, true);
   } catch (error) {
     log.error('Failed to delete program', { namespace, error });
-    toast.error('Could not delete this program. Try again.');
+    toast.error('Couldn’t delete this program. Try again.');
   }
 }
 
@@ -278,7 +278,7 @@ async function restart(config: ProgramAreaConfig, programId: string): Promise<vo
     await openProgram(config, programId);
   } catch (error) {
     log.error('Failed to restart program chat', { namespace, error });
-    toast.error('Could not clear this chat. Try again.');
+    toast.error('Couldn’t clear this chat. Try again.');
   }
 }
 

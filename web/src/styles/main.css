@@ -43,11 +43,8 @@
 @import "./components/input.css";
 @import "./components/lightbox.css";
 @import "./components/info-popup.css";
-@import "./components/sources-popup.css";
-@import "./components/image-gen-popup.css";
-@import "./components/cost-popups.css";
+@import "./components/details.css";
 @import "./components/compaction-popup.css";
-@import "./components/facts-popup.css";
 @import "./components/schedule-indicator.css";
 @import "./components/toasts.css";
 @import "./components/modal.css";
@@ -61,6 +58,7 @@
 @import "./components/agents.css";
 @import "./components/knowledge.css";
 @import "./components/projects.css";
+@import "./components/money.css";
 @import "./components/admin.css";
 @import "./components/device-checks.css";
 @import "./components/programs.css";

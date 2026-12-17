@@ -19,7 +19,7 @@ import { createLogger } from '../utils/logger';
 const log = createLogger('deeplink');
 
 /** Route types supported by the router */
-type RouteType = 'home' | 'conversation' | 'project' | 'planner' | 'agents' | 'storage' | 'sports' | 'language' | 'archive' | 'trash' | 'new' | 'unknown';
+export type RouteType = 'home' | 'conversation' | 'project' | 'planner' | 'agents' | 'storage' | 'sports' | 'language' | 'archive' | 'trash' | 'new' | 'unknown';
 
 /** Parsed route information */
 interface ParsedRoute {

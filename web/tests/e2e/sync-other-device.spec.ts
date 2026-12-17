@@ -382,7 +382,7 @@ test.describe('archive and trash views follow another device', () => {
     await expect(page.locator('.user-menu-trash .trash-count')).toHaveText('1', { useInnerText: false });
 
     await page.goto('/#/trash');
-    await expect(page.locator('.trash-view-header')).toBeVisible();
+    await expect(page.locator('.archive-view-header')).toBeVisible();
     await expect(trashRows).toHaveCount(1);
 
     await request.delete(`/api/conversations/${ids.beta}`);

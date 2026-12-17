@@ -111,7 +111,7 @@ describe('Lightbox', () => {
     filesApi.fetchFile.mockRejectedValue(new Error('404'));
     window.dispatchEvent(new CustomEvent('lightbox:open', { detail: { messageId: 'm1', fileIndex: '0' } }));
 
-    await vi.waitFor(() => expect(toastMock.error).toHaveBeenCalledWith('Failed to load image.'));
+    await vi.waitFor(() => expect(toastMock.error).toHaveBeenCalledWith('Couldn’t load the picture.'));
     expect(isOpen()).toBe(false);
   });
 

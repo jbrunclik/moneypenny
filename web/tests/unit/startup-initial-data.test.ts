@@ -219,7 +219,7 @@ describe('loadInitialData', () => {
     h.listError = new Error('offline');
     await loadInitialData(null);
     expect(toast.error).toHaveBeenCalledWith(
-      'Failed to load data. Please refresh the page.',
+      'Couldn’t load your chats. Reload the page.',
       expect.objectContaining({ action: expect.objectContaining({ label: 'Refresh' }) })
     );
     expect(h.calls).not.toContain('startSync');

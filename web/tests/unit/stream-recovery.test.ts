@@ -288,7 +288,7 @@ describe('stream-recovery', () => {
   describe('attemptRecovery', () => {
     it('a conversation deleted on another device mid-recovery ends it silently', async () => {
       // One clear notice ("deleted on another device"), not that plus
-      // "Recovering response..." and "Response may be incomplete. Reload"
+      // "Getting the reply back…" and "Response may be incomplete. Reload"
       markStreamForRecovery('conv-1', 'msg-123', 'partial', 'network');
       const conv = createConversation('conv-1');
       useStore.getState().addConversation(conv);
@@ -325,7 +325,7 @@ describe('stream-recovery', () => {
 
       await attemptRecovery('conv-1');
 
-      expect(mockToastLoading).toHaveBeenCalledWith('Recovering response...');
+      expect(mockToastLoading).toHaveBeenCalledWith('Getting the reply back…');
     });
 
     it('fetches message and updates UI on success', async () => {
@@ -347,7 +347,7 @@ describe('stream-recovery', () => {
       expect(mockGetMessage).toHaveBeenCalledWith('msg-123');
       expect(mockUpdateStreamingMessage).toHaveBeenCalledWith(mockElement, 'full recovered content');
       expect(mockFinalizeStreamingMessage).toHaveBeenCalled();
-      expect(mockToastSuccess).toHaveBeenCalledWith('Response recovered');
+      expect(mockToastSuccess).toHaveBeenCalledWith('Reply recovered.');
     });
 
     it('returns true on successful recovery', async () => {
@@ -453,7 +453,7 @@ describe('stream-recovery', () => {
       const result = await attemptRecovery('conv-1');
 
       expect(result).toBe(true);
-      expect(mockToastSuccess).toHaveBeenCalledWith('Response recovered');
+      expect(mockToastSuccess).toHaveBeenCalledWith('Reply recovered.');
       expect(mockToastWarning).not.toHaveBeenCalled();
     });
 
@@ -476,7 +476,7 @@ describe('stream-recovery', () => {
       const result = await attemptRecovery('conv-1');
 
       expect(result).toBe(true);
-      expect(mockToastSuccess).toHaveBeenCalledWith('Response recovered');
+      expect(mockToastSuccess).toHaveBeenCalledWith('Reply recovered.');
       expect(mockToastWarning).not.toHaveBeenCalled();
     });
 
@@ -496,7 +496,7 @@ describe('stream-recovery', () => {
       await recoveryPromise;
 
       expect(mockToastError).toHaveBeenCalledWith(
-        'Response may be incomplete.',
+        'The reply may be incomplete.',
         expect.objectContaining({
           action: expect.objectContaining({
             label: 'Reload',
@@ -918,7 +918,7 @@ describe('stream-recovery', () => {
 
       expect(result).toBe(true);
       expect(mockGetMessage).toHaveBeenCalledTimes(3);
-      expect(mockToastSuccess).toHaveBeenCalledWith('Response recovered');
+      expect(mockToastSuccess).toHaveBeenCalledWith('Reply recovered.');
     });
 
     it('returns null and shows warning when content polling is exhausted', async () => {
@@ -941,7 +941,7 @@ describe('stream-recovery', () => {
       const result = await recoveryPromise;
 
       expect(result).toBe(false);
-      expect(mockToastWarning).toHaveBeenCalledWith('Response may be incomplete');
+      expect(mockToastWarning).toHaveBeenCalledWith('The reply may be incomplete.');
     }, 30000);
 
     it('handles message deleted during content polling (404)', async () => {
@@ -967,7 +967,7 @@ describe('stream-recovery', () => {
       const result = await recoveryPromise;
 
       expect(result).toBe(false);
-      expect(mockToastWarning).toHaveBeenCalledWith('Response may be incomplete');
+      expect(mockToastWarning).toHaveBeenCalledWith('The reply may be incomplete.');
     });
 
     it('fires onContentPolling callback when entering Phase 2', async () => {
@@ -990,8 +990,8 @@ describe('stream-recovery', () => {
       await recoveryPromise;
 
       // Should show both toast messages: initial and updated
-      expect(mockToastLoading).toHaveBeenCalledWith('Recovering response...');
-      expect(mockToastLoading).toHaveBeenCalledWith('Response still being generated...');
+      expect(mockToastLoading).toHaveBeenCalledWith('Getting the reply back…');
+      expect(mockToastLoading).toHaveBeenCalledWith('The reply is still being written…');
     });
 
     it('skips Phase 2 when message has content on first try', async () => {
@@ -1010,7 +1010,7 @@ describe('stream-recovery', () => {
       expect(mockGetMessage).toHaveBeenCalledTimes(1);
       // Should NOT show the "still being generated" toast
       expect(mockToastLoading).toHaveBeenCalledTimes(1);
-      expect(mockToastLoading).toHaveBeenCalledWith('Recovering response...');
+      expect(mockToastLoading).toHaveBeenCalledWith('Getting the reply back…');
     });
 
     it('Phase 1 404 retries still work as safety net', async () => {

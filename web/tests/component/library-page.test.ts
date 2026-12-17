@@ -192,7 +192,7 @@ describe('memories', () => {
     a.memory.remove.mockRejectedValue(new Error('offline'));
     const page = mount(data({ memories: { items: [memory('m1')], deleted: [], limit: 200 } }), a);
     menuOf(rows(page, '.memory-section')[0])('Delete');
-    await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith('Could not delete this memory. Try again.'));
+    await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith('Couldn’t delete this memory. Try again.'));
     expect(rows(page, '.memory-section')).toHaveLength(1);
   });
 

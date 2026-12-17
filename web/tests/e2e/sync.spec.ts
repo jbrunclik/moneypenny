@@ -279,7 +279,7 @@ test.describe('Sync - Conversation Deletion Detection', () => {
     await expect(convItems).toHaveCount(0);
 
     // Empty state should show
-    const emptyState = page.locator('.conversations-empty');
+    const emptyState = page.locator('#conversations-list .list-notice');
     await expect(emptyState).toBeVisible();
   });
 

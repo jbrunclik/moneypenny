@@ -1,0 +1,112 @@
+/* ============================================
+   Money: the leading total and the ledger (Cost history, Admin tools)
+   ============================================ */
+
+.money-lead {
+    display: grid;
+    gap: var(--space-1);
+}
+
+.money-total {
+    font-family: var(--font-family-display);
+    font-size: var(--font-size-3xl);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.15;
+}
+
+.money-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+}
+
+.money-head .settings-group-title {
+    margin: 0;
+}
+
+/* A title sits closer to what it names than the next part does */
+.money-head + .ledger-frame {
+    margin-top: calc(-1 * var(--space-2));
+}
+
+.ledger-frame {
+    overflow-x: auto;
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-md);
+}
+
+.ledger {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--font-size-sm);
+    font-variant-numeric: tabular-nums;
+}
+
+.ledger th,
+.ledger td {
+    padding: var(--space-2) var(--space-3);
+    border-bottom: 1px solid var(--border-light);
+    text-align: right;
+    white-space: nowrap;
+}
+
+.ledger th:first-child,
+.ledger td:first-child {
+    text-align: left;
+}
+
+.ledger th {
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+    font-weight: 500;
+}
+
+.ledger > :last-child tr:last-child td {
+    border-bottom: none;
+}
+
+.ledger tfoot td {
+    font-weight: 600;
+}
+
+.ledger-warn {
+    color: var(--warning-text);
+    font-weight: 600;
+}
+
+/* A row that leads on to another screen */
+.money-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    width: 100%;
+    padding: var(--space-3);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--text-primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.money-link:hover {
+    background: var(--bg-hover);
+}
+
+.money-link-icon svg {
+    display: block;
+    width: 16px;
+    height: 16px;
+    color: var(--text-muted);
+}
+
+@media (max-width: 768px) {
+    .ledger th,
+    .ledger td {
+        padding: var(--space-2);
+    }
+}

@@ -78,7 +78,7 @@ describe('integration OAuth callback', () => {
     expect(useStore.getState().user?.todoist_connected).toBe(true);
     expect(ui.renderConversationsList).toHaveBeenCalled();
     expect(ui.openSettingsPopup).toHaveBeenCalled();
-    expect(toastMock.success).toHaveBeenCalledWith('Todoist connected successfully');
+    expect(toastMock.success).toHaveBeenCalledWith('Todoist connected');
   });
 
   it('completes Google Calendar the same way', async () => {
@@ -90,7 +90,7 @@ describe('integration OAuth callback', () => {
     expect(api.calendarConnect).toHaveBeenCalledWith('xyz', 's2');
     expect(useStore.getState().integrationStatuses.calendar).toEqual(expect.objectContaining({ connected: true }));
     expect(useStore.getState().user?.calendar_connected).toBe(true);
-    expect(toastMock.success).toHaveBeenCalledWith('Google Calendar connected successfully');
+    expect(toastMock.success).toHaveBeenCalledWith('Google Calendar connected');
   });
 
   it('leaves the other flow alone', async () => {
@@ -107,7 +107,7 @@ describe('integration OAuth callback', () => {
 
     expect(await checkTodoistOAuthCallback()).toBe(true);
 
-    expect(toastMock.error).toHaveBeenCalledWith('Failed to connect Todoist: access_denied');
+    expect(toastMock.error).toHaveBeenCalledWith('Couldn’t connect Todoist. Todoist said: access_denied');
     expect(sessionStorage.getItem('todoist-oauth-state')).toBeNull();
     expect(window.location.search).toBe('');
     expect(api.todoistConnect).not.toHaveBeenCalled();
@@ -119,7 +119,7 @@ describe('integration OAuth callback', () => {
 
     expect(await checkTodoistOAuthCallback()).toBe(true);
 
-    expect(toastMock.error).toHaveBeenCalledWith('Failed to connect Todoist: Invalid state');
+    expect(toastMock.error).toHaveBeenCalledWith('Couldn’t connect Todoist: the sign-in was not started here. Try again.');
     expect(api.todoistConnect).not.toHaveBeenCalled();
     expect(sessionStorage.getItem('todoist-oauth-state')).toBeNull();
   });
@@ -131,7 +131,7 @@ describe('integration OAuth callback', () => {
 
     expect(await checkTodoistOAuthCallback()).toBe(true);
 
-    expect(toastMock.error).toHaveBeenCalledWith('Failed to connect Todoist');
+    expect(toastMock.error).toHaveBeenCalledWith('Couldn’t connect Todoist. Try again.');
     expect(ui.openSettingsPopup).not.toHaveBeenCalled();
     expect(useStore.getState().user?.todoist_connected).toBeUndefined();
   });

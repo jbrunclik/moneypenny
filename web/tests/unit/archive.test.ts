@@ -107,7 +107,7 @@ describe('archiveConversation', () => {
     await archiveConversation('a');
 
     expect(toastMock.success).toHaveBeenCalledWith(
-      'Conversation archived.',
+      expect.stringMatching(/^“.*” moved to the archive\.$/),
       expect.objectContaining({ action: expect.objectContaining({ label: 'Undo' }) })
     );
     undoAction()();
@@ -179,7 +179,7 @@ describe('archiveConversation', () => {
     expect(activeIds()).toEqual(['a']);
     expect(archivedIds()).toEqual([]);
     expect(useStore.getState().currentConversation?.id).toBe('a');
-    expect(toastMock.error).toHaveBeenCalledWith('Failed to archive conversation.');
+    expect(toastMock.error).toHaveBeenCalledWith('Couldn’t archive the chat. Try again.');
     expect(toastMock.success).not.toHaveBeenCalled();
   });
 });
@@ -195,7 +195,7 @@ describe('unarchiveConversation', () => {
     expect(activeIds()).toEqual(['a']);
     expect(useStore.getState().conversations[0]?.archived).toBe(false);
     expect(sidebar.renderConversationsList).toHaveBeenCalled();
-    expect(toastMock.success).toHaveBeenCalledWith('Conversation restored.');
+    expect(toastMock.success).toHaveBeenCalledWith(expect.stringMatching(/^Restored “.*”\.$/));
   });
 
   it('tells the sync manager about the change so a poll does not undo it', async () => {
@@ -221,7 +221,7 @@ describe('unarchiveConversation', () => {
 
     expect(archivedIds()).toEqual(['a']);
     expect(activeIds()).toEqual([]);
-    expect(toastMock.error).toHaveBeenCalledWith('Failed to unarchive conversation.');
+    expect(toastMock.error).toHaveBeenCalledWith('Couldn’t unarchive the chat. Try again.');
   });
 });
 

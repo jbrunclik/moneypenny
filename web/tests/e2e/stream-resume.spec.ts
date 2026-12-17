@@ -210,11 +210,11 @@ test.describe('Resumable streams', () => {
     await clickStop(page);
 
     await expect(page.locator('.message.assistant.streaming')).toHaveCount(0);
-    await expect(page.locator('.toast:has-text("Response stopped")')).toBeVisible();
+    await expect(page.locator('.toast:has-text("Reply stopped")')).toBeVisible();
 
     // Terminal outcome: entry cleared, no recovery attempted
     await page.waitForFunction(() => localStorage.getItem('inflight-streams') === null);
-    await expect(page.locator('.toast-info:has-text("Recovering")')).toHaveCount(0);
+    await expect(page.locator('.toast-info:has-text("Getting the reply back")')).toHaveCount(0);
   });
 
   test('background/foreground mid-stream aborts the reader and resumes', async ({ page, request }) => {
@@ -262,7 +262,7 @@ test.describe('Resumable streams', () => {
       timeout: 30000,
     });
     await expect(page.locator('.message.assistant.message-incomplete')).toHaveCount(0);
-    await expect(page.locator('.toast-info:has-text("Response stopped")')).toHaveCount(0);
+    await expect(page.locator('.toast-info:has-text("Reply stopped")')).toHaveCount(0);
   });
 
   test('dead turn (RESUME_FAILED) drops the bubble and offers Retry', async ({ page }) => {

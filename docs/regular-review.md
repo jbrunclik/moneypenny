@@ -241,7 +241,7 @@ hold per-person numbers; the repo is public).
   Chats send the static prompt + tools as a stable prefix
   (`_static_prefix_profile` in `agent.py`), so a falling ratio means something
   volatile moved into that prefix.
-- Response time: median and 95th percentile (admin page "Responses"); a
+- Response time: median and 95th percentile (admin page "Replies"); a
   slower p95 usually means a tool or the model provider, so name which.
 - Where reply time goes (from Nov 15 2026; `message_costs.turn_timing`, JSON): median
   and p90 of `json_extract(turn_timing, '$.first_token_ms')` for streamed turns, and of

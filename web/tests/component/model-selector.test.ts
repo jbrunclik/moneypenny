@@ -146,7 +146,7 @@ describe('ModelSelector', () => {
       option('smart').click();
       expect(buttonLabel()).toBe('Pro');
 
-      await vi.waitFor(() => expect(toastMock.error).toHaveBeenCalledWith('Failed to change model. Please try again.'));
+      await vi.waitFor(() => expect(toastMock.error).toHaveBeenCalledWith('Couldn’t change the model. Try again.'));
       expect(buttonLabel()).toBe('Flash');
       expect(useStore.getState().currentConversation?.model).toBe('fast');
     });

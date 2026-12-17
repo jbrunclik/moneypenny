@@ -289,7 +289,7 @@ export async function deliverResumedTurn(
       } else {
         bubble.remove();
       }
-      toast.info('Response stopped.');
+      toast.info('Reply stopped.');
       clearPendingRecovery(convId);
       return 'stopped';
     }
@@ -303,7 +303,7 @@ export async function deliverResumedTurn(
     return false;
   }
   if (remote) {
-    // Another device's turn: no "Recovering response..." toasts on a device
+    // Another device's turn: no "Getting the reply back…" toasts on a device
     // that never sent anything - drop the live bubble; the change log brings
     // the saved reply in with the next sync's merge
     messageEl.remove();

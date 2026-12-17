@@ -4,7 +4,6 @@
  */
 
 import { createLogger } from '../utils/logger';
-import { costs } from '../api/costs';
 import { toast } from '../components/Toast';
 import { openCostHistory } from '../components/CostHistoryPopup';
 import { logout } from '../auth/google';
@@ -16,13 +15,14 @@ import { showActionSheet, type SheetAction } from '../components/ActionSheet';
 import { canJoinProject } from '../utils/conversation-id';
 import { shownTitle } from '../utils/conversation-title';
 import { useStore } from '../state/store';
-import { ARCHIVE_ICON, DELETE_ICON, DOWNLOAD_ICON, EDIT_ICON, FOLDER_ICON, FOLDER_MINUS_ICON, PIN_ICON, UNARCHIVE_ICON, UNPIN_ICON } from '../utils/icons';
+import { ARCHIVE_ICON, DELETE_ICON, DOWNLOAD_ICON, EDIT_ICON, FOLDER_ICON, FOLDER_MINUS_ICON, PIN_ICON, RESTORE_ICON, UNARCHIVE_ICON, UNPIN_ICON } from '../utils/icons';
 
 import { createConversation, selectConversation } from './conversation';
 import { setChatMenuOpener } from './conversation-header';
 import { deleteConversation, renameConversation, togglePinConversation } from './conversation-actions';
 import { archiveConversation, unarchiveConversation, navigateToArchive, leaveArchiveView } from './archive';
 import { restoreConversation, deleteConversationForever, emptyTrash, navigateToTrash, leaveTrashView } from './trash';
+import { daysLeftLabel } from '../components/TrashView';
 import { enterSelectionMode } from '../components/SidebarSelection';
 import { navigateToPlanner } from './planner';
 import { navigateToAgents } from './agents';
@@ -97,6 +97,25 @@ function openConversationActionSheet(
   showActionSheet(title, [...info, ...actions], { note, anchor });
 }
 
+function openTrashedActionSheet(convId: string): void {
+  const conv = useStore.getState().trashedConversations.find((c) => c.id === convId);
+  const anchor = document.querySelector(`[data-trash-id="${convId}"]`) ?? undefined;
+  showActionSheet(
+    shownTitle(conv?.title),
+    [
+      { label: 'Restore', icon: RESTORE_ICON, onSelect: () => void restoreConversation(convId) },
+      {
+        label: 'Delete forever',
+        icon: DELETE_ICON,
+        danger: true,
+        startsGroup: true,
+        onSelect: () => void deleteConversationForever(convId),
+      },
+    ],
+    { note: daysLeftLabel(conv?.purge_at), anchor }
+  );
+}
+
 /** Open the project the chat is filed under (phones show no project link in the bar). */
 function openProjectAction(convId: string): SheetAction | null {
   const { conversations, projects } = useStore.getState();
@@ -119,13 +138,8 @@ function closeUserMenu(): void {
 }
 
 async function openCostHistoryFromMenu(): Promise<void> {
-  try {
-    const history = await costs.getCostHistory(12);
-    openCostHistory(history);
-  } catch (error) {
-    log.error('Failed to load cost history', { error });
-    toast.error('Failed to load cost history.');
-  }
+  const isAdmin = useStore.getState().user?.is_admin;
+  await openCostHistory(isAdmin ? { onAdmin: () => void openAdminFromMenu() } : {});
 }
 
 /** The admin page's Run device checks: the run, then back to the page. */
@@ -134,7 +148,7 @@ function runDeviceChecksFromAdmin(): void {
     .then(({ runDeviceChecks }) => runDeviceChecks({ onClose: () => void openAdminFromMenu() }))
     .catch((error: unknown) => {
       log.error('Failed to run the device checks', { error });
-      toast.error('Failed to run the device checks.');
+      toast.error('Couldn’t run the device checks.');
     });
 }
 
@@ -146,7 +160,7 @@ async function openAdminFromMenu(): Promise<void> {
     // A chunk deleted by a deploy is handled by the stale-chunk reload;
     // anything else surfaces here instead of failing silently
     log.error('Failed to open the admin page', { error });
-    toast.error('Failed to open the admin page.');
+    toast.error('Couldn’t open Admin tools.');
   }
 }
 
@@ -306,9 +320,12 @@ const CONVERSATION_LIST_ACTIONS: readonly ClickAction[] = [
   { selector: '[data-restore-id]', stop: true, run: onRowId('restoreId', restoreConversation) },
   { selector: '[data-delete-forever-id]', stop: true, run: onRowId('deleteForeverId', deleteConversationForever) },
   { selector: '[data-empty-trash]', stop: true, run: () => void emptyTrash() },
+  { selector: '[data-trash-retry]', stop: true, run: () => navigateToTrash() },
   { selector: '[data-trash-back]', stop: true, run: () => leaveTrashView() },
   { selector: '[data-delete-id]', stop: true, run: onRowId('deleteId', deleteConversation) },
   { selector: '[data-archive-back]', stop: true, run: () => leaveArchiveView() },
+  // A trashed chat opens only once restored: its row offers what can be done
+  { selector: '[data-trash-id]', run: onRowId('trashId', openTrashedActionSheet) },
   { selector: '.planner-entry', run: onEntry(navigateToPlanner) },
   {
     selector: '.agents-entry',

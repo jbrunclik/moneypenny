@@ -8,6 +8,7 @@ import {
   getLanguageProgramFromHash,
 } from '../../router/deeplink';
 import type { InitialRoute } from '../../router/deeplink';
+import { openSidebar } from '../../components/Sidebar';
 import { navigateToAgents } from '../agents';
 import { navigateToArchive } from '../archive';
 import { loadDeepLinkedConversation } from '../conversation-deeplink';
@@ -72,8 +73,10 @@ export async function openInitialRoute(initialRoute: InitialRoute | null | undef
     await openLanguageRoute();
   } else if (initialRoute.isArchive) {
     navigateToArchive();
+    openSidebar(); // a phone's is closed at start, and the list is all there is to see
   } else if (initialRoute.isTrash) {
     navigateToTrash();
+    openSidebar();
   } else if (initialRoute.projectId) {
     await navigateToProject(initialRoute.projectId);
   } else if (initialRoute.conversationId && isValidConversationId(initialRoute.conversationId)) {

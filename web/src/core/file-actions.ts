@@ -79,11 +79,11 @@ export async function openFileInNewTab(
     }, 60000); // Keep URL valid for 1 minute
 
     if (!newTab) {
-      toast.warning('Pop-up blocked. Please allow pop-ups to preview files.');
+      toast.warning('The browser blocked the preview. Allow pop-ups to see files.');
     }
   } catch (error) {
     log.error('Failed to open file', { error, messageId, fileIndex, fileName, fileType });
-    toast.error('Failed to open file.');
+    toast.error('Couldn’t open the file.');
   }
 }
 
@@ -95,7 +95,7 @@ export async function downloadFile(messageId: string, fileIndex: number, fileNam
     await saveBlob(await files.fetchFile(messageId, fileIndex), fileName);
   } catch (error) {
     log.error('Failed to download file', { error, messageId, fileIndex, fileName });
-    toast.error('Failed to download file.');
+    toast.error('Couldn’t download the file.');
   }
 }
 
@@ -105,7 +105,7 @@ export async function downloadDocument(documentId: string, fileName: string): Pr
     await saveBlob(await documents.fetchFile(documentId), fileName);
   } catch (error) {
     log.error('Failed to download document', { error, documentId });
-    toast.error('Failed to download the document.');
+    toast.error('Couldn’t download the document.');
   }
 }
 
@@ -135,7 +135,7 @@ export async function exportConversation(convId: string): Promise<void> {
     await saveBlob(blob, fileName);
   } catch (error) {
     log.error('Failed to export conversation', { error, conversationId: convId });
-    toast.error('Failed to export the conversation.');
+    toast.error('Couldn’t export the chat.');
   }
 }
 
@@ -175,7 +175,7 @@ export async function copyMessageContent(button: HTMLButtonElement): Promise<voi
     showCopySuccess(button);
   } catch (error) {
     log.error('Failed to copy to clipboard', { error });
-    toast.error('Failed to copy to clipboard.');
+    toast.error('Couldn’t copy that.');
   }
 }
 
@@ -214,7 +214,7 @@ export async function copyInlineContent(button: HTMLButtonElement): Promise<void
     showCopySuccess(button);
   } catch (error) {
     log.error('Failed to copy to clipboard', { error });
-    toast.error('Failed to copy to clipboard.');
+    toast.error('Couldn’t copy that.');
   }
 }
 

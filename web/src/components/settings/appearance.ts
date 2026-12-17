@@ -1,23 +1,7 @@
-import { createElement } from '../../utils/dom';
-import {
-  SUN_ICON,
-  MOON_ICON,
-  MONITOR_ICON,
-  LANGUAGE_ICON,
-  TEXT_SIZE_ICON,
-  createIconElement,
-  type IconHtml,
-} from '../../utils/icons';
 import { settings } from '../../api/settings';
-import { toast } from '../Toast';
-import {
-  type ColorScheme,
-  getStoredColorScheme,
-  saveColorScheme,
-  applyColorScheme,
-} from '../../utils/theme';
 import { useStore } from '../../state/store';
-import { renderConversationsList } from '../Sidebar';
+import { createElement } from '../../utils/dom';
+import { CHECK_ICON, THEME_PICTURE, createIconElement } from '../../utils/icons';
 import {
   isSidebarPreviewsEnabled,
   setSidebarPreviewsEnabled,
@@ -28,153 +12,128 @@ import {
   TEXT_SIZES,
   type TextSize,
 } from '../../utils/preferences';
-import { fieldLabel, helper, log, toggle } from './shared';
+import { type ColorScheme, getStoredColorScheme, saveColorScheme, applyColorScheme } from '../../utils/theme';
+import { choiceRow, selectInput, switchRow } from '../form-parts';
+import { renderConversationsList } from '../Sidebar';
+import { toast } from '../Toast';
+import { log, settingsGroup } from './shared';
 
-/** The saved primary language ('' = auto: match the user's messages; store: settings slice). */
-function savedLanguage(): string {
-  return useStore.getState().userSettings?.preferred_language || '';
-}
-
-/** Primary-language options: stored value (English name) + display label */
-const LANGUAGE_OPTIONS: Array<{ value: string; label: string }> = [
-  { value: '', label: 'Auto (match my messages)' },
-  { value: 'Czech', label: 'Čeština' },
-  { value: 'English', label: 'English' },
-  { value: 'German', label: 'Deutsch' },
-  { value: 'Slovak', label: 'Slovenčina' },
-  { value: 'Polish', label: 'Polski' },
-  { value: 'Spanish', label: 'Español' },
-  { value: 'French', label: 'Français' },
-  { value: 'Italian', label: 'Italiano' },
-];
+/** Reply languages: the stored value (English name), then how it is shown. */
+const LANGUAGE_OPTIONS = [
+  ['', 'Automatic'],
+  ['Czech', 'Čeština'],
+  ['English', 'English'],
+  ['German', 'Deutsch'],
+  ['Slovak', 'Slovenčina'],
+  ['Polish', 'Polski'],
+  ['Spanish', 'Español'],
+  ['French', 'Français'],
+  ['Italian', 'Italiano'],
+] as const;
 
 const TEXT_SIZE_LABELS: Record<TextSize, string> = { default: 'Default', large: 'Large', larger: 'Larger' };
 
-/**
- * A color scheme option button
- */
-function colorSchemeOption(value: ColorScheme, icon: IconHtml, label: string, selected: boolean): HTMLButtonElement {
+const THEMES: readonly [ColorScheme, string][] = [
+  ['light', 'Light'],
+  ['dark', 'Dark'],
+  ['system', 'System'],
+];
+
+/** A theme as a small picture of a chat; System shows half of each. */
+function themeSample(scheme: ColorScheme, label: string): HTMLButtonElement {
+  const picture = (kind: string): HTMLElement => createIconElement(`theme-picture ${kind}`, THEME_PICTURE);
   return createElement(
     'button',
-    { type: 'button', class: `settings-color-scheme-option${selected ? ' selected' : ''}`, 'data-color-scheme': value },
+    {
+      type: 'button',
+      class: 'theme-sample',
+      'data-color-scheme': scheme,
+      'aria-pressed': String(scheme === getStoredColorScheme()),
+    },
     [
-      createIconElement('settings-color-scheme-icon', icon),
-      createElement('span', { class: 'settings-color-scheme-label' }, [label]),
+      createElement('span', { class: 'theme-art', 'aria-hidden': 'true' }, [
+        scheme !== 'dark' && picture('theme-picture-light'),
+        scheme !== 'light' && picture(scheme === 'system' ? 'theme-picture-dark theme-picture-half' : 'theme-picture-dark'),
+      ]),
+      createElement('span', { class: 'theme-label' }, [label, createIconElement('theme-check', CHECK_ICON)]),
     ]
   );
 }
 
-/**
- * The "Appearance & Language" tab section.
- */
-export function renderAppearanceSection(): HTMLElement {
-  const colorScheme = getStoredColorScheme();
-  const language = savedLanguage();
-  return createElement('div', { class: 'settings-section active', 'data-settings-section': 'appearance' }, [
-    createElement('div', { class: 'settings-section-title' }, ['Appearance & Language']),
-    createElement('div', { class: 'settings-field' }, [
-      fieldLabel(MONITOR_ICON, 'Appearance'),
-      createElement('div', { class: 'settings-color-scheme' }, [
-        colorSchemeOption('light', SUN_ICON, 'Light', colorScheme === 'light'),
-        colorSchemeOption('dark', MOON_ICON, 'Dark', colorScheme === 'dark'),
-        colorSchemeOption('system', MONITOR_ICON, 'System', colorScheme === 'system'),
-      ]),
-      toggle('sidebar-previews-enabled', isSidebarPreviewsEnabled(), 'Show message previews in the sidebar', ' settings-toggle-spaced'),
-      toggle('swipe-quick-delete', getSwipeQuickAction() === 'delete', 'Swipe to delete instead of archive', ' settings-toggle-spaced'),
-    ]),
-    createElement('div', { class: 'settings-divider' }),
-    createElement('div', { class: 'settings-field', 'data-section': 'text-size' }, [
-      fieldLabel(TEXT_SIZE_ICON, 'Text Size', 'text-size'),
-      helper('Larger text on this device only.'),
-      createElement(
-        'select',
-        { id: 'text-size', class: 'settings-input settings-language-select' },
-        TEXT_SIZES.map((size) =>
-          createElement('option', { value: size, ...(size === getTextSize() ? { selected: '' } : {}) }, [
-            TEXT_SIZE_LABELS[size],
-          ])
-        )
-      ),
-    ]),
-    createElement('div', { class: 'settings-divider' }),
-    createElement('div', { class: 'settings-field', 'data-section': 'language-pref' }, [
-      fieldLabel(LANGUAGE_ICON, 'Primary Language', 'preferred-language'),
-      helper('The assistant replies in this language, even to app-generated messages like session starts and agent runs.'),
-      createElement(
-        'select',
-        { id: 'preferred-language', class: 'settings-input settings-language-select' },
-        LANGUAGE_OPTIONS.map((opt) =>
-          createElement('option', { value: opt.value, ...(opt.value === language ? { selected: '' } : {}) }, [opt.label])
-        )
-      ),
-    ]),
-  ]);
-}
-
-/**
- * Handle color scheme option click
- */
-function handleColorSchemeClick(scheme: ColorScheme): void {
-  if (scheme === getStoredColorScheme()) return;
-
-  // Update selection UI
-  const options = document.querySelectorAll('.settings-color-scheme-option');
-  options.forEach((option) => {
-    const optionScheme = (option as HTMLElement).dataset.colorScheme as ColorScheme;
-    option.classList.toggle('selected', optionScheme === scheme);
+function themePicker(): HTMLElement {
+  const picker = createElement(
+    'div',
+    { class: 'theme-samples', role: 'group', 'aria-label': 'Theme' },
+    THEMES.map(([scheme, label]) => themeSample(scheme, label))
+  );
+  picker.addEventListener('click', (e) => {
+    const sample = (e.target as HTMLElement).closest<HTMLElement>('.theme-sample');
+    const scheme = THEMES.find(([key]) => key === sample?.dataset.colorScheme)?.[0];
+    if (!scheme || scheme === getStoredColorScheme()) return;
+    saveColorScheme(scheme);
+    applyColorScheme(scheme);
+    for (const other of picker.querySelectorAll('.theme-sample')) {
+      other.setAttribute('aria-pressed', String(other === sample));
+    }
   });
-
-  // Apply and save the theme
-  saveColorScheme(scheme);
-  applyColorScheme(scheme);
-
-  log.info('Color scheme changed', { scheme });
+  return picker;
 }
 
-/** Attach the color scheme option click handlers after the body renders. */
-export function bindColorSchemeOptions(popup: HTMLElement): void {
-  const colorSchemeOptions = popup.querySelectorAll('.settings-color-scheme-option');
-  colorSchemeOptions.forEach((option) => {
-    option.addEventListener('click', () => {
-      const scheme = (option as HTMLElement).dataset.colorScheme as ColorScheme;
-      handleColorSchemeClick(scheme);
-    });
-  });
-}
-
-/**
- * Apply a primary-language change immediately ('' = auto).
- */
-async function handlePreferredLanguageChange(select: HTMLSelectElement): Promise<void> {
-  const value = select.value;
-  try {
-    await settings.update({ preferred_language: value });
-    useStore.getState().patchUserSettings({ preferred_language: value });
-    const label = LANGUAGE_OPTIONS.find((o) => o.value === value)?.label ?? value;
-    toast.success(value ? `Primary language set to ${label}` : 'Language set to auto');
-  } catch (error) {
-    log.error('Failed to update preferred language', { error });
-    toast.error('Failed to update language.');
-    select.value = savedLanguage();
-  }
-}
-
-/** Delegated `change` handling for the appearance section's controls. */
-export function handleAppearanceChange(target: HTMLElement): void {
-  if (target.id === 'text-size') {
-    const size = TEXT_SIZES.find((s) => s === (target as HTMLSelectElement).value) ?? 'default';
+function textSizeRow(): HTMLElement {
+  const select = selectInput({ id: 'text-size' }, TEXT_SIZES.map((size) => [size, TEXT_SIZE_LABELS[size]]), getTextSize());
+  select.addEventListener('change', () => {
+    const size = TEXT_SIZES.find((s) => s === select.value) ?? 'default';
     setTextSize(size);
     log.info('Text size changed', { size });
-  }
-  if (target.id === 'preferred-language') {
-    void handlePreferredLanguageChange(target as HTMLSelectElement);
-  }
-  if (target.id === 'sidebar-previews-enabled') {
-    setSidebarPreviewsEnabled((target as HTMLInputElement).checked);
+  });
+  return choiceRow('Text size', 'On this device only', select);
+}
+
+/** Saved at once; '' lets the reply follow the language of the question. */
+function languageRow(): HTMLElement {
+  const saved = (): string => useStore.getState().userSettings?.preferred_language || '';
+  const select = selectInput({ id: 'preferred-language' }, LANGUAGE_OPTIONS, saved());
+  select.addEventListener('change', () => {
+    const value = select.value;
+    settings
+      .update({ preferred_language: value })
+      .then(() => useStore.getState().patchUserSettings({ preferred_language: value }))
+      .catch((error: unknown) => {
+        log.error('Failed to update preferred language', { error });
+        toast.error('Couldn’t save the language. Try again.');
+        select.value = saved();
+      });
+  });
+  return choiceRow('Reply language', 'For new replies, agents included', select);
+}
+
+function historySwitches(): HTMLElement[] {
+  const previews = switchRow(
+    'sidebar-previews-enabled',
+    isSidebarPreviewsEnabled(),
+    'Show message previews',
+    'Include the latest message in the sidebar.'
+  );
+  previews.input.addEventListener('change', () => {
+    setSidebarPreviewsEnabled(previews.input.checked);
     renderConversationsList();
-  }
-  if (target.id === 'swipe-quick-delete') {
-    setSwipeQuickAction((target as HTMLInputElement).checked ? 'delete' : 'archive');
+  });
+  const swipe = switchRow(
+    'swipe-quick-delete',
+    getSwipeQuickAction() === 'delete',
+    'Swipe to move to Trash',
+    'Instead of to the Archive.'
+  );
+  swipe.input.addEventListener('change', () => {
+    setSwipeQuickAction(swipe.input.checked ? 'delete' : 'archive');
     renderConversationsList();
-  }
+  });
+  return [previews.element, swipe.element];
+}
+
+export function renderAppearanceSection(): HTMLElement[] {
+  return [
+    settingsGroup('Theme', [themePicker(), textSizeRow(), languageRow()]),
+    settingsGroup('Chat history', historySwitches()),
+  ];
 }

@@ -141,7 +141,7 @@ test.describe('Visual: Stream Recovery - Desktop', () => {
     await page.goto('/');
     await appReady(page);
     await setupStreamingMessage(page);
-    await injectToast(page, 'info', 'Recovering response...', LOADING_ICON);
+    await injectToast(page, 'info', 'Getting the reply back…', LOADING_ICON);
     await pageSettled(page);
 
     await expect(page).toHaveScreenshot('desktop-recovering.png');
@@ -151,7 +151,7 @@ test.describe('Visual: Stream Recovery - Desktop', () => {
     await page.goto('/');
     await appReady(page);
     await setupStreamingMessage(page);
-    await injectToast(page, 'success', 'Response recovered', CHECK_ICON);
+    await injectToast(page, 'success', 'Reply recovered.', CHECK_ICON);
     await pageSettled(page);
 
     await expect(page).toHaveScreenshot('desktop-recovery-success.png');
@@ -161,7 +161,7 @@ test.describe('Visual: Stream Recovery - Desktop', () => {
     await page.goto('/');
     await appReady(page);
     await setupIncompleteMessage(page);
-    await injectToast(page, 'warning', 'Response may be incomplete', WARNING_ICON);
+    await injectToast(page, 'warning', 'The reply may be incomplete.', WARNING_ICON);
     await pageSettled(page);
 
     await expect(page).toHaveScreenshot('desktop-recovery-warning.png');
@@ -174,7 +174,7 @@ test.describe('Visual: Stream Recovery - Desktop', () => {
     await injectToast(
       page,
       'error',
-      'Response may be incomplete.',
+      'The reply may be incomplete.',
       ALERT_CIRCLE_ICON,
       'Reload'
     );
@@ -195,7 +195,7 @@ test.describe('Visual: Stream Recovery - Mobile', () => {
     await page.goto('/');
     await appReady(page);
     await setupStreamingMessage(page);
-    await injectToast(page, 'info', 'Recovering response...', LOADING_ICON);
+    await injectToast(page, 'info', 'Getting the reply back…', LOADING_ICON);
     await pageSettled(page);
 
     await expect(page).toHaveScreenshot('mobile-recovering.png');
@@ -205,7 +205,7 @@ test.describe('Visual: Stream Recovery - Mobile', () => {
     await page.goto('/');
     await appReady(page);
     await setupStreamingMessage(page);
-    await injectToast(page, 'success', 'Response recovered', CHECK_ICON);
+    await injectToast(page, 'success', 'Reply recovered.', CHECK_ICON);
     await pageSettled(page);
 
     await expect(page).toHaveScreenshot('mobile-recovery-success.png');
@@ -215,7 +215,7 @@ test.describe('Visual: Stream Recovery - Mobile', () => {
     await page.goto('/');
     await appReady(page);
     await setupIncompleteMessage(page);
-    await injectToast(page, 'warning', 'Response may be incomplete', WARNING_ICON);
+    await injectToast(page, 'warning', 'The reply may be incomplete.', WARNING_ICON);
     await pageSettled(page);
 
     await expect(page).toHaveScreenshot('mobile-recovery-warning.png');
@@ -228,7 +228,7 @@ test.describe('Visual: Stream Recovery - Mobile', () => {
     await injectToast(
       page,
       'error',
-      'Response may be incomplete.',
+      'The reply may be incomplete.',
       ALERT_CIRCLE_ICON,
       'Reload'
     );

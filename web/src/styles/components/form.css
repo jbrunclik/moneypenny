@@ -89,6 +89,24 @@ select.field-input {
 }
 
 /* ----------------------------------------
+   What is being set, then its control at the right edge
+   ---------------------------------------- */
+
+.choice-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) min(46%, 13rem);
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) 0;
+}
+
+@media (max-width: 360px) {
+    .choice-row {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* ----------------------------------------
    A switch: what it turns on, then the switch
    ---------------------------------------- */
 
@@ -146,6 +164,11 @@ select.field-input {
 
 .switch-input:checked::before {
     transform: translateX(18px);
+}
+
+.switch-input:disabled {
+    opacity: 0.5;
+    cursor: default;
 }
 
 .switch-input:focus-visible {

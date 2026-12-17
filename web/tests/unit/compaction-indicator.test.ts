@@ -195,19 +195,14 @@ describe('CompactionIndicator', () => {
   });
 
   it('opens a popup with stats and the rendered summary', async () => {
-    const { initCompactionIndicator, createCompactionPopupShell } = await import(
-      '@/components/CompactionIndicator'
-    );
-    document.body.append(createCompactionPopupShell());
+    const { initCompactionIndicator } = await import('@/components/CompactionIndicator');
     initCompactionIndicator();
     await showStatus(status({ generation: 3 }));
 
     container.querySelector<HTMLElement>('.compaction-divider')!.click();
 
     const popup = document.getElementById('compaction-popup')!;
-    expect(popup.classList.contains('hidden')).toBe(false);
-    expect(popup.textContent).toContain('2 of 4 messages');
-    expect(popup.textContent).toContain('last 2 messages');
+    expect(popup.textContent).toContain('2 of 4');
     expect(popup.querySelector('.compaction-summary strong')?.textContent).toBe('hotels');
   });
 });

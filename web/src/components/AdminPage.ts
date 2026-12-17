@@ -1,34 +1,33 @@
 /**
- * Admin page (S12): a full-screen read-only overview for the accounts in
- * ADMIN_EMAILS - spend, agent health, web-search quotas, response quality and
- * system facts. Names and numbers only; the backend never sends conversation
+ * Admin tools (S12): an overview for the accounts in ADMIN_EMAILS - the
+ * family's spend, the AI providers, and how the app is doing (agents, replies,
+ * errors, system), folded until needed. Names and numbers only; the backend never sends conversation
  * titles or content.
  */
 import { admin } from '../api/admin';
-import { createDeviceChecksSection } from './AdminDeviceChecks';
-import { createModelProviderSection } from './AdminModelProvider';
 import type { AdminOverview } from '../types/api';
-import { createElement, createSvgElement } from '../utils/dom';
-import { getFocusableElements, trapTabKey } from '../utils/focus-trap';
-import { CHEVRON_LEFT_ICON, REFRESH_ICON, createIconButton } from '../utils/icons';
+import { createElement } from '../utils/dom';
 import { createLogger } from '../utils/logger';
+import { formatCalendarDay, formatDay, formatDayTime, monthSoFar } from '../utils/relative-time';
 import { toMillis } from '../utils/timestamps';
+import { createDeviceChecksFold } from './AdminDeviceChecks';
+import { createModelProviderField } from './AdminModelProvider';
+import { closeDialog, openDialog, type Dialog } from './Dialog';
+import { createDisclosure } from './Disclosure';
+import { createErrorLine, createLoadingLine, detailRows } from './PageParts';
+import { ledger, moneyLead } from './money-parts';
 
 const log = createLogger('components/AdminPage');
 
 type Spend = AdminOverview['spend'];
 
-const CHART_WIDTH = 300;
-const CHART_HEIGHT = 80;
-const CHART_GAP = 2;
+const DIALOG_ID = 'admin-tools';
+const TITLE = 'Admin tools';
 const BYTES_PER_MB = 1024 * 1024;
 const MS_PER_SECOND = 1000;
 
-let page: HTMLElement | null = null;
-let returnFocusTo: HTMLElement | null = null;
-
 export interface AdminPageOptions {
-  /** Start the device check runner (core; the page closes first) */
+  /** Start the device check runner (core; the dialog closes first) */
   onRunDeviceChecks?: () => void;
 }
 
@@ -63,66 +62,78 @@ function megabytes(bytes: number): string {
   return `${Math.round(bytes / BYTES_PER_MB)} MB`;
 }
 
-/** A server instant as local "YYYY-MM-DD HH:MM" (the browser's timezone). */
+/** A server instant in local time: "Today 14:02", "Mon 14 Dec 08:31". */
 function dateTime(iso: string | null | undefined): string {
   const ms = iso ? toMillis(iso) : NaN;
   if (Number.isNaN(ms)) return '-';
-  const d = new Date(ms);
-  const pad = (n: number): string => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const { day, time } = formatDayTime(new Date(ms).toISOString());
+  return `${day} ${time}`;
 }
 
 type Child = Node | string | null | false | undefined;
 
 const el = createElement;
 
-function section(title: string, body: Child[]): HTMLElement {
-  return el('section', { class: 'admin-section' }, [el('h2', {}, [title]), ...body]);
-}
-
-/** A labelled number: <div class="admin-stat"><span>label</span><strong>value</strong></div> */
-function stat(label: string, value: string, extraClass = ''): HTMLElement {
-  return el('div', { class: `admin-stat${extraClass}` }, [el('span', {}, [label]), el('strong', {}, [value])]);
-}
-
-function table(head: (string | [string, string])[], rows: HTMLElement[]): HTMLElement {
-  const th = (h: string | [string, string]): HTMLElement =>
-    typeof h === 'string' ? el('th', {}, [h]) : el('th', { title: h[1] }, [h[0]]);
-  return el('table', { class: 'admin-table' }, [
-    el('thead', {}, [el('tr', {}, head.map(th))]),
-    el('tbody', {}, rows),
+function section(title: string, body: Child[], note: HTMLElement | null = null): HTMLElement {
+  return el('section', { class: 'settings-group admin-section' }, [
+    el('div', { class: 'money-head' }, [el('h4', { class: 'settings-group-title' }, [title]), note]),
+    ...body,
   ]);
 }
 
-function chart(daily: Spend['daily']): SVGSVGElement {
+/** A part looked at only when something is off: its state at the right of its fold. */
+function fold(title: string, detail: string, body: Child[]): HTMLDetailsElement {
+  return createDisclosure([title], body, { detail, className: 'admin-fold' });
+}
+
+/**
+ * The last 30 days as bars. A slider lies over them, so a tap, a drag or the
+ * arrow keys read out any day; it starts on the latest.
+ */
+function spendChart(daily: Spend['daily']): HTMLElement {
   const max = Math.max(...daily.map((d) => d.amount.usd), 0);
-  const barWidth = (CHART_WIDTH - CHART_GAP * (daily.length - 1)) / daily.length;
-  const bars = daily.map((day, i) => {
-    const height = max > 0 ? Math.round((day.amount.usd / max) * CHART_HEIGHT) : 0;
-    const x = (i * (barWidth + CHART_GAP)).toFixed(1);
-    const label = `${day.date}: ${day.amount.formatted}`;
-    return createSvgElement(
-      'rect',
-      { x, y: String(CHART_HEIGHT - height), width: barWidth.toFixed(1), height: String(height) },
-      [createSvgElement('title', {}, [label])]
-    );
+  const bars = daily.map((day) => {
+    const bar = el('span', { class: 'spend-bar' });
+    bar.style.height = `${max > 0 ? Math.round((day.amount.usd / max) * 100) : 0}%`;
+    return bar;
   });
-  return createSvgElement(
-    'svg',
-    {
-      class: 'admin-chart',
-      viewBox: `0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`,
-      preserveAspectRatio: 'none',
-      role: 'img',
-      'aria-label': 'Spend over the last 30 days',
-    },
-    bars
-  );
+  const date = el('span', { class: 'spend-date' });
+  const amount = el('strong', { class: 'spend-amount' });
+  const last = daily.length - 1;
+  const input = el('input', {
+    type: 'range',
+    class: 'spend-input',
+    min: '0',
+    max: String(last),
+    value: String(last),
+    'aria-label': 'Day',
+  });
+  const read = (): void => {
+    const index = Number(input.value);
+    const day = daily[index];
+    if (!day) return;
+    bars.forEach((bar, i) => bar.classList.toggle('spend-bar-current', i === index));
+    date.textContent = formatCalendarDay(day.date);
+    amount.textContent = day.amount.formatted;
+    input.setAttribute('aria-valuetext', `${date.textContent}: ${day.amount.formatted}`);
+  };
+  input.addEventListener('input', read);
+  read();
+  const first = daily[0];
+  const end = daily[last];
+  return el('div', { class: 'spend-chart' }, [
+    el('div', { class: 'spend-readout' }, [date, amount]),
+    el('div', { class: 'spend-plot' }, [...bars, input]),
+    el('div', { class: 'spend-axis' }, [
+      el('span', {}, [first ? formatDay(first.date) : '']),
+      el('span', {}, [end ? formatDay(end.date) : '']),
+    ]),
+  ]);
 }
 
 function shares(title: string, list: Spend['by_feature'], labels: Record<string, string>): HTMLElement {
   return el('div', { class: 'admin-shares' }, [
-    el('h3', {}, [title]),
+    el('h5', {}, [title]),
     el(
       'ul',
       {},
@@ -140,43 +151,47 @@ function sideCalls(list: Spend['side_calls']): HTMLElement[] {
     ])
   );
   return [
-    el('div', { class: 'admin-shares admin-side-calls' }, [el('h3', {}, ['Side calls this month']), el('ul', {}, items)]),
+    el('div', { class: 'admin-shares admin-side-calls' }, [el('h5', {}, ['Background calls']), el('ul', {}, items)]),
   ];
 }
 
-function spendSection(spend: Spend): HTMLElement {
-  const users = spend.users.map((u) =>
-    el('tr', { class: `admin-user-row${u.over_threshold ? ' admin-over-threshold' : ''}` }, [
-      el('td', {}, [u.name]),
-      el('td', {}, [u.today.formatted]),
-      el('td', {}, [u.month.formatted]),
-      el('td', {}, [String(u.month_chats)]),
-      el('td', {}, [String(u.month_turns)]),
-    ])
-  );
-  return section('Spend', [
-    el('div', { class: 'admin-stats' }, [
-      stat('Today', spend.today.formatted, ' admin-spend-today'),
-      stat('This month', spend.month.formatted),
-    ]),
-    table(
-      ['Person', 'Today', 'This month', ['Chats', 'Chats with an answer this month'], ['Turns', 'Answers this month']],
-      users
-    ),
-    el('p', { class: 'admin-note' }, [
-      `People: chat turns only; the totals add side calls (titles, reviews, compaction, defrag). Highlighted: past ${spend.threshold.formatted} today.`,
-    ]),
-    el('h3', {}, ['Last 30 days']),
-    chart(spend.daily),
-    el('div', { class: 'admin-columns' }, [
-      shares('By feature this month', spend.by_feature, FEATURE_LABELS),
-      shares('By model this month', spend.by_model, {}),
-      ...sideCalls(spend.side_calls),
-    ]),
+function spendSections(spend: Spend): HTMLElement[] {
+  const people = spend.users.map((u) => [
+    u.name,
+    { text: u.today.formatted, warn: u.over_threshold },
+    u.month.formatted,
+    String(u.month_chats),
+    String(u.month_turns),
   ]);
+  return [
+    moneyLead(
+      `Family spending · ${monthSoFar()}`,
+      spend.month.formatted,
+      `${spend.today.formatted} today, background calls included`
+    ),
+    section('Daily spending', [spendChart(spend.daily)], el('span', { class: 'field-hint' }, ['Last 30 days'])),
+    section('People', [
+      ledger({
+        id: 'admin-people',
+        label: 'Spending by person',
+        head: ['Person', 'Today', 'This month', 'Chats', 'Replies'],
+        rows: people,
+      }),
+      el('p', { class: 'field-hint money-note' }, [
+        `Chats and agent runs only. An amount over ${spend.threshold.formatted} a day is marked.`,
+      ]),
+      fold('Where it went', 'This month', [
+        el('div', { class: 'admin-columns' }, [
+          shares('By feature', spend.by_feature, FEATURE_LABELS),
+          shares('By model', spend.by_model, {}),
+          ...sideCalls(spend.side_calls),
+        ]),
+      ]),
+    ]),
+  ];
 }
 
-function agentsSection(agents: AdminOverview['agents']): HTMLElement {
+function agentsFold(agents: AdminOverview['agents']): HTMLElement {
   const failures = agents.recent_failures.map((f) =>
     el('li', {}, [
       el('strong', {}, [f.agent_name]),
@@ -185,37 +200,47 @@ function agentsSection(agents: AdminOverview['agents']): HTMLElement {
       el('span', { class: 'admin-error-text' }, [f.error]),
     ])
   );
-  return section('Agents', [
-    el('div', { class: 'admin-stats' }, [
-      stat('Runs (7 days)', String(agents.runs_7d)),
-      stat('Failed', String(agents.failed_7d), agents.failed_7d ? ' admin-stat-warn' : ''),
-      stat('Waiting for approval', String(agents.pending_approvals)),
+  return fold('Agents', agents.failed_7d ? `${agents.failed_7d} of ${agents.runs_7d} runs failed` : `${agents.runs_7d} runs`, [
+    detailRows([
+      ['Runs', String(agents.runs_7d)],
+      ['Failed', String(agents.failed_7d)],
+      ['Waiting for approval', String(agents.pending_approvals)],
     ]),
-    failures.length > 0 && el('h3', {}, ['Latest failures']),
+    failures.length > 0 && el('h5', {}, ['Latest failures']),
     failures.length > 0 && el('ul', { class: 'admin-failures' }, failures),
   ]);
 }
 
-function searchSection(search: AdminOverview['search']): HTMLElement {
-  const rows = search.providers.map((p) => {
-    const usage = p.quota === null || p.quota === undefined ? 'unmetered' : `${p.used} / ${p.quota}`;
-    const state = !p.configured ? 'no key' : p.available ? 'available' : 'out of service';
-    return el('tr', { 'data-provider': p.provider }, [el('td', {}, [p.provider]), el('td', {}, [usage]), el('td', {}, [state])]);
-  });
-  return section('Web search this period', [
-    search.degraded_today &&
-      el('p', { class: 'admin-search-degraded' }, ['Search fell back to the free provider today.']),
-    table(['Provider', 'Used', 'Status'], rows),
+/** Web search: each provider's use of its quota this period. */
+function searchTable(search: AdminOverview['search']): HTMLElement[] {
+  const rows = search.providers.map((p) => [
+    p.provider,
+    p.quota === null || p.quota === undefined ? 'no limit' : `${p.used} of ${p.quota}`,
+    p.configured && p.available ? 'In use' : { text: p.configured ? 'Used up or down' : 'No key', warn: p.configured },
   ]);
+  return [
+    ledger({ id: 'admin-search', label: 'Web search', head: ['Web search', 'Used', 'State'], rows }),
+    ...(search.degraded_today
+      ? [el('p', { class: 'admin-search-degraded' }, ['Search fell back to the free provider today.'])]
+      : []),
+  ];
 }
 
-function qualitySection(quality: AdminOverview['quality']): HTMLElement {
-  return section('Responses (7 days)', [
-    el('div', { class: 'admin-stats' }, [
-      stat('Turns', String(quality.turns_7d)),
-      stat('Typical time', seconds(quality.median_ms)),
-      stat('Slowest 5%', seconds(quality.p95_ms)),
-      stat('With tool errors', `${(quality.tool_error_rate * 100).toFixed(1)}%`),
+function providersSection(search: AdminOverview['search']): HTMLElement {
+  return section(
+    'AI providers',
+    [createModelProviderField(), ...searchTable(search)],
+    el('span', { class: 'field-hint' }, ['For the whole family'])
+  );
+}
+
+function qualityFold(quality: AdminOverview['quality']): HTMLElement {
+  return fold('Replies', `${seconds(quality.median_ms)} typical`, [
+    detailRows([
+      ['Replies', String(quality.turns_7d)],
+      ['Typical time', seconds(quality.median_ms)],
+      ['Slowest 5%', seconds(quality.p95_ms)],
+      ['With tool errors', `${(quality.tool_error_rate * 100).toFixed(1)}%`],
     ]),
   ]);
 }
@@ -244,11 +269,13 @@ function browserError(e: AdminOverview['browser_errors'][number]): HTMLElement {
   ]);
 }
 
-function browserErrorsSection(errors: AdminOverview['browser_errors']): HTMLElement {
-  return section('Browser errors (7 days)', [
+const times = (n: number): string => (n === 0 ? 'None' : `${n}×`);
+
+function browserErrorsFold(errors: AdminOverview['browser_errors']): HTMLElement {
+  return fold('Browser errors', times(errors.reduce((sum, e) => sum + e.count, 0)), [
     errors.length
       ? el('ul', { class: 'admin-failures admin-browser-errors' }, errors.map(browserError))
-      : el('p', { class: 'admin-note' }, ['No browser errors in the last 7 days.']),
+      : el('p', { class: 'field-hint' }, ['No browser errors in the last 7 days.']),
   ]);
 }
 
@@ -317,7 +344,7 @@ function layoutBuild(checks: LayoutCheck[], currentVersion: string | null | unde
   const name = [first?.app_version ?? 'unknown build', first?.build_marker ?? ''].filter(Boolean).join(' · ');
   const deployed = !!first?.app_version && first.app_version === currentVersion;
   return el('div', { class: 'admin-layout-build' }, [
-    el('h3', {}, [
+    el('h5', {}, [
       el('span', {}, [name]),
       deployed && el('span', { class: 'admin-layout-current' }, ['Deployed']),
       el('span', { class: 'admin-layout-total' }, [`${total}×`]),
@@ -326,112 +353,75 @@ function layoutBuild(checks: LayoutCheck[], currentVersion: string | null | unde
   ]);
 }
 
-function layoutChecksSection(checks: AdminOverview['layout_checks'], currentVersion: string | null | undefined): HTMLElement {
-  return section('Layout checks (7 days)', [
+function layoutChecksFold(checks: AdminOverview['layout_checks'], currentVersion: string | null | undefined): HTMLElement {
+  return fold('Layout checks', times(checks.reduce((sum, c) => sum + c.count, 0)), [
     ...(checks.length
       ? byBuild(checks).map((build) => layoutBuild(build, currentVersion))
-      : [el('p', { class: 'admin-note' }, ['No layout check failed in the last 7 days.'])]),
-    el('p', { class: 'admin-note' }, [
+      : [el('p', { class: 'field-hint' }, ['No layout check failed in the last 7 days.'])]),
+    el('p', { class: 'field-hint' }, [
       'Phones and tablets check the keyboard and scroll layout as they are used; a check a build fails and the one before it did not is a regression.',
     ]),
   ]);
 }
 
-function systemSection(system: AdminOverview['system']): HTMLElement {
-  const facts: [string, string][] = [
-    ['Version', system.version ?? '-'],
-    ['Database', megabytes(system.database_bytes)],
-    ['File store', megabytes(system.files_bytes)],
-    ['Last backup', dateTime(system.last_backup_at)],
-    ['Latest migration', system.latest_migration ?? '-'],
-    ['Users', String(system.users)],
-  ];
-  return section('System', [
-    el('dl', { class: 'admin-facts' }, facts.flatMap(([k, v]) => [el('dt', {}, [k]), el('dd', {}, [v])])),
+function systemFold(system: AdminOverview['system']): HTMLElement {
+  return fold('System', `Backup ${dateTime(system.last_backup_at)}`, [
+    detailRows([
+      ['Version', system.version ?? '-'],
+      ['Database', megabytes(system.database_bytes)],
+      ['File store', megabytes(system.files_bytes)],
+      ['Last backup', dateTime(system.last_backup_at)],
+      ['Latest migration', system.latest_migration ?? '-'],
+      ['Users', String(system.users)],
+    ]),
   ]);
 }
 
-/** The page body for an overview (exported for tests). */
-export function renderAdminOverview(data: AdminOverview): HTMLElement[] {
+/** The body for an overview; `deviceChecks` joins the health folds. */
+export function renderAdminOverview(data: AdminOverview, deviceChecks: HTMLElement | null = null): HTMLElement[] {
   return [
-    spendSection(data.spend),
-    agentsSection(data.agents),
-    searchSection(data.search),
-    qualitySection(data.quality),
-    browserErrorsSection(data.browser_errors),
-    layoutChecksSection(data.layout_checks, data.system.version),
-    systemSection(data.system),
-    el('p', { class: 'admin-note' }, [`Updated ${dateTime(data.generated_at)}`]),
+    ...spendSections(data.spend),
+    providersSection(data.search),
+    section('Health', [
+      agentsFold(data.agents),
+      qualityFold(data.quality),
+      browserErrorsFold(data.browser_errors),
+      layoutChecksFold(data.layout_checks, data.system.version),
+      deviceChecks,
+      systemFold(data.system),
+    ], el('span', { class: 'field-hint' }, ['Last 7 days'])),
   ];
 }
 
-function onKeydown(e: KeyboardEvent): void {
-  if (!page) return;
-  if (e.key === 'Escape') {
-    // Captured first and stopped: the page sits over everything, so no other
-    // Escape handler (sidebar selection, popups) may act behind it
-    e.preventDefault();
-    e.stopPropagation();
-    closeAdminPage();
-  } else if (e.key === 'Tab') {
-    trapTabKey(page, e);
-  }
-}
-
-async function load(body: HTMLElement, options: AdminPageOptions): Promise<void> {
-  body.innerHTML = '<p class="admin-loading">Loading…</p>';
+async function load(dialog: Dialog, options: AdminPageOptions): Promise<void> {
+  dialog.show({ title: TITLE, body: [createLoadingLine('Loading the family’s numbers…')] });
+  const refresh = (): void => void load(dialog, options);
   try {
-    body.replaceChildren(createModelProviderSection(), ...renderAdminOverview(await admin.getOverview()));
+    const data = await admin.getOverview();
     const { onRunDeviceChecks } = options;
-    if (onRunDeviceChecks) {
-      const runChecks = (): void => {
-        closeAdminPage();
-        onRunDeviceChecks();
-      };
-      // Before the closing "Updated ..." note
-      body.insertBefore(createDeviceChecksSection(runChecks), body.lastElementChild);
-    }
+    const checks = onRunDeviceChecks
+      ? createDeviceChecksFold(() => {
+          closeDialog(DIALOG_ID);
+          onRunDeviceChecks();
+        })
+      : null;
+    const again = el('button', { type: 'button', class: 'btn btn-link btn-sm admin-refresh' }, ['Refresh']);
+    again.addEventListener('click', refresh);
+    const updated = el('div', { class: 'admin-updated' }, [
+      el('span', { class: 'field-hint' }, [`Updated ${dateTime(data.generated_at)}`]),
+      again,
+    ]);
+    dialog.show({ title: TITLE, body: [...renderAdminOverview(data, checks), updated] });
   } catch (error) {
     log.error('Failed to load the admin overview', { error });
-    body.innerHTML = '<p class="admin-error">The overview could not be loaded. Try again in a moment.</p>';
+    dialog.show({
+      title: TITLE,
+      body: [createErrorLine('Couldn’t load the family’s numbers', 'Try again in a moment.', refresh)],
+    });
   }
 }
 
-/** Open the admin page over the app; Escape or Back closes it. */
+/** Open the admin tools. */
 export async function openAdminPage(options: AdminPageOptions = {}): Promise<void> {
-  if (page) return;
-  // The Admin entry lives in the user menu, which closes as the page opens
-  returnFocusTo = document.getElementById('user-menu-btn');
-  page = document.createElement('div');
-  page.className = 'admin-page';
-  page.setAttribute('role', 'dialog');
-  page.setAttribute('aria-modal', 'true');
-  page.setAttribute('aria-labelledby', 'admin-page-title');
-  page.append(
-    createElement('header', { class: 'admin-header' }, [
-      createIconButton({ type: 'button', class: 'admin-back', 'aria-label': 'Back' }, CHEVRON_LEFT_ICON),
-      createElement('h1', { id: 'admin-page-title' }, ['Admin']),
-      createIconButton({ type: 'button', class: 'admin-refresh', 'aria-label': 'Refresh' }, REFRESH_ICON),
-    ]),
-    createElement('div', { class: 'admin-body' })
-  );
-  document.body.appendChild(page);
-  document.addEventListener('keydown', onKeydown, { capture: true });
-  const body = page.querySelector<HTMLElement>('.admin-body');
-  page.querySelector('.admin-back')?.addEventListener('click', closeAdminPage);
-  page.querySelector('.admin-refresh')?.addEventListener('click', () => {
-    if (body) void load(body, options);
-  });
-  getFocusableElements(page)[0]?.focus();
-  if (body) await load(body, options);
-}
-
-/** Close the admin page and return focus to where it was. */
-export function closeAdminPage(): void {
-  if (!page) return;
-  document.removeEventListener('keydown', onKeydown, { capture: true });
-  page.remove();
-  page = null;
-  returnFocusTo?.focus();
-  returnFocusTo = null;
+  await load(openDialog({ id: DIALOG_ID, title: TITLE, body: [], className: 'dialog-tall dialog-stack' }), options);
 }

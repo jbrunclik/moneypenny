@@ -1,84 +1,84 @@
 /**
- * Settings popup shell: open/close, loading, tab switching and the
- * delegated event wiring. Each tab's markup, state and handlers live in
- * ./settings/<section>.ts.
+ * Settings: one dialog of a fixed size with four sections, so switching
+ * between them moves nothing but the body. Tabs on a wide screen, a picker on
+ * a phone. Each section's content and handlers live in ./settings/<section>.ts.
  */
-import { createElement, getElementById } from '../utils/dom';
-import { SETTINGS_ICON, CLOSE_ICON, createIconElement, setIcon } from '../utils/icons';
 import { todoist, calendar, garmin, rouvy } from '../api/integrations';
 import { settings } from '../api/settings';
-import {
-  getStoredColorScheme,
-  applyColorScheme,
-  setupSystemPreferenceListener,
-} from '../utils/theme';
-import { registerPopupEscapeHandler } from '../utils/popupEscapeHandler';
-import { attachSheetDismiss } from '../utils/sheet-gesture';
-import { log, POPUP_ID } from './settings/shared';
-import { bindColorSchemeOptions, handleAppearanceChange, renderAppearanceSection } from './settings/appearance';
-import { handleIntegrationsChange, renderIntegrationsSection } from './settings/integrations';
-import { handleTodoistClick } from './settings/todoist';
-import { handleCalendarChange, handleCalendarClick, loadCalendarSelection } from './settings/calendar';
-import { handleGarminClick, resetGarminState } from './settings/garmin';
-import { handleRouvyClick } from './settings/rouvy';
-import {
-  bindWhatsappField,
-  fetchPushState,
-  handleNotificationsChange,
-  handleNotificationsClick,
-  renderNotificationsSection,
-} from './settings/notifications';
-import type { PushState } from '../types/api';
-import { bindInstructionsField, renderInstructionsSection } from './settings/instructions';
 import { useStore } from '../state/store';
+import type { PushState } from '../types/api';
+import { createElement } from '../utils/dom';
+import { openDialog, type Dialog } from './Dialog';
+import { selectInput } from './form-parts';
+import { createErrorLine, createLoadingLine } from './PageParts';
+import { renderAppearanceSection } from './settings/appearance';
+import { loadCalendarSelection } from './settings/calendar';
+import { resetGarminState } from './settings/garmin';
+import { leaveInstructions, renderInstructionsSection } from './settings/instructions';
+import { renderIntegrationsSection } from './settings/integrations';
+import { fetchPushState, renderNotificationsSection } from './settings/notifications';
+import { resetRouvyState } from './settings/rouvy';
+import { log, POPUP_ID } from './settings/shared';
 
-function settingsBody(): HTMLElement {
-  const tab = (key: string, label: string, active = false): HTMLButtonElement =>
-    createElement('button', { class: `settings-tab${active ? ' active' : ''}`, role: 'tab', 'data-settings-tab': key }, [label]);
-  return createElement('div', { class: 'settings-body' }, [
-    createElement('div', { class: 'settings-tabs', role: 'tablist' }, [
-      tab('appearance', 'Appearance', true),
-      tab('integrations', 'Integrations'),
-      tab('notifications', 'Notifications'),
-      tab('instructions', 'AI Instructions'),
-    ]),
-    renderAppearanceSection(),
-    renderIntegrationsSection(),
-    renderNotificationsSection(),
-    renderInstructionsSection(),
-  ]);
+const SECTIONS = [
+  ['appearance', 'Appearance', renderAppearanceSection],
+  ['integrations', 'Integrations', renderIntegrationsSection],
+  ['notifications', 'Notifications', renderNotificationsSection],
+  ['instructions', 'AI instructions', renderInstructionsSection],
+] as const;
+
+export type SettingsSection = (typeof SECTIONS)[number][0];
+
+/** Show a section: its tab, the picker and the body, read from its top. */
+function showSection(nav: HTMLElement, key: string): void {
+  for (const tab of nav.querySelectorAll<HTMLElement>('[role="tab"]')) {
+    const on = tab.dataset.settingsTab === key;
+    tab.setAttribute('aria-selected', String(on));
+    tab.tabIndex = on ? 0 : -1;
+  }
+  const picker = nav.querySelector('select');
+  if (picker) picker.value = key;
+  const body = nav.parentElement?.querySelector('.info-popup-body');
+  for (const panel of body?.querySelectorAll<HTMLElement>('[data-settings-section]') ?? []) {
+    panel.hidden = panel.dataset.settingsSection !== key;
+  }
+  if (body) body.scrollTop = 0;
 }
 
-/**
- * Switch the active settings tab (desktop; mobile shows all sections).
- */
-function switchSettingsTab(tabKey: string): void {
-  document.querySelectorAll<HTMLElement>('.settings-tab').forEach((tab) => {
-    tab.classList.toggle('active', tab.dataset.settingsTab === tabKey);
-  });
-  document.querySelectorAll<HTMLElement>('.settings-section').forEach((section) => {
-    section.classList.toggle('active', section.dataset.settingsSection === tabKey);
-  });
+/** Arrow keys walk the tabs, as in any tab list. */
+function onTabKey(nav: HTMLElement, e: KeyboardEvent): void {
+  const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+  if (!step) return;
+  const tabs = [...nav.querySelectorAll<HTMLElement>('[role="tab"]')];
+  const now = tabs.findIndex((tab) => tab === document.activeElement);
+  const next = tabs[(now + step + tabs.length) % tabs.length];
+  if (now < 0 || !next) return;
+  e.preventDefault();
+  showSection(nav, next.dataset.settingsTab ?? '');
+  next.focus();
 }
 
-function renderLoadingShell(popup: HTMLElement): void {
-  const content = popup.querySelector('.info-popup-content');
-  if (!content) return;
-  const closeBtn = createElement('button', { class: 'info-popup-close dialog-close', 'aria-label': 'Close' });
-  setIcon(closeBtn, CLOSE_ICON);
-  content.replaceChildren(
-    createElement('div', { class: 'info-popup-header' }, [
-      createIconElement('info-popup-icon', SETTINGS_ICON),
-      createElement('h3', { class: 'dialog-title' }, ['Settings']),
-      closeBtn,
-    ]),
-    createElement('div', { class: 'info-popup-body settings-body' }, [
-      createElement('div', { class: 'settings-loading' }, ['Loading settings...']),
-    ])
+function createNav(start: SettingsSection): HTMLElement {
+  const picker = selectInput({ class: 'field-input settings-picker', 'aria-label': 'Settings section' }, SECTIONS.map(([key, label]) => [key, label] as const), start);
+  const tabs = createElement(
+    'div',
+    { class: 'segments settings-tabs', role: 'tablist', 'aria-label': 'Settings sections' },
+    SECTIONS.map(([key, label]) =>
+      createElement(
+        'button',
+        { type: 'button', class: 'segment', role: 'tab', id: `settings-tab-${key}`, 'data-settings-tab': key },
+        [label]
+      )
+    )
   );
-
-  // Attach close handler
-  content.querySelector('.info-popup-close')?.addEventListener('click', closeSettingsPopup);
+  const nav = createElement('div', { class: 'settings-nav' }, [tabs, picker]);
+  picker.addEventListener('change', () => showSection(nav, picker.value));
+  tabs.addEventListener('keydown', (e) => onTabKey(nav, e));
+  tabs.addEventListener('click', (e) => {
+    const tab = (e.target as HTMLElement).closest<HTMLElement>('[role="tab"]');
+    if (tab?.dataset.settingsTab) showSection(nav, tab.dataset.settingsTab);
+  });
+  return nav;
 }
 
 /** Warn and fall back to null when an integration status fetch fails. */
@@ -94,8 +94,6 @@ function statusOrNull<T>(promise: Promise<T>, what: string): Promise<T | null> {
  * parallel, and hand each to the section module that owns it.
  */
 async function loadAllSettings(): Promise<{ calendarConnected: boolean }> {
-  log.debug('Fetching settings and Todoist status');
-
   const [settingsData, todoistData, calendarData, garminData, rouvyData, pushStateData] = await Promise.all([
     settings.get(),
     statusOrNull(todoist.getStatus(), 'Todoist'),
@@ -114,7 +112,7 @@ async function loadAllSettings(): Promise<{ calendarConnected: boolean }> {
   store.setIntegrationStatus('todoist', todoistData);
   store.setIntegrationStatus('calendar', calendarData);
   resetGarminState(garminData);
-  store.setIntegrationStatus('rouvy', rouvyData);
+  resetRouvyState(rouvyData);
   log.info('Settings loaded', {
     instructionsLength: settingsData.custom_instructions.length,
     hasWhatsappPhone: !!settingsData.whatsapp_phone,
@@ -123,142 +121,42 @@ async function loadAllSettings(): Promise<{ calendarConnected: boolean }> {
     calendarConnected: calendarData?.connected ?? false,
     garminConnected: garminData?.connected ?? false,
   });
-  return { calendarConnected: calendarData?.connected ?? false };
+  return { calendarConnected: !!calendarData?.connected && !calendarData.needs_reconnect };
 }
 
-/** Attach the per-element handlers of the freshly rendered body. */
-function bindRenderedBody(popup: HTMLElement): void {
-  // Tab switching (desktop; mobile shows all sections stacked)
-  popup.querySelectorAll<HTMLElement>('.settings-tab').forEach((tab) => {
-    tab.addEventListener('click', () => {
-      if (tab.dataset.settingsTab) switchSettingsTab(tab.dataset.settingsTab);
-    });
-  });
-
-  // Text fields save on blur with an inline "Saved" indicator
-  bindInstructionsField();
-  bindWhatsappField();
-  bindColorSchemeOptions(popup);
-
-  // Note: integration button handlers are attached via event delegation in initSettingsPopup()
-}
-
-/**
- * Open the settings popup
- */
-export async function openSettingsPopup(): Promise<void> {
-  ensureSettingsPopupInit(); // idempotent - module is lazy-loaded on first open
-
-  const popup = getElementById<HTMLDivElement>(POPUP_ID);
-  if (!popup) return;
-
-  // Show popup with loading state
-  renderLoadingShell(popup);
-  popup.classList.remove('hidden');
-
+async function fill(dialog: Dialog, nav: HTMLElement): Promise<void> {
+  const title = 'Settings';
+  dialog.show({ title, body: [createLoadingLine('Loading settings…')] });
   try {
     const { calendarConnected } = await loadAllSettings();
-
-    // Update popup body
-    const body = popup.querySelector('.info-popup-body');
-    if (body) {
-      body.replaceWith(createElement('div', { class: 'info-popup-body' }, [settingsBody()]));
-    }
-
-    // If calendar is connected, fetch available calendars and selected calendars
-    if (calendarConnected) {
-      await loadCalendarSelection();
-    }
-
-    bindRenderedBody(popup);
+    const body = SECTIONS.map(([key, , render]) =>
+      createElement(
+        'div',
+        { class: 'settings-section', role: 'tabpanel', 'aria-labelledby': `settings-tab-${key}`, 'data-settings-section': key },
+        render()
+      )
+    );
+    dialog.show({ title, body });
+    showSection(nav, nav.querySelector('select')?.value ?? SECTIONS[0][0]);
+    if (calendarConnected) await loadCalendarSelection();
   } catch (error) {
     log.error('Failed to load settings', { error });
-    const body = popup.querySelector('.info-popup-body');
-    if (body) {
-      body.replaceChildren(
-        createElement('div', { class: 'settings-error' }, [
-          createElement('p', {}, ['Failed to load settings.']),
-          createElement('button', { class: 'btn btn-secondary settings-retry-btn' }, ['Retry']),
-        ])
-      );
-    }
+    const retry = createErrorLine('Couldn’t load your settings', 'Check your connection and try again.', () => void fill(dialog, nav));
+    dialog.show({ title, body: [retry] });
   }
 }
 
-/**
- * Close the settings popup
- */
-export function closeSettingsPopup(): void {
-  const popup = getElementById<HTMLDivElement>(POPUP_ID);
-  if (popup) {
-    popup.classList.add('hidden');
-  }
-}
-
-/**
- * Initialize settings popup and theme system
- */
-// UI-local (F2): the popup wires its handlers once
-let _settingsInitDone = false;
-
-function ensureSettingsPopupInit(): void {
-  if (_settingsInitDone) return;
-  _settingsInitDone = true;
-  initSettingsPopup();
-}
-
-function initSettingsPopup(): void {
-  const popup = getElementById<HTMLDivElement>(POPUP_ID);
-  if (!popup) return;
-
-  // Close on backdrop click
-  popup.addEventListener('click', (e) => {
-    if (e.target === popup) {
-      closeSettingsPopup();
-    }
+/** Open Settings, at a section of them if asked. */
+export async function openSettingsPopup(section: SettingsSection = 'appearance'): Promise<void> {
+  const nav = createNav(section);
+  const dialog = openDialog({
+    id: POPUP_ID,
+    title: 'Settings',
+    body: [],
+    nav,
+    className: 'dialog-tall settings',
+    onClose: leaveInstructions,
   });
-
-  // Register with centralized Escape key handler
-  registerPopupEscapeHandler(POPUP_ID, closeSettingsPopup);
-
-  // Mobile bottom sheet: drag the handle/header down to dismiss
-  const content = popup.querySelector<HTMLElement>('.info-popup-content');
-  if (content) attachSheetDismiss(content, closeSettingsPopup);
-
-  // Toggles, selects and checkboxes apply immediately on change
-  popup.addEventListener('change', (e) => {
-    const target = e.target as HTMLElement;
-    handleNotificationsChange(target);
-    handleAppearanceChange(target);
-    handleIntegrationsChange(target);
-    handleCalendarChange(target);
-  });
-
-  // Event delegation for buttons
-  popup.addEventListener('click', (e) => {
-    const target = e.target as HTMLElement;
-
-    // Retry button
-    if (target.classList.contains('settings-retry-btn')) {
-      void openSettingsPopup();
-    }
-
-    handleTodoistClick(target);
-    handleCalendarClick(target);
-    handleNotificationsClick(target);
-    handleGarminClick(target);
-    handleRouvyClick(target);
-  });
-
-  // Set up system preference listener for when 'system' is selected
-  // Note: This listener is never cleaned up since the popup/app lives forever
-  setupSystemPreferenceListener(() => {
-    const currentScheme = getStoredColorScheme();
-    if (currentScheme === 'system') {
-      // Re-apply when system preference changes and 'system' is selected
-      applyColorScheme('system');
-    }
-  });
-
-  log.debug('Settings popup initialized');
+  showSection(nav, section);
+  await fill(dialog, nav);
 }

@@ -193,7 +193,7 @@ export async function handleStreamDone(
     updateUserMessageId(tempUserMessageId, event.user_message_id);
   }
   if (state.stopRequested) {
-    toast.info('Response stopped.');
+    toast.info('Reply stopped.');
   }
 
   const isCurrentConversation = useStore.getState().currentConversation?.id === convId;

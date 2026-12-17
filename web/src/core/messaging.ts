@@ -110,7 +110,7 @@ function isSendBlocked(store: StoreState): boolean {
   // If planner is still loading (placeholder conversation), block sending
   if (store.currentConversation?.id === 'planner-loading') {
     log.warn('Cannot send message while planner is loading');
-    toast.info('Please wait for planner to finish loading...');
+    toast.info('The planner is still loading. Try again in a moment.');
     return true;
   }
   return false;
@@ -173,7 +173,7 @@ async function persistTempConversation(store: StoreState, conv: Conversation): P
     return persistedConv;
   } catch (error) {
     log.error('Failed to create conversation', { error });
-    toast.error('Failed to create conversation. Please try again.');
+    toast.error('Couldn’t start the chat. Try again.');
     return null;
   }
 }
@@ -202,7 +202,7 @@ async function ensureFullHistoryLoaded(store: StoreState, convId: string): Promi
   } catch (error) {
     log.error('Failed to load remaining messages before send', { error, conversationId: convId });
     setInputLoading(false);
-    toast.error('Failed to load conversation history. Please try again.');
+    toast.error('Couldn’t load this chat’s history. Try again.');
     return false;
   }
 }
@@ -347,7 +347,7 @@ export async function sendUiMessage(text: string, extras: SendExtras = {}): Prom
   const store = useStore.getState();
   if (sendPreparing || !store.currentConversation || isSendBlocked(store)) return false;
   if (store.getActiveRequest(store.currentConversation.id)) {
-    toast.info('Please wait for the current response to finish.');
+    toast.info('Wait for the reply to finish first.');
     return false;
   }
   sendPreparing = true;
@@ -437,11 +437,11 @@ async function sendMessageGuarded(releaseComposer: () => void): Promise<void> {
   if (activeRequest) {
     // Steering a turn that is ending would save a message nobody answers
     if (activeRequest.stopping) {
-      toast.info('The response is stopping - send again in a moment.');
+      toast.info('The reply is stopping. Send again in a moment.');
       return;
     }
     if (files.length > 0) {
-      toast.info('Please wait for the current response before sending attachments.');
+      toast.info('Wait for the reply to finish before sending files.');
       return;
     }
     // A stream not yet acknowledged by the server (still connecting or
@@ -508,14 +508,14 @@ export async function dispatchSend(convId: string, entry: SendEntry): Promise<vo
 function toastSendError(error: unknown): void {
   if (error instanceof ApiError) {
     if (error.isTimeout) {
-      toast.error('Request timed out. Use Retry on the message to send it again.');
+      toast.error('That took too long. Use Retry on the message to send it again.');
     } else if (error.isNetworkError) {
-      toast.error('Network error. Please check your connection.');
+      toast.error('No connection. Check it and try again.');
     } else {
-      toast.error(error.message || 'Failed to send message.');
+      toast.error(error.message || 'Couldn’t send the message.');
     }
   } else {
-    toast.error('An unexpected error occurred. Please try again.');
+    toast.error('Something went wrong. Try again.');
   }
 }
 
@@ -540,7 +540,7 @@ async function handleSendFailure(convId: string, messageId: string, error: unkno
 
   if (error instanceof Error && error.name === 'AbortError') {
     markSendFailed(convId, messageId);
-    toast.warning('Request was cancelled.');
+    toast.warning('Sending was cancelled.');
     return;
   }
 
@@ -551,7 +551,7 @@ async function handleSendFailure(convId: string, messageId: string, error: unkno
   const isTransient = error instanceof ApiError && (error.isNetworkError || error.isTimeout);
   if (isTransient && claimAutoRetry(messageId)) {
     log.info('Auto-retrying send after transient failure', { conversationId: convId, messageId });
-    toast.info('Connection problem - retrying...');
+    toast.info('Connection problem. Trying again…');
     await new Promise((resolve) => setTimeout(resolve, SEND_AUTO_RETRY_DELAY_MS));
     const entry = getOutboxEntry(convId, messageId);
     // Switched away meanwhile: a dispatch now rendered its streaming bubble

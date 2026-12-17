@@ -5,7 +5,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { useStore } from '@/state/store';
 import { conversations } from '@/api/conversations';
 import type { Conversation, ConversationFactsResponse } from '@/types/api';
-import { createFactsPopupShell, initFactsIndicator, updateFactsIndicator } from '@/components/FactsIndicator';
+import { initFactsIndicator, updateFactsIndicator } from '@/components/FactsIndicator';
 
 vi.mock('@/api/conversations', () => ({
   conversations: { getFacts: vi.fn() },
@@ -39,7 +39,6 @@ describe('FactsIndicator', () => {
         <button id="conversation-facts" class="chat-header-facts hidden"></button>
       </header>
     `;
-    document.body.appendChild(createFactsPopupShell());
     useStore.setState({ currentConversation: { id: CONV_ID } as Conversation });
     await updateFactsIndicator(null);
   });
@@ -48,7 +47,7 @@ describe('FactsIndicator', () => {
     const chip = await show(response());
     expect(chip.classList.contains('hidden')).toBe(false);
     expect(chip.textContent).toContain('2');
-    expect(chip.getAttribute('aria-label')).toBe('2 facts settled in this conversation');
+    expect(chip.getAttribute('aria-label')).toBe('2 facts settled in this chat');
   });
 
   it('is hidden with no facts', async () => {

@@ -111,7 +111,7 @@ async function handleGoogleCredential(
     window.dispatchEvent(new CustomEvent('auth:login'));
   } catch (error) {
     log.error('Google login failed', { error });
-    toast.error('Login failed. Please try again.');
+    toast.error('Couldn’t sign you in. Try again.');
     window.dispatchEvent(
       new CustomEvent('auth:error', { detail: { error } })
     );
@@ -139,7 +139,7 @@ export async function checkAuth(): Promise<boolean> {
 
       // Show helpful message for token expiration
       if (error instanceof ApiError && error.isTokenExpired) {
-        toast.info('Your session has expired. Please sign in again.');
+        toast.info('You were signed out. Sign in again.');
       }
     }
     return false;
@@ -175,7 +175,7 @@ async function currentUserWhenReachable(): Promise<User> {
         throw error;
       }
       log.warn('Server unreachable at startup - retrying', { error, attempt });
-      waiting ??= toast.loading('Can\'t reach Moneypenny - retrying...');
+      waiting ??= toast.loading('Can’t reach Moneypenny. Trying again…');
       const delays = AUTH_CHECK_RETRY_DELAYS_MS;
       await delayOrOnline(delays[Math.min(attempt, delays.length - 1)] ?? 0);
     }
@@ -281,7 +281,7 @@ function scheduleTokenRefresh(token: string): void {
 
   const payload = decodeJwtPayload(token);
   if (!payload?.exp) {
-    log.warn('Could not decode token expiration, skipping auto-refresh');
+    log.warn('Couldn’t decode token expiration, skipping auto-refresh');
     return;
   }
 
@@ -338,7 +338,7 @@ async function performTokenRefresh(): Promise<void> {
     // If refresh fails due to expired token, trigger re-auth
     if (error instanceof ApiError && error.isTokenExpired) {
       store.logout();
-      toast.info('Your session has expired. Please sign in again.');
+      toast.info('You were signed out. Sign in again.');
       window.dispatchEvent(new CustomEvent('auth:logout'));
     }
     // For other errors, we'll try again on the next API call

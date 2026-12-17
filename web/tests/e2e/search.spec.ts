@@ -15,7 +15,7 @@ test.describe('Search - Input', () => {
   test('search input is visible in sidebar', async ({ page }) => {
     const searchInput = page.locator('#search-input');
     await expect(searchInput).toBeVisible();
-    await expect(searchInput).toHaveAttribute('placeholder', 'Search chats');
+    await expect(searchInput).toHaveAttribute('placeholder', 'Search all chats');
   });
 
   test('focusing search input activates search mode', async ({ page }) => {
@@ -23,9 +23,9 @@ test.describe('Search - Input', () => {
     await searchInput.focus();
 
     // Should show search hint when focused with empty query
-    const searchEmpty = page.locator('.search-empty');
+    const searchEmpty = page.locator('#conversations-list .list-notice');
     await expect(searchEmpty).toBeVisible();
-    await expect(searchEmpty).toContainText('Type to search');
+    await expect(searchEmpty).toContainText('Search titles, messages');
   });
 
   test('escape key clears search and deactivates search mode', async ({ page }) => {
@@ -37,7 +37,7 @@ test.describe('Search - Input', () => {
     await expect(searchInput).toHaveValue('test query');
 
     // Search mode should be active - search empty state visible
-    const searchEmpty = page.locator('.search-empty');
+    const searchEmpty = page.locator('#conversations-list .list-notice');
     await expect(searchEmpty).toBeVisible();
 
     // Press escape
@@ -76,7 +76,7 @@ test.describe('Search - Input', () => {
     await expect(searchInput).toBeFocused();
 
     // Search mode should still be active (search empty state visible)
-    const searchEmpty = page.locator('.search-empty');
+    const searchEmpty = page.locator('#conversations-list .list-notice');
     await expect(searchEmpty).toBeVisible();
   });
 
@@ -97,7 +97,7 @@ test.describe('Search - Input', () => {
   test('clear button exits search mode when clicked with empty input', async ({ page }) => {
     const searchInput = page.locator('#search-input');
     const clearBtn = page.locator('.search-clear-btn');
-    const searchEmpty = page.locator('.search-empty');
+    const searchEmpty = page.locator('#conversations-list .list-notice');
 
     // Focus to activate search mode
     await searchInput.focus();
@@ -122,7 +122,7 @@ test.describe('Search - Input', () => {
   test('two clicks exits search mode when input has text', async ({ page }) => {
     const searchInput = page.locator('#search-input');
     const clearBtn = page.locator('.search-clear-btn');
-    const searchEmpty = page.locator('.search-empty');
+    const searchEmpty = page.locator('#conversations-list .list-notice');
 
     // Type something to activate search with text
     await searchInput.fill('test query');
@@ -182,9 +182,9 @@ test.describe('Search - Results', () => {
     const searchInput = page.locator('#search-input');
     await searchInput.fill('xyznonexistent123');
 
-    const searchEmpty = page.locator('.search-empty');
+    const searchEmpty = page.locator('#conversations-list .list-notice');
     await expect(searchEmpty).toBeVisible({ timeout: 10000 });
-    await expect(searchEmpty).toContainText('No results found');
+    await expect(searchEmpty).toContainText('No matching chats');
   });
 
   test('clicking search result navigates to conversation', async ({ page }) => {
@@ -286,15 +286,20 @@ test.describe('Search - Mock Results', () => {
     await page.request.post('/test/clear-search-results');
   });
 
-  test('shows loading state during search', async ({ page }) => {
-    // We can't easily delay the actual search, but we can verify the loading class exists
-    // by checking the CSS transition behavior
-    const searchInput = page.locator('#search-input');
-    await searchInput.focus();
+  test('a failed search says so, and Retry answers it', async ({ page }) => {
+    let failing = true;
+    await page.route('**/api/search?*', (route) =>
+      failing
+        ? route.fulfill({ status: 500, json: { error: { code: 'SERVER_ERROR', message: 'x' } } })
+        : route.fulfill({ json: { results: [], total: 0, query: 'boiler' } })
+    );
+    await page.locator('#search-input').fill('boiler');
+    const notice = page.locator('#conversations-list .list-notice');
+    await expect(notice).toContainText('Couldn’t search chats', { timeout: 15000 });
 
-    // Should show hint initially
-    const searchEmpty = page.locator('.search-empty');
-    await expect(searchEmpty).toContainText('Type to search');
+    failing = false;
+    await notice.getByRole('button', { name: 'Retry' }).click();
+    await expect(notice).toContainText('No matching chats');
   });
 });
 
@@ -966,7 +971,7 @@ test.describe('Search - Navigation with Pagination', () => {
     await resultItem.click();
 
     // Should show a toast asking to wait
-    const toast = page.locator('.toast:has-text("response to complete")');
+    const toast = page.locator('.toast:has-text("Wait for the reply")');
     await expect(toast).toBeVisible({ timeout: 3000 });
 
     // Wait for streaming to finish (longer timeout due to slow streaming)

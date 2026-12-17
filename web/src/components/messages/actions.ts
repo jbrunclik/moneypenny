@@ -2,8 +2,9 @@
  * Message action buttons (copy, delete, speak, cost, sources) and their handlers.
  */
 
-import { costs } from '../../api/costs';
-import { toast } from '../Toast';
+import { openImageGenPopup } from '../ImageGenPopup';
+import { openMessageCostPopup } from '../MessageCostPopup';
+import { openSourcesPopup } from '../SourcesPopup';
 import { createLogger } from '../../utils/logger';
 import {
   SOURCES_ICON,
@@ -84,7 +85,7 @@ function attachDeleteHandler(actions: HTMLElement, messageId: string): void {
 function attachSourcesHandler(actions: HTMLElement, sources: Source[]): void {
   const btn = actions.querySelector('.message-sources-btn');
   btn?.addEventListener('click', () => {
-    window.dispatchEvent(new CustomEvent('sources:open', { detail: sources }));
+    openSourcesPopup(sources);
   });
 }
 
@@ -98,11 +99,7 @@ function attachImagegenHandler(
 ): void {
   const btn = actions.querySelector('.message-imagegen-btn');
   btn?.addEventListener('click', () => {
-    const imagesWithMessageId = generatedImages.map((img) => ({
-      ...img,
-      message_id: messageId,
-    }));
-    window.dispatchEvent(new CustomEvent('imagegen:open', { detail: imagesWithMessageId }));
+    void openImageGenPopup(generatedImages, messageId);
   });
 }
 
@@ -111,18 +108,7 @@ function attachImagegenHandler(
  */
 function attachCostHandler(actions: HTMLElement, messageId: string): void {
   const btn = actions.querySelector('.message-cost-btn');
-  const openCost = async (): Promise<void> => {
-    try {
-      const costData = await costs.getMessageCost(messageId);
-      window.dispatchEvent(new CustomEvent('message-cost:open', { detail: costData }));
-    } catch (error) {
-      log.warn('Failed to fetch message cost', { error, messageId });
-      toast.error('Failed to load message cost.');
-    }
-  };
-  btn?.addEventListener('click', () => {
-    void openCost();
-  });
+  btn?.addEventListener('click', () => void openMessageCostPopup(messageId));
 }
 
 /**

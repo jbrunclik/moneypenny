@@ -432,7 +432,7 @@ test.describe('Pagination Edge Cases', () => {
     await modal.locator('.modal-confirm').click();
 
     // Should show empty state
-    const emptyState = page.locator('.conversations-empty');
+    const emptyState = page.locator('#conversations-list .list-notice');
     await expect(emptyState).toBeVisible();
   });
 });

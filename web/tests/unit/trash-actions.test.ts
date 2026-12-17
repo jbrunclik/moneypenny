@@ -84,7 +84,7 @@ describe('deleteConversation (move to trash)', () => {
     expect(useStore.getState().conversations).toEqual([]);
     expect(useStore.getState().trashedConversations.map((c) => c.id)).toEqual(['a']);
     expect(toastMock.success).toHaveBeenCalledWith(
-      'Moved to trash.',
+      expect.stringMatching(/^“.*” moved to the trash\.$/),
       expect.objectContaining({ action: expect.objectContaining({ label: 'Undo' }) })
     );
   });
@@ -175,7 +175,7 @@ describe('restoreConversation', () => {
     await restoreConversation('ghost');
 
     expect(api.restore).toHaveBeenCalledWith('ghost');
-    expect(toastMock.success).toHaveBeenCalledWith('Conversation restored.');
+    expect(toastMock.success).toHaveBeenCalledWith('Chat restored.');
   });
 
   it('keeps the row and shows an error when the request fails', async () => {

@@ -33,11 +33,11 @@ export async function interjectIntoActiveTurn(convId: string, messageText: strin
     // within seconds (the resume fails fast), so the next send is a new turn
     if (error instanceof ApiError && error.details?.reason === 'turn_not_running') {
       log.warn('Interjection refused: the turn is not running', { conversationId: convId });
-      toast.info('The reply stopped - send your message again in a moment.');
+      toast.info('The reply stopped. Send your message again in a moment.');
       return;
     }
     log.error('Failed to send interjection', { error, conversationId: convId });
-    toast.error('Failed to steer the response. Please wait for it to finish.');
+    toast.error('Couldn’t pass that on. Wait for the reply to finish.');
     return;
   }
 
@@ -71,7 +71,7 @@ export async function interjectIntoActiveTurn(convId: string, messageText: strin
 
   clearMessageInput();
   useStore.getState().setConversationDraft(convId, '');
-  toast.info('Steering the current response…');
+  toast.info('Passing that on to the reply…');
   log.info('Interjection sent', { conversationId: convId, length: messageText.length });
 }
 

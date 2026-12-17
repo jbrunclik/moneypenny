@@ -129,7 +129,7 @@ function renderCurrent(): void {
 
 function activateQuickAction(action: QuickAction): void {
   if (isCurrentConversationStreaming()) {
-    toast.info('Please wait for the current response to finish.');
+    toast.info('Wait for the reply to finish first.');
     return;
   }
   closeSlashMenu();

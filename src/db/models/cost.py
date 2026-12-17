@@ -294,6 +294,21 @@ class CostMixin:
                 "breakdown": breakdown,
             }
 
+    def get_user_daily_costs(self, user_id: str, year: int, month: int) -> list[dict[str, Any]]:
+        """A month's spend day by day (APP_TIMEZONE), newest first; days without a cost are left out."""
+        month_start, month_end = local_month_bounds(year, month)
+        with self._pool.get_connection() as conn:
+            rows = self._execute_with_timing(
+                conn,
+                """SELECT app_local_date(created_at) AS day, SUM(cost_usd) AS total
+                   FROM message_costs
+                   WHERE user_id = ? AND created_at >= ? AND created_at < ?
+                   GROUP BY day
+                   ORDER BY day DESC""",
+                (user_id, to_db(month_start), to_db(month_end)),
+            ).fetchall()
+        return [{"date": row["day"], "total_usd": float(row["total"] or 0.0)} for row in rows]
+
     def get_user_cost_history(self, user_id: str, limit: int = 12) -> list[dict[str, Any]]:
         """Get monthly cost history for a user.
 

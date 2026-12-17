@@ -39,8 +39,6 @@ const REQUIRED_IDS = [
   'model-dropdown',
   'lightbox',
   'lightbox-img',
-  'sources-popup',
-  'settings-popup',
   'login-overlay',
   'google-login-btn',
 ];

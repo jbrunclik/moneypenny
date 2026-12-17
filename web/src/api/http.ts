@@ -169,7 +169,7 @@ function toApiError(error: unknown): ApiError {
   // failed" in WebKit) - never match on the message text.
   if (error instanceof TypeError) {
     return new ApiError(
-      'Network error. Please check your connection.',
+      'No connection. Check it and try again.',
       0,
       { code: 'NETWORK_ERROR', retryable: true, isNetworkError: true }
     );
@@ -334,7 +334,7 @@ function requestWithProgress<T>(
 
     xhr.onerror = () => {
       reject(new ApiError(
-        'Network error. Please check your connection.',
+        'No connection. Check it and try again.',
         0,
         { code: 'NETWORK_ERROR', retryable: true, isNetworkError: true }
       ));

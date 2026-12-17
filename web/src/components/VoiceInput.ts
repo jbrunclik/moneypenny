@@ -306,13 +306,13 @@ let initAbort: AbortController | null = null;
 function reportRecognitionError(error: string): void {
   switch (error) {
     case 'not-allowed':
-      toast.error('Microphone access denied. Please allow microphone access in your browser settings.');
+      toast.error('The microphone is blocked. Allow it in your browser settings.');
       break;
     case 'network':
-      toast.error('Speech recognition requires an internet connection. Please check your connection.');
+      toast.error('Dictation needs a connection. Check it and try again.');
       break;
     case 'service-not-allowed':
-      toast.error('Speech recognition service is not available. This may require HTTPS.');
+      toast.error('Dictation isn’t available here.');
       break;
     case 'no-speech':
       // Silent timeout, just stop quietly
@@ -322,7 +322,7 @@ function reportRecognitionError(error: string): void {
       break;
     default:
       log.error('Unexpected speech recognition error', { error });
-      toast.error('Speech recognition failed. Please try again.');
+      toast.error('Dictation failed. Try again.');
   }
 }
 

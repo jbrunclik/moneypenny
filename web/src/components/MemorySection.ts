@@ -44,7 +44,7 @@ function showPrevious(memory: Memory, previous: string, actions: MemoryActions, 
       })
       .catch(() => {
         restore.disabled = false;
-        toast.error('Could not restore this version. Try again.');
+        toast.error('Couldn’t restore this version. Try again.');
       });
   });
 }
@@ -57,7 +57,7 @@ function menu(memory: Memory, actions: MemoryActions, replace: (next: Memory) =>
       replace({ ...memory, protected: !isProtected });
       toast.success(isProtected ? 'Protection removed.' : 'Memory protected. Only you can delete it.');
     } catch {
-      toast.error('Could not change this memory. Try again.');
+      toast.error('Couldn’t change this memory. Try again.');
     }
   };
   const previous = memory.previous_content;

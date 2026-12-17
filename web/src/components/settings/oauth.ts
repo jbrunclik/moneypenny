@@ -46,7 +46,7 @@ async function handleOAuthCallback(flow: OAuthFlow): Promise<boolean> {
 
   if (error) {
     log.error(`${flow.name} OAuth error`, { error });
-    toast.error(`Failed to connect ${flow.name}: ` + error);
+    toast.error(`Couldn’t connect ${flow.name}. ${flow.name} said: ${error}`);
     sessionStorage.removeItem(flow.stateKey);
     return true;
   }
@@ -54,7 +54,7 @@ async function handleOAuthCallback(flow: OAuthFlow): Promise<boolean> {
   // Verify state
   if (state !== storedState) {
     log.error(`${flow.name} OAuth state mismatch`, { expected: storedState, received: state });
-    toast.error(`Failed to connect ${flow.name}: Invalid state`);
+    toast.error(`Couldn’t connect ${flow.name}: the sign-in was not started here. Try again.`);
     sessionStorage.removeItem(flow.stateKey);
     return true;
   }
@@ -65,10 +65,10 @@ async function handleOAuthCallback(flow: OAuthFlow): Promise<boolean> {
     log.debug(`Exchanging ${flow.name} OAuth code for token`);
     await flow.complete(code as string, state);
     // Open settings popup to show the connected state
-    void openSettingsPopup();
+    void openSettingsPopup('integrations');
   } catch (err) {
     log.error(`Failed to complete ${flow.name} OAuth`, { error: err });
-    toast.error(`Failed to connect ${flow.name}`);
+    toast.error(`Couldn’t connect ${flow.name}. Try again.`);
   }
 
   return true;
@@ -101,7 +101,7 @@ export function checkTodoistOAuthCallback(): Promise<boolean> {
         needs_reconnect: false,
       });
       markUserConnected('todoist_connected');
-      toast.success('Todoist connected successfully');
+      toast.success('Todoist connected');
       log.info('Todoist connected');
     },
   });
@@ -124,7 +124,7 @@ export function checkCalendarOAuthCallback(): Promise<boolean> {
         needs_reconnect: false,
       });
       markUserConnected('calendar_connected');
-      toast.success('Google Calendar connected successfully');
+      toast.success('Google Calendar connected');
       log.info('Google Calendar connected');
     },
   });

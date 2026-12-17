@@ -87,10 +87,21 @@ class MonthCostEntry(ResponseModel):
     message_count: int
 
 
+class DayCostEntry(ResponseModel):
+    """One day's spend."""
+
+    date: str = Field(..., description="YYYY-MM-DD")
+    total: float = Field(..., description="In display currency")
+    formatted: str
+
+
 class CostHistoryResponse(ResponseModel):
     """Cost history for a user."""
 
     user_id: str
+    days: list[DayCostEntry] = Field(
+        ..., description="This month's days with a cost, newest first (chats and agent runs)"
+    )
     history: list[MonthCostEntry]
 
 

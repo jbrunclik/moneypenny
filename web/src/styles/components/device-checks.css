@@ -26,8 +26,7 @@
     color: var(--text-primary);
 }
 
-.device-check-header,
-.device-check-section-head {
+.device-check-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -151,8 +150,7 @@
 }
 
 .device-check-stop,
-.device-check-close,
-.device-check-run-btn {
+.device-check-close {
     min-height: 36px;
     padding: 0 var(--space-3);
     border: 1px solid var(--border);
@@ -165,8 +163,7 @@
 }
 
 .device-check-stop:hover,
-.device-check-close:hover,
-.device-check-run-btn:hover {
+.device-check-close:hover {
     background: var(--bg-hover);
 }
 
@@ -179,12 +176,8 @@
 }
 
 /* ----------------------------------------
-   Admin page history
+   Admin tools: earlier runs
    ---------------------------------------- */
-
-.device-check-section-head h2 {
-    margin: 0;
-}
 
 .device-check-run {
     border-bottom: 1px solid var(--border-light);

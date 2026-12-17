@@ -197,7 +197,7 @@ describe('programs list', () => {
     h.api.createProgram.mockRejectedValue(new Error('boom'));
     await navigateToLanguage();
     create({ name: 'French', emoji: '🇫🇷' });
-    await vi.waitFor(() => expect(h.toast.error).toHaveBeenCalledWith('Could not save this program. Try again.'));
+    await vi.waitFor(() => expect(h.toast.error).toHaveBeenCalledWith('Couldn’t save this program. Try again.'));
   });
 
   it('deleting a program refetches the list', async () => {
@@ -213,7 +213,7 @@ describe('programs list', () => {
     h.api.deleteProgram.mockRejectedValue(new Error('boom'));
     await navigateToLanguage();
     handlers().onDelete('de');
-    await vi.waitFor(() => expect(h.toast.error).toHaveBeenCalledWith('Could not delete this program. Try again.'));
+    await vi.waitFor(() => expect(h.toast.error).toHaveBeenCalledWith('Couldn’t delete this program. Try again.'));
   });
 
   it('selecting a program opens its chat', async () => {

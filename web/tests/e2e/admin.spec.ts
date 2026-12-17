@@ -1,5 +1,5 @@
 /**
- * E2E tests for the admin page and the spend warning banner (S12). The E2E
+ * E2E tests for the admin tools and the spend warning banner (S12). The E2E
  * server lists the auth-bypass user in ADMIN_EMAILS.
  */
 import type { Page } from '@playwright/test';
@@ -27,20 +27,25 @@ async function openUserMenu(page: Page): Promise<void> {
   await expect(page.locator('.user-menu')).toBeVisible();
 }
 
-test.describe('Admin page', () => {
+test.describe('Admin tools', () => {
   test('opens from the user menu and shows every section', async ({ page }) => {
     await seedSpend(page, 1.5);
     await page.goto('/');
     await openUserMenu(page);
     await page.click('#admin-btn');
 
-    const adminPage = page.locator('.admin-page');
-    await expect(adminPage).toBeVisible();
-    await expect(adminPage.locator('.admin-user-row')).not.toHaveCount(0);
-    for (const title of ['Spend', 'Agents', 'Web search this period', 'Responses (7 days)', 'System']) {
-      await expect(adminPage.locator('h2', { hasText: title })).toBeVisible();
+    const admin = page.locator('#admin-tools');
+    await expect(admin.locator('#admin-people tbody tr')).not.toHaveCount(0);
+    for (const title of ['Daily spending', 'People', 'AI providers', 'Health']) {
+      await expect(admin.locator('h4', { hasText: title })).toBeVisible();
     }
-    await expect(adminPage.locator('.admin-chart rect')).toHaveCount(30);
+    await expect(admin.locator('.spend-bar')).toHaveCount(30);
+    // Health stays folded: its state shows without opening a part
+    const system = admin.locator('.admin-fold', { hasText: 'System' });
+    await expect(system).toContainText('Backup');
+    await expect(system.locator('.detail-rows')).toBeHidden();
+    await system.locator('summary').click();
+    await expect(system.locator('.detail-rows')).toContainText('Latest migration');
   });
 
   test('switches the model provider; the picker still shows the three tiers', async ({ page }) => {
@@ -48,7 +53,7 @@ test.describe('Admin page', () => {
     await openUserMenu(page);
     await page.click('#admin-btn');
 
-    const section = page.locator('.model-provider-section');
+    const section = page.locator('.model-provider-field');
     const gemini = section.locator('.model-provider-option[data-provider="gemini"]');
     const openai = section.locator('.model-provider-option[data-provider="openai"]');
     await expect(gemini).toHaveAttribute('aria-pressed', 'true');
@@ -64,18 +69,36 @@ test.describe('Admin page', () => {
     await expect(page.locator('#model-dropdown')).not.toContainText(/gemini|gpt/i);
   });
 
-  test('closes with Escape and with Back', async ({ page }) => {
+  test('closes with Escape and with its button', async ({ page }) => {
     await page.goto('/');
     await openUserMenu(page);
     await page.click('#admin-btn');
-    await expect(page.locator('.admin-page')).toBeVisible();
+    await expect(page.locator('#admin-tools')).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(page.locator('.admin-page')).toHaveCount(0);
+    await expect(page.locator('#admin-tools')).toHaveCount(0);
 
     await openUserMenu(page);
     await page.click('#admin-btn');
-    await page.click('.admin-back');
-    await expect(page.locator('.admin-page')).toHaveCount(0);
+    await page.click('#admin-tools .info-popup-close');
+    await expect(page.locator('#admin-tools')).toHaveCount(0);
+  });
+});
+
+test.describe('Cost history', () => {
+  test('shows this month by day, and takes an admin on to the admin tools', async ({ page }) => {
+    await seedSpend(page, 1.5);
+    await page.goto('/');
+    await openUserMenu(page);
+    await page.click('#cost-history-btn');
+
+    const history = page.locator('#cost-history-popup');
+    await expect(history.locator('#cost-days tbody tr')).toHaveCount(1);
+    const total = await history.locator('.money-total').innerText();
+    await expect(history.locator('#cost-days tfoot')).toContainText(total);
+
+    await history.locator('.money-link').click();
+    await expect(history).toHaveCount(0);
+    await expect(page.locator('#admin-people')).toBeVisible();
   });
 });
 

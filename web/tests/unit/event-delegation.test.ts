@@ -40,7 +40,6 @@ const m = vi.hoisted(() => ({
   showActionSheet: vi.fn(),
   logout: vi.fn(),
   showConfirm: vi.fn<() => Promise<boolean>>(),
-  getCostHistory: vi.fn(),
   openCostHistory: vi.fn(),
   toggleSidebar: vi.fn(),
   toastError: vi.fn(),
@@ -51,7 +50,6 @@ const m = vi.hoisted(() => ({
   navigateToProject: vi.fn(() => Promise.resolve()),
 }));
 
-vi.mock('@/api/costs', () => ({ costs: { getCostHistory: m.getCostHistory } }));
 vi.mock('@/components/Toast', () => ({ toast: { error: m.toastError } }));
 vi.mock('@/components/CostHistoryPopup', () => ({ openCostHistory: m.openCostHistory }));
 vi.mock('@/auth/google', () => ({ logout: m.logout }));
@@ -333,16 +331,16 @@ describe('setupEventListeners', () => {
       expect(m.navigateToTrash).toHaveBeenCalled();
     });
 
-    it('loads the cost history, and reports a failure', async () => {
+    it('opens the cost history, with the way to the admin tools for an admin only', async () => {
       const menu = userInfo.querySelector('.user-menu') as HTMLElement;
       const btn = menu.appendChild(el('<button id="cost-history-btn"></button>'));
-      m.getCostHistory.mockResolvedValue({ months: [] });
       click(btn);
-      await vi.waitFor(() => expect(m.openCostHistory).toHaveBeenCalledWith({ months: [] }));
+      await vi.waitFor(() => expect(m.openCostHistory).toHaveBeenCalledWith({}));
 
-      m.getCostHistory.mockRejectedValue(new Error('down'));
+      useStore.setState({ user: { is_admin: true } as never });
       click(btn);
-      await vi.waitFor(() => expect(m.toastError).toHaveBeenCalledWith('Failed to load cost history.'));
+      await vi.waitFor(() => expect(m.openCostHistory).toHaveBeenLastCalledWith({ onAdmin: expect.any(Function) }));
+      useStore.setState({ user: null });
     });
 
     it('opens the admin page, and reports a failure instead of failing silently', async () => {
@@ -355,7 +353,7 @@ describe('setupEventListeners', () => {
 
       m.openAdminPage.mockRejectedValue(new Error('chunk gone'));
       click(btn);
-      await vi.waitFor(() => expect(m.toastError).toHaveBeenCalledWith('Failed to open the admin page.'));
+      await vi.waitFor(() => expect(m.toastError).toHaveBeenCalledWith('Couldn’t open Admin tools.'));
     });
 
     it('opens the settings popup from its menu item', async () => {

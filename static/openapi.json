@@ -3661,7 +3661,7 @@
         "tags": [
           "Costs"
         ],
-        "summary": "Get monthly cost history for the current user."
+        "summary": "Monthly cost history for the current user, and this month day by day."
       }
     },
     "/api/sports/{program}/reset": {
@@ -17903,6 +17903,32 @@
         "title": "MonthlyCostResponse",
         "type": "object"
       },
+      "CostHistoryResponse.DayCostEntry": {
+        "description": "One day's spend.",
+        "properties": {
+          "date": {
+            "description": "YYYY-MM-DD",
+            "title": "Date",
+            "type": "string"
+          },
+          "total": {
+            "description": "In display currency",
+            "title": "Total",
+            "type": "number"
+          },
+          "formatted": {
+            "title": "Formatted",
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "total",
+          "formatted"
+        ],
+        "title": "DayCostEntry",
+        "type": "object"
+      },
       "CostHistoryResponse.MonthCostEntry": {
         "description": "Single month in cost history.",
         "properties": {
@@ -17954,6 +17980,14 @@
             "title": "User Id",
             "type": "string"
           },
+          "days": {
+            "description": "This month's days with a cost, newest first (chats and agent runs)",
+            "items": {
+              "$ref": "#/components/schemas/CostHistoryResponse.DayCostEntry"
+            },
+            "title": "Days",
+            "type": "array"
+          },
           "history": {
             "items": {
               "$ref": "#/components/schemas/CostHistoryResponse.MonthCostEntry"
@@ -17964,6 +17998,7 @@
         },
         "required": [
           "user_id",
+          "days",
           "history"
         ],
         "title": "CostHistoryResponse",

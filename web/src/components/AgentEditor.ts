@@ -15,6 +15,7 @@ import { createLogger } from '../utils/logger';
 import { zoneCity } from '../utils/relative-time';
 import { openDialog } from './Dialog';
 import { createDisclosure } from './Disclosure';
+import { selectInput, switchRow } from './form-parts';
 import { showConfirm } from './Modal';
 import { toast } from './Toast';
 import { createPermissionsField, type PermissionsField } from './agent-permissions';
@@ -87,24 +88,6 @@ function textInput(attributes: Record<string, string>, value: string): HTMLInput
   return createElement('input', { type: 'text', class: 'field-input', autocomplete: 'off', ...attributes, value });
 }
 
-function select(id: string, options: [value: string, label: string][], value: string): HTMLSelectElement {
-  return createElement(
-    'select',
-    { id, class: 'field-input' },
-    options.map(([option, label]) => createElement('option', { value: option, ...(option === value ? { selected: '' } : {}) }, [label]))
-  );
-}
-
-/** A switch with what it means beside it. */
-function switchRow(id: string, checked: boolean, label: string, hint: string): { element: HTMLElement; input: HTMLInputElement } {
-  const input = createElement('input', { type: 'checkbox', role: 'switch', id, class: 'switch-input', ...(checked ? { checked: '' } : {}) });
-  const element = createElement('label', { class: 'switch-row', for: id }, [
-    createElement('span', { class: 'switch-text' }, [label, createElement('span', { class: 'field-hint' }, [hint])]),
-    input,
-  ]);
-  return { element, input };
-}
-
 /** What most agents never need: a fold with everything else there is to set. */
 function advancedFields(start: FormStart): {
   element: HTMLElement;
@@ -125,10 +108,10 @@ function advancedFields(start: FormStart): {
   // With one model to run on there is nothing to choose
   const model =
     models.length > 1
-      ? field('Model', select('agent-model', models.map((m) => [m.id, m.short_name]), start.model || defaultModel))
+      ? field('Model', selectInput({ id: 'agent-model' }, models.map((m) => [m.id, m.short_name]), start.model || defaultModel))
       : null;
   const zones = TIME_ZONES.includes(zoneNow) ? TIME_ZONES : [zoneNow, ...TIME_ZONES];
-  const zone = field('Time zone', select('agent-timezone', zones.map((z) => [z, zoneCity(z)]), zoneNow));
+  const zone = field('Time zone', selectInput({ id: 'agent-timezone' }, zones.map((z) => [z, zoneCity(z)]), zoneNow));
   const budget = field(
     'Daily limit in USD',
     createElement('input', {
@@ -200,11 +183,11 @@ function improveButton(instructions: () => HTMLTextAreaElement, name: () => stri
         input.value = result.enhanced_prompt;
         input.dispatchEvent(new Event('input'));
       } else {
-        toast.error(result.error || 'Could not improve it.');
+        toast.error(result.error || 'Couldn’t improve it.');
       }
     } catch (error) {
       log.error('Failed to improve the instructions', { error });
-      toast.error('Could not improve it. Try again later.');
+      toast.error('Couldn’t improve it. Try again later.');
     } finally {
       button.disabled = false;
       if (label) label.textContent = 'Improve';
@@ -352,7 +335,7 @@ export async function showAgentEditor(agent?: JobDetail, draft?: AgentDraft): Pr
         dialog.close();
       } catch (error) {
         log.error('Failed to save the agent', { error });
-        toast.error(failureText(error, 'Could not save the agent. Try again.'));
+        toast.error(failureText(error, 'Couldn’t save the agent. Try again.'));
       } finally {
         save.disabled = false;
         save.textContent = saveLabel;
@@ -380,7 +363,7 @@ export async function showAgentEditor(agent?: JobDetail, draft?: AgentDraft): Pr
           dialog.close();
         } catch (error) {
           log.error('Failed to delete the agent', { error });
-          toast.error('Could not delete the agent. Try again.');
+          toast.error('Couldn’t delete the agent. Try again.');
         }
       };
       remove.addEventListener('click', () => void onDelete());

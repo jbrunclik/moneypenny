@@ -60,7 +60,7 @@ describe('renameConversationTo', () => {
     expect(titleOf(s().conversations, 'a')).toBe('New');
     expect(uiMock.updateChatTitle).toHaveBeenCalledWith('New');
     expect(uiMock.renderConversationsList).toHaveBeenCalled();
-    expect(toastMock.success).toHaveBeenCalledWith('Conversation renamed.');
+    expect(toastMock.success).toHaveBeenCalledWith('Chat renamed.');
   });
 
   it('leaves the chat title alone when another conversation is open', async () => {
@@ -104,7 +104,7 @@ describe('renameConversationTo', () => {
 
     expect(api.update).not.toHaveBeenCalled();
     expect(titleOf(s().conversations, 'temp-1')).toBe('Named');
-    expect(toastMock.success).toHaveBeenCalledWith('Conversation renamed.');
+    expect(toastMock.success).toHaveBeenCalledWith('Chat renamed.');
   });
 
   it('ignores unknown ids, empty and unchanged titles', async () => {
@@ -120,7 +120,7 @@ describe('renameConversationTo', () => {
     await renameConversationTo('a', 'x'.repeat(201));
 
     expect(api.update).not.toHaveBeenCalled();
-    expect(toastMock.error).toHaveBeenCalledWith('Conversation name is too long (max 200 characters).');
+    expect(toastMock.error).toHaveBeenCalledWith('That name is too long. 200 characters is the most.');
   });
 
   it('reports a failed API rename and keeps the old title', async () => {
@@ -129,6 +129,6 @@ describe('renameConversationTo', () => {
     await renameConversationTo('a', 'New');
 
     expect(titleOf(s().conversations, 'a')).toBe('Old');
-    expect(toastMock.error).toHaveBeenCalledWith('Failed to rename conversation. Please try again.');
+    expect(toastMock.error).toHaveBeenCalledWith('Couldn’t rename the chat. Try again.');
   });
 });

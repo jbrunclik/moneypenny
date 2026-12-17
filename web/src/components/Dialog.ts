@@ -19,6 +19,8 @@ export interface DialogOptions extends DialogContent {
   /** The element's id; opening it again replaces it */
   id: string;
   className?: string;
+  /** Stays under the title while the body scrolls: the sections of Settings */
+  nav?: HTMLElement;
   /** Runs once, whichever way it closes */
   onClose?: () => void;
 }
@@ -37,7 +39,7 @@ export function closeDialog(id: string): void {
 }
 
 export function openDialog(options: DialogOptions): Dialog {
-  const { id, className, onClose } = options;
+  const { id, className, nav, onClose } = options;
   closeDialog(id);
   const opener = document.activeElement;
 
@@ -57,6 +59,7 @@ export function openDialog(options: DialogOptions): Dialog {
     { class: 'info-popup-content', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': `${id}-title` },
     [
       createElement('div', { class: 'info-popup-header' }, [title, closeButton]),
+      nav ?? null,
       body,
       footer,
     ]

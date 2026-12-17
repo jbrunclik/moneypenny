@@ -35,16 +35,17 @@ banner for anyone whose spend passes a daily threshold (rule S12 in
 
 ## The page
 
-A full-screen overlay (Back or Escape closes it; focus is trapped while open),
-not a routed view - so there is no `#/admin` link. Sections:
+A dialog of the app (`openDialog`, reached from the user menu or Cost history),
+not a routed view - so there is no `#/admin` link. Spending leads; how the
+app is doing follows in folds that name their state while closed:
 
 | Section | Shows | Source |
 |---|---|---|
-| Model provider | Gemini or OpenAI for every model call, the active one pressed; a provider without credentials is disabled ("credentials missing"). A click switches everyone from the next model call ([model-providers.md](model-providers.md)) | kv_store `model_provider`, `GET`/`PUT /api/admin/model-provider` |
+| Model provider | Gemini or OpenAI for every model call, the active one pressed; a provider without credentials is disabled ("not set up"). A click switches everyone from the next model call ([model-providers.md](model-providers.md)) | kv_store `model_provider`, `GET`/`PUT /api/admin/model-provider` |
 | Spend | today and this month (family and per person, highlighted past the threshold; per person also this month's chats - conversations with an answer, any feature - and turns, to judge usage), 30-day bars, split by feature and by model, and side calls per feature with their count (Nov 16 2026). The family totals, the bars and the model split include side calls (titles, reviews, AI assist, compaction, memory review, defrag, summaries); the per-person rows are chat turns only, since most side calls have no user | `message_costs`, `side_costs` |
 | Agents | runs and failures over 7 days, the latest 5 failures (local time; only the error's first line, cut to 120 characters - an error can quote content), pending approvals | `job_runs`, `job_approvals` |
 | Web search | each provider's use against its monthly quota this billing period, whether it's usable now, whether search fell back to the free provider today | `search_provider.quota_status()` |
-| Responses | turns over 7 days, median and 95th-percentile duration, share with tool errors | `message_costs` |
+| Replies | turns over 7 days, median and 95th-percentile duration, share with tool errors | `message_costs` |
 | Browser errors | the 15 most frequent errors browsers reported in the last 7 days: message, how often, how many people, route, build, the first stack frames | `client_errors` (see below) |
 | Layout checks | failed iOS layout checks of the last 7 days, one block per build (app version and `[kbN]` marker, the deployed one marked): which check and which way, how often, how many people, home-screen app or tab, iOS version, last seen, the latest numbers | `client_errors` rows of kind `layout` (see below) |
 | System | deployed version, `chatbot.db` and `files.db` sizes, last backup, latest migration, users | files on disk, `_yoyo_migration` |

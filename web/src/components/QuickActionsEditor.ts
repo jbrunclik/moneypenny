@@ -355,7 +355,7 @@ export function showQuickActionsEditor(opts: EditorOptions): void {
       try {
         await opts.onChange(copyOf(draftList));
       } catch {
-        toast.error('Could not save the quick actions. Try again.');
+        toast.error('Couldn’t save the quick actions. Try again.');
       }
     },
   };

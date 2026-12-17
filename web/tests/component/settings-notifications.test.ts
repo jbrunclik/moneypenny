@@ -1,8 +1,7 @@
 /**
- * Notifications settings tab: the push body for each device push state,
- * enabling/disabling push and sending a test notification, the Daily
- * Briefing toggle/time (saved immediately, restored on failure) and the
- * WhatsApp number (shown only when available, saved on blur when changed).
+ * Settings, Notifications: the push switch in each of the device's states and
+ * its test, the daily briefing (saved at once, put back on failure) and the
+ * WhatsApp number (shown only when available, checked before it can be saved).
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { PushState, UserSettings } from '@/types/api';
@@ -19,14 +18,7 @@ const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning:
 vi.mock('@/api/settings', () => ({ settings: settingsApi }));
 vi.mock('@/components/Toast', () => ({ toast: toastMock }));
 
-import {
-  bindWhatsappField,
-  fetchPushState,
-  handleNotificationsChange,
-  handleNotificationsClick,
-  renderNotificationsSection,
-  setPushControls,
-} from '@/components/settings/notifications';
+import { fetchPushState, renderNotificationsSection, setPushControls } from '@/components/settings/notifications';
 import { useStore } from '@/state/store';
 
 // What core/startup passes in (core/push)
@@ -43,8 +35,7 @@ function load(data: Partial<UserSettings>, state: PushState = 'not-subscribed'):
 }
 
 function mount(): void {
-  document.body.replaceChildren(renderNotificationsSection());
-  bindWhatsappField();
+  document.body.replaceChildren(...renderNotificationsSection().filter((el) => el !== null));
 }
 
 function q<T extends HTMLElement>(selector: string): T {
@@ -53,7 +44,16 @@ function q<T extends HTMLElement>(selector: string): T {
   return el;
 }
 
-const pushBodyText = () => q('.settings-push-body').textContent ?? '';
+const pushText = () => q('[data-section="push"]').textContent ?? '';
+const change = (el: HTMLElement): boolean => el.dispatchEvent(new Event('change'));
+
+/** Flip the push switch as a tap does. */
+function togglePush(on: boolean): HTMLInputElement {
+  const input = q<HTMLInputElement>('#push-enabled');
+  input.checked = on;
+  change(input);
+  return input;
+}
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -63,17 +63,19 @@ beforeEach(() => {
 });
 
 describe('push section', () => {
-  it.each<[PushState, string]>([
-    ['subscribed', 'enabled on this device'],
-    ['not-subscribed', 'Get notified'],
-    ['denied', 'blocked for this site'],
-    ['ios-needs-install', 'Home Screen'],
-    ['server-disabled', 'VAPID keys missing'],
-    ['unsupported', 'Not supported in this browser'],
-  ])('describes the %s state', (state, text) => {
+  it.each<[PushState, string, boolean]>([
+    ['subscribed', 'When an agent finishes', true],
+    ['not-subscribed', 'When an agent finishes', true],
+    ['denied', 'Blocked for this site', false],
+    ['ios-needs-install', 'Home Screen', false],
+    ['server-disabled', 'not set up on the server', false],
+    ['unsupported', 'does not support notifications', false],
+  ])('describes the %s state; the switch works only where it can', (state, text, usable) => {
     load({}, state);
     mount();
-    expect(pushBodyText()).toContain(text);
+    expect(pushText()).toContain(text);
+    expect(q<HTMLInputElement>('#push-enabled').disabled).toBe(!usable);
+    expect(q<HTMLInputElement>('#push-enabled').checked).toBe(state === 'subscribed');
   });
 
   it("reads this device's push state through the controls startup passes in", async () => {
@@ -81,66 +83,48 @@ describe('push section', () => {
     await expect(fetchPushState()).resolves.toBe('subscribed');
   });
 
-  it('enables push and re-renders the section', async () => {
+  it('turns push on, which offers a test, and off', async () => {
     push.enablePush.mockResolvedValue('subscribed');
-    mount();
-    handleNotificationsClick(q('.push-toggle-btn[data-action="enable"]'));
-    await vi.waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('Notifications enabled'));
-    expect(document.querySelector('.push-toggle-btn[data-action="disable"]')).not.toBeNull();
-    expect(document.querySelector('.push-test-btn')).not.toBeNull();
-  });
-
-  it('disables push', async () => {
-    load({}, 'subscribed');
     push.disablePush.mockResolvedValue('not-subscribed');
     mount();
-    handleNotificationsClick(q('.push-toggle-btn[data-action="disable"]'));
-    await vi.waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('Notifications disabled'));
-    expect(document.querySelector('.push-toggle-btn[data-action="enable"]')).not.toBeNull();
+    expect(document.querySelector('.push-test')).toBeNull();
+    togglePush(true);
+    await vi.waitFor(() => expect(document.querySelector('.push-test')).not.toBeNull());
+    togglePush(false);
+    await vi.waitFor(() => expect(document.querySelector('.push-test')).toBeNull());
   });
 
   it('warns when the browser blocks the permission', async () => {
     push.enablePush.mockResolvedValue('denied');
     mount();
-    handleNotificationsClick(q('.push-toggle-btn'));
+    togglePush(true);
     await vi.waitFor(() =>
       expect(toastMock.warning).toHaveBeenCalledWith('Notifications are blocked in your browser settings.')
     );
-    expect(pushBodyText()).toContain('blocked for this site');
+    expect(pushText()).toContain('Blocked for this site');
   });
 
-  it('reports a failed enable and re-renders the unchanged state', async () => {
+  it('puts the switch back when turning on fails', async () => {
     push.enablePush.mockRejectedValue(new Error('boom'));
     mount();
-    const btn = q<HTMLButtonElement>('.push-toggle-btn');
-    handleNotificationsClick(btn);
-    expect(btn.disabled).toBe(true);
-    await vi.waitFor(() => expect(toastMock.error).toHaveBeenCalledWith('Failed to enable notifications.'));
-    expect(q<HTMLButtonElement>('.push-toggle-btn').disabled).toBe(false);
+    expect(togglePush(true).disabled).toBe(true);
+    await vi.waitFor(() => expect(toastMock.error).toHaveBeenCalledWith('Couldn’t turn notifications on. Try again.'));
+    expect(q<HTMLInputElement>('#push-enabled').checked).toBe(false);
+    expect(q<HTMLInputElement>('#push-enabled').disabled).toBe(false);
   });
 
-  it('sends a test notification', async () => {
+  it.each([
+    ['sent', 'success', 'Test notification sent'],
+    ['no_subscriptions', 'warning', 'No device has notifications on.'],
+    [null, 'error', 'Couldn’t send a test notification.'],
+  ] as const)('says how the test went (%s)', async (status, kind, text) => {
     load({}, 'subscribed');
+    if (status) push.sendTestNotification.mockResolvedValue(status);
+    else push.sendTestNotification.mockRejectedValue(new Error('boom'));
     mount();
-    handleNotificationsClick(q('.push-test-btn'));
-    await vi.waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('Test notification sent'));
-    expect(q<HTMLButtonElement>('.push-test-btn').disabled).toBe(false);
-  });
-
-  it('warns when no device is subscribed for the test', async () => {
-    load({}, 'subscribed');
-    push.sendTestNotification.mockResolvedValue('no_subscriptions');
-    mount();
-    handleNotificationsClick(q('.push-test-btn'));
-    await vi.waitFor(() => expect(toastMock.warning).toHaveBeenCalledWith('No subscribed devices found.'));
-  });
-
-  it('reports a failed test notification', async () => {
-    load({}, 'subscribed');
-    push.sendTestNotification.mockRejectedValue(new Error('boom'));
-    mount();
-    handleNotificationsClick(q('.push-test-btn'));
-    await vi.waitFor(() => expect(toastMock.error).toHaveBeenCalledWith('Failed to send test notification.'));
+    q('.push-test').click();
+    await vi.waitFor(() => expect(toastMock[kind]).toHaveBeenCalledWith(text));
+    expect(q<HTMLButtonElement>('.push-test').disabled).toBe(false);
   });
 });
 
@@ -156,22 +140,21 @@ describe('daily briefing', () => {
     mount();
     q<HTMLInputElement>('#briefing-enabled').checked = true;
     q<HTMLInputElement>('#briefing-time').value = '06:45';
-    handleNotificationsChange(q('#briefing-enabled'));
-    await vi.waitFor(() =>
-      expect(toastMock.success).toHaveBeenCalledWith('Daily briefing scheduled for 06:45')
-    );
+    change(q('#briefing-enabled'));
     const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
     expect(settingsApi.update).toHaveBeenCalledWith({
       daily_briefing: { enabled: true, time: '06:45', timezone },
     });
+    await vi.waitFor(() => expect(q<HTMLInputElement>('#briefing-time').disabled).toBe(false));
   });
 
-  it('confirms disabling', async () => {
+  it('the time waits for the briefing to be on', async () => {
     load({ daily_briefing: { enabled: true, time: '08:00', timezone: 'UTC' } });
     mount();
+    expect(q<HTMLInputElement>('#briefing-time').disabled).toBe(false);
     q<HTMLInputElement>('#briefing-enabled').checked = false;
-    handleNotificationsChange(q('#briefing-enabled'));
-    await vi.waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('Daily briefing disabled'));
+    change(q('#briefing-enabled'));
+    await vi.waitFor(() => expect(q<HTMLInputElement>('#briefing-time').disabled).toBe(true));
   });
 
   it('restores the controls when saving fails', async () => {
@@ -179,18 +162,10 @@ describe('daily briefing', () => {
     mount();
     q<HTMLInputElement>('#briefing-enabled').checked = true;
     q<HTMLInputElement>('#briefing-time').value = '05:00';
-    handleNotificationsChange(q('#briefing-time'));
-    await vi.waitFor(() => expect(toastMock.error).toHaveBeenCalledWith('Failed to update daily briefing.'));
+    change(q('#briefing-time'));
+    await vi.waitFor(() => expect(toastMock.error).toHaveBeenCalledWith('Couldn’t save the daily briefing. Try again.'));
     expect(q<HTMLInputElement>('#briefing-enabled').checked).toBe(false);
     expect(q<HTMLInputElement>('#briefing-time').value).toBe('08:00');
-  });
-
-  it('ignores changes from other controls', () => {
-    mount();
-    const other = document.createElement('input');
-    other.id = 'something-else';
-    handleNotificationsChange(other);
-    expect(settingsApi.update).not.toHaveBeenCalled();
   });
 });
 
@@ -200,33 +175,41 @@ describe('whatsapp number', () => {
     expect(document.getElementById('whatsapp-phone')).toBeNull();
   });
 
-  it('saves a changed number on blur and shows Saved', async () => {
-    load({ whatsapp_available: true, whatsapp_phone: '+420111' });
+  function mountNumber(phone: string, typed: string): void {
+    load({ whatsapp_available: true, whatsapp_phone: phone });
     mount();
     const input = q<HTMLInputElement>('#whatsapp-phone');
-    expect(input.value).toBe('+420111');
-    input.value = ' +420222 ';
-    input.dispatchEvent(new Event('blur'));
-    await vi.waitFor(() =>
-      expect(q('[data-saved-for="whatsapp-phone"]').classList.contains('visible')).toBe(true)
-    );
-    expect(settingsApi.update).toHaveBeenCalledWith({ whatsapp_phone: '+420222' });
+    expect(input.value).toBe(phone);
+    input.value = typed;
+    input.dispatchEvent(new Event('input'));
+  }
+
+  it('saves a changed number, without its spaces', async () => {
+    mountNumber('+420777111222', ' +420 777 123 456 ');
+    q('.whatsapp-save').click();
+    await vi.waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('WhatsApp number saved'));
+    expect(settingsApi.update).toHaveBeenCalledWith({ whatsapp_phone: '+420777123456' });
+    expect(q<HTMLButtonElement>('.whatsapp-save').disabled).toBe(true);
   });
 
-  it('does not save an unchanged number', () => {
-    load({ whatsapp_available: true, whatsapp_phone: '+420111' });
-    mount();
-    q('#whatsapp-phone').dispatchEvent(new Event('blur'));
-    expect(settingsApi.update).not.toHaveBeenCalled();
+  it('has nothing to save while the number is the same', () => {
+    mountNumber('+420777111222', '+420 777 111 222');
+    expect(q<HTMLButtonElement>('.whatsapp-save').disabled).toBe(true);
   });
 
-  it('reports a failed save', async () => {
+  it('asks for the country code once the number is finished', () => {
+    mountNumber('', '777 123 456');
+    expect(q('#whatsapp-phone-error').textContent).toBe('');
+    change(q('#whatsapp-phone'));
+    expect(q('#whatsapp-phone-error').textContent).toContain('Include the country code');
+    expect(q<HTMLButtonElement>('.whatsapp-save').disabled).toBe(true);
+  });
+
+  it('says when saving failed', async () => {
     settingsApi.update.mockRejectedValue(new Error('boom'));
-    load({ whatsapp_available: true, whatsapp_phone: '' });
-    mount();
-    const input = q<HTMLInputElement>('#whatsapp-phone');
-    input.value = '+420333';
-    input.dispatchEvent(new Event('blur'));
-    await vi.waitFor(() => expect(toastMock.error).toHaveBeenCalledWith('Failed to save WhatsApp number'));
+    mountNumber('', '+420777123456');
+    q('.whatsapp-save').click();
+    await vi.waitFor(() => expect(q('#whatsapp-phone-error').textContent).toBe('Couldn’t save this number. Try again.'));
+    expect(q<HTMLButtonElement>('.whatsapp-save').disabled).toBe(false);
   });
 });

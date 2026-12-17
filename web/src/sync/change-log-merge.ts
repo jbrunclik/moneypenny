@@ -138,13 +138,13 @@ function removeExternally(state: SyncState, id: string, reason: ExternalRemoval)
   if (!current) return true;
   if (reason === 'archived') {
     store.setCurrentConversation({ ...current, archived: true });
-    state.notify.info('This conversation was archived on another device.');
+    state.notify.info('This chat was archived on another device.');
     return true;
   }
   state.notify.warning(
     reason === 'trashed'
-      ? 'This conversation was moved to the trash on another device.'
-      : 'This conversation was deleted on another device.'
+      ? 'This chat was moved to the trash on another device.'
+      : 'This chat was deleted on another device.'
   );
   state.callbacks.onCurrentConversationDeleted();
   return true;

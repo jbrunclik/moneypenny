@@ -91,7 +91,7 @@ async function handleLogin(): Promise<void> {
     await loadInitialData(initialRouteFromHash());
   } catch (error) {
     log.error('Failed to load data after login', { error });
-    toast.error('Failed to load data. Please refresh the page.', {
+    toast.error('Couldn’t load your chats. Reload the page.', {
       action: { label: 'Refresh', onClick: () => window.location.reload() },
     });
   }

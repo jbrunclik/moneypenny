@@ -222,7 +222,7 @@ export function speakMessageInternal(messageId: string, language?: string): void
     if (speakBtn) {
       setIcon(speakBtn, SPEAKER_ICON);
     }
-    toast.error('Failed to read message aloud.');
+    toast.error('Couldn’t read the message aloud.');
   };
   utterances.forEach((u) => {
     u.onerror = onError;

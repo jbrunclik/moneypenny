@@ -53,26 +53,53 @@ describe('SearchResults', () => {
       expect(list().textContent).toBe('old');
     });
 
-    it('shows a spinner while searching', () => {
+    it('says it is searching', () => {
       useStore.getState().activateSearch();
       useStore.getState().setSearchQuery('train');
       useStore.getState().setIsSearching(true);
       renderSearchResults();
-      expect(list().querySelector('.search-loading')?.textContent).toContain('Searching...');
+      expect(list().querySelector('.loading-line')?.textContent).toBe('Searching…');
     });
 
     it('shows a hint for an empty or blank query', () => {
       useStore.getState().activateSearch();
       useStore.getState().setSearchQuery('   ');
       renderSearchResults();
-      expect(list().querySelector('.search-empty')?.textContent?.trim()).toBe('Type to search conversations');
+      expect(list().querySelector('.list-notice')?.textContent).toBe('Search titles, messages and what was made in chats');
     });
 
     it('says nothing was found, with the query escaped', () => {
       showResults([], '<b>x</b>');
       renderSearchResults();
-      expect(list().querySelector('.search-empty')?.textContent?.trim()).toBe('No results found for "<b>x</b>"');
+      expect(list().querySelector('.list-notice')?.textContent).toBe('No matching chatsNothing matches “<b>x</b>”.');
       expect(list().querySelector('b')).toBeNull();
+    });
+
+    it('keeps earlier results, marked busy, while a longer query is answered', () => {
+      showResults([result()], 'train', 1);
+      useStore.getState().setIsSearching(true);
+      renderSearchResults();
+      expect(list().querySelectorAll('.search-result-item')).toHaveLength(1);
+      expect(list().querySelector('[aria-busy="true"]')).not.toBeNull();
+      expect(list().querySelector('.search-results-count')?.textContent).toBe('Searching…');
+    });
+
+    it('says a search failed and offers Retry', () => {
+      showResults([], 'train');
+      useStore.getState().setSearchFailed(true);
+      renderSearchResults();
+      expect(list().querySelector('[role="alert"]')?.textContent).toContain('Couldn’t search chats');
+      expect(list().querySelector('[role="alert"] button')?.textContent).toBe('Retry');
+    });
+
+    it('drops the results of a deleted chat', () => {
+      showResults([result({ conversation_id: 'gone' }), result({ conversation_id: 'kept' })], 'train', 12);
+      useStore.getState().setViewedSearchResult(1);
+      useStore.getState().removeSearchResults(['gone']);
+      const { searchResults, searchTotal, viewedSearchResultId } = useStore.getState();
+      expect(searchResults.map((r) => r.conversation_id)).toEqual(['kept']);
+      expect(searchTotal).toBe(11);
+      expect(viewedSearchResultId).toBeNull();
     });
 
     it('counts the results, singular and plural, from the server total', () => {

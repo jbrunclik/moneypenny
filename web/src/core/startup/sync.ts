@@ -47,7 +47,7 @@ function onCurrentConversationExternalUpdate(): void {
 function onPlannerDeleted(): void {
   // Planner was deleted in another tab
   if (useStore.getState().isPlannerView) {
-    toast.info('Planning session was deleted.');
+    toast.info('The planner chat was deleted.');
     leavePlannerView();
     pushEmptyHash();
   }
@@ -56,7 +56,7 @@ function onPlannerDeleted(): void {
 function onPlannerReset(): void {
   // Planner was reset in another tab
   if (useStore.getState().isPlannerView) {
-    toast.info('Planning session was reset. Reloading...');
+    toast.info('The planner chat was cleared. Reloading…');
     void navigateToPlanner();
   }
 }

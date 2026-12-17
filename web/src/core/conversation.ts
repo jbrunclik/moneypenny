@@ -268,7 +268,7 @@ export async function selectConversation(convId: string): Promise<void> {
   } catch (error) {
     log.error('Failed to load conversation', { error, conversationId: convId });
     hideConversationLoader();
-    toast.error('Failed to load conversation.', {
+    toast.error('Couldn’t load the chat.', {
       action: { label: 'Retry', onClick: () => void selectConversation(convId) },
     });
   } finally {
@@ -429,7 +429,7 @@ export async function reloadCurrentConversation(conversationId: string): Promise
     }
   } catch (error) {
     log.error('Failed to reload conversation', { error, conversationId });
-    toast.error('Failed to reload conversation.');
+    toast.error('Couldn’t reload the chat.');
   }
 }
 

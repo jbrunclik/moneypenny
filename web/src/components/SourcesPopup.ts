@@ -1,8 +1,7 @@
 import type { Source } from '../types/api';
 import { createElement } from '../utils/dom';
-import { SOURCES_ICON } from '../utils/icons';
 import { safeHttpUrl } from '../utils/linkify';
-import { createPopup, type PopupInstance } from './InfoPopup';
+import { openDialog } from './Dialog';
 
 /**
  * One source row: a link only for an http(s) URL - a javascript: or data:
@@ -11,51 +10,23 @@ import { createPopup, type PopupInstance } from './InfoPopup';
 function sourceItem(source: Source, index: number): HTMLElement {
   const href = safeHttpUrl(source.url);
   const inner = [
-    createElement('span', { class: 'source-number' }, [String(index + 1)]),
-    createElement('span', { class: 'source-title' }, [source.title]),
-    createElement('span', { class: 'source-url' }, [href ? new URL(href).hostname : '']),
+    createElement('span', { class: 'detail-number' }, [String(index + 1)]),
+    createElement('span', { class: 'detail-text' }, [
+      createElement('span', { class: 'source-title' }, [source.title]),
+      !!href && createElement('span', { class: 'field-hint source-url' }, [new URL(href).hostname.replace(/^www\./, '')]),
+    ]),
   ];
   return href
     ? createElement('a', { href, target: '_blank', rel: 'noopener noreferrer', class: 'source-item' }, inner)
     : createElement('div', { class: 'source-item' }, inner);
 }
 
-/**
- * The sources list
- */
-function sourcesList(sources: Source[]): HTMLElement[] {
-  return [
-    createElement('div', { class: 'sources-header-badge' }, [
-      createElement('span', { class: 'sources-count' }, [String(sources.length)]),
-    ]),
-    createElement('div', { class: 'sources-list' }, sources.map(sourceItem)),
-  ];
-}
-
-// Create the sources popup instance
-const sourcesPopup: PopupInstance<Source[]> = createPopup<Source[]>(
-  {
-    id: 'sources-popup',
-    eventName: 'sources:open',
-    icon: SOURCES_ICON,
-    title: 'Sources',
-    styleClass: 'sources',
-  },
-  sourcesList
-);
-
-/**
- * Initialize sources popup event handlers
- */
-export function initSourcesPopup(): void {
-  sourcesPopup.init();
-}
-
-/**
- * Open sources popup with the given sources
- */
+/** The pages an answer was written from. */
 export function openSourcesPopup(sources: Source[]): void {
-  if (sources && sources.length > 0) {
-    sourcesPopup.open(sources);
-  }
+  if (sources.length === 0) return;
+  openDialog({
+    id: 'sources-popup',
+    title: 'Sources',
+    body: [createElement('div', { class: 'sources-list' }, sources.map(sourceItem))],
+  });
 }

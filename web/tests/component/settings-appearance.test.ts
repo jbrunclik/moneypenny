@@ -1,6 +1,6 @@
 /**
- * Appearance & Language settings tab: the color scheme options (selected
- * one marked, a click applies and saves a new scheme), the sidebar-preview
+ * Settings, Appearance: the theme samples (the stored one pressed, a click
+ * applies and saves a new one), the sidebar-preview
  * and swipe-to-delete toggles (stored per device, sidebar re-rendered) and
  * the primary language (saved immediately, restored on failure).
  */
@@ -31,21 +31,14 @@ vi.mock('@/api/settings', () => ({ settings: settingsApi }));
 vi.mock('@/components/Toast', () => ({ toast: toastMock }));
 vi.mock('@/components/Sidebar', () => ({ renderConversationsList }));
 
-import {
-  bindColorSchemeOptions,
-  handleAppearanceChange,
-  renderAppearanceSection,
-} from '@/components/settings/appearance';
+import { renderAppearanceSection } from '@/components/settings/appearance';
 import { useStore } from '@/state/store';
 
-function mount(): HTMLElement {
-  const popup = document.createElement('div');
-  popup.id = 'popup';
-  popup.append(renderAppearanceSection());
-  document.body.replaceChildren(popup);
-  bindColorSchemeOptions(popup);
-  return popup;
+function mount(): void {
+  document.body.replaceChildren(...renderAppearanceSection());
 }
+
+const change = (el: HTMLElement): boolean => el.dispatchEvent(new Event('change', { bubbles: true }));
 
 function q<T extends HTMLElement>(selector: string): T {
   const el = document.querySelector<T>(selector);
@@ -54,7 +47,7 @@ function q<T extends HTMLElement>(selector: string): T {
 }
 
 const selectedScheme = () =>
-  Array.from(document.querySelectorAll<HTMLElement>('.settings-color-scheme-option.selected')).map(
+  Array.from(document.querySelectorAll<HTMLElement>('.theme-sample[aria-pressed="true"]')).map(
     (o) => o.dataset.colorScheme
   );
 
@@ -102,7 +95,7 @@ describe('device toggles', () => {
     mount();
     const box = q<HTMLInputElement>('#sidebar-previews-enabled');
     box.checked = false;
-    handleAppearanceChange(box);
+    change(box);
     expect(prefs.setSidebarPreviewsEnabled).toHaveBeenCalledWith(false);
     expect(renderConversationsList).toHaveBeenCalledTimes(1);
   });
@@ -111,9 +104,9 @@ describe('device toggles', () => {
     mount();
     const box = q<HTMLInputElement>('#swipe-quick-delete');
     box.checked = true;
-    handleAppearanceChange(box);
+    change(box);
     box.checked = false;
-    handleAppearanceChange(box);
+    change(box);
     expect(prefs.setSwipeQuickAction.mock.calls).toEqual([['delete'], ['archive']]);
     expect(renderConversationsList).toHaveBeenCalledTimes(2);
   });
@@ -126,22 +119,16 @@ describe('primary language', () => {
     expect(q<HTMLSelectElement>('#preferred-language').value).toBe('German');
   });
 
-  it('saves a new language and names it in the toast', async () => {
+  it('saves a new language, and going back to automatic', async () => {
     mount();
     const select = q<HTMLSelectElement>('#preferred-language');
     select.value = 'Czech';
-    handleAppearanceChange(select);
-    await vi.waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('Primary language set to Čeština'));
-    expect(settingsApi.update).toHaveBeenCalledWith({ preferred_language: 'Czech' });
-  });
-
-  it('confirms going back to auto', async () => {
-    useStore.getState().setUserSettings({ preferred_language: 'English' } as UserSettings);
-    mount();
-    const select = q<HTMLSelectElement>('#preferred-language');
+    change(select);
+    await vi.waitFor(() => expect(useStore.getState().userSettings?.preferred_language).toBe('Czech'));
     select.value = '';
-    handleAppearanceChange(select);
-    await vi.waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('Language set to auto'));
+    change(select);
+    await vi.waitFor(() => expect(useStore.getState().userSettings?.preferred_language).toBe(''));
+    expect(settingsApi.update.mock.calls).toEqual([[{ preferred_language: 'Czech' }], [{ preferred_language: '' }]]);
   });
 
   it('restores the previous language when saving fails', async () => {
@@ -150,8 +137,8 @@ describe('primary language', () => {
     mount();
     const select = q<HTMLSelectElement>('#preferred-language');
     select.value = 'Polish';
-    handleAppearanceChange(select);
-    await vi.waitFor(() => expect(toastMock.error).toHaveBeenCalledWith('Failed to update language.'));
+    change(select);
+    await vi.waitFor(() => expect(toastMock.error).toHaveBeenCalledWith('Couldn’t save the language. Try again.'));
     expect(select.value).toBe('English');
   });
 });
@@ -159,12 +146,12 @@ describe('primary language', () => {
 describe('text size', () => {
   it('marks the stored size and saves a newly picked one', () => {
     prefs.getTextSize.mockReturnValue('default');
-    const section = renderAppearanceSection();
-    const select = section.querySelector<HTMLSelectElement>('#text-size')!;
+    mount();
+    const select = q<HTMLSelectElement>('#text-size');
     expect(select.value).toBe('default');
 
     select.value = 'larger';
-    handleAppearanceChange(select);
+    change(select);
 
     expect(prefs.setTextSize).toHaveBeenCalledWith('larger');
   });

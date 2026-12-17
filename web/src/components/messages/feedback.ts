@@ -57,14 +57,14 @@ async function save(button: HTMLButtonElement, convId: string, messageId: string
       const stored = await feedbackApi.give(messageId, next.reason, next.note ?? undefined);
       useStore.getState().updateMessage(convId, messageId, { feedback: stored });
       paint(button, stored);
-      toast.success('Thanks - noted.');
+      toast.success('Thanks, noted.');
     } else {
       await feedbackApi.clear(messageId);
       useStore.getState().updateMessage(convId, messageId, { feedback: null });
       paint(button, null);
     }
   } catch {
-    toast.error("Couldn't save your feedback - try again.");
+    toast.error('Couldn’t save your feedback. Try again.');
   }
 }
 

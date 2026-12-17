@@ -12,6 +12,8 @@ export interface ArchiveData {
   archivedConversations: Conversation[];
   archivedPagination: ConversationsPaginationState;
   isArchiveView: boolean;
+  /** The list could not be loaded: an empty one would be a lie */
+  archiveLoadFailed: boolean;
 }
 
 export interface ArchiveSlice extends ArchiveData {
@@ -21,6 +23,7 @@ export interface ArchiveSlice extends ArchiveData {
   addArchivedConversation: (conversation: Conversation) => void;
   updateArchivedConversation: (id: string, updates: Partial<Conversation>) => void;
   setIsArchiveView: (active: boolean) => void;
+  setArchiveLoadFailed: (failed: boolean) => void;
   setLoadingMoreArchived: (loading: boolean) => void;
 }
 
@@ -30,6 +33,7 @@ export function initialArchiveData(): ArchiveData {
     archivedConversations: [],
     archivedPagination: emptyConversationsPagination(),
     isArchiveView: false,
+    archiveLoadFailed: false,
   };
 }
 
@@ -39,6 +43,7 @@ export const createArchiveSlice: AppSlice<ArchiveSlice> = (set) => ({
   setArchivedConversations: (conversations, pagination) =>
     set({
       archivedConversations: conversations,
+      archiveLoadFailed: false,
       archivedPagination: toConversationsPaginationState(pagination),
     }),
   appendArchivedConversations: (newConversations, pagination) =>
@@ -73,6 +78,7 @@ export const createArchiveSlice: AppSlice<ArchiveSlice> = (set) => ({
       ),
     })),
   setIsArchiveView: (isArchiveView) => set({ isArchiveView }),
+  setArchiveLoadFailed: (archiveLoadFailed) => set({ archiveLoadFailed }),
   setLoadingMoreArchived: (loading) =>
     set((state) => ({
       archivedPagination: {

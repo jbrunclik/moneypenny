@@ -1,137 +1,94 @@
-import { CHECK_ICON, WARNING_ICON, ACTIVITY_ICON } from '../../utils/icons';
 import { rouvy } from '../../api/integrations';
+import { useStore } from '../../state/store';
 import type { RouvyStatus } from '../../types/api';
 import { toast } from '../Toast';
-import { createElement } from '../../utils/dom';
-import { useStore } from '../../state/store';
-import { helper, log, rerenderField, settingsField, statusLine, textButton } from './shared';
+import { confirmDisconnect, log, rerenderService, rowButton, serviceRow, signInForm } from './shared';
 
-const LABEL = 'Rouvy';
+// UI-local (F2): the sign-in form is open
+let signingIn = false;
 
-/** The connection status (store: settings slice). */
-const rouvyStatus = () => useStore.getState().integrationStatuses.rouvy;
-const setRouvy = (status: RouvyStatus): void => useStore.getState().setIntegrationStatus('rouvy', status);
-
-/**
- * The Rouvy section (no MFA — Rouvy's login flow has none)
- */
-function rouvyBody(status: RouvyStatus | null): HTMLElement[] {
-  if (status === null) {
-    return [createElement('div', { class: 'settings-rouvy-loading' }, ['Loading Rouvy status...'])];
-  }
-
-  if (status.connected && status.needs_reconnect) {
-    return [
-      createElement('div', { class: 'settings-rouvy-needs-reconnect' }, [
-        statusLine('rouvy', 'warning', WARNING_ICON, 'Rouvy session expired'),
-        helper('Your Rouvy session has expired. Please reconnect with your credentials.'),
-        createElement('div', { class: 'settings-rouvy-actions' }, [
-          textButton('btn btn-primary btn-sm settings-rouvy-show-login', 'Reconnect'),
-          textButton('btn btn-secondary btn-sm settings-rouvy-disconnect', 'Disconnect'),
-        ]),
-      ]),
-    ];
-  }
-
-  if (status.connected) {
-    return [
-      createElement('div', { class: 'settings-rouvy-connected' }, [
-        statusLine('rouvy', 'connected', CHECK_ICON, 'Connected'),
-        textButton('btn btn-secondary btn-sm settings-rouvy-disconnect', 'Disconnect'),
-      ]),
-    ];
-  }
-
-  return [
-    createElement('div', { class: 'settings-rouvy-disconnected' }, [
-      helper('Connect your Rouvy account so the coach can upload workouts directly.'),
-      createElement('div', { class: 'settings-rouvy-login-form' }, [
-        createElement('input', { type: 'email', class: 'settings-input settings-rouvy-email', placeholder: 'Rouvy email', autocomplete: 'email' }),
-        createElement('input', {
-          type: 'password',
-          class: 'settings-input settings-rouvy-password',
-          placeholder: 'Rouvy password',
-          autocomplete: 'current-password',
-        }),
-        helper('Your password is stored encrypted so the session can be refreshed automatically.', true),
-        textButton('btn btn-primary settings-rouvy-connect', 'Connect Rouvy'),
-      ]),
-    ]),
-  ];
+/** Adopt a freshly fetched status (store: settings slice) and close the sign-in. */
+export function resetRouvyState(status: RouvyStatus | null): void {
+  useStore.getState().setIntegrationStatus('rouvy', status);
+  signingIn = false;
 }
 
-/** The whole Rouvy field (label + status body). */
-export function renderRouvyField(): HTMLElement {
-  return settingsField('rouvy', ACTIVITY_ICON, LABEL, rouvyBody(rouvyStatus()));
+function show(): void {
+  rerenderService('rouvy', renderRouvyRow());
 }
 
-/**
- * Update Rouvy section in the popup
- */
-function updateRouvySection(): void {
-  rerenderField('rouvy', ACTIVITY_ICON, LABEL, rouvyBody(rouvyStatus()));
+function toggleSignIn(open: boolean): void {
+  signingIn = open;
+  show();
+  if (open) document.getElementById('rouvy-email')?.focus();
 }
 
-/**
- * Handle Rouvy connect button click - headless login on the backend.
- */
-async function handleRouvyConnect(): Promise<void> {
-  const emailInput = document.querySelector<HTMLInputElement>('.settings-rouvy-email');
-  const passwordInput = document.querySelector<HTMLInputElement>('.settings-rouvy-password');
-  const email = emailInput?.value.trim() ?? '';
-  const password = passwordInput?.value ?? '';
-  if (!email || !password) {
-    toast.error('Enter your Rouvy email and password');
-    return;
-  }
+/** Sign in (ROUVY has no code step). */
+function credentialsForm(): HTMLFormElement {
+  return signInForm({
+    className: 'rouvy-sign-in',
+    fields: [
+      { id: 'rouvy-email', label: 'ROUVY email', type: 'email', autocomplete: 'email' },
+      { id: 'rouvy-password', label: 'ROUVY password', type: 'password', autocomplete: 'current-password' },
+    ],
+    note: 'Your password is stored encrypted, so the connection can renew itself.',
+    submitLabel: 'Connect ROUVY',
+    busyLabel: 'Connecting…',
+    missing: 'Enter both your email and your password.',
+    failed: 'Couldn’t connect to ROUVY. Check your email and password.',
+    onSubmit: async ([email = '', password = '']) => {
+      await rouvy.connect(email, password);
+      resetRouvyState({ connected: true, connected_at: new Date().toISOString(), needs_reconnect: false });
+      show();
+      toast.success('ROUVY connected');
+      log.info('Rouvy connected');
+    },
+    onCancel: () => toggleSignIn(false),
+  });
+}
 
-  const submitBtn = document.querySelector<HTMLButtonElement>('.settings-rouvy-connect');
-  if (submitBtn) submitBtn.disabled = true;
-
+async function disconnect(): Promise<void> {
+  if (!(await confirmDisconnect('ROUVY'))) return;
   try {
-    log.debug('Connecting to Rouvy');
-    await rouvy.connect(email, password);
-    setRouvy({ connected: true, connected_at: new Date().toISOString(), needs_reconnect: false });
-    updateRouvySection();
-    toast.success('Rouvy connected');
-    log.info('Rouvy connected');
-  } catch (error) {
-    log.error('Failed to connect Rouvy', { error });
-    toast.error(error instanceof Error ? error.message : 'Failed to connect Rouvy');
-    if (submitBtn) submitBtn.disabled = false;
-  }
-}
-
-/**
- * Handle Rouvy disconnect button click.
- */
-async function handleRouvyDisconnect(): Promise<void> {
-  try {
-    log.debug('Disconnecting Rouvy');
     await rouvy.disconnect();
-    setRouvy({ connected: false, connected_at: null, needs_reconnect: false });
-    updateRouvySection();
-    toast.success('Rouvy disconnected');
+    resetRouvyState({ connected: false, connected_at: null, needs_reconnect: false });
+    show();
+    toast.success('ROUVY disconnected');
     log.info('Rouvy disconnected');
   } catch (error) {
     log.error('Failed to disconnect Rouvy', { error });
-    toast.error('Failed to disconnect Rouvy');
+    toast.error('Couldn’t disconnect ROUVY. Try again.');
   }
 }
 
-/** Delegated click handling for the Rouvy field's buttons. */
-export function handleRouvyClick(target: HTMLElement): void {
-  if (target.classList.contains('settings-rouvy-connect')) {
-    void handleRouvyConnect();
+export function renderRouvyRow(): HTMLElement {
+  const status = useStore.getState().integrationStatuses.rouvy;
+  const row = { id: 'rouvy', name: 'ROUVY' };
+  if (status === null) {
+    return serviceRow({ ...row, state: 'unknown', status: 'Couldn’t check the connection.' });
   }
-
-  // Show login form (reconnect)
-  if (target.classList.contains('settings-rouvy-show-login')) {
-    setRouvy({ connected: false, connected_at: null, needs_reconnect: false });
-    updateRouvySection();
+  const expired = status.connected && status.needs_reconnect;
+  const disconnectButton = rowButton('rouvy-disconnect', 'Disconnect', () => void disconnect());
+  if (status.connected && !expired) {
+    return serviceRow({
+      ...row,
+      state: 'connected',
+      status: 'Connected',
+      detail: 'Indoor training sessions',
+      actions: [disconnectButton],
+    });
   }
-
-  if (target.classList.contains('settings-rouvy-disconnect')) {
-    void handleRouvyDisconnect();
-  }
+  return serviceRow({
+    ...row,
+    state: expired ? 'attention' : 'off',
+    status: expired ? 'Sign in again to send workouts.' : 'Not connected',
+    detail: 'Indoor training sessions',
+    actions: signingIn
+      ? []
+      : [
+          rowButton('rouvy-connect', expired ? 'Reconnect ROUVY' : 'Connect', () => toggleSignIn(true), 'primary'),
+          ...(expired ? [disconnectButton] : []),
+        ],
+    body: signingIn ? credentialsForm() : null,
+  });
 }

@@ -612,6 +612,34 @@ class TestCostOperations:
         now = datetime.now()
         assert any(h["year"] == now.year and h["month"] == now.month for h in history)
 
+    def test_get_user_daily_costs(
+        self,
+        test_database: Database,
+        test_user: User,
+        test_conversation: Conversation,
+    ) -> None:
+        """A month's days, newest first, each in local time; other months stay out."""
+        for at, cost in (
+            ("2026-06-30T12:00:00.000000+00:00", 1.0),  # the month before
+            ("2026-06-30T22:30:00.000000+00:00", 0.1),  # already 1 July in APP_TIMEZONE
+            ("2026-07-01T10:00:00.000000+00:00", 0.2),
+            ("2026-07-15T10:00:00.000000+00:00", 0.4),
+        ):
+            msg = test_database.add_message(test_conversation.id, "assistant", "R")
+            test_database.save_message_cost(
+                msg.id, test_conversation.id, test_user.id, "gemini-3-flash-preview", 1, 1, cost
+            )
+            with test_database._pool.get_connection() as conn:
+                conn.execute(
+                    "UPDATE message_costs SET created_at = ? WHERE message_id = ?", (at, msg.id)
+                )
+                conn.commit()
+
+        days = test_database.get_user_daily_costs(test_user.id, 2026, 7)
+
+        assert [d["date"] for d in days] == ["2026-07-15", "2026-07-01"]
+        assert [d["total_usd"] for d in days] == [pytest.approx(0.4), pytest.approx(0.3)]
+
     def test_delete_conversation_preserves_costs(
         self,
         test_database: Database,

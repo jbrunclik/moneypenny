@@ -28,7 +28,8 @@ async function openAdmin(page: Page): Promise<void> {
   if (await menuButton.isVisible()) await menuButton.click();
   await page.click('#user-menu-btn');
   await page.click('#admin-btn');
-  await expect(page.locator('.admin-page .device-check-section')).toBeVisible();
+  await expect(page.locator('#admin-tools .device-check-fold')).toBeVisible();
+  await page.click('.device-check-fold > summary');
 }
 
 for (const [name, viewport] of [
@@ -46,7 +47,7 @@ for (const [name, viewport] of [
       await openAdmin(page);
       await expect(page.locator('.device-check-history')).toContainText('No runs yet');
       await page.click('.device-check-run-btn');
-      await expect(page.locator('.admin-page')).toHaveCount(0);
+      await expect(page.locator('#admin-tools')).toHaveCount(0);
 
       const card = page.locator('.device-check-card');
       await expect(card.locator('.device-check-close')).toBeVisible({ timeout: 25000 });
@@ -70,9 +71,10 @@ for (const [name, viewport] of [
       const archived = await page.request.get('/api/conversations/archived');
       expect(((await archived.json()) as { conversations: unknown[] }).conversations).toEqual([]);
 
-      // Close returns to the admin page, which lists the run
+      // Close returns to the admin tools, which lists the run
       await card.locator('.device-check-close').click();
-      const run = page.locator('.admin-page .device-check-run');
+      await page.click('.device-check-fold > summary');
+      const run = page.locator('#admin-tools .device-check-run');
       await expect(run).toHaveCount(1);
       await expect(run.locator('summary')).toContainText(/\[kb\d+\]/);
       await expect(run.locator('summary')).toContainText('3/3 passed, 5 skipped');

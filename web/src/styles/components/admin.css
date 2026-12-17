@@ -1,155 +1,97 @@
 /* ============================================
-   Admin page and spend warning banner (S12)
+   Admin tools and spend warning banner (S12)
    ============================================ */
 
-.admin-page {
-    position: fixed;
-    inset: 0;
-    z-index: var(--z-modal);
-    display: flex;
-    flex-direction: column;
-    background: var(--bg-primary);
-    color: var(--text-primary);
-}
-
-.admin-header {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    /* The safe area is added on top (border-box): inside the height it left
-       the bar ~0px tall on a notched phone, under the status bar */
-    height: calc(var(--header-height) + env(safe-area-inset-top, 0px));
-    flex-shrink: 0;
-    padding: 0 var(--space-3);
-    padding-top: env(safe-area-inset-top, 0px);
-    border-bottom: 1px solid var(--border);
-    background: var(--glass-bg-header);
-}
-
-.admin-header h1 {
-    flex: 1;
-    margin: 0;
-    font-family: var(--font-family-display);
-    font-size: var(--font-size-xl);
-}
-
-.admin-back,
-.admin-refresh {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 40px;
-    height: 40px;
-    border: none;
-    border-radius: var(--radius-md);
-    background: transparent;
-    color: var(--text-secondary);
-    cursor: pointer;
-}
-
-.admin-back:hover,
-.admin-refresh:hover {
-    background: var(--bg-hover);
-    color: var(--text-primary);
-}
-
-.admin-back svg,
-.admin-refresh svg {
-    width: 20px;
-    height: 20px;
-}
-
-.admin-body {
-    flex: 1;
-    overflow-y: auto;
-    padding: var(--space-4);
-    padding-bottom: calc(var(--space-8) + env(safe-area-inset-bottom));
-}
-
-.admin-body > * {
-    max-width: min(var(--message-max-width), 100%);
-    margin-left: auto;
-    margin-right: auto;
-}
-
 .admin-section {
-    padding: var(--space-4) 0;
-    border-bottom: 1px solid var(--border-light);
-}
-
-.admin-section h2 {
-    margin: 0 0 var(--space-3);
-    font-size: var(--font-size-md);
-}
-
-.admin-section h3 {
-    margin: var(--space-4) 0 var(--space-2);
-    font-size: var(--font-size-sm);
-    color: var(--text-secondary);
-}
-
-.admin-stats {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-    gap: var(--space-2);
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
 }
 
-.admin-stat {
+.dialog-stack .info-popup-body > .admin-section {
+    margin: 0;
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--border-light);
+}
+
+/* A section's folds sit closer than its blocks */
+.admin-fold + .admin-fold {
+    border-top: 1px solid var(--border-light);
+}
+
+.admin-section h5 {
+    margin: var(--space-3) 0 var(--space-1);
+    color: var(--text-secondary);
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+}
+
+.admin-updated {
     display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    padding: var(--space-3);
-    border-radius: var(--radius-md);
-    background: var(--bg-secondary);
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
 }
 
-.admin-stat span {
-    font-size: var(--font-size-xs);
-    color: var(--text-muted);
-}
-
-.admin-stat strong {
-    font-size: var(--font-size-xl);
-}
-
-.admin-stat-warn strong,
-.admin-over-threshold td {
-    color: var(--warning-text);
-}
-
-.admin-table {
-    width: 100%;
-    margin-top: var(--space-3);
-    border-collapse: collapse;
+/* The last 30 days. The slider lies over the bars, invisible: the bar it is
+   on and the readout show where it is. */
+.spend-readout {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
     font-size: var(--font-size-sm);
 }
 
-.admin-table th,
-.admin-table td {
-    padding: var(--space-1-5) var(--space-2);
-    text-align: left;
-    border-bottom: 1px solid var(--border-light);
+.spend-amount {
+    font-variant-numeric: tabular-nums;
 }
 
-.admin-table th {
-    color: var(--text-muted);
-    font-weight: 500;
-}
-
-.admin-chart {
-    display: block;
-    width: 100%;
-    height: 80px;
-    /* A baseline, so days without spend still read as a timeline */
+.spend-plot {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 96px;
+    margin-top: var(--space-3);
     border-bottom: 1px solid var(--border);
+    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
 }
 
-.admin-chart rect {
-    fill: var(--accent);
+.spend-plot:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
 }
 
-.admin-chart rect:hover {
-    fill: var(--accent-hover);
+.spend-bar {
+    flex: 1;
+    min-height: 1px;
+    border-radius: 3px 3px 0 0;
+    background: var(--accent);
+    opacity: 0.45;
+}
+
+.spend-bar-current {
+    opacity: 1;
+}
+
+.spend-input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+    touch-action: pan-y;
+}
+
+.spend-axis {
+    display: flex;
+    justify-content: space-between;
+    margin-top: var(--space-1);
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
 }
 
 .admin-columns {
@@ -211,30 +153,6 @@
     border-radius: var(--radius-sm);
 }
 
-.admin-facts {
-    display: grid;
-    grid-template-columns: max-content 1fr;
-    gap: var(--space-1-5) var(--space-4);
-    margin: 0;
-    font-size: var(--font-size-sm);
-}
-
-.admin-facts dt {
-    color: var(--text-muted);
-}
-
-.admin-facts dd {
-    margin: 0;
-    overflow-wrap: anywhere;
-}
-
-.admin-note,
-.admin-loading {
-    font-size: var(--font-size-xs);
-    color: var(--text-muted);
-}
-
-.admin-error,
 .admin-search-degraded {
     padding: var(--space-2) var(--space-3);
     border-radius: var(--radius-md);
@@ -248,14 +166,14 @@
     margin-top: var(--space-2);
 }
 
-.admin-layout-build h3 {
+.admin-layout-build h5 {
     display: flex;
     align-items: center;
     gap: var(--space-2);
     font-variant-numeric: tabular-nums;
 }
 
-.admin-layout-build h3 > span:first-child {
+.admin-layout-build h5 > span:first-child {
     overflow-wrap: anywhere;
 }
 
@@ -345,22 +263,4 @@
 .admin-shares li:last-child,
 .admin-failures li:last-child {
     border-bottom: none;
-}
-
-/* Model provider switch: one pill per provider, the active one primary */
-.model-provider-options {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    margin-top: var(--space-3);
-}
-
-.model-provider-missing {
-    margin-left: var(--space-1-5);
-    font-size: var(--font-size-xs);
-    opacity: 0.8;
-}
-
-.model-provider-status:not(:empty) {
-    margin-top: var(--space-3);
 }

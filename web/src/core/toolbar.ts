@@ -176,7 +176,7 @@ export function initToolbarButtons(): void {
         logger.error('Failed to persist anonymous mode', { error });
         useStore.getState().setAnonymousMode(convId, currentState);
         updateAnonymousButtonState(anonymousBtn, currentState);
-        toast.error('Failed to update anonymous mode. Please try again.');
+        toast.error('Couldn’t change anonymous mode. Try again.');
       });
     });
   }

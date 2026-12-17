@@ -2,7 +2,7 @@ import { createElement, getElementById, clearElement } from '../utils/dom';
 import { formatRelativeTime, groupForDate } from '../utils/relative-time';
 import { createUserAvatarElement } from '../utils/avatar';
 import { isProjectsFolded, isSidebarPreviewsEnabled, getSwipeQuickAction, setProjectsFolded } from '../utils/preferences';
-import { ACTIVITY_ICON, ARCHIVE_ICON, CHECK_ICON, CHEVRON_DOWN_ICON, CHEVRON_RIGHT_ICON, CLOCK_ICON, COST_ICON, DATABASE_ICON, DELETE_ICON, FOLDER_ICON, LANGUAGE_ICON, LOGOUT_ICON, MORE_ICON, PLANNER_ICON, PLUS_ICON, ROBOT_ICON, SETTINGS_ICON, SPARKLES_ICON, SPORTS_ICON, UNARCHIVE_ICON, createIconButton, createIconElement, iconNodes, type IconHtml } from '../utils/icons';
+import { ACTIVITY_ICON, ARCHIVE_ICON, CHECK_ICON, CHEVRON_DOWN_ICON, CLOCK_ICON, COST_ICON, DATABASE_ICON, DELETE_ICON, FOLDER_ICON, LANGUAGE_ICON, LOGOUT_ICON, MORE_ICON, PLANNER_ICON, PLUS_ICON, ROBOT_ICON, SETTINGS_ICON, SPARKLES_ICON, SPORTS_ICON, UNARCHIVE_ICON, createIconButton, createIconElement, iconNodes, type IconHtml } from '../utils/icons';
 import { useStore } from '../state/store';
 import { cachedNavShown } from '../state/list-cache';
 import { isTempConversation } from '../utils/conversation-id';
@@ -24,7 +24,10 @@ import {
   CONVERSATIONS_MIN_PAGE_SIZE,
   VIEWPORT_BUFFER_MULTIPLIER,
   SIDEBAR_TIME_REFRESH_INTERVAL_MS,
+  MOBILE_BREAKPOINT_PX,
 } from '../config';
+import { folderHead, listNotice } from './FolderView';
+import { createLoadingLine } from './PageParts';
 
 const log = createLogger('sidebar');
 
@@ -328,10 +331,7 @@ export function renderConversationsList(): void {
     container.replaceChildren(
       ...placesNav(),
       ...projectGroup(conversations),
-      el('div', { class: 'conversations-empty' }, [
-        el('p', {}, ['No conversations yet']),
-        el('p', { class: 'text-muted' }, ['Your chats will appear here']),
-      ])
+      listNotice('No chats yet', 'Your chats will appear here.')
     );
     return;
   }
@@ -640,6 +640,11 @@ export function toggleSidebar(): void {
   updateSidebarVisibility();
 }
 
+/** Open the sidebar where it is a drawer (mobile) */
+export function openSidebar(): void {
+  if (window.innerWidth <= MOBILE_BREAKPOINT_PX && !useStore.getState().isSidebarOpen) toggleSidebar();
+}
+
 /**
  * Close sidebar (mobile)
  */
@@ -692,6 +697,9 @@ export async function loadArchivedConversations(): Promise<void> {
     renderConversationsList();
   } catch (error) {
     log.error('Failed to load archived conversations', { error });
+    if (generation !== archiveLoadGeneration) return;
+    useStore.getState().setArchiveLoadFailed(true);
+    renderConversationsList();
   }
 }
 
@@ -717,26 +725,16 @@ function renderArchiveEntry(): void {
 function renderArchiveView(container: HTMLDivElement): void {
   // Clear archive entry when showing full archive view
   renderArchiveEntry();
-  const { archivedConversations, archivedPagination } = useStore.getState();
+  const { archivedConversations, archivedPagination, archiveLoadFailed } = useStore.getState();
+  const header = folderHead({ title: 'Archive', count: archivedPagination.totalCount, backAttribute: 'data-archive-back' });
 
-  // Header with back button
-  const header = el('div', { class: 'archive-view-header' }, [
-    el('button', { class: 'archive-back-btn', 'data-archive-back': '', 'aria-label': 'Back to conversations' }, [
-      createIconElement('archive-back-icon', CHEVRON_RIGHT_ICON),
-    ]),
-    el('span', { class: 'archive-view-title' }, ['Archive']),
-    el('span', { class: 'archive-count' }, [String(archivedPagination.totalCount)]),
-  ]);
-
-  // Loading state
-  if (archivedConversations.length === 0 && archivedPagination.isLoadingMore) {
-    container.replaceChildren(header, el('div', { class: 'conversations-loading' }, [el('div', { class: 'loading-spinner' })]));
-    return;
-  }
-
-  // Empty state
   if (archivedConversations.length === 0) {
-    container.replaceChildren(header, el('div', { class: 'conversations-empty' }, [el('p', {}, ['No archived conversations'])]));
+    const notice = archivedPagination.isLoadingMore
+      ? createLoadingLine('Loading the archive…')
+      : archiveLoadFailed
+        ? listNotice('Couldn’t load the archive', 'Check your connection and try again.', () => void loadArchivedConversations())
+        : listNotice('No archived chats', 'Archived chats leave the list but stay searchable.');
+    container.replaceChildren(header, notice);
     return;
   }
 

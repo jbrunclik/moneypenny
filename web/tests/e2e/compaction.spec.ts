@@ -59,7 +59,7 @@ test.describe('Conversation compaction indicator', () => {
     await chip.click();
     const popup = page.locator('#compaction-popup');
     await expect(popup).toBeVisible();
-    await expect(popup).toContainText(`${SUMMARIZED} of ${TOTAL_MESSAGES} messages`);
+    await expect(popup).toContainText(`${SUMMARIZED} of ${TOTAL_MESSAGES}`);
     await expect(popup.locator('.compaction-summary strong')).toHaveText('trip to Lisbon');
     await page.keyboard.press('Escape');
     await expect(popup).toBeHidden();

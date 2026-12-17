@@ -57,7 +57,7 @@ function deletedProjects(projects: Project[], restore: LibraryActions['restorePr
             else section.remove();
             toast.success('Project restored with its memories and documents.');
           })
-          .catch(() => toast.error('Could not restore this project. Try again.'));
+          .catch(() => toast.error('Couldn’t restore this project. Try again.'));
       })
     );
     const list = deletedRows('Recently deleted projects', rows, open);

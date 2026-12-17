@@ -70,7 +70,7 @@ function removeDeleted(state: SyncState, store: AppState, id: string): void {
   state.cancelRecovery(id);
 
   if (store.currentConversation?.id === id) {
-    state.notify.warning('This conversation was deleted.');
+    state.notify.warning('This chat was deleted.');
     state.callbacks.onCurrentConversationDeleted();
   }
 

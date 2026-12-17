@@ -1,85 +1,37 @@
+import { costs } from '../api/costs';
 import type { GeneratedImage } from '../types/api';
 import { createElement } from '../utils/dom';
-import { SPARKLES_ICON } from '../utils/icons';
-import { createPopup, type PopupInstance } from './InfoPopup';
-import { costs } from '../api/costs';
 import { createLogger } from '../utils/logger';
+import { openDialog } from './Dialog';
+import { detailRows } from './PageParts';
 
 const log = createLogger('imagegen');
 
-/**
- * The generated images' prompts, then their cost (filled in once fetched)
- */
-function imageGenInfo(images: GeneratedImage[]): HTMLElement[] {
-  return [
-    createElement(
-      'div',
-      { class: 'imagegen-list' },
-      images.map((img, index) =>
-        createElement('div', { class: 'imagegen-item' }, [
-          createElement('span', { class: 'imagegen-number' }, [String(index + 1)]),
-          createElement('span', { class: 'imagegen-prompt' }, [img.prompt]),
-        ])
-      )
-    ),
-    createElement('div', { id: 'imagegen-cost-placeholder', class: 'imagegen-cost-loading' }, ['Loading cost...']),
-  ];
-}
-
-// Create the image generation popup instance
-const imageGenPopup: PopupInstance<GeneratedImage[]> = createPopup<GeneratedImage[]>(
-  {
-    id: 'imagegen-popup',
-    eventName: 'imagegen:open',
-    icon: SPARKLES_ICON,
-    title: 'Image Generation',
-    styleClass: 'imagegen',
-  },
-  imageGenInfo
-);
-
-/** Replace the cost placeholder with the message's image generation cost, or drop it. */
-async function fillImageGenCost(costPlaceholder: HTMLElement, messageId: string): Promise<void> {
+/** The cost of the message's images under the prompts, when there is one. */
+async function addImageGenCost(prompts: HTMLElement, messageId: string): Promise<void> {
   try {
-    const costData = await costs.getMessageCost(messageId);
-    // Show image generation cost if available, otherwise show nothing
-    if (costData.image_generation_cost_formatted) {
-      costPlaceholder.replaceWith(
-        createElement('div', { class: 'imagegen-cost' }, [
-          createElement('div', { class: 'imagegen-label' }, ['Image generation cost:']),
-          createElement('div', { class: 'imagegen-cost-value' }, [costData.image_generation_cost_formatted]),
-        ])
-      );
-    } else {
-      costPlaceholder.remove();
-    }
+    const { image_generation_cost_formatted: cost } = await costs.getMessageCost(messageId);
+    if (cost) prompts.after(detailRows([['Cost', cost]]));
   } catch (error) {
-    // Silently fail - cost display is optional
+    // The prompts are what was asked for: say nothing about a missing cost
     log.warn('Failed to fetch message cost for image gen popup', { error });
-    costPlaceholder.remove();
   }
 }
 
-/**
- * Initialize image generation popup event handlers
- */
-export function initImageGenPopup(): void {
-  imageGenPopup.init();
-
-  // Listen for popup open to fetch and display cost
-  const showImageGenCost = async (e: Event): Promise<void> => {
-    const event = e as CustomEvent<GeneratedImage[]>;
-    const messageId = event.detail?.[0]?.message_id;
-    const costPlaceholder = document.getElementById('imagegen-cost-placeholder');
-    if (!costPlaceholder) return;
-    if (messageId) {
-      await fillImageGenCost(costPlaceholder, messageId);
-    } else {
-      // Remove placeholder if no message_id
-      costPlaceholder.remove();
-    }
-  };
-  window.addEventListener('imagegen:open', (e: Event) => {
-    void showImageGenCost(e);
+/** What the pictures of a message were drawn from, and what they cost. */
+export async function openImageGenPopup(images: GeneratedImage[], messageId: string): Promise<void> {
+  const prompts = images.map((img, index) =>
+    createElement('li', {}, [
+      images.length > 1 && createElement('span', { class: 'detail-number' }, [String(index + 1)]),
+      createElement('span', { class: 'detail-text imagegen-prompt' }, [img.prompt]),
+    ])
+  );
+  const list = createElement('ol', { class: 'detail-list' }, prompts);
+  openDialog({
+    id: 'imagegen-popup',
+    title: images.length > 1 ? 'Image prompts' : 'Image prompt',
+    className: 'dialog-stack',
+    body: [list],
   });
+  await addImageGenCost(list, messageId);
 }

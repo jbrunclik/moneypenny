@@ -102,7 +102,7 @@ describe('Sidebar', () => {
       renderConversationsList();
 
       const container = document.getElementById('conversations-list');
-      expect(container?.innerHTML).toContain('No conversations yet');
+      expect(container?.innerHTML).toContain('No chats yet');
       expect(container?.innerHTML).toContain('Your chats will appear here');
     });
 
@@ -127,7 +127,7 @@ describe('Sidebar', () => {
 
       const container = document.getElementById('conversations-list');
       expect(container?.querySelectorAll('.conversation-skeleton').length).toBe(0);
-      expect(container?.innerHTML).toContain('No conversations yet');
+      expect(container?.innerHTML).toContain('No chats yet');
     });
 
     it("marks the What's new chat with its icon", () => {

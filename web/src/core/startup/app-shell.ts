@@ -3,15 +3,10 @@
  */
 import { createWelcomeMessage } from '../../components/WelcomeMessage';
 import { showConversationLoader } from '../../components/messages';
-import { createCostHistoryPopupShell } from '../../components/CostHistoryPopup';
-import { createCompactionPopupShell } from '../../components/CompactionIndicator';
-import { createFactsPopupShell } from '../../components/FactsIndicator';
-import { createSchedulesPopupShell } from '../../components/ScheduleIndicator';
 import { createChatHeader } from '../../components/ChatHeader';
-import { createPopupShell } from '../../components/InfoPopup';
 import { APP_NAME } from '../../config';
 import { createElement, getElementById, clearElement } from '../../utils/dom';
-import { parseHash } from '../../router/deeplink';
+import { parseHash, type RouteType } from '../../router/deeplink';
 import {
   ATTACH_ICON,
   CHEVRON_DOWN_ICON,
@@ -207,24 +202,6 @@ function lightbox(): HTMLElement {
   ]);
 }
 
-/**
- * Shells for the info popups; their contents are built on open. The
- * settings shell's contents and handlers lazy-load from SettingsPopup.ts on
- * first open - keep the id in sync.
- */
-function popupShells(): HTMLElement[] {
-  return [
-    createPopupShell('sources-popup'),
-    createPopupShell('imagegen-popup'),
-    createPopupShell('message-cost-popup'),
-    createCostHistoryPopupShell(),
-    createCompactionPopupShell(),
-    createFactsPopupShell(),
-    createSchedulesPopupShell(),
-    createPopupShell('settings-popup'),
-  ];
-}
-
 /** The sign-in overlay (shown and hidden by startup/auth.ts). */
 function loginOverlay(): HTMLElement {
   return el('div', { id: 'login-overlay', class: 'login-overlay hidden' }, [
@@ -238,17 +215,19 @@ function loginOverlay(): HTMLElement {
   ]);
 }
 
+/** Routes that open nothing in the main area: the new-chat screen stays there. */
+const NEW_CHAT_ROUTES: ReadonlySet<RouteType> = new Set(['home', 'new', 'unknown', 'archive', 'trash']);
+
 /**
  * Render the app shell into the #app element.
  */
 export function mountAppShell(app: HTMLDivElement): void {
-  app.replaceChildren(sidebar(), main(), lightbox(), ...popupShells(), loginOverlay());
-
+  app.replaceChildren(sidebar(), main(), lightbox(), loginOverlay());
   // Booting straight into a route (deep link / PWA relaunch) must show a
   // loading state, not the new-chat welcome screen - the welcome flashing
   // before messages arrive reads as landing in the wrong place
   const bootRoute = parseHash(window.location.hash);
-  if (bootRoute.type !== 'home' && bootRoute.type !== 'unknown') {
+  if (!NEW_CHAT_ROUTES.has(bootRoute.type)) {
     const messagesEl = getElementById<HTMLDivElement>('messages');
     if (messagesEl) {
       clearElement(messagesEl);

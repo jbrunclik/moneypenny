@@ -16,6 +16,7 @@ import { renderMessages, updateChatTitle } from '../components/messages';
 import { setArchiveHash, setConversationHash, clearConversationHash } from '../router/deeplink';
 import { APP_NAME } from '../config';
 import { renderChatHeader } from '../components/ChatHeader';
+import { quotedTitle } from '../utils/conversation-title';
 import { isTempConversation } from '../utils/conversation-id';
 
 const log = createLogger('conversation');
@@ -53,7 +54,7 @@ export async function archiveConversation(convId: string): Promise<void> {
     }
 
     renderConversationsList();
-    toast.success('Conversation archived.', {
+    toast.success(`${quotedTitle(conv.title)} moved to the archive.`, {
       action: {
         label: 'Undo',
         onClick: () => void unarchiveConversation(convId),
@@ -61,7 +62,7 @@ export async function archiveConversation(convId: string): Promise<void> {
     });
   } catch (error) {
     log.error('Failed to archive conversation', { error, conversationId: convId });
-    toast.error('Failed to archive conversation.');
+    toast.error('Couldn’t archive the chat. Try again.');
   }
 }
 
@@ -84,10 +85,10 @@ export async function unarchiveConversation(convId: string): Promise<void> {
     store.removeArchivedConversation(convId);
     store.addConversation({ ...conv, archived: false });
     renderConversationsList();
-    toast.success('Conversation restored.');
+    toast.success(`Restored ${quotedTitle(conv.title)}.`);
   } catch (error) {
     log.error('Failed to unarchive conversation', { error, conversationId: convId });
-    toast.error('Failed to unarchive conversation.');
+    toast.error('Couldn’t unarchive the chat. Try again.');
   }
 }
 

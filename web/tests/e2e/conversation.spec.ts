@@ -400,7 +400,7 @@ test.describe('Conversation deletion', () => {
     await expect(convItems).toHaveCount(0);
 
     // Empty state should show
-    const emptyState = page.locator('.conversations-empty');
+    const emptyState = page.locator('#conversations-list .list-notice');
     await expect(emptyState).toBeVisible();
   });
 
@@ -452,12 +452,12 @@ test.describe('Conversation deletion', () => {
     await deleteFirstLive();
     await page.click('#user-menu-btn');
     await page.locator('.user-menu-trash').click();
-    await expect(page.locator('.trash-view-header')).toBeVisible();
+    await expect(page.locator('.archive-view-header')).toBeVisible();
     await expect(trashRows).toHaveCount(1);
     await expect(trashRows.locator('.trash-days-left')).toContainText('days left');
     await trashRows.first().hover();
     await trashRows.first().locator('.conversation-actions [data-restore-id]').click();
-    await expect(page.locator('.conversations-empty')).toContainText('Trash is empty');
+    await expect(page.locator('#conversations-list .list-notice')).toContainText('Trash is empty');
 
     // Back -> delete again -> deep link to the trash -> Delete forever
     await page.locator('[data-trash-back]').click();
@@ -467,7 +467,7 @@ test.describe('Conversation deletion', () => {
     await trashRows.first().hover();
     await trashRows.first().locator('.conversation-actions [data-delete-forever-id]').click();
     await confirmModal();
-    await expect(page.locator('.conversations-empty')).toContainText('Trash is empty');
+    await expect(page.locator('#conversations-list .list-notice')).toContainText('Trash is empty');
 
     // Two more deletions -> Empty trash
     await page.locator('[data-trash-back]').click();
@@ -479,7 +479,7 @@ test.describe('Conversation deletion', () => {
     await expect(trashRows).toHaveCount(2, { timeout: 20000 });
     await page.locator('[data-empty-trash]').click();
     await confirmModal();
-    await expect(page.locator('.conversations-empty')).toContainText('Trash is empty');
+    await expect(page.locator('#conversations-list .list-notice')).toContainText('Trash is empty');
   });
 });
 

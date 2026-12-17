@@ -17,7 +17,7 @@ import { MS_PER_DAY } from '../constants';
 import { renderChatHeader } from '../components/ChatHeader';
 import { updateConversationCost } from './toolbar';
 import { isTempConversation } from '../utils/conversation-id';
-import { shownTitle } from '../utils/conversation-title';
+import { quotedTitle, shownTitle } from '../utils/conversation-title';
 import { loadTrashedConversations, restoreConversation, restoreConversations } from './trash';
 import { buildBulkTrashRequest, selectedLoadedIds } from '../state/slices/selection';
 import { renderSelectionChrome } from '../components/SidebarSelection';
@@ -30,6 +30,7 @@ const log = createLogger('conversation');
 function removeConversationsFromUI(ids: string[]): void {
   const store = useStore.getState();
   store.removeConversations(ids);
+  store.removeSearchResults(ids);
   renderConversationsList();
 
   const currentId = store.currentConversation?.id;
@@ -94,6 +95,8 @@ export async function deleteConversation(convId: string): Promise<void> {
   const isArchived = archivedConv !== undefined || found?.archived === true;
   const conv = found ? { ...found, archived: isArchived } : undefined;
 
+  const name = quotedTitle(titleOf(convId));
+
   try {
     getSyncManager()?.noteLocalChange(convId);
     await conversations.delete(convId);
@@ -118,12 +121,12 @@ export async function deleteConversation(convId: string): Promise<void> {
     }
     // Also clears the open chat when it was the deleted one (archived or not)
     removeConversationFromUI(convId);
-    toast.success('Moved to trash.', {
+    toast.success(`${name} moved to the trash.`, {
       action: { label: 'Undo', onClick: () => void restoreConversation(convId, conv) },
     });
   } catch (error) {
     log.error('Failed to delete conversation', { error, conversationId: convId });
-    toast.error('Failed to delete conversation. Please try again.');
+    toast.error('Couldn’t move the chat to the trash. Try again.');
   }
 }
 
@@ -164,10 +167,10 @@ export async function bulkDeleteConversations(): Promise<void> {
     if (count === 0) return;
     const restorable = snapshot.filter((c) => trashedIds.includes(c.id));
     const undo = { label: 'Undo', onClick: () => void restoreConversations(trashedIds, restorable) };
-    toast.success(`Moved ${chatsLabel(count)} to trash.`, trashedIds.length ? { action: undo } : {});
+    toast.success(`${chatsLabel(count)} moved to the trash.`, trashedIds.length ? { action: undo } : {});
   } catch (error) {
     log.error('Failed to bulk delete conversations', { error });
-    toast.error('Failed to move chats to trash. Please try again.');
+    toast.error('Couldn’t move the chats to the trash. Try again.');
   } finally {
     useStore.getState().setBulkDeleting(false);
     renderSelectionChrome();
@@ -206,7 +209,7 @@ export async function deleteMessage(messageId: string): Promise<void> {
     toast.success('Message deleted.');
   } catch (error) {
     log.error('Failed to delete message', { error, messageId });
-    toast.error('Failed to delete message. Please try again.');
+    toast.error('Couldn’t delete the message. Try again.');
   }
 }
 
@@ -252,7 +255,7 @@ function validRenameTitle(currentTitle: string, newTitle: string): string | null
     return null;
   }
   if (trimmedTitle.length > 200) {
-    toast.error('Conversation name is too long (max 200 characters).');
+    toast.error('That name is too long. 200 characters is the most.');
     return null;
   }
   return trimmedTitle;
@@ -264,7 +267,7 @@ function showRenamedTitle(isCurrent: boolean, title: string): void {
     updateChatTitle(title);
   }
   renderConversationsList();
-  toast.success('Conversation renamed.');
+  toast.success('Chat renamed.');
 }
 
 /**
@@ -312,7 +315,7 @@ export async function renameConversationTo(convId: string, newTitle: string): Pr
     showRenamedTitle(useStore.getState().currentConversation?.id === convId, trimmedTitle);
   } catch (error) {
     log.error('Failed to rename conversation', { error, conversationId: convId });
-    toast.error('Failed to rename conversation. Please try again.');
+    toast.error('Couldn’t rename the chat. Try again.');
   }
 }
 
@@ -364,7 +367,7 @@ export async function togglePinConversation(convId: string): Promise<void> {
     }
   } catch (error) {
     log.error('Failed to toggle pin', { error, conversationId: convId });
-    toast.error(nextPinned ? 'Failed to pin conversation.' : 'Failed to unpin conversation.');
+    toast.error(nextPinned ? 'Couldn’t pin the chat. Try again.' : 'Couldn’t unpin the chat. Try again.');
     return;
   }
 

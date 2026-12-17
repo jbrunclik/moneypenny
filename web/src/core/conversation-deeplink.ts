@@ -86,7 +86,7 @@ async function openKnownDeepLinked(conversationId: string): Promise<void> {
     hideConversationLoader();
     // Clear the invalid hash and show error
     clearConversationHash();
-    toast.error('Failed to load conversation from URL.', {
+    toast.error('Couldn’t open this chat.', {
       action: { label: 'Retry', onClick: () => void loadDeepLinkedConversation(conversationId) },
     });
   }
@@ -131,7 +131,7 @@ async function openUnlistedDeepLinked(conversationId: string): Promise<void> {
     renderMessages([]);
     // Clear the invalid hash - conversation likely doesn't exist or user doesn't have access
     clearConversationHash();
-    toast.error('Conversation not found or you don\'t have access to it.');
+    toast.error('This chat doesn’t exist or isn’t yours to open.');
   }
 }
 

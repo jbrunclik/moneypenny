@@ -26,11 +26,11 @@ import {
 import { createLogger } from '../utils/logger';
 import { toast } from './Toast';
 import type { SheetAction } from './ActionSheet';
-import { createPopup, createPopupShell, type PopupInstance } from './InfoPopup';
+import { openDialog, type Dialog } from './Dialog';
 import { SCHEDULE_KIND_ICONS } from './messages/delivery-label';
 
 const POPUP_ID = 'schedules-popup';
-const EVENT_NAME = 'schedules:open';
+const TITLE = 'Scheduled in this chat';
 const CHIP_CLASS = 'chat-header-schedules';
 const CHIP_ID = 'conversation-schedules';
 const PAUSABLE = new Set<ScheduledItem['kind']>(['watcher', 'recurring']);
@@ -83,21 +83,16 @@ function itemRow(item: ScheduledItem): HTMLElement {
 
 function sheetContent(items: ScheduledItem[]): HTMLElement[] {
   return [
-    createElement('div', { class: 'schedules-content' }, [
-      createElement('ul', { class: 'schedules-list' }, items.map(itemRow)),
-      createElement('p', { class: 'schedules-note' }, ['Results arrive in this chat. Deleting the chat deletes them.']),
-    ]),
+    createElement('ul', { class: 'detail-list' }, items.map(itemRow)),
+    createElement('p', { class: 'field-hint' }, ['Results arrive in this chat. Deleting the chat deletes them.']),
   ];
 }
 
-const schedulesPopup: PopupInstance<ScheduledItem[]> = createPopup(
-  { id: POPUP_ID, eventName: EVENT_NAME, icon: CLOCK_ICON, title: 'Scheduled in this chat', styleClass: 'schedules' },
-  sheetContent
-);
+// UI-local (F2): the open sheet, redrawn after an action in it
+let sheet: Dialog | null = null;
 
-/** The popup's shell (embedded in the app shell by core/startup/app-shell.ts) */
-export function createSchedulesPopupShell(): HTMLElement {
-  return createPopupShell(POPUP_ID);
+function openSchedules(items: ScheduledItem[]): void {
+  sheet = openDialog({ id: POPUP_ID, title: TITLE, body: sheetContent(items), className: 'dialog-stack' });
 }
 
 /** What a hand-started run came to, when the chat itself shows nothing */
@@ -118,7 +113,7 @@ async function runJob(button: HTMLButtonElement, itemId: string): Promise<void> 
     RUN_NOTES[status]?.();
   } catch (error) {
     log.warn('Standing job run failed', { itemId, error });
-    toast.error('Could not run it right now.');
+    toast.error('Couldn’t run it right now.');
   }
 }
 
@@ -136,13 +131,12 @@ async function act(button: HTMLElement): Promise<void> {
   }
   await updateScheduleIndicator(convId);
   const items = itemsForOpenConversation();
-  if (items) schedulesPopup.open(items);
-  else schedulesPopup.close();
+  if (items) sheet?.show({ title: TITLE, body: sheetContent(items) });
+  else sheet?.close();
 }
 
-/** Initialize popup handlers and delegated clicks on the chips and the sheet */
+/** Delegated clicks on the chips and the sheet */
 export function initScheduleIndicator(): void {
-  schedulesPopup.init();
   // Delegated: the desktop chip is re-created whenever the chat header re-renders
   document.addEventListener('click', (e) => {
     const target = e.target as HTMLElement | null;
@@ -152,14 +146,14 @@ export function initScheduleIndicator(): void {
       return;
     }
     const items = itemsForOpenConversation();
-    if (items && target?.closest(`.${CHIP_CLASS}`)) schedulesPopup.open(items);
+    if (items && target?.closest(`.${CHIP_CLASS}`)) openSchedules(items);
   });
 }
 
 /** The chip as an entry of the chat's More menu (phones show no chips). */
 export function schedulesMenuAction(): SheetAction | null {
   const data = itemsForOpenConversation();
-  return data && { label: `Scheduled (${data.length})`, icon: CLOCK_ICON, onSelect: () => schedulesPopup.open(data) };
+  return data && { label: `Scheduled (${data.length})`, icon: CLOCK_ICON, onSelect: () => openSchedules(data) };
 }
 
 function renderChip(): void {

@@ -7,7 +7,6 @@ import { useStore } from '@/state/store';
 import { schedules } from '@/api/schedules';
 import type { Conversation, ScheduledItem } from '@/types/api';
 import {
-  createSchedulesPopupShell,
   initScheduleIndicator,
   updateScheduleIndicator,
 } from '@/components/ScheduleIndicator';
@@ -65,7 +64,6 @@ describe('ScheduleIndicator', () => {
         <button id="conversation-schedules" class="chat-header-schedules hidden"></button>
       </header>
     `;
-    document.body.appendChild(createSchedulesPopupShell());
     useStore.setState({ currentConversation: { id: CONV_ID } as Conversation });
     initScheduleIndicator();
     await updateScheduleIndicator(null);

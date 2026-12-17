@@ -3,7 +3,7 @@
  *
  * Features:
  * - Displays search results replacing the conversation list when active
- * - Shows loading spinner during search
+ * - Says it is searching; earlier results stay, dimmed, until the new ones
  * - Shows empty state when no results found
  * - Converts [[HIGHLIGHT]] markers to <mark> tags
  * - Displays result count
@@ -15,6 +15,9 @@ import { FOLDER_ICON, createIconElement } from '../utils/icons';
 import { createLogger } from '../utils/logger';
 import { formatRelativeTime } from '../utils/relative-time';
 import type { SearchResult } from '../types/api';
+import { listNotice } from './FolderView';
+import { createLoadingLine } from './PageParts';
+import { retrySearch } from './SearchInput';
 
 const log = createLogger('search-results');
 
@@ -33,21 +36,10 @@ export function renderSearchResults(): void {
   const container = getElementById<HTMLDivElement>('conversations-list');
   if (!container) return;
 
-  const { searchQuery, searchResults, searchTotal, isSearching, isSearchActive, viewedSearchResultId } = useStore.getState();
+  const { searchQuery, searchResults, searchTotal, isSearching, searchFailed, isSearchActive, viewedSearchResultId } = useStore.getState();
 
   // If search is not active, don't render
   if (!isSearchActive) {
-    return;
-  }
-
-  // Loading state
-  if (isSearching) {
-    container.replaceChildren(
-      createElement('div', { class: 'search-loading' }, [
-        createElement('div', { class: 'loading-spinner' }),
-        createElement('p', {}, ['Searching...']),
-      ])
-    );
     return;
   }
 
@@ -64,35 +56,39 @@ export function renderSearchResults(): void {
         inputValue: inputEl.value,
       });
     }
-    container.replaceChildren(searchEmpty('Type to search conversations'));
+    container.replaceChildren(listNotice('Search titles, messages and what was made in chats'));
     return;
   }
 
-  // No results
+  if (searchFailed && !isSearching) {
+    container.replaceChildren(listNotice('Couldn’t search chats', 'Check your connection and try again.', retrySearch));
+    return;
+  }
+
   if (searchResults.length === 0) {
-    container.replaceChildren(searchEmpty(`No results found for "${searchQuery}"`));
+    container.replaceChildren(
+      isSearching
+        ? createLoadingLine('Searching…')
+        : listNotice('No matching chats', `Nothing matches “${searchQuery.trim()}”.`)
+    );
     return;
   }
 
   // Render results with active state (use index for unique identification)
-  const countText = searchTotal === 1 ? '1 result' : `${searchTotal} results`;
+  const countText = isSearching ? 'Searching…' : searchTotal === 1 ? '1 result' : `${searchTotal} results`;
 
   container.replaceChildren(
     createElement('div', { class: 'search-results-header' }, [
-      createElement('span', { class: 'search-results-count' }, [countText]),
+      createElement('span', { class: 'search-results-count', role: 'status' }, [countText]),
     ]),
     createElement(
       'div',
-      { class: 'search-results-list' },
+      { class: 'search-results-list', 'aria-busy': String(isSearching) },
       searchResults.map((result, index) => searchResultItem(result, index, viewedSearchResultId))
     )
   );
 
   log.debug('Search results rendered', { count: searchResults.length, total: searchTotal });
-}
-
-function searchEmpty(text: string): HTMLElement {
-  return createElement('div', { class: 'search-empty' }, [createElement('p', {}, [text])]);
 }
 
 /**
@@ -183,6 +179,7 @@ export function subscribeToSearchChanges(
       isSearchActive: state.isSearchActive,
       searchResults: state.searchResults,
       isSearching: state.isSearching,
+      searchFailed: state.searchFailed,
       searchQuery: state.searchQuery,
       viewedSearchResultId: state.viewedSearchResultId,
     }),
@@ -204,6 +201,7 @@ export function subscribeToSearchChanges(
       a.isSearchActive === b.isSearchActive &&
       a.searchResults === b.searchResults &&
       a.isSearching === b.isSearching &&
+      a.searchFailed === b.searchFailed &&
       a.searchQuery === b.searchQuery &&
       a.viewedSearchResultId === b.viewedSearchResultId
     }

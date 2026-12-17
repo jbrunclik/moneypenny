@@ -9,7 +9,7 @@ import { describe, it, expect, vi } from 'vitest';
 const api = vi.hoisted(() => ({ listCalendars: vi.fn(), getSelectedCalendars: vi.fn() }));
 vi.mock('@/api/integrations', () => ({ calendar: api }));
 
-import { loadCalendarSelection, renderCalendarField } from '@/components/settings/calendar';
+import { loadCalendarSelection, renderCalendarRow } from '@/components/settings/calendar';
 import { POPUP_ID } from '@/components/settings/shared';
 import type { CalendarStatus } from '@/types/api';
 import { useStore } from '@/state/store';
@@ -28,10 +28,10 @@ async function render(colors: (string | null)[]): Promise<HTMLElement[]> {
   api.getSelectedCalendars.mockResolvedValue({ calendar_ids: ['primary'] });
   const popup = document.createElement('div');
   popup.id = POPUP_ID;
-  popup.append(renderCalendarField());
+  popup.append(renderCalendarRow());
   document.body.replaceChildren(popup);
   await loadCalendarSelection();
-  return [...document.querySelectorAll<HTMLElement>('.settings-calendar-item')];
+  return [...document.querySelectorAll<HTMLElement>('.calendar-item')];
 }
 
 const dot = (item: HTMLElement | undefined): HTMLElement | null | undefined => item?.querySelector('.calendar-color-dot');

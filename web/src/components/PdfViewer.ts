@@ -142,7 +142,7 @@ export async function openPdfViewer(
     log.error('Failed to render PDF', { error, messageId, fileIndex });
     if (thisSession === session) {
       closePdfViewer();
-      toast.error('Failed to open the PDF.');
+      toast.error('Couldn’t open the PDF.');
     }
   }
 }

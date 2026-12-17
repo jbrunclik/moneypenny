@@ -1,83 +1,99 @@
 /**
- * Shared settings-field helpers: re-rendering one field of the open popup
- * (a no-op when the popup or field is gone) and the transient "Saved"
- * indicator.
+ * What the Settings rows are made of: a service's row (its state in words, not
+ * colour alone), showing it anew in the open dialog, and the sign-in form
+ * (what is missing, a refusal's own words, no password left behind).
  */
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { POPUP_ID, fieldLabel, rerenderField, showSavedIndicator } from '@/components/settings/shared';
-import { ACTIVITY_ICON } from '@/utils/icons';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '@/api/http';
+import { POPUP_ID, rerenderService, serviceRow, signInForm, type SignInForm } from '@/components/settings/shared';
 
-beforeEach(() => {
-  document.body.innerHTML = '';
-});
+beforeEach(() => document.body.replaceChildren());
 
-afterEach(() => {
-  vi.useRealTimers();
-});
-
-describe('fieldLabel', () => {
-  it('renders the icon and the label, as text', () => {
-    const label = fieldLabel(ACTIVITY_ICON, '<b>Garmin</b>', 'garmin-email');
-    expect(label.querySelector('.settings-label-icon svg')).not.toBeNull();
-    expect(label.textContent).toContain('<b>Garmin</b>');
-    expect(label.querySelector('b')).toBeNull();
-    expect(label.htmlFor).toBe('garmin-email');
+describe('serviceRow', () => {
+  it('names the service and its state, as text', () => {
+    const row = serviceRow({ id: 'x', name: '<b>X</b>', state: 'attention', status: 'Sign in again.', detail: 'Tasks' });
+    expect(row.dataset.state).toBe('attention');
+    expect(row.querySelector('.service-name')?.textContent).toBe('<b>X</b>');
+    expect(row.querySelector('.service-status')?.textContent?.trim()).toBe('Sign in again.');
+    expect(row.querySelector('.service-icon svg')).not.toBeNull();
+    expect(row.querySelector('.service-actions')).toBeNull();
   });
 });
 
-/** A paragraph of `className` holding `text`. */
-function para(className: string, text: string): HTMLElement {
-  const p = document.createElement('p');
-  p.className = className;
-  p.textContent = text;
-  return p;
-}
-
-describe('rerenderField', () => {
-  it('replaces only the matching field in the open popup', () => {
-    document.body.innerHTML = `
-      <div id="${POPUP_ID}">
-        <div class="settings-field" data-section="a"><p class="old">old a</p></div>
-        <div class="settings-field" data-section="b"><p class="old">old b</p></div>
-      </div>`;
-    rerenderField('a', ACTIVITY_ICON, 'Label A', [para('new', 'new a')]);
-
-    const a = document.querySelector('[data-section="a"]');
-    expect(a?.querySelector('.new')?.textContent).toBe('new a');
-    expect(a?.querySelector('.old')).toBeNull();
-    expect(a?.querySelector('label')?.textContent).toContain('Label A');
-    expect(document.querySelector('[data-section="b"] .old')).not.toBeNull();
-  });
-
-  it('does nothing when the popup is closed', () => {
-    document.body.innerHTML = '<div class="settings-field" data-section="a">outside</div>';
-    rerenderField('a', ACTIVITY_ICON, 'A', [para('new', 'new')]);
-    expect(document.querySelector('[data-section="a"]')?.textContent).toBe('outside');
-  });
-
-  it('does nothing when the field is not in the popup', () => {
-    document.body.innerHTML = `<div id="${POPUP_ID}"><p>other</p></div>`;
-    expect(() => rerenderField('missing', ACTIVITY_ICON, 'A', [para('new', 'new')])).not.toThrow();
-    expect(document.getElementById(POPUP_ID)?.textContent).toBe('other');
+describe('rerenderService', () => {
+  it('replaces only its own row, and only in the open dialog', () => {
+    const popup = document.createElement('div');
+    popup.id = POPUP_ID;
+    popup.append(
+      serviceRow({ id: 'a', name: 'A', state: 'off', status: 'old' }),
+      serviceRow({ id: 'b', name: 'B', state: 'off', status: 'old' })
+    );
+    rerenderService('a', serviceRow({ id: 'a', name: 'A', state: 'off', status: 'new' })); // closed: nothing happens
+    document.body.append(popup);
+    rerenderService('a', serviceRow({ id: 'a', name: 'A', state: 'connected', status: 'new' }));
+    expect([...popup.querySelectorAll('.service-status')].map((s) => s.textContent?.trim())).toEqual(['new', 'old']);
   });
 });
 
-describe('showSavedIndicator', () => {
-  it('shows the field indicator briefly', () => {
-    vi.useFakeTimers();
-    document.body.innerHTML = `
-      <span class="settings-saved-indicator" data-saved-for="phone"></span>
-      <span class="settings-saved-indicator" data-saved-for="other"></span>`;
-    showSavedIndicator('phone');
-    const phone = document.querySelector('[data-saved-for="phone"]');
-    expect(phone?.classList.contains('visible')).toBe(true);
-    expect(document.querySelector('[data-saved-for="other"]')?.classList.contains('visible')).toBe(false);
+describe('signInForm', () => {
+  const options = (onSubmit: SignInForm['onSubmit']): SignInForm => ({
+    className: 'x',
+    fields: [
+      { id: 'mail', label: 'Email', type: 'email', autocomplete: 'email' },
+      { id: 'pass', label: 'Password', type: 'password', autocomplete: 'current-password' },
+    ],
+    submitLabel: 'Connect',
+    busyLabel: 'Connecting…',
+    missing: 'Enter both.',
+    failed: 'It did not work.',
+    onSubmit,
+    onCancel: () => undefined,
+  });
+  const submit = (form: HTMLFormElement) => form.dispatchEvent(new Event('submit', { cancelable: true }));
+  function mount(onSubmit: SignInForm['onSubmit'], mail: string, pass: string): HTMLFormElement {
+    const form = signInForm(options(onSubmit));
+    document.body.replaceChildren(form);
+    const set = (id: string, value: string): void => {
+      const input = form.querySelector<HTMLInputElement>(`#${id}`);
+      if (input) input.value = value;
+    };
+    set('mail', mail);
+    set('pass', pass);
+    return form;
+  }
+  const error = (form: HTMLFormElement) => form.querySelector('.field-error')?.textContent;
 
-    vi.advanceTimersByTime(1500);
-    expect(phone?.classList.contains('visible')).toBe(false);
+  it('says what is missing and goes to the empty field', () => {
+    const onSubmit = vi.fn();
+    const form = mount(onSubmit, 'me@example.com', '');
+    submit(form);
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(error(form)).toBe('Enter both.');
+    expect(document.activeElement?.id).toBe('pass');
   });
 
-  it('ignores a field without an indicator', () => {
-    expect(() => showSavedIndicator('missing')).not.toThrow();
+  it('sends the trimmed email and the password as typed, once', async () => {
+    let finish: () => void = () => undefined;
+    const onSubmit = vi.fn(() => new Promise<void>((r) => (finish = r)));
+    const form = mount(onSubmit, ' me@example.com ', ' secret ');
+    submit(form);
+    submit(form);
+    const button = form.querySelector<HTMLButtonElement>('[type="submit"]');
+    expect(button?.textContent).toBe('Connecting…');
+    expect(onSubmit.mock.calls).toEqual([[['me@example.com', ' secret ']]]);
+    finish();
+    await vi.waitFor(() => expect(button?.disabled).toBe(false));
+    expect(form.querySelector<HTMLInputElement>('#pass')?.value).toBe('');
+  });
+
+  it.each([
+    [new ApiError('Invalid credentials', 401), 'Invalid credentials'],
+    [new Error('socket'), 'It did not work.'],
+  ])('shows why it failed and drops the password', async (reason, text) => {
+    const form = mount(() => Promise.reject(reason), 'me@example.com', 'secret');
+    submit(form);
+    await vi.waitFor(() => expect(error(form)).toBe(text));
+    expect(form.querySelector<HTMLInputElement>('#pass')?.value).toBe('');
+    expect(form.querySelector<HTMLInputElement>('#mail')?.value).toBe('me@example.com');
   });
 });

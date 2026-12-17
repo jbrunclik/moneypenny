@@ -153,10 +153,10 @@ const recoveryToasts = new Map<string, { dismiss: () => void }>();
 
 /**
  * Abandon a recovery because its conversation is gone (deleted on another
- * device): its "Recovering response..." toast goes at once and the running
+ * device): its "Getting the reply back…" toast goes at once and the running
  * attempt ends without a notice of its own. Without this, opening a
  * conversation deleted elsewhere showed "deleted" AND "recovering" (then
- * "Response may be incomplete").
+ * 'The reply may be incomplete.').
  */
 export function cancelRecovery(convId: string): void {
   if (!pendingRecoveries.has(convId) && !recoveryToasts.has(convId)) return;
@@ -275,7 +275,7 @@ async function doRecovery(pending: PendingRecovery): Promise<boolean> {
 
   // Show loading toast
   cancelledRecoveries.delete(conversationId);
-  let loadingToast = toast.loading('Recovering response...');
+  let loadingToast = toast.loading('Getting the reply back…');
   recoveryToasts.set(conversationId, loadingToast);
 
   try {
@@ -283,7 +283,7 @@ async function doRecovery(pending: PendingRecovery): Promise<boolean> {
     // The callback updates the toast when entering Phase 2 (content polling)
     const message = await fetchMessageWithRetry(expectedMessageId, () => {
       loadingToast.dismiss();
-      loadingToast = toast.loading('Response still being generated...');
+      loadingToast = toast.loading('The reply is still being written…');
       recoveryToasts.set(conversationId, loadingToast);
     });
 
@@ -312,7 +312,7 @@ async function doRecovery(pending: PendingRecovery): Promise<boolean> {
       }
 
       loadingToast.dismiss();
-      toast.success('Response recovered');
+      toast.success('Reply recovered.');
       clearPendingRecovery(conversationId);
       return true;
     } else {
@@ -327,7 +327,7 @@ async function doRecovery(pending: PendingRecovery): Promise<boolean> {
       } else {
         // No inline "Response incomplete" badge is visible from another
         // conversation, so a toast is the only signal the user gets
-        toast.warning('Response may be incomplete');
+        toast.warning('The reply may be incomplete.');
       }
 
       loadingToast.dismiss();
@@ -345,7 +345,7 @@ async function doRecovery(pending: PendingRecovery): Promise<boolean> {
     loadingToast.dismiss();
 
     // Show error with reload option
-    toast.error('Response may be incomplete.', { // the Reload action says what to do - "tap" was wrong on desktop
+    toast.error('The reply may be incomplete.', { // the Reload action says what to do - "tap" was wrong on desktop
       action: {
         label: 'Reload',
         onClick: () => {

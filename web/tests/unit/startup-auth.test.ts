@@ -131,7 +131,7 @@ describe('auth events', () => {
     window.dispatchEvent(new Event('auth:login'));
     await settle();
     expect(toast.error).toHaveBeenCalledWith(
-      'Failed to load data. Please refresh the page.',
+      'Couldn’t load your chats. Reload the page.',
       expect.objectContaining({ action: expect.objectContaining({ label: 'Refresh' }) })
     );
   });

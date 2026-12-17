@@ -154,7 +154,7 @@ describe('interjectIntoActiveTurn', () => {
 
     expect(clearMessageInput).toHaveBeenCalled();
     expect(useStore.getState().getConversationDraft(CONV)).toBe('');
-    expect(toastMock.info).toHaveBeenCalledWith('Steering the current response…');
+    expect(toastMock.info).toHaveBeenCalledWith('Passing that on to the reply…');
   });
 
   it('still records the steering when the messages view is not rendered', async () => {
@@ -172,7 +172,7 @@ describe('interjectIntoActiveTurn', () => {
 
     await interjectIntoActiveTurn(CONV, 'too late');
 
-    expect(toastMock.error).toHaveBeenCalledWith('Failed to steer the response. Please wait for it to finish.');
+    expect(toastMock.error).toHaveBeenCalledWith('Couldn’t pass that on. Wait for the reply to finish.');
     expect(storeOrder()).toEqual([]);
     expect(domOrder()).toEqual([]);
     expect(clearMessageInput).not.toHaveBeenCalled();

@@ -430,7 +430,7 @@ STREAM_CLEANUP_WAIT_DELAY_SECONDS = 1.0      # Delay before checking if message 
 ### Frontend
 
 - [toolbar.ts](../../web/src/core/toolbar.ts) - `updateConversationCost()` updates cost display after messages
-- [CostHistoryPopup.ts](../../web/src/components/CostHistoryPopup.ts) - Cost history popup component
+- [CostHistoryPopup.ts](../../web/src/components/CostHistoryPopup.ts) - Cost history: this month and its days, the months before it, and for admins the way to the admin tools
 - [MessageCostPopup.ts](../../web/src/components/MessageCostPopup.ts) - Message cost popup component
 - [ImageGenPopup.ts](../../web/src/components/ImageGenPopup.ts) - Image generation popup (shows image generation cost)
 - [Sidebar.ts](../../web/src/components/Sidebar.ts) - Monthly cost display in footer
@@ -447,7 +447,7 @@ STREAM_CLEANUP_WAIT_DELAY_SECONDS = 1.0      # Delay before checking if message 
 - `GET /api/messages/<message_id>/cost` - Get cost for a single message
 - `GET /api/conversations/<conv_id>/cost` - Get total cost for a conversation
 - `GET /api/users/me/costs/monthly` - Get current month cost
-- `GET /api/users/me/costs/history?limit=12` - Get monthly cost history
+- `GET /api/users/me/costs/history?limit=12` - Monthly cost history, and this month day by day (`days`)
 
 ## See Also
 

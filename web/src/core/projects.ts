@@ -281,7 +281,7 @@ function promptNewProject(): Promise<Project | null> {
           resolve(project);
           return null;
         } catch (error) {
-          return error instanceof Error ? error.message : 'Could not create the project. Try again.';
+          return error instanceof Error ? error.message : 'Couldn’t create the project. Try again.';
         }
       },
       () => resolve(null)
@@ -303,7 +303,7 @@ async function renameProject(project: Project, name: string): Promise<void> {
     if (useStore.getState().activeProjectId === project.id) setComposerPlaceholder(`Start a chat in ${name}…`);
     renderConversationsList();
   } catch (error) {
-    toast.error(error instanceof Error ? error.message : 'Could not rename the project. Try again.');
+    toast.error(error instanceof Error ? error.message : 'Couldn’t rename the project. Try again.');
     // put the old name back
     await navigateToProject(project.id);
   }
@@ -315,7 +315,7 @@ async function shareProject(project: Project): Promise<void> {
   try {
     people = await projects.people();
   } catch {
-    toast.error('Could not load the family members.');
+    toast.error('Couldn’t load the family members.');
     return;
   }
   if (people.length === 0) {
@@ -337,7 +337,7 @@ async function addMember(project: Project, person: Person): Promise<boolean> {
   try {
     useStore.getState().upsertProject(await projects.addMember(project.id, person.id));
   } catch {
-    toast.error(`Could not share the project with ${person.name}.`);
+    toast.error(`Couldn’t share the project with ${person.name}.`);
     return false;
   }
   await navigateToProject(project.id);
@@ -355,7 +355,7 @@ async function removeMember(project: Project, person: Person): Promise<boolean> 
   try {
     await projects.removeMember(project.id, person.id);
   } catch {
-    toast.error(`Could not remove ${person.name}.`);
+    toast.error(`Couldn’t remove ${person.name}.`);
     return false;
   }
   await loadProjects();
@@ -375,7 +375,7 @@ async function deleteProject(project: Project): Promise<void> {
   try {
     await projects.remove(project.id);
   } catch {
-    toast.error('Could not delete the project. Try again.');
+    toast.error('Couldn’t delete the project. Try again.');
     return;
   }
   useStore.getState().removeProject(project.id);
@@ -401,7 +401,7 @@ async function leaveProject(project: Project): Promise<void> {
   try {
     await projects.removeMember(project.id, userId);
   } catch {
-    toast.error('Could not leave the project. Try again.');
+    toast.error('Couldn’t leave the project. Try again.');
     return;
   }
   useStore.getState().removeProject(project.id);
@@ -444,7 +444,7 @@ function pageActions(project: Project): ProjectPageActions {
       try {
         await projects.update(project.id, { instructions });
       } catch (error) {
-        toast.error('Could not save the instructions. Try again.');
+        toast.error('Couldn’t save the instructions. Try again.');
         throw error;
       }
     },
@@ -497,7 +497,7 @@ async function bulkMove(body: BulkTrashRequest, projectId: string): Promise<void
   try {
     moved = await projects.bulkMove({ ...body, project_id: projectId });
   } catch {
-    toast.error('Could not move the chats.');
+    toast.error('Couldn’t move the chats.');
     return;
   }
   const store = useStore.getState();
@@ -521,7 +521,7 @@ export async function moveChatToProject(conversationId: string, projectId: strin
   try {
     await projects.moveChat(conversationId, projectId);
   } catch {
-    toast.error(projectId ? 'Could not move the chat into the project.' : 'Could not take the chat out of the project.');
+    toast.error(projectId ? 'Couldn’t move the chat into the project.' : 'Couldn’t take the chat out of the project.');
     return false;
   }
   useStore.getState().updateConversation(conversationId, { project_id: projectId });

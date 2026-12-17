@@ -1,7 +1,7 @@
 /**
- * Settings popup shell: loading state, the tabbed body once settings and
- * every integration status arrive (a failing status doesn't block it), the
- * retry state when settings fail, tab switching and the close paths.
+ * Settings: the loading line, the four sections once settings and every
+ * integration status arrive (a failing status doesn't block them), Retry when
+ * settings fail, the tabs, the phone picker and the ways to close.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UserSettings } from '@/types/api';
@@ -20,21 +20,18 @@ const integrations = vi.hoisted(() => {
 vi.mock('@/api/settings', () => ({ settings: settingsApi }));
 vi.mock('@/api/integrations', () => integrations);
 
-import { closeSettingsPopup, openSettingsPopup } from '@/components/SettingsPopup';
-import { createPopupShell } from '@/components/InfoPopup';
+import { openSettingsPopup } from '@/components/SettingsPopup';
 import { destroyPopupEscapeListener, initPopupEscapeListener } from '@/utils/popupEscapeHandler';
 
 const SETTINGS = { custom_instructions: '', whatsapp_available: false } as unknown as UserSettings;
 
-const popup = () => document.getElementById('settings-popup')!;
-const q = <T extends HTMLElement>(selector: string) => popup().querySelector<T>(selector);
-const isOpen = () => !popup().classList.contains('hidden');
+const popup = () => document.getElementById('settings-popup');
+const q = <T extends HTMLElement>(selector: string) => popup()?.querySelector<T>(selector) ?? null;
+const all = (selector: string) => [...(popup()?.querySelectorAll<HTMLElement>(selector) ?? [])];
+const shown = () => all('[data-settings-section]').filter((s) => !s.hidden).map((s) => s.dataset.settingsSection);
 
 describe('SettingsPopup', () => {
-  beforeAll(() => {
-    document.body.replaceChildren(createPopupShell('settings-popup'));
-    initPopupEscapeListener();
-  });
+  beforeAll(() => initPopupEscapeListener());
   afterAll(() => destroyPopupEscapeListener());
 
   beforeEach(() => {
@@ -44,39 +41,58 @@ describe('SettingsPopup', () => {
     integrations.calendar.getStatus.mockResolvedValue({ connected: false });
     integrations.garmin.getStatus.mockResolvedValue({ connected: false });
     integrations.rouvy.getStatus.mockResolvedValue({ connected: false });
-    closeSettingsPopup();
   });
 
-  it('shows a loading state, then the tabbed sections', async () => {
+  it('says it is loading, then shows the sections', async () => {
     let resolve!: (s: UserSettings) => void;
     settingsApi.get.mockReturnValue(new Promise((r) => (resolve = r)));
 
     const opening = openSettingsPopup();
-    expect(isOpen()).toBe(true);
-    expect(q('.settings-loading')!.textContent).toBe('Loading settings...');
+    expect(q('.loading-line')?.textContent).toBe('Loading settings…');
 
     resolve(SETTINGS);
     await opening;
-    expect(q('.settings-loading')).toBeNull();
-    const tabs = [...popup().querySelectorAll<HTMLElement>('.settings-tab')].map((t) => t.dataset.settingsTab);
-    expect(tabs).toEqual(['appearance', 'integrations', 'notifications', 'instructions']);
+    expect(q('.loading-line')).toBeNull();
+    expect(all('[role="tab"]').map((t) => t.dataset.settingsTab)).toEqual([
+      'appearance',
+      'integrations',
+      'notifications',
+      'instructions',
+    ]);
+    expect(shown()).toEqual(['appearance']);
   });
 
-  it('switches the active tab and its section', async () => {
+  it('switches sections by tab, by arrow key and by the phone picker', async () => {
     await openSettingsPopup();
 
-    q('[data-settings-tab="notifications"]')!.click();
+    q('[data-settings-tab="notifications"]')?.click();
+    expect(q('[aria-selected="true"]')?.dataset.settingsTab).toBe('notifications');
+    expect(shown()).toEqual(['notifications']);
 
-    expect(q('.settings-tab.active')!.dataset.settingsTab).toBe('notifications');
-    const active = [...popup().querySelectorAll<HTMLElement>('.settings-section.active')];
-    expect(active.map((s) => s.dataset.settingsSection)).toEqual(['notifications']);
+    q('[data-settings-tab="notifications"]')?.focus();
+    q('[data-settings-tab="notifications"]')?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })
+    );
+    expect(shown()).toEqual(['instructions']);
+    expect((document.activeElement as HTMLElement).dataset.settingsTab).toBe('instructions');
+
+    const picker = q<HTMLSelectElement>('.settings-picker');
+    expect(picker?.value).toBe('instructions');
+    if (picker) picker.value = 'integrations';
+    picker?.dispatchEvent(new Event('change'));
+    expect(shown()).toEqual(['integrations']);
   });
 
-  it('still opens when an integration status fails', async () => {
+  it('opens at the section asked for', async () => {
+    await openSettingsPopup('integrations');
+    expect(shown()).toEqual(['integrations']);
+  });
+
+  it('still opens when an integration status fails, and says so in its row', async () => {
     integrations.garmin.getStatus.mockRejectedValue(new Error('down'));
     await openSettingsPopup();
-    expect(q('.settings-tabs')).not.toBeNull();
-    expect(q('.settings-error')).toBeNull();
+    expect(shown()).toEqual(['appearance']);
+    expect(q('[data-service="garmin"]')?.textContent).toContain('Couldn’t check the connection.');
   });
 
   it('loads the calendar choice only when the calendar is connected', async () => {
@@ -90,27 +106,27 @@ describe('SettingsPopup', () => {
     expect(integrations.calendar.listCalendars).toHaveBeenCalledOnce();
   });
 
-  it('offers a retry when settings fail to load, and the retry reloads', async () => {
+  it('offers Retry when settings fail to load, and it loads them again', async () => {
     settingsApi.get.mockRejectedValueOnce(new Error('offline'));
     await openSettingsPopup();
-    expect(q('.settings-error')!.textContent).toContain('Failed to load settings.');
+    expect(q('.error-line')?.textContent).toContain('Couldn’t load your settings');
 
-    q('.settings-retry-btn')!.click();
-    await vi.waitFor(() => expect(q('.settings-tabs')).not.toBeNull());
+    q('.error-line button')?.click();
+    await vi.waitFor(() => expect(shown()).toEqual(['appearance']));
     expect(settingsApi.get).toHaveBeenCalledTimes(2);
   });
 
-  it('closes from the close button, the backdrop and Escape', async () => {
+  it('closes from the close button, the dimmed page and Escape', async () => {
     await openSettingsPopup();
-    q('.info-popup-close')!.click();
-    expect(isOpen()).toBe(false);
+    q('.info-popup-close')?.click();
+    expect(popup()).toBeNull();
 
     await openSettingsPopup();
-    popup().click();
-    expect(isOpen()).toBe(false);
+    popup()?.click();
+    expect(popup()).toBeNull();
 
     await openSettingsPopup();
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    expect(isOpen()).toBe(false);
+    expect(popup()).toBeNull();
   });
 });

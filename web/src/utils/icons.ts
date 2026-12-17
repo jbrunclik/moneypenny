@@ -871,3 +871,17 @@ export const UNPIN_ICON = icon(`<svg viewBox="0 0 24 24" fill="none" stroke="cur
 export const CHAT_ICON = icon(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
   <path d="M6 4h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H9l-5 3v-4a3 3 0 0 1-1-2V7a3 3 0 0 1 3-3Z"/>
 </svg>`);
+
+/** A small chat, for the theme samples in Settings; settings.css colours it. */
+export const THEME_PICTURE = icon(`<svg viewBox="0 0 176 96" preserveAspectRatio="xMidYMid slice">
+  <rect class="picture-paper" width="176" height="96"/>
+  <rect class="picture-user" x="87" y="11" width="74" height="16" rx="6"/>
+  <path class="picture-user-line" d="M96 19h52"/>
+  <rect class="picture-face" x="15" y="35" width="15" height="15" rx="4.5"/>
+  <path class="picture-eyes" d="M20 41v3.5m5-3.5v3.5"/>
+  <g class="picture-row"><rect x="37" y="36" width="104" height="3.5" rx="1.75"/><rect x="37" y="44" width="84" height="3.5" rx="1.75"/><rect x="37" y="52" width="56" height="3.5" rx="1.75"/></g>
+  <rect class="picture-field" x="14.5" y="65.5" width="147" height="21" rx="10"/>
+  <path class="picture-plus" d="M25 76h6m-3-3v6"/>
+  <circle class="picture-send" cx="150" cy="76" r="6"/>
+  <path class="picture-eyes" d="M150 79v-6m-2 2 2-2 2 2"/>
+</svg>`);

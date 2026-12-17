@@ -212,7 +212,7 @@ async function showIndex(index: number): Promise<void> {
   } catch (error) {
     if (token !== loadToken) return;
     log.error('Failed to load image', { error, item });
-    toast.error('Failed to load image.');
+    toast.error('Couldn’t load the picture.');
     closeLightbox();
   }
 }
@@ -272,7 +272,7 @@ function downloadCurrent(): void {
     })
     .catch((error: unknown) => {
       log.error('Failed to download image', { error, item });
-      toast.error('Failed to download image.');
+      toast.error('Couldn’t download the picture.');
     });
 }
 

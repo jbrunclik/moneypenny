@@ -52,7 +52,7 @@ test.describe('Mobile - iPhone', () => {
     await openSidebar(page);
     await page.locator('[data-more-id]').first().evaluate((el) => (el as HTMLElement).click());
     await page.locator('.action-sheet-item', { hasText: 'Archive' }).click();
-    const toast = page.locator('.toast', { hasText: 'archived' });
+    const toast = page.locator('.toast', { hasText: 'moved to the archive' });
     await expect(toast).toBeVisible();
     if (await page.locator('#sidebar.open').count()) {
       await page.locator('.sidebar-overlay').click({ position: { x: 360, y: 400 } });
@@ -163,7 +163,7 @@ test.describe('Mobile - iPhone', () => {
     // still hovers, so use the row actions like the delete test above
     await row.hover();
     await row.locator('.conversation-actions [data-restore-id]').click({ force: true });
-    await expect(page.locator('.conversations-empty')).toContainText('Trash is empty');
+    await expect(page.locator('#conversations-list .list-notice')).toContainText('Trash is empty');
 
     await page.locator('[data-trash-back]').click();
     await expect(page.locator('.conversation-item-wrapper[data-conv-id]')).toHaveCount(1);

@@ -1,7 +1,11 @@
-import { beforeAll, describe, expect, it } from 'vitest';
-import { initMessageCostPopup } from '@/components/MessageCostPopup';
-import { createPopupShell } from '@/components/InfoPopup';
+/** Message cost: the amount leads, the tokens follow; a failure offers Retry. */
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MessageCostResponse } from '@/types/api';
+
+const getMessageCost = vi.hoisted(() => vi.fn());
+vi.mock('@/api/costs', () => ({ costs: { getMessageCost } }));
+
+import { openMessageCostPopup } from '@/components/MessageCostPopup';
 
 const COST: MessageCostResponse = {
   message_id: 'm1',
@@ -17,42 +21,30 @@ const COST: MessageCostResponse = {
   image_generation_cost_formatted: null,
 };
 
-const popup = () => document.getElementById('message-cost-popup')!;
-
-function rows(): Record<string, string> {
-  return Object.fromEntries(
-    [...popup().querySelectorAll('tr')].map((tr) => [
-      tr.querySelector('.message-cost-label')!.textContent,
-      tr.querySelector('.message-cost-value')!.textContent,
-    ])
-  );
-}
+const popup = () => document.getElementById('message-cost-popup');
 
 describe('MessageCostPopup', () => {
-  beforeAll(() => {
-    document.body.replaceChildren(createPopupShell('message-cost-popup'));
-    initMessageCostPopup();
+  beforeEach(() => vi.clearAllMocks());
+
+  it('shows the cost and what it was made of', async () => {
+    getMessageCost.mockResolvedValue(COST);
+    const opening = openMessageCostPopup('m1');
+    expect(popup()?.querySelector('.loading-line')).not.toBeNull();
+    await opening;
+
+    expect(getMessageCost).toHaveBeenCalledWith('m1');
+    expect(popup()?.querySelector('.money-total')?.textContent).toBe('0.03 Kč');
+    const text = popup()?.textContent ?? '';
+    for (const part of ['$0.001250', 'gemini-test', (12000).toLocaleString(), (345).toLocaleString(), (12345).toLocaleString()]) {
+      expect(text).toContain(part);
+    }
   });
 
-  it('opens on its event with the cost breakdown', () => {
-    window.dispatchEvent(new CustomEvent('message-cost:open', { detail: COST }));
-
-    expect(popup().classList.contains('hidden')).toBe(false);
-    expect(popup().querySelector('.dialog-title')!.textContent).toBe('Message Cost');
-    expect(rows()).toEqual({
-      'Cost:': '0.03 Kč',
-      'Model:': 'gemini-test',
-      'Input tokens:': (12000).toLocaleString(),
-      'Output tokens:': (345).toLocaleString(),
-      'Total tokens:': (12345).toLocaleString(),
-      'Cost (USD):': '$0.001250',
-    });
-    expect(popup().querySelector('.message-cost-amount')!.textContent).toBe('0.03 Kč');
-  });
-
-  it('closes from its close button', () => {
-    window.dispatchEvent(new CustomEvent('message-cost:open', { detail: COST }));
-    popup().querySelector<HTMLElement>('.info-popup-close')!.click();
-    expect(popup().classList.contains('hidden')).toBe(true);
+  it('offers Retry when it cannot load', async () => {
+    getMessageCost.mockRejectedValueOnce(new Error('down')).mockResolvedValue(COST);
+    await openMessageCostPopup('m1');
+    expect(popup()?.textContent).toContain('Couldn’t load message cost');
+    popup()?.querySelector<HTMLElement>('.error-line button')?.click();
+    await vi.waitFor(() => expect(popup()?.querySelector('.money-total')).not.toBeNull());
   });
 });

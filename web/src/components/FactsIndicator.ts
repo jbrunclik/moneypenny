@@ -16,10 +16,9 @@ import type { ConversationFactsResponse } from '../types/api';
 import { createElement, getElementById } from '../utils/dom';
 import { FACTS_ICON, setIcon } from '../utils/icons';
 import type { SheetAction } from './ActionSheet';
-import { createPopup, createPopupShell, type PopupInstance } from './InfoPopup';
+import { openDialog } from './Dialog';
 
 const POPUP_ID = 'facts-popup';
-const EVENT_NAME = 'facts:open';
 const CHIP_CLASS = 'chat-header-facts';
 const CHIP_ID = 'conversation-facts';
 
@@ -34,58 +33,42 @@ function factsForOpenConversation(): ConversationFactsResponse | null {
   return current;
 }
 
-function factsDetails(data: ConversationFactsResponse): HTMLElement[] {
-  return [
-    createElement('div', { class: 'facts-content' }, [
-      createElement('p', { class: 'facts-intro' }, [
-        'Facts settled in this conversation. Moneypenny sees them with every message and keeps them current.',
+/** Read-only: the user changes a fact by saying so in the chat. */
+function openFacts(data: ConversationFactsResponse): void {
+  const items = data.facts.map((fact) =>
+    createElement('li', {}, [
+      createElement('span', { class: 'detail-text' }, [
+        createElement('span', { class: 'field-hint' }, [fact.key]),
+        createElement('span', {}, [fact.text]),
       ]),
-      createElement(
-        'ul',
-        { class: 'facts-list' },
-        data.facts.map((fact) =>
-          createElement('li', { class: 'facts-item' }, [
-            createElement('span', { class: 'facts-key' }, [fact.key]),
-            createElement('span', { class: 'facts-text' }, [fact.text]),
-          ])
-        )
-      ),
-      createElement('p', { class: 'facts-note' }, ['To change a fact, tell Moneypenny in the chat.']),
-    ]),
-  ];
-}
-
-const factsPopup: PopupInstance<ConversationFactsResponse> = createPopup(
-  {
+    ])
+  );
+  openDialog({
     id: POPUP_ID,
-    eventName: EVENT_NAME,
-    icon: FACTS_ICON,
-    title: 'Conversation Facts',
-    styleClass: 'facts',
-  },
-  factsDetails
-);
-
-/** The popup's shell (embedded in the app shell by core/startup/app-shell.ts) */
-export function createFactsPopupShell(): HTMLElement {
-  return createPopupShell(POPUP_ID);
+    title: 'Facts in this chat',
+    className: 'dialog-stack',
+    body: [
+      createElement('p', { class: 'field-hint' }, ['Settled in this chat. Moneypenny sees them with every message.']),
+      createElement('ul', { class: 'detail-list' }, items),
+      createElement('p', { class: 'field-hint' }, ['To change a fact, tell Moneypenny in the chat.']),
+    ],
+  });
 }
 
-/** Initialize popup handlers and delegated clicks on the chips */
+/** Delegated clicks on the chip */
 export function initFactsIndicator(): void {
-  factsPopup.init();
   // Delegated: the desktop chip is re-created whenever the chat header re-renders
   document.addEventListener('click', (e) => {
     const target = e.target as HTMLElement | null;
     const data = factsForOpenConversation();
-    if (data && target?.closest(`.${CHIP_CLASS}`)) factsPopup.open(data);
+    if (data && target?.closest(`.${CHIP_CLASS}`)) openFacts(data);
   });
 }
 
 /** The chip as an entry of the chat's More menu (phones show no chips). */
 export function factsMenuAction(): SheetAction | null {
   const data = factsForOpenConversation();
-  return data && { label: `Facts (${data.facts.length})`, icon: FACTS_ICON, onSelect: () => factsPopup.open(data) };
+  return data && { label: `Facts (${data.facts.length})`, icon: FACTS_ICON, onSelect: () => openFacts(data) };
 }
 
 function renderChip(): void {
@@ -100,7 +83,7 @@ function renderChip(): void {
   chip.classList.remove('hidden');
   setIcon(chip, FACTS_ICON);
   chip.append(createElement('span', {}, [String(data.facts.length)]));
-  const label = `${data.facts.length} ${data.facts.length === 1 ? 'fact' : 'facts'} settled in this conversation`;
+  const label = `${data.facts.length} ${data.facts.length === 1 ? 'fact' : 'facts'} settled in this chat`;
   chip.title = label;
   chip.setAttribute('aria-label', label);
 }

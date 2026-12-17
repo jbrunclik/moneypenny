@@ -99,7 +99,7 @@ async function consumeStream(send: StreamSend, events: AsyncGenerator<StreamEven
     // drain and the missing-done path recover the saved message
     if (event.type === 'timeout') {
       log.warn('Stream timed out server-side', { conversationId: convId });
-      toast.warning('Response timed out. Recovering saved content...');
+      toast.warning('The reply took too long. Getting what was saved…');
       continue;
     }
 
@@ -115,7 +115,7 @@ async function consumeStream(send: StreamSend, events: AsyncGenerator<StreamEven
 function handleUserStop(send: StreamSend, logMessage: string): void {
   log.info(logMessage, { conversationId: send.convId });
   send.state.messageEl.remove();
-  toast.info('Response stopped.');
+  toast.info('Reply stopped.');
   // Clear any pending recovery since this was user-initiated
   clearPendingRecovery(send.convId);
 }
@@ -149,7 +149,7 @@ async function recoverAfterStreamError(
   }
   if (resumed === true) return 'delivered';
   // Nothing was saved and nothing will be: polling for it only kept
-  // "Response still being generated..." up for two minutes (Dec 16 2026)
+  // "The reply is still being written…" up for two minutes (Dec 16 2026)
   if (resumed === 'dead') {
     // The message itself was delivered: re-run the reply, don't fail the send
     dropDeadTurn(state, convId);
@@ -177,7 +177,7 @@ async function handleStreamFailure(send: StreamSend, error: unknown): Promise<vo
       // Server-side stop whose done event never arrived in time: the partial
       // is (or will be) saved - keep the bubble; sync replaces it later
       state.messageEl.classList.add('message-incomplete');
-      toast.info('Response stopped.');
+      toast.info('Reply stopped.');
       clearPendingRecovery(convId);
       return;
     }

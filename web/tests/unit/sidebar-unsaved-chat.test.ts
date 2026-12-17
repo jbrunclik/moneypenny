@@ -34,7 +34,7 @@ describe('sidebar unsaved chat', () => {
 
     renderConversationsList();
 
-    expect(document.querySelector('.conversations-empty')).not.toBeNull();
+    expect(document.querySelector('.list-notice')).not.toBeNull();
   });
 
   it('keeps the loading skeleton while the list loads behind an unsaved chat', () => {
@@ -43,7 +43,7 @@ describe('sidebar unsaved chat', () => {
     renderConversationsList();
 
     expect(document.querySelector('.conversations-loading')).not.toBeNull();
-    expect(document.querySelector('.conversations-empty')).toBeNull();
+    expect(document.querySelector('.list-notice')).toBeNull();
   });
 
   it('lists the chat once it is saved', () => {

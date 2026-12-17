@@ -1,59 +1,45 @@
 /**
- * The image generation popup fills its cost placeholder from the message
- * cost, and drops it when there is no message, no image cost or an error.
+ * The image prompts dialog: what each picture was drawn from, at once, and
+ * their cost under them when the message has one.
  */
-import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const getMessageCost = vi.hoisted(() => vi.fn());
 vi.mock('@/api/costs', () => ({ costs: { getMessageCost } }));
-vi.mock('@/components/InfoPopup', () => ({ createPopup: () => ({ init: vi.fn(), open: vi.fn() }) }));
 
-import { initImageGenPopup } from '@/components/ImageGenPopup';
+import { openImageGenPopup } from '@/components/ImageGenPopup';
+import type { GeneratedImage } from '@/types/api';
 
-function open(detail: unknown): void {
-  window.dispatchEvent(new CustomEvent('imagegen:open', { detail }));
-}
+const image = (prompt: string): GeneratedImage => ({ prompt }) as GeneratedImage;
+const popup = () => document.getElementById('imagegen-popup');
 
-const placeholder = () => document.getElementById('imagegen-cost-placeholder');
+describe('image prompts', () => {
+  beforeEach(() => vi.clearAllMocks());
 
-describe('image generation cost', () => {
-  beforeAll(() => {
-    initImageGenPopup();
-  });
+  it('shows the prompt before its cost is known, then the cost', async () => {
+    let answer: (v: unknown) => void = () => undefined;
+    getMessageCost.mockReturnValue(new Promise((r) => (answer = r)));
+    const opening = openImageGenPopup([image('a <b>cat</b>')], 'm1');
+    expect(popup()?.querySelector('.imagegen-prompt')?.textContent).toBe('a <b>cat</b>');
+    expect(popup()?.querySelector('.detail-rows')).toBeNull();
 
-  beforeEach(() => {
-    vi.clearAllMocks();
-    document.body.innerHTML = '<div id="popup"><div id="imagegen-cost-placeholder"></div></div>';
-  });
-
-  it('shows the image generation cost of the message', async () => {
-    getMessageCost.mockResolvedValue({ image_generation_cost_formatted: '$0.04' });
-    open([{ message_id: 'm1' }]);
-
-    await vi.waitFor(() => expect(document.querySelector('.imagegen-cost-value')?.textContent).toBe('$0.04'));
+    answer({ image_generation_cost_formatted: '$0.04' });
+    await opening;
     expect(getMessageCost).toHaveBeenCalledWith('m1');
-    expect(placeholder()).toBeNull();
+    expect(popup()?.querySelector('.detail-rows')?.textContent).toContain('$0.04');
   });
 
-  it('drops the placeholder when the message has no image cost', async () => {
+  it('numbers several prompts', async () => {
     getMessageCost.mockResolvedValue({ image_generation_cost_formatted: null });
-    open([{ message_id: 'm1' }]);
-
-    await vi.waitFor(() => expect(placeholder()).toBeNull());
-    expect(document.querySelector('.imagegen-cost')).toBeNull();
+    await openImageGenPopup([image('one'), image('two')], 'm1');
+    expect([...(popup()?.querySelectorAll('li') ?? [])].map((li) => li.textContent)).toEqual(['1one', '2two']);
+    expect(popup()?.querySelector('.detail-rows')).toBeNull();
   });
 
-  it('drops the placeholder when the cost request fails', async () => {
+  it('says nothing about a cost it could not load', async () => {
     getMessageCost.mockRejectedValue(new Error('down'));
-    open([{ message_id: 'm1' }]);
-
-    await vi.waitFor(() => expect(placeholder()).toBeNull());
-  });
-
-  it('drops the placeholder without a message id, without asking', () => {
-    open([{}]);
-
-    expect(placeholder()).toBeNull();
-    expect(getMessageCost).not.toHaveBeenCalled();
+    await openImageGenPopup([image('one')], 'm1');
+    expect(popup()?.querySelector('.imagegen-prompt')?.textContent).toBe('one');
+    expect(popup()?.querySelector('.detail-rows')).toBeNull();
   });
 });

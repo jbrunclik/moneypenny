@@ -1,16 +1,11 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { openSourcesPopup } from '@/components/SourcesPopup';
-import { createPopupShell } from '@/components/InfoPopup';
 
 function items(): HTMLElement[] {
   return [...document.querySelectorAll<HTMLElement>('#sources-popup .source-item')];
 }
 
 describe('SourcesPopup', () => {
-  beforeEach(() => {
-    document.body.replaceChildren(createPopupShell('sources-popup'));
-  });
-
   it('links an https source to its URL', () => {
     openSourcesPopup([{ title: 'Example', url: 'https://example.com/page' }]);
     const [item] = items();

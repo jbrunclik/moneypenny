@@ -83,6 +83,6 @@ describe('openPdfViewer', () => {
     await openPdfViewer('m1', 0, 'a.pdf', pdf.downloadFile);
 
     expect(document.getElementById('pdf-viewer')).toBeNull();
-    expect(pdf.toastError).toHaveBeenCalledWith('Failed to open the PDF.');
+    expect(pdf.toastError).toHaveBeenCalledWith('Couldn’t open the PDF.');
   });
 });

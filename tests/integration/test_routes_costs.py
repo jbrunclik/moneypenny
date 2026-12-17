@@ -256,6 +256,28 @@ class TestGetCostHistory:
         assert data["history"][0]["total_usd"] == 0.0
         assert data["history"][0]["message_count"] == 0
 
+    def test_returns_this_months_days(
+        self,
+        client: FlaskClient,
+        auth_headers: dict[str, str],
+        test_conversation: Conversation,
+        test_database: Database,
+        test_user: User,
+    ) -> None:
+        """One entry per day with a cost, its replies added up."""
+        for cost in (0.05, 0.02):
+            msg = test_database.add_message(test_conversation.id, "assistant", "R")
+            test_database.save_message_cost(
+                msg.id, test_conversation.id, test_user.id, "gemini-3-flash-preview", 1, 1, cost
+            )
+
+        data = json.loads(client.get("/api/users/me/costs/history", headers=auth_headers).data)
+
+        assert len(data["days"]) == 1
+        # The days add up to the month shown above them
+        assert data["days"][0]["total"] == pytest.approx(data["history"][0]["total"])
+        assert data["days"][0]["formatted"] == data["history"][0]["formatted"]
+
     def test_requires_auth(self, client: FlaskClient) -> None:
         """Should return 401 without authentication."""
         response = client.get("/api/users/me/costs/history")

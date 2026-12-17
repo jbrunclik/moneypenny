@@ -4,23 +4,8 @@
    Agents page's job list is in agents.css
    ---------------------------------------- */
 
-.schedules-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    font-size: var(--font-size-md);
-}
-
-.schedule-item {
-    display: flex;
+.detail-list > .schedule-item {
     align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-3) 0;
-    border-bottom: 1px solid var(--glass-rule);
-}
-
-.schedule-item:last-child {
-    border-bottom: none;
 }
 
 /* The kind's icon in a tinted tile, as in the Agents page's job list */
@@ -120,12 +105,6 @@
     .schedule-item-action.is-running {
         animation: none;
     }
-}
-
-.schedules-note {
-    margin: var(--space-3) 0 0;
-    font-size: var(--font-size-sm);
-    color: var(--text-secondary);
 }
 
 /* The label above a delivered turn: quiet, one line */

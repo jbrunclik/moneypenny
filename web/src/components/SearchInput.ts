@@ -62,9 +62,9 @@ function renderSearchInput(): void {
         type: 'text',
         id: 'search-input',
         class: 'search-input',
-        placeholder: 'Search chats',
-        'aria-label': 'Search conversations',
-        title: 'Search conversations',
+        placeholder: 'Search all chats',
+        'aria-label': 'Search all chats',
+        title: 'Search all chats',
         value: searchQuery,
         autocomplete: 'off',
         spellcheck: 'false',
@@ -96,6 +96,9 @@ function handleInput(event: Event): void {
 
   // Update store immediately for UI responsiveness
   useStore.getState().setSearchQuery(query);
+
+  // Busy at once: until the answer, "no matches" would be a guess
+  useStore.getState().setIsSearching(!!query.trim());
 
   // Debounce the actual search
   if (debounceTimeout) {
@@ -196,6 +199,11 @@ function handleClick(event: MouseEvent): void {
   }
 }
 
+/** Ask again for what is in the box (the results' Retry). */
+export function retrySearch(): void {
+  void performSearch(useStore.getState().searchQuery);
+}
+
 /**
  * Perform the search API call
  */
@@ -230,7 +238,7 @@ async function performSearch(query: string): Promise<void> {
     log.info('Search completed', { query, resultCount: response.results.length, total: response.total });
   } catch (error) {
     log.error('Search failed', { query, error });
-    // Keep previous results on error, just clear loading state
+    if (currentSearchQuery === query) useStore.getState().setSearchFailed(true);
   } finally {
     // Only clear loading if this is still the current query
     if (currentSearchQuery === query) {

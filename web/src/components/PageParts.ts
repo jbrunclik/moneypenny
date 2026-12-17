@@ -27,6 +27,15 @@ export function createLoadingLine(text: string): HTMLElement {
   ]);
 }
 
+/** Facts by name: a label at the left, its value at the right edge. */
+export function detailRows(rows: readonly (readonly [label: string, value: string])[]): HTMLElement {
+  return createElement(
+    'dl',
+    { class: 'detail-rows' },
+    rows.map(([label, value]) => createElement('div', {}, [createElement('dt', {}, [label]), createElement('dd', {}, [value])]))
+  );
+}
+
 export function createPage(className: string, children: (Node | null | false)[]): HTMLElement {
   return createElement('div', { class: `page ${className}` }, children);
 }

@@ -8,6 +8,8 @@ import { admin } from '../api/admin';
 import type { DeviceCheckRun } from '../types/api';
 import { createElement } from '../utils/dom';
 import { createLogger } from '../utils/logger';
+import { createDisclosure } from './Disclosure';
+import { createLoadingLine } from './PageParts';
 
 const log = createLogger('components/AdminDeviceChecks');
 
@@ -77,42 +79,44 @@ function runItem(run: DeviceCheckRun, now: Date): HTMLLIElement {
     ]),
     createElement('ol', { class: 'device-check-scenarios' }, run.scenarios.map(scenarioItem)),
   ]);
-  if (run.app_version) details.append(createElement('p', { class: 'admin-note' }, [`Build ${run.app_version}`]));
+  if (run.app_version) details.append(createElement('p', { class: 'field-hint' }, [`Build ${run.app_version}`]));
   return createElement('li', { class: 'device-check-run', 'data-status': run.failed > 0 ? 'failed' : 'passed' }, [details]);
 }
 
 /** The history: one expandable row per run, or a note when there are none. */
 export function renderDeviceCheckRuns(runs: readonly DeviceCheckRun[], now = new Date()): HTMLElement {
   if (!runs.length) {
-    return createElement('p', { class: 'admin-note' }, [
+    return createElement('p', { class: 'field-hint' }, [
       'No runs yet. Run the checks on each device after a keyboard or scroll change.',
     ]);
   }
   return createElement('ul', { class: 'device-check-runs' }, runs.map((run) => runItem(run, now)));
 }
 
-/** The section element: run button, then the history once loaded. */
-export function createDeviceChecksSection(onRun: () => void): HTMLElement {
-  const run = createElement('button', { type: 'button', class: 'device-check-run-btn' }, ['Run device checks']);
+/** The fold: what the checks are and the run button, then the history once loaded. */
+export function createDeviceChecksFold(onRun: () => void): HTMLElement {
+  const run = createElement('button', { type: 'button', class: 'btn btn-secondary btn-sm device-check-run-btn' }, [
+    'Run device checks',
+  ]);
   run.addEventListener('click', onRun);
-  const history = createElement('div', { class: 'device-check-history' }, [
-    createElement('p', { class: 'admin-loading' }, ['Loading…']),
-  ]);
-  const section = createElement('section', { class: 'admin-section device-check-section' }, [
-    createElement('div', { class: 'device-check-section-head' }, [createElement('h2', {}, ['Device checks']), run]),
-    createElement('p', { class: 'admin-note' }, [
-      'Scripted layout checks run in this app on this device; the keyboard steps ask for taps. On the iPhone, run them from the installed app.',
-    ]),
-    history,
-  ]);
+  const history = createElement('div', { class: 'device-check-history' }, [createLoadingLine('Loading earlier runs…')]);
+  const fold = createDisclosure(
+    ['Device checks'],
+    [
+      createElement('p', { class: 'field-hint' }, [
+        'Scripted layout checks run in this app on this device; the keyboard steps ask for taps. On the iPhone, run them from the installed app.',
+      ]),
+      run,
+      history,
+    ],
+    { className: 'admin-fold device-check-fold' }
+  );
   void admin
     .listDeviceCheckRuns()
     .then((runs) => history.replaceChildren(renderDeviceCheckRuns(runs)))
     .catch((error: unknown) => {
       log.error('Failed to load device check runs', { error });
-      history.replaceChildren(
-        createElement('p', { class: 'admin-error' }, ['The device check history could not be loaded.'])
-      );
+      history.replaceChildren(createElement('p', { class: 'field-error' }, ['Couldn’t load the earlier runs.']));
     });
-  return section;
+  return fold;
 }

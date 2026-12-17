@@ -101,6 +101,18 @@ describe('theme', () => {
   });
 
   describe('system preference listener', () => {
+    it('follows the device only while the choice is System', () => {
+      const { emit } = stubMatchMedia(true);
+      initializeTheme();
+      vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: false })));
+      emit(false);
+      expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+      saveColorScheme('dark');
+      applyColorScheme('dark');
+      emit(false);
+      expect(document.documentElement.hasAttribute('data-theme')).toBe(false);
+    });
+
     it('reports changes and stops after cleanup', () => {
       const { listeners, emit } = stubMatchMedia(false);
       const onChange = vi.fn();

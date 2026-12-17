@@ -71,7 +71,7 @@ export function updateUserMessageId(tempId: string, realId: string): void {
     `.message.user[data-message-id="${tempId}"]`
   );
   if (!messageEl) {
-    log.warn('Could not find user message to update ID', { tempId, realId });
+    log.warn('Couldn’t find user message to update ID', { tempId, realId });
     return;
   }
 

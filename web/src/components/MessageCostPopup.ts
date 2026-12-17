@@ -1,52 +1,37 @@
+import { costs } from '../api/costs';
 import type { MessageCostResponse } from '../types/api';
-import { createElement } from '../utils/dom';
-import { COST_ICON } from '../utils/icons';
-import { createPopup, type PopupInstance } from './InfoPopup';
+import { createLogger } from '../utils/logger';
+import { openDialog, type Dialog } from './Dialog';
+import { createErrorLine, createLoadingLine, detailRows } from './PageParts';
+import { moneyLead } from './money-parts';
 
-/** A label/value row of a two-column info table. */
-function row(label: string, value: string, valueClass = ''): HTMLTableRowElement {
-  return createElement('tr', {}, [
-    createElement('td', { class: 'message-cost-label' }, [label]),
-    createElement('td', { class: `message-cost-value${valueClass}` }, [value]),
-  ]);
-}
+const log = createLogger('message-cost');
 
-/**
- * The message cost table
- */
+const TITLE = 'Message cost';
+
 function messageCost(data: MessageCostResponse): HTMLElement[] {
   return [
-    createElement('div', { class: 'message-cost-content' }, [
-      createElement('table', { class: 'message-cost-table' }, [
-        createElement('tbody', {}, [
-          row('Cost:', data.formatted, ' message-cost-amount'),
-          row('Model:', data.model),
-          row('Input tokens:', data.input_tokens.toLocaleString()),
-          row('Output tokens:', data.output_tokens.toLocaleString()),
-          row('Total tokens:', (data.input_tokens + data.output_tokens).toLocaleString()),
-          row('Cost (USD):', `$${data.cost_usd.toFixed(6)}`),
-        ]),
-      ]),
+    moneyLead('This reply', data.formatted, `$${data.cost_usd.toFixed(6)}`),
+    detailRows([
+      ['Model', data.model],
+      ['Input tokens', data.input_tokens.toLocaleString()],
+      ['Output tokens', data.output_tokens.toLocaleString()],
+      ['Total tokens', (data.input_tokens + data.output_tokens).toLocaleString()],
     ]),
   ];
 }
 
-// Create the message cost popup instance
-const messageCostPopup: PopupInstance<MessageCostResponse> = createPopup<MessageCostResponse>(
-  {
-    id: 'message-cost-popup',
-    eventName: 'message-cost:open',
-    icon: COST_ICON,
-    title: 'Message Cost',
-    styleClass: 'message-cost',
-  },
-  messageCost
-);
-
-/**
- * Initialize message cost popup event handlers
- */
-export function initMessageCostPopup(): void {
-  messageCostPopup.init();
+async function fill(dialog: Dialog, messageId: string): Promise<void> {
+  dialog.show({ title: TITLE, body: [createLoadingLine('Loading message cost…')] });
+  try {
+    dialog.show({ title: TITLE, body: messageCost(await costs.getMessageCost(messageId)) });
+  } catch (error) {
+    log.warn('Failed to fetch message cost', { error, messageId });
+    const retry = createErrorLine('Couldn’t load message cost', 'Try again in a moment.', () => void fill(dialog, messageId));
+    dialog.show({ title: TITLE, body: [retry] });
+  }
 }
 
+export async function openMessageCostPopup(messageId: string): Promise<void> {
+  await fill(openDialog({ id: 'message-cost-popup', title: TITLE, body: [], className: 'dialog-stack' }), messageId);
+}

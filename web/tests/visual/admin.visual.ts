@@ -5,6 +5,7 @@
  */
 import type { Page } from '@playwright/test';
 import { test, expect } from '../global-setup';
+import { pageSettled } from '../e2e/waits';
 
 const money = (usd: number) => ({ usd, formatted: `${(usd * 23).toFixed(2)} Kč` });
 
@@ -124,9 +125,13 @@ const OVERVIEW = {
 async function openAdmin(page: Page): Promise<void> {
   await page.route('**/api/admin/overview', (route) => route.fulfill({ json: OVERVIEW }));
   await page.goto('/');
+  const menu = page.locator('#menu-btn');
+  if (await menu.isVisible()) await menu.click();
   await page.click('#user-menu-btn');
   await page.click('#admin-btn');
-  await expect(page.locator('.admin-user-row')).toHaveCount(3);
+  await expect(page.locator('#admin-people tbody tr')).toHaveCount(3);
+  await expect(page.locator('.model-provider-option')).toHaveCount(2);
+  await pageSettled(page);
 }
 
 async function showBanner(page: Page): Promise<void> {
@@ -140,7 +145,15 @@ async function showBanner(page: Page): Promise<void> {
 test.describe('Visual: Admin - Desktop', () => {
   test('admin page', async ({ page }) => {
     await openAdmin(page);
-    await expect(page.locator('.admin-page')).toHaveScreenshot('admin-page.png');
+    const content = page.locator('#admin-tools .info-popup-content');
+    await expect(content).toHaveScreenshot('admin-page.png');
+
+    for (const name of ['Replies', 'Browser errors', 'Layout checks']) {
+      await page.locator('.admin-fold summary', { hasText: name }).click();
+    }
+    await page.locator('.admin-fold', { hasText: 'Browser errors' }).evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    await pageSettled(page);
+    await expect(content).toHaveScreenshot('admin-health.png');
   });
 
   test('spend warning banner', async ({ page }) => {
@@ -153,13 +166,8 @@ test.describe('Visual: Admin - Mobile', () => {
   test.use({ viewport: { width: 375, height: 667 } });
 
   test('admin page mobile', async ({ page }) => {
-    await page.route('**/api/admin/overview', (route) => route.fulfill({ json: OVERVIEW }));
-    await page.goto('/');
-    await page.click('#menu-btn');
-    await page.click('#user-menu-btn');
-    await page.click('#admin-btn');
-    await expect(page.locator('.admin-user-row')).toHaveCount(3);
-    await expect(page.locator('.admin-page')).toHaveScreenshot('admin-page-mobile.png');
+    await openAdmin(page);
+    await expect(page.locator('#admin-tools .info-popup-content')).toHaveScreenshot('admin-page-mobile.png');
   });
 
   test('spend warning banner mobile', async ({ page }) => {

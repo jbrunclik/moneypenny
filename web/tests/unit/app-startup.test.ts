@@ -59,7 +59,6 @@ vi.mock('@/components/ModelSelector', () => ({
 vi.mock('@/components/FileUpload', () => ({ initFileUpload: h.rec('initFileUpload') }));
 vi.mock('@/components/VoiceInput', () => ({ initVoiceInput: h.rec('initVoiceInput') }));
 vi.mock('@/components/Lightbox', () => ({ initLightbox: h.rec('initLightbox') }));
-vi.mock('@/components/SourcesPopup', () => ({ initSourcesPopup: h.rec('initSourcesPopup') }));
 vi.mock('@/components/ClaimCard', () => ({ initClaimCard: h.rec('initClaimCard') }));
 vi.mock('@/components/ClaimsSheet', () => ({ initClaimsSheet: h.rec('initClaimsSheet') }));
 vi.mock('@/components/messages/research-offer', () => ({
@@ -70,26 +69,15 @@ vi.mock('@/components/messages/research-progress', () => ({
 }));
 vi.mock('@/components/messages/action-row', () => ({ initActionRows: h.rec('initActionRows') }));
 vi.mock('@/components/messages/feedback', () => ({ initAnswerFeedback: h.rec('initAnswerFeedback') }));
-vi.mock('@/components/ImageGenPopup', () => ({ initImageGenPopup: h.rec('initImageGenPopup') }));
-vi.mock('@/components/MessageCostPopup', () => ({
-  initMessageCostPopup: h.rec('initMessageCostPopup'),
-}));
-vi.mock('@/components/CostHistoryPopup', () => ({
-  costHistoryPopup: { init: h.rec('costHistoryPopup.init') },
-  createCostHistoryPopupShell: () => Object.assign(document.createElement('div'), { id: 'cost-history-popup' }),
-}));
 vi.mock('@/components/CompactionIndicator', () => ({
   initCompactionIndicator: h.rec('initCompactionIndicator'),
-  createCompactionPopupShell: () => Object.assign(document.createElement('div'), { id: 'compaction-popup' }),
 }));
 vi.mock('@/components/FactsIndicator', () => ({
   initFactsIndicator: h.rec('initFactsIndicator'),
-  createFactsPopupShell: () => Object.assign(document.createElement('div'), { id: 'facts-popup' }),
   updateFactsIndicator: vi.fn(),
 }));
 vi.mock('@/components/ScheduleIndicator', () => ({
   initScheduleIndicator: h.rec('initScheduleIndicator'),
-  createSchedulesPopupShell: () => Object.assign(document.createElement('div'), { id: 'schedules-popup' }),
   updateScheduleIndicator: vi.fn(),
 }));
 vi.mock('@/core/agents', () => ({
@@ -191,6 +179,7 @@ vi.mock('@/components/Sidebar', () => ({
   cleanupInfiniteScroll: h.rec('cleanupInfiniteScroll'),
   loadArchivedConversations: h.recAsync('loadArchivedConversations'),
   initSidebarTimeRefresh: h.rec('initSidebarTimeRefresh'),
+  openSidebar: h.rec('openSidebar'),
 }));
 vi.mock('@/components/SpendBanner', () => ({
   refreshSpendWarning: h.recAsync('refreshSpendWarning'),
@@ -308,15 +297,11 @@ const COMPONENT_STEPS = [
   'setQuizRenderer',
   'initLightbox',
   'initAnswerFeedback',
-  'initSourcesPopup',
   'initClaimCard',
   'initClaimsSheet',
   'initResearchOffers',
   'initResearchProgress',
   'initActionRows',
-  'initImageGenPopup',
-  'initMessageCostPopup',
-  'costHistoryPopup.init',
   'initCompactionIndicator',
   'initFactsIndicator',
   'initScheduleIndicator',
@@ -474,12 +459,6 @@ describe('app startup (signed in)', () => {
       'message-input',
       'send-btn',
       'lightbox',
-      'sources-popup',
-      'imagegen-popup',
-      'message-cost-popup',
-      'cost-history-popup',
-      'compaction-popup',
-      'settings-popup',
       'login-overlay',
       'google-login-btn',
     ]) {
@@ -619,10 +598,14 @@ describe('app startup (signed in)', () => {
       ['#/storage', 'navigateToLibrary'],
       ['#/sports', 'navigateToSports'],
       ['#/language', 'navigateToLanguage'],
-      ['#/archive', 'navigateToArchive'],
     ])('%s -> %s', async (hash, step) => {
       await loginAt(hash);
       expect(calls).toEqual([...DATA_STEPS, step, ...SYNC_AND_FINALLY_STEPS]);
+    });
+
+    it('#/archive opens the drawer, where the archive is', async () => {
+      await loginAt('#/archive');
+      expect(calls).toEqual([...DATA_STEPS, 'navigateToArchive', 'openSidebar', ...SYNC_AND_FINALLY_STEPS]);
     });
 
     it('#/trash skips the trash-count fetch (the view loads it)', async () => {
@@ -630,6 +613,7 @@ describe('app startup (signed in)', () => {
       expect(calls).toEqual([
         ...DATA_STEPS,
         'navigateToTrash',
+        'openSidebar',
         ...SYNC_AND_FINALLY_STEPS.filter((s) => s !== 'loadTrashedConversations'),
       ]);
     });

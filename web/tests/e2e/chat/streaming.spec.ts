@@ -624,7 +624,7 @@ test.describe('Chat - Stop Streaming', () => {
 
     await clickStop(page);
 
-    await expect(page.locator('.toast-info')).toContainText('Response stopped');
+    await expect(page.locator('.toast-info')).toContainText('Reply stopped');
     const note = assistant.locator('.message-stopped-early');
     await expect(note).toContainText('Stopped.', { timeout: 5000 });
     await expect(note.locator('.message-stopped-early-continue')).toBeVisible();
@@ -763,7 +763,7 @@ test.describe('Chat - Stop Streaming', () => {
 
     await clickStop(page);
 
-    await expect(page.locator('.toast-info')).toContainText('Response stopped');
+    await expect(page.locator('.toast-info')).toContainText('Reply stopped');
     await expect(assistant.locator('.message-stopped-early')).toContainText('Stopped.', { timeout: 5000 });
     await expect(page.locator('#send-btn')).toHaveClass(/btn-send/);
 

@@ -12,6 +12,8 @@ export interface TrashData {
   trashedConversations: Conversation[];
   trashPagination: ConversationsPaginationState;
   isTrashView: boolean;
+  /** The list could not be loaded: an empty one would be a lie */
+  trashLoadFailed: boolean;
   /** Empty trash request in flight (a big trash takes a while) */
   isEmptyingTrash: boolean;
 }
@@ -23,6 +25,7 @@ export interface TrashSlice extends TrashData {
   addTrashedConversation: (conversation: Conversation) => void;
   clearTrash: () => void;
   setIsTrashView: (active: boolean) => void;
+  setTrashLoadFailed: (failed: boolean) => void;
   setLoadingMoreTrash: (loading: boolean) => void;
   setEmptyingTrash: (busy: boolean) => void;
 }
@@ -33,6 +36,7 @@ export function initialTrashData(): TrashData {
     trashedConversations: [],
     trashPagination: emptyConversationsPagination(),
     isTrashView: false,
+    trashLoadFailed: false,
     isEmptyingTrash: false,
   };
 }
@@ -43,6 +47,7 @@ export const createTrashSlice: AppSlice<TrashSlice> = (set) => ({
   setTrashedConversations: (conversations, pagination) =>
     set({
       trashedConversations: conversations,
+      trashLoadFailed: false,
       trashPagination: toConversationsPaginationState(pagination),
     }),
   appendTrashedConversations: (newConversations, pagination) =>
@@ -72,6 +77,7 @@ export const createTrashSlice: AppSlice<TrashSlice> = (set) => ({
     })),
   clearTrash: () => set({ trashedConversations: [], trashPagination: emptyConversationsPagination() }),
   setIsTrashView: (isTrashView) => set({ isTrashView }),
+  setTrashLoadFailed: (trashLoadFailed) => set({ trashLoadFailed }),
   setEmptyingTrash: (isEmptyingTrash) => set({ isEmptyingTrash }),
   setLoadingMoreTrash: (loading) =>
     set((state) => ({

@@ -121,6 +121,10 @@ export function initializeTheme(): {
 } {
   const scheme = getStoredColorScheme();
   const effectiveTheme = applyColorScheme(scheme);
+  // "System" follows the device for as long as the app is open
+  setupSystemPreferenceListener(() => {
+    if (getStoredColorScheme() === 'system') applyColorScheme('system');
+  });
   log.info('Theme initialized', { scheme, effectiveTheme });
   return { scheme, effectiveTheme };
 }

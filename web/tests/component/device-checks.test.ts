@@ -3,7 +3,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { openDeviceCheckRunner } from '@/components/DeviceCheckRunner';
-import { createDeviceChecksSection, renderDeviceCheckRuns, runResult, runTime } from '@/components/AdminDeviceChecks';
+import { createDeviceChecksFold, renderDeviceCheckRuns, runResult, runTime } from '@/components/AdminDeviceChecks';
 import { admin } from '@/api/admin';
 import type { DeviceCheckRun } from '@/types/api';
 
@@ -153,7 +153,7 @@ describe('device check history', () => {
   it('loads the history and runs the checks from its button', async () => {
     vi.spyOn(admin, 'listDeviceCheckRuns').mockResolvedValue([run()]);
     const onRun = vi.fn();
-    const section = document.body.appendChild(createDeviceChecksSection(onRun));
+    const section = document.body.appendChild(createDeviceChecksFold(onRun));
     await vi.waitFor(() => expect(section.querySelector('.device-check-run')).not.toBeNull());
     section.querySelector<HTMLButtonElement>('.device-check-run-btn')?.click();
     expect(onRun).toHaveBeenCalledOnce();
@@ -161,7 +161,7 @@ describe('device check history', () => {
 
   it('shows an error when the history fails to load', async () => {
     vi.spyOn(admin, 'listDeviceCheckRuns').mockRejectedValue(new Error('500'));
-    const section = createDeviceChecksSection(vi.fn());
-    await vi.waitFor(() => expect(section.querySelector('.admin-error')).not.toBeNull());
+    const section = createDeviceChecksFold(vi.fn());
+    await vi.waitFor(() => expect(section.querySelector('.field-error')).not.toBeNull());
   });
 });

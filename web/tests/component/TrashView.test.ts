@@ -52,7 +52,7 @@ describe('renderTrashView', () => {
     setTrash([trashed('c1', 'Gone <b>', '2099-01-01T00:00:00')]);
     renderTrashView(container, vi.fn());
 
-    expect(container.querySelector('.trash-view-header')).not.toBeNull();
+    expect(container.querySelector('.archive-view-header')).not.toBeNull();
     expect(container.querySelector('[data-restore-id="c1"]')).not.toBeNull();
     expect(container.querySelector('[data-delete-forever-id="c1"]')).not.toBeNull();
     expect(container.querySelector('[data-empty-trash]')).not.toBeNull();
