@@ -165,7 +165,7 @@ export async function copyMessageContent(button: HTMLButtonElement): Promise<voi
   const artifacts = messageEl ? artifactCopyText(messageEl) : '';
   // The plain text is the reply's Markdown (headings, lists, links, bold
   // survive a paste into a plain-text editor); unformatted text as is
-  const body = htmlToMarkdown(textClone.innerHTML) ?? textClone.textContent?.trim();
+  const body = htmlToMarkdown(clone.innerHTML) ?? textClone.textContent?.trim();
   const textContent = [body, artifacts].filter(Boolean).join('\n\n');
   if (!textContent) return;
 
@@ -203,10 +203,11 @@ export async function copyInlineContent(button: HTMLButtonElement): Promise<void
     if (!tableEl) return;
     textContent = tableToPlainText(tableEl);
     htmlContent = tableEl.outerHTML;
-  } else if (wrapper instanceof HTMLElement && wrapper.dataset.source) {
-    // A draft: exactly the text it was written as
-    textContent = wrapper.dataset.source;
-    htmlContent = wrapper.querySelector('.draft-body')?.innerHTML ?? '';
+  } else if (wrapper.classList.contains('draft')) {
+    const body = wrapper.querySelector('.draft-body')?.cloneNode(true) as HTMLElement | undefined;
+    htmlContent = body?.innerHTML ?? '';
+    body?.querySelectorAll('br').forEach((br) => br.replaceWith('\n'));
+    textContent = body?.textContent ?? '';
   } else {
     return;
   }

@@ -512,8 +512,8 @@ The send path is split by responsibility in `web/src/core/`:
   **Wrap lines** ([wide-blocks.ts](../../web/src/components/messages/wide-blocks.ts)). Both stand in
   the room of Copy, so showing them never changes a height.
 - A text to send or post elsewhere comes in a ```` ```draft ```` block (the rule is in
-  [core.py](../../src/agent/prompt_texts/core.py)): prose of its own with **Copy draft**, which copies
-  the source exactly. The latest reply's has the accent line, earlier versions a quiet one.
+  [core.py](../../src/agent/prompt_texts/core.py)): plain text with **Copy draft**, shown exactly as
+  it is copied (no markdown is rendered in it, so nothing hidden can be pasted). The latest reply's has the accent line, earlier versions a quiet one.
 - `#/conversations/<id>?message=<id>` opens a chat at one message (**Copy link** in the message's
   menu, [reply-link.ts](../../web/src/core/reply-link.ts)), by the same path as a search result.
 - A chat that can't be opened says so in its place, with Retry or New chat

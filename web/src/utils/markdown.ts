@@ -85,11 +85,15 @@ hljs.registerLanguage('kt', kotlin);
 const copyButtonHtml = (what: string): string =>
   `<button class="inline-copy-btn">${COPY_ICON}<span class="inline-copy-label">Copy ${what}</span></button>`;
 
-/** A ```draft block (prompt_texts/core.py): `source` is what Copy draft copies. */
-const draftHtml = (source: string, bodyHtml: string): string =>
-  `<section class="draft copyable-content" aria-label="Draft" data-source="${escapeHtml(source)}">` +
+/**
+ * A ```draft block (prompt_texts/core.py): a text to send, shown as the plain
+ * text that Copy draft copies. Its markdown is not rendered: a hidden link
+ * target or note would be pasted without having been seen.
+ */
+const draftHtml = (source: string): string =>
+  `<section class="draft copyable-content" aria-label="Draft">` +
   `<div class="draft-head"><span class="draft-label">Draft</span>${copyButtonHtml('draft')}</div>` +
-  `<div class="draft-body">${bodyHtml}</div></section>`;
+  `<p class="draft-body">${escapeHtml(source).replaceAll('\n', '<br>')}</p></section>`;
 
 // ============ LaTeX math rendering (KaTeX) ============
 // The model emits math as $inline$, $$display$$, \(inline\) and
@@ -342,8 +346,7 @@ marked.use({
         // Fallback to regular code block on parse error
       }
 
-      // A text to send or post elsewhere: prose in its own block, copied as written
-      if (lang === 'draft') return draftHtml(token.text, this.parser.parse(marked.lexer(token.text)));
+      if (lang === 'draft') return draftHtml(token.text);
 
       const langClass = lang ? `language-${escapeHtml(lang)}` : '';
       const langLabel = lang ? `<span class="code-language">${escapeHtml(lang)}</span>` : '';

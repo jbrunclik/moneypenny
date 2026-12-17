@@ -1403,6 +1403,7 @@ a.document-name:hover {
 
 .draft-body {
     max-width: 70ch;
+    white-space: pre-wrap;
 }
 
 /* Copy table / Copy code, Wrap lines, a table's next hidden column */
