@@ -3,8 +3,8 @@
    ============================================
 
    One glass bar over the reading column (#chat-header in the app shell;
-   content by ChatHeader.ts). It never moves or changes while scrolling. On
-   desktop, pages with their own heading hide it (.chat-header--page); where
+   content by ChatHeader.ts). On phones it slides away while the user reads
+   down a chat (header-hide.ts). On desktop, pages with their own heading hide it (.chat-header--page); where
    the sidebar is a drawer it always shows, with the menu button.
 */
 
@@ -323,6 +323,15 @@
     .chat-header {
         left: var(--space-4);
         right: var(--space-4);
+        transition:
+            transform var(--transition-slow),
+            visibility var(--transition-slow);
+    }
+
+    /* Never while it is in use: renaming, or reached with a keyboard */
+    :root.header-hidden .chat-header:not(:has(:focus-visible)) {
+        transform: translateY(calc(-100% - env(safe-area-inset-top, 0px) - var(--space-8)));
+        visibility: hidden;
     }
 
     .chat-header-inner {

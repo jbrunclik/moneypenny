@@ -314,6 +314,16 @@ Not yet handled (needs a device check): pagination's prepend compensation and ot
 
 **Tests run with full motion** (the suite has no reduced-motion setting).
 
+### The hiding top bar (phones)
+
+[header-hide.ts](../../web/src/components/header-hide.ts) slides the bar away once the user has scrolled 16px down a chat (`HEADER_HIDE_AFTER_PX`) and brings it back after 32px up, within 140px of the start, when another chat or page opens, and with a new turn (`anchorTurn`). It only watches the list: the bar floats over the text, so nothing moves.
+
+- **Only the user's scrolling counts** (`userScrolledRecently()`, no programmatic token): following a reply or a glide never moves the bar.
+- **Positions are clamped to the list's range**, so the rubber band at the end is not a scroll up.
+- **Position corrections are taken off** (`scrollCompensationPx()` in `utils/scroll-writes.ts`): an older page loading above moves `scrollTop` by its height, which would read as a long scroll down.
+- The fade at the top (`.main::before`) slides up with the bar and ends just below the status bar, so text never runs into the clock.
+- Chats only: not the planner (its bar is its navigation) and not pages without messages.
+
 ## Race Conditions and Edge Cases
 
 ### Race Conditions Handled

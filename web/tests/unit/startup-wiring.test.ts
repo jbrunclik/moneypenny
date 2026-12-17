@@ -65,6 +65,7 @@ vi.mock('@/components/messages', () => ({
   cleanupNewerMessagesScrollListener: vi.fn(),
   loadAllRemainingNewerMessages: vi.fn(async () => undefined),
 }));
+vi.mock('@/components/header-hide', () => ({ initHeaderHide: vi.fn() }));
 vi.mock('@/components/messages/turn-anchor', () => ({ initTurnAnchorResizeHold: vi.fn() }));
 
 // message-ui
@@ -119,6 +120,7 @@ import { sendAppMessage, sendMessage } from '@/core/messaging';
 import { deleteMessage } from '@/core/conversation-actions';
 import { speakMessageInternal } from '@/core/tts';
 import { cleanupNewerMessagesScrollListener, loadAllRemainingNewerMessages } from '@/components/messages';
+import { initHeaderHide } from '@/components/header-hide';
 import { initTurnAnchorResizeHold } from '@/components/messages/turn-anchor';
 import { renderQuizBlock, setQuizSender } from '@/components/QuizBlock';
 import { setQuizRenderer } from '@/utils/markdown';
@@ -188,6 +190,7 @@ describe('initMessageScrolling', () => {
     document.body.appendChild(list);
     initMessageScrolling();
     expect(initTurnAnchorResizeHold).toHaveBeenCalledWith(list);
+    expect(initHeaderHide).toHaveBeenCalledWith(list);
     list.remove();
   });
 

@@ -92,6 +92,7 @@ vi.mock('@/components/ScrollToBottom', () => ({
   initScrollToBottom: h.rec('initScrollToBottom'),
   setBeforeScrollToBottomCallback: h.rec('setBeforeScrollToBottomCallback'),
 }));
+vi.mock('@/components/header-hide', () => ({ initHeaderHide: h.rec('initHeaderHide') }));
 vi.mock('@/components/messages/turn-anchor', () => ({
   initTurnAnchorResizeHold: h.rec('initTurnAnchorResizeHold'),
 }));
@@ -308,6 +309,7 @@ const COMPONENT_STEPS = [
   'initAgents',
   'initScrollToBottom',
   'initTurnAnchorResizeHold',
+  'initHeaderHide',
   'setBeforeScrollToBottomCallback',
   'initOrientationChangeHandler',
   'initKeyboardViewportPinning',

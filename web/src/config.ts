@@ -297,6 +297,15 @@ export const SCROLL_PROGRAMMATIC_RESET_DELAY_MS = 150;
 /** Distance from bottom to consider user "scrolled away" from bottom */
 export const SCROLL_USER_DETECTION_THRESHOLD_PX = 200;
 
+/** Phones: the top bar hides once the user has scrolled this far down a chat */
+export const HEADER_HIDE_AFTER_PX = 16;
+
+/** ...and returns after this much up: more, so a wobble while reading down doesn't */
+export const HEADER_SHOW_AFTER_PX = 32;
+
+/** ...and stays this close to the start, where hiding it would only show a gap */
+export const HEADER_HIDE_TOP_ZONE_PX = 140;
+
 /** Grace period after enabling scroll mode to ignore false positives */
 export const SCROLL_MODE_GRACE_PERIOD_MS = 500;
 

@@ -1,7 +1,8 @@
 /**
- * Scrolling the message list: scroll-to-bottom, the turn anchor, the
- * restoring the position on rotation.
+ * Scrolling the message list: scroll-to-bottom, the turn anchor, the top bar
+ * that hides while reading, and restoring the position on rotation.
  */
+import { initHeaderHide } from '../../components/header-hide';
 import { initScrollToBottom, setBeforeScrollToBottomCallback } from '../../components/ScrollToBottom';
 import {
   initOrientationChangeHandler,
@@ -39,7 +40,10 @@ async function loadRemainingNewerMessages(): Promise<void> {
 export function initMessageScrolling(): void {
   initScrollToBottom();
   const messagesList = document.getElementById('messages');
-  if (messagesList) initTurnAnchorResizeHold(messagesList);
+  if (messagesList) {
+    initTurnAnchorResizeHold(messagesList);
+    initHeaderHide(messagesList);
+  }
   setBeforeScrollToBottomCallback(loadRemainingNewerMessages);
   initOrientationChangeHandler();
 }

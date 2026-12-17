@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { _resetScrollWriteStats, scrollWriteStats, writeScrollTop } from '@/utils/scroll-writes';
+import { _resetScrollWriteStats, scrollCompensationPx, scrollWriteStats, writeScrollTop } from '@/utils/scroll-writes';
 
 /** A scroll container whose writes land, or are dropped like iOS mid-coast. */
 function fakeList(options: { drops?: boolean; scrollTop?: number; scrollHeight?: number; clientHeight?: number } = {}) {
@@ -101,5 +101,14 @@ describe('writeScrollTop', () => {
     nextFrame();
 
     expect(before['pagination-prepend'].writes).toBe(0);
+  });
+});
+
+describe('scrollCompensationPx', () => {
+  it('adds up the moves made here, so a listener can take them off', () => {
+    const list = fakeList();
+    writeScrollTop(list as unknown as HTMLElement, 900, 'pagination-prepend');
+    writeScrollTop(list as unknown as HTMLElement, 850, 'thinking-collapse');
+    expect(scrollCompensationPx()).toBe(350);
   });
 });

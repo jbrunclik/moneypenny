@@ -242,6 +242,18 @@
         --thread-top: calc(var(--header-bottom) + var(--space-4));
     }
 
+    /* The bar slid away (components/header-hide.ts): the fade goes up with it
+       and ends just below the clock, so text still never runs into that */
+    .main::before {
+        transition: transform var(--transition-slow);
+    }
+
+    :root.header-hidden .main:not(:has(.chat-header :focus-visible))::before {
+        transform: translateY(
+            calc(var(--space-4) - var(--header-inset) - var(--header-height))
+        );
+    }
+
     /* The bar and the composer float OVER the message list, so messages scroll
        underneath and show through the blur. Spacers inside the list keep the
        first and last message clear of both. z-index 5 keeps them above the

@@ -16,6 +16,7 @@ import {
   endProgrammaticScroll,
   programmaticScrollToPosition,
 } from '../../utils/programmatic-scroll';
+import { showHeader } from '../header-hide';
 import { disableScrollOnImageLoad } from './image-load-scroll';
 
 // The anchored turn: its element, and how far below that element's top the
@@ -220,6 +221,7 @@ export function anchorTurn(container: HTMLElement, turnEl: HTMLElement, replyEl:
   // The open's "scroll to the bottom as images load" mode would chase the
   // anchored reply to its end once a thumbnail in it loads
   disableScrollOnImageLoad();
+  showHeader();
   container.classList.add(ANCHORED_CLASS);
   anchor = { el: turnEl, replyEl, extra: anchorExtra(container, turnEl, replyEl) };
   reserveTurnSpace(container, replyEl);

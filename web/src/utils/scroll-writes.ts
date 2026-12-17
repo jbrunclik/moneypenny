@@ -46,6 +46,9 @@ function emptyStats(): Record<ScrollWriteSource, ScrollWriteStats> {
 // UI-local (F2): per-page measurement counters, read by the device checks; never app state
 let stats = emptyStats();
 
+// UI-local (F2): how far these writes have moved the position in all
+let compensationPx = 0;
+
 /**
  * Set `container.scrollTop` to `target` and check on the next frame whether
  * it landed: it did when the position is closer to the (reachable) target
@@ -54,6 +57,7 @@ let stats = emptyStats();
 export function writeScrollTop(container: HTMLElement, target: number, source: ScrollWriteSource): void {
   const from = container.scrollTop;
   container.scrollTop = target;
+  compensationPx += target - from;
   const entry = stats[source];
   entry.writes++;
   const reachable = Math.max(0, Math.min(target, container.scrollHeight - container.clientHeight));
@@ -70,11 +74,20 @@ export function writeScrollTop(container: HTMLElement, target: number, source: S
   });
 }
 
+/**
+ * The sum of every move made here (down: positive). A scroll listener takes
+ * its change off the distance scrolled: what is left is the reader's own.
+ */
+export function scrollCompensationPx(): number {
+  return compensationPx;
+}
+
 /** A snapshot of the counts per source (the device checks diff two of them). */
 export function scrollWriteStats(): Record<ScrollWriteSource, ScrollWriteStats> {
   return structuredClone(stats);
 }
 
 export function _resetScrollWriteStats(): void {
+  compensationPx = 0;
   stats = emptyStats();
 }

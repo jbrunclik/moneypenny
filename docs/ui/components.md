@@ -279,8 +279,8 @@ Add container to [src/templates/index.html](../../src/templates/index.html):
 `web/src/components/ChatHeader.ts` renders the shared conversation header
 into the `#chat-header` mount in the app shell (above `#messages`):
 
-- One floating glass bar for every screen size, over the reading column. It never
-  moves or hides while scrolling; its height feeds `--thread-top` (variables.css),
+- One floating glass bar for every screen size, over the reading column. On phones it
+  hides while the user reads down a chat ([scroll-behavior.md](scroll-behavior.md#the-hiding-top-bar-phones)); its height feeds `--thread-top` (variables.css),
   where the first message and every scroll-to-element land.
 - Regular conversations: title (click to rename inline), scheduled-items chip
   (`#conversation-schedules`), facts chip (`#conversation-facts`), compaction chip
