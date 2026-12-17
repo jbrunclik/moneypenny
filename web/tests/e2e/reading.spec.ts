@@ -79,6 +79,23 @@ for (const [name, viewport] of [
       await expect(target).toHaveClass(/search-highlight/);
       expect(new URL(page.url()).hash).toBe(chat);
     });
+
+    test("a message's address wins over the opening's own scroll on a slow device", async ({ page }) => {
+      const id = await page.locator('.message.assistant', { hasText: 'Answer 3' }).getAttribute('data-message-id');
+      const chat = new URL(page.url()).hash;
+      await page.goto('about:blank');
+      // Dec 17 2026: frames slower than the fixed wait, so the opening's scroll
+      // to the end came last (CI's WebKit, every time)
+      await page.addInitScript(() => {
+        const frame = window.requestAnimationFrame.bind(window);
+        window.requestAnimationFrame = (callback) => frame(() => setTimeout(() => callback(performance.now()), 120)) as number;
+      });
+      await page.goto(`/${chat}?message=${id}`);
+      const target = page.locator(`.message[data-message-id="${id}"]`);
+      await expect(target).toBeInViewport();
+      await expect(target).toHaveClass(/search-highlight/);
+      expect(new URL(page.url()).hash).toBe(chat);
+    });
   });
 }
 

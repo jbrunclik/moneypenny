@@ -23,8 +23,6 @@ import { selectConversation } from './conversation';
 
 const log = createLogger('search');
 
-const AFTER_OPEN_MS = 100;
-
 // Track the most recently requested message ID for search navigation
 // This prevents stale API responses from rendering when user clicks multiple search results quickly
 // UI-local (F2): a request-race token for the latest result tap
@@ -76,9 +74,18 @@ export async function openAtMessage(convId: string, messageId: string | null): P
   if (messageId) goToMessageAfterOpen(messageId);
 }
 
-/** Go to a message of the chat that just opened, once the opening's own scroll to the end is done. */
+/**
+ * Go to a message of the chat that just opened, after the opening's own scroll
+ * to the end: that waits two frames (scheduleScrollToBottom), so this does too,
+ * queued behind it. A fixed 100 ms lost to it on slow devices (Dec 17 2026).
+ */
 export function goToMessageAfterOpen(messageId: string): void {
-  setTimeout(() => void scrollToAndHighlightMessage(messageId), AFTER_OPEN_MS);
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      disableScrollOnImageLoad(); // the opening follows its images to the end
+      void scrollToAndHighlightMessage(messageId);
+    });
+  });
 }
 
 /** Tell the user why loading the page around a search result failed. */
