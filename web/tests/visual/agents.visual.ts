@@ -266,7 +266,13 @@ for (const [name, viewport] of [
     test('what waits, the jobs and their runs', async ({ page }) => {
       await seedAgents(page, PAGE);
       await page.goto('/#/agents');
-      await page.locator('.job-row').first().locator('.job-runs summary').click();
+      const runs = page.locator('.job-row').first().locator('.job-runs');
+      // A click while the list is being replaced lands on the old row
+      await runs.waitFor();
+      await page.waitForLoadState('networkidle');
+      await pageSettled(page);
+      await runs.locator('summary').click();
+      await expect(runs).toHaveAttribute('open', '');
       await page.mouse.move(0, 0);
       await pageSettled(page);
       await expect(page.locator('.main')).toHaveScreenshot(`agents-page-${name}.png`);
