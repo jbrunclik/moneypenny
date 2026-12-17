@@ -179,43 +179,34 @@ export async function copyMessageContent(button: HTMLButtonElement): Promise<voi
   }
 }
 
+/** A code block's, table's or draft's copy, as HTML and as plain text; null for anything else. */
+function inlineCopy(wrapper: Element): { html: string; text: string } | null {
+  if (wrapper.classList.contains('code-block-wrapper')) {
+    // Plain text only (no formatting needed)
+    const text = wrapper.querySelector('code')?.textContent?.trim() ?? '';
+    return { html: `<pre><code>${text}</code></pre>`, text };
+  }
+  if (wrapper.classList.contains('table-wrapper')) {
+    const table = wrapper.querySelector('table');
+    return table && { html: table.outerHTML, text: tableToPlainText(table) };
+  }
+  const draft = wrapper.querySelector('.draft-body')?.cloneNode(true) as HTMLElement | undefined;
+  if (!draft) return null;
+  const html = draft.innerHTML;
+  draft.querySelectorAll('br').forEach((br) => br.replaceWith('\n'));
+  return { html, text: draft.textContent ?? '' };
+}
+
 /**
- * Copy inline content (code blocks, tables) to clipboard.
+ * Copy inline content (code blocks, tables, drafts) to clipboard.
  */
 export async function copyInlineContent(button: HTMLButtonElement): Promise<void> {
   const wrapper = button.closest('.copyable-content');
-  if (!wrapper) return;
-
-  const isCodeBlock = wrapper.classList.contains('code-block-wrapper');
-  const isTable = wrapper.classList.contains('table-wrapper');
-
-  let textContent: string;
-  let htmlContent: string;
-
-  if (isCodeBlock) {
-    // For code blocks, copy plain text only (no formatting needed)
-    const codeEl = wrapper.querySelector('code');
-    textContent = codeEl?.textContent?.trim() || '';
-    htmlContent = `<pre><code>${textContent}</code></pre>`;
-  } else if (isTable) {
-    // For tables, copy with HTML formatting
-    const tableEl = wrapper.querySelector('table');
-    if (!tableEl) return;
-    textContent = tableToPlainText(tableEl);
-    htmlContent = tableEl.outerHTML;
-  } else if (wrapper.classList.contains('draft')) {
-    const body = wrapper.querySelector('.draft-body')?.cloneNode(true) as HTMLElement | undefined;
-    htmlContent = body?.innerHTML ?? '';
-    body?.querySelectorAll('br').forEach((br) => br.replaceWith('\n'));
-    textContent = body?.textContent ?? '';
-  } else {
-    return;
-  }
-
-  if (!textContent) return;
+  const copy = wrapper && inlineCopy(wrapper);
+  if (!copy?.text) return;
 
   try {
-    await copyWithRichText(htmlContent, textContent);
+    await copyWithRichText(copy.html, copy.text);
     showCopySuccess(button);
   } catch (error) {
     log.error('Failed to copy to clipboard', { error });
