@@ -103,7 +103,6 @@ test.describe('Visual: Mobile iPad', () => {
   test('ipad layout', async ({ page }) => {
     await page.goto('/');
     await appReady(page);
-    await page.click('#new-chat-btn');
 
     await page.waitForSelector('.welcome-message');
     await pageSettled(page);
@@ -116,7 +115,6 @@ test.describe('Visual: Mobile iPad', () => {
   test('ipad with messages', async ({ page }) => {
     await page.goto('/');
     await appReady(page);
-    await page.click('#new-chat-btn');
 
     await page.fill('#message-input', 'iPad test message');
     await page.click('#send-btn');
@@ -135,12 +133,15 @@ test.describe('Visual: Mobile iPad', () => {
 
     // Create some conversations
     for (let i = 0; i < 2; i++) {
-      await page.click('#new-chat-btn');
+      // An upright tablet has the sidebar as a drawer: New chat is in the bar
+      if (i > 0) await page.click('#header-new-chat-btn');
       await page.fill('#message-input', `Message ${i + 1}`);
       await page.click('#send-btn');
       await page.waitForSelector('.message.assistant', { timeout: 10000 });
     }
 
+    await page.click('#menu-btn');
+    await expect(page.locator('#sidebar')).toBeInViewport({ ratio: 1 });
     await pageSettled(page);
 
     await expect(page.locator('#sidebar')).toHaveScreenshot('ipad-sidebar.png');
