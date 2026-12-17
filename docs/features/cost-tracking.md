@@ -79,8 +79,8 @@ Model calls outside a chat turn record their spend in `side_costs` (`feature`,
 [`record_side_cost`](../../src/services/side_costs.py), which takes either SDK's
 usage and never raises into the call: `title`, `program_review`,
 `instructions_review`, `ai_assist`, `compaction`, `memory_review`,
-`memory_defrag` (the nightly script) and `memory_summary`. The freshness gate
-and the grounding check are part of the turn's cost already. Embeddings (Nov 23
+`memory_defrag` (the nightly script), `memory_summary` and `grounding_confirm`.
+The freshness gate and the grounding check are part of the turn's cost already. Embeddings (Nov 23
 2026) are recorded as `embedding` by `db.record_embedding_cost` - in the db layer,
 since the background message and memory embeds run there - at every embed (saved
 messages and memories, `search_memory` and past-chat search queries). The Gemini

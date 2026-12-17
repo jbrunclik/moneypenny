@@ -107,6 +107,17 @@ and stores the verdicts as annotations beside the unchanged text. Design:
   answer's own timeline and are dropped. Each annotation carries a `prefix`
   (the 32 answer characters before the quote) so the client can anchor the
   right occurrence. Annotations are in answer order.
+- **Second look** ([grounding_confirm.py](../../src/agent/grounding_confirm.py)):
+  a claim still `contradicted` after validation goes to the standard model
+  (same provider rule as the check), with the answer text around it, the page
+  and the passage. Only a confirmed conflict is shown, with the second
+  model's reason; an unconfirmed one, an error or a timeout
+  (`GROUNDING_CONFIRM_TIMEOUT_SECONDS`) drops the claim. Of the 12 such claims
+  saved Nov 17 - Dec 17 2026 one was a real contradiction; replayed, the second
+  look kept only that one, twice, and confirmed 7 of 7
+  made-up conflicts. The light model asked the same question let a false one
+  through. Cost under a cent, side cost `grounding_confirm`; log line
+  "Contradicted claims checked again" (`claims`, `confirmed`, `failed`).
 - **Safety net** ([specifics_net.py](../../src/agent/specifics_net.py)): when
   the verifier returned any claim, prices and sites it skipped are added as
   `not_found` - a price whose numbers are neither in the sources nor in KNOWN

@@ -342,7 +342,9 @@ hold per-person numbers; the repo is public).
   the turn budget is too tight; none means people don't see the button.
 - Grounding verdict mix: the `Grounding check` journal lines
   (`verdict_counts`) or the `grounding` column on messages - the share of
-  answers with unsupported claims, against the last review.
+  answers with unsupported claims, against the last review. "Contradicted
+  claims checked again" lines (from Dec 17 2026): `confirmed` of `claims`, and
+  `failed`; read the confirmed ones - a false one left means the prompt needs work.
 - Deep research: runs, cost per run, runs stopped early (`research` column).
   Gap pass (from Nov 17 2026): "Deep research gap pass" lines against runs - how
   often it fires, its `reasons`, and `pages_after - pages_before` (near zero:

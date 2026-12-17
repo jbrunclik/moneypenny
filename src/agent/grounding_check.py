@@ -19,6 +19,7 @@ from langchain_core.messages import BaseMessage, HumanMessage, ToolMessage
 
 from src.agent.content import extract_text_content, strip_echoed_msg_context
 from src.agent.grounding_annotations import GroundingVerdict, summarize, validate_claims
+from src.agent.grounding_confirm import confirm_contradictions
 from src.agent.prompt_texts.grounding import GROUNDING_CHECK_PROMPT
 from src.agent.side_models import side_chat_model, waited_on_provider
 from src.agent.source_pages import WEB_TOOL_NAMES, SourcePage, turn_pages, uncited_web_text
@@ -386,6 +387,7 @@ def check_grounding_pages(
         missed = missed_specifics(answer, sources, pages, claims, known)
         claims = [*verdict.unsupported, *missed, *verdict.supported] if verdict else claims
     annotations = validate_claims(claims, answer, pages, max_claims=max_claims, today=_today())
+    annotations = confirm_contradictions(annotations, answer, pages)
     counts = Counter(a["verdict"] for a in annotations)
     logger.info(
         "Grounding check",

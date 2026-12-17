@@ -42,3 +42,22 @@ SOURCES:
 ANSWER:
 {answer}
 """
+
+
+# The second look at contradicted claims (src/agent/grounding_confirm.py): 7 of 7
+# made-up conflicts confirmed, 10 of 12 saved ones rejected (Dec 17 2026)
+GROUNDING_CONFIRM_PROMPT = """A quick check says that each CLAIM below, from an assistant's answer, conflicts with the PASSAGE from a web page. The quick check is usually wrong. Decide again, for each item on its own.
+
+conflict = true ONLY when all of this holds:
+- claim and passage are about the same thing: the same product and variant, shop, person, place, event and period
+- both state the same kind of fact about it
+- they cannot both be true
+
+conflict = false in every other case. Typical false alarms: the passage states the same value; the page's number lies in or right next to the claimed range ("kolem", "cca", "~"; a claimed range that reaches far beyond the page's own range IS a conflict); the passage is about another product, shop or date; the passage gives one example where the claim gives more; the passage says less than the claim, or nothing about it; the claim is about what the assistant could not find; the claim is text the user wrote or asked for; the claim is a sum or estimate the assistant made from the page.
+
+When unsure: false. reason: one short sentence in the language of the claim saying what the page states instead; empty when conflict is false.
+
+TODAY: {today}
+
+{items}
+"""

@@ -720,6 +720,11 @@ class Config:
     GROUNDING_CHECK_TIMEOUT_SECONDS: float = float(
         os.getenv("GROUNDING_CHECK_TIMEOUT_SECONDS", "10")
     )
+    # The standard model's second look at contradicted claims (grounding_confirm.py):
+    # ~3 s, a few times a week; past this the claim is dropped
+    GROUNDING_CONFIRM_TIMEOUT_SECONDS: float = float(
+        os.getenv("GROUNDING_CONFIRM_TIMEOUT_SECONDS", "15")
+    )
 
     # Deep research (src/agent/deep_research/): the agent offers a run with an
     # editable plan; parallel subagents share a board, the "writer" role writes
