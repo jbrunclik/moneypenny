@@ -1540,6 +1540,15 @@ a.document-name:hover {
     margin: var(--space-4) 0;
 }
 
+/* Bold inside a sentence stands out without looking like a heading */
+.message-content strong {
+    font-weight: 600;
+}
+
+.message-content :is(h1, h2, h3) strong {
+    font-weight: inherit;
+}
+
 .message-content h1,
 .message-content h2,
 .message-content h3 {
