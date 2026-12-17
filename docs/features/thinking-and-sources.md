@@ -11,11 +11,10 @@ During streaming responses, the app shows a thinking indicator at the top of ass
 - **Streaming only**: The indicator only appears during streaming mode, not when loading historical messages
 - **No persistence**: Thinking state and tool activity are NOT stored in the database
 - **Singleton thinking**: There's exactly ONE thinking item that accumulates all thinking text, updated in real-time
-- **One live line** (Oct 2026): while the reply is worked on, the indicator shows only the current step - the running tool (label + detail), else the last tool, else the thinking as its latest heading (`latestThoughtHeading`: the last `**bold**` or `#` heading line of the thought summary, else the last line shortened). The chevron or a tap on the line opens the full live trace (the open state survives re-renders). The full trace used to stream in, fill the screen and push the answer out of view, under a "New messages" pill
-- **Full trace**: Shows thinking (singleton) + all tool events with details
-- **Rich details**: Shows full thinking text, search queries, URLs, and image prompts
+- **One live line** (Oct 2026): while the reply is worked on, the indicator shows only the current step - the running tool (label + detail), else the last tool, else the thinking as its latest heading (`latestThoughtHeading`: the last `**bold**` or `#` heading line of the thought summary, else the last line shortened). The whole line is one button, the same element for the reply's life, and opens the details under it. The full trace used to stream in, fill the screen and push the answer out of view, under a "New messages" pill
+- **The details** (Dec 17 2026, [thinking-details.ts](../../web/src/components/thinking-details.ts)): the tools' steps, then the thinking at full width, the same live and finished. Long parts start folded, each with its own button: four steps, two lines of a step's detail, six lines of thinking. Web addresses are links by site and path. Only the reader opens or closes them; opening keeps the line where it was on screen, and **Close details** at the end keeps the answer where it was (`keepingInPlace`)
 - **Collapse when the answer starts**: the first answer token collapses the line to the summary toggle (`collapseThinkingIndicator`), so the answer starts right under the user's message; a live view the user opened stays open. A later round's thinking or tool reopens the live line; an empty trace is hidden, not removed, so later rounds can still show
-- **Auto-collapse**: When the message finishes, the indicator collapses into a quiet one-line summary toggle naming what happened ("Thought · Searched ×3 · Fetched": past-tense labels from `TOOL_METADATA`, repeats counted, more than three steps fold into "+N more"); the tinted panel appears only when expanded
+- **Auto-collapse**: When the message finishes, the indicator collapses into a quiet one-line summary toggle naming what happened ("Thought · Searched ×3 · Fetched": past-tense labels from `TOOL_METADATA`, repeats counted, more than three steps fold into "+N more")
 
 ### How it works
 
@@ -37,9 +36,8 @@ During streaming responses, the app shows a thinking indicator at the top of ass
 
 4. **UI rendering**: [ThinkingIndicator.ts](../../web/src/components/ThinkingIndicator.ts) manages the indicator:
    - Maintains a trace of all thinking/tool events with details
-   - Shows animated "Thinking" with brain icon and dots during thinking
-   - Shows tool icons, labels, and details (query/URL/prompt) with animated dots during execution
-   - Shows checkmark when tools complete
+   - Shows the current step on one line: a breathing light, its label and its heading or detail
+   - Ticks finished steps in the details while others still run
    - Collapses into an expandable summary toggle when message finishes
 
 ### Tool labels and details
@@ -84,13 +82,8 @@ interface ThinkingTraceItem {
 
 ### Display States
 
-- **Streaming**: one line - the `.current` trace item (the others and the thinking's full markdown are hidden unless `.live-expanded`). Active items show animated dots
-- **Answer writing**: the summary toggle (collapsed)
-- **Finalized**: Collapses into toggle button. Clicking expands to show full trace with thinking first, then tools
-
-### Trace Ordering
-
-During streaming, thinking stays at the end of the trace (for auto-scroll). Tools are inserted before thinking. When finalized, trace is reordered: thinking first, then tools (logical reading order).
+- **Streaming**: one line, the current step
+- **Answer writing** and **finalized**: the summary; the details stay open if the reader opened them
 
 ### Markdown Support
 

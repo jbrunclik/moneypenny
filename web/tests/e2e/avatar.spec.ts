@@ -20,10 +20,10 @@ test('the face is level with the progress line, then with the answer', async ({ 
   await appReady(page);
   await page.fill('#message-input', 'Which route?');
   await page.click('#send-btn');
-  await expect(page.locator('.thinking-trace-item.current')).toBeVisible();
+  await expect(page.locator('.thinking-line')).toBeVisible();
   await pageSettled(page);
   const face = await middle(page, '.message-avatar');
-  expect(Math.abs(face - (await middle(page, '.thinking-trace-item.current')))).toBeLessThanOrEqual(1);
+  expect(Math.abs(face - (await middle(page, '.thinking-line')))).toBeLessThanOrEqual(1);
 
   await page.request.post('/test/release-thinking');
   await page.locator('.message.assistant:not(.streaming) .message-actions').waitFor();

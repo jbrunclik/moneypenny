@@ -81,10 +81,10 @@ describe('writeScrollTop', () => {
 
   it('judges against the position the browser could reach (clamped to the end)', () => {
     const list = fakeList({ scrollTop: 4100, scrollHeight: 5000, clientHeight: 800 });
-    writeScrollTop(list as unknown as HTMLElement, 4300, 'thinking-collapse');
+    writeScrollTop(list as unknown as HTMLElement, 4300, 'thinking-toggle');
     nextFrame();
 
-    expect(scrollWriteStats()['thinking-collapse'].dropped).toBe(0);
+    expect(scrollWriteStats()['thinking-toggle'].dropped).toBe(0);
   });
 
   it('ignores writes too small to tell apart from a coast', () => {
@@ -108,7 +108,7 @@ describe('scrollCompensationPx', () => {
   it('adds up the moves made here, so a listener can take them off', () => {
     const list = fakeList();
     writeScrollTop(list as unknown as HTMLElement, 900, 'pagination-prepend');
-    writeScrollTop(list as unknown as HTMLElement, 850, 'thinking-collapse');
+    writeScrollTop(list as unknown as HTMLElement, 850, 'thinking-toggle');
     expect(scrollCompensationPx()).toBe(350);
   });
 });

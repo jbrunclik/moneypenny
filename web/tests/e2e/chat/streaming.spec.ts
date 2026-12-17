@@ -758,6 +758,7 @@ test.describe('Chat - Stop Streaming', () => {
     // The thinking event arrives only after the server acked the turn
     // (user_message_saved), so Stop here is a server-side stop
     const assistant = page.locator('.message.assistant');
+    await assistant.locator('.thinking-toggle').click();
     await expect(assistant).toContainText('Let me think about this...', { timeout: 10000 });
 
     await clickStop(page);
@@ -1571,7 +1572,8 @@ test.describe('Send-to-top - no pill while thinking', () => {
     // Mid-thinking, the trace expanded: far taller than the screen (the live
     // trace is collapsed by default - without expanding it the list never
     // overflowed and this test checked nothing)
-    await page.locator('.message.assistant.streaming .thinking-live-expand').click();
+    await page.locator('.message.assistant.streaming .thinking-toggle').click();
+    await page.locator('.message.assistant.streaming').getByRole('button', { name: 'Show full thinking' }).click();
     await expect
       .poll(() => page.locator('.message.assistant.streaming').evaluate((el) => el.getBoundingClientRect().height), {
         timeout: 5000,

@@ -4,13 +4,13 @@
  * iOS may ignore a `scrollTop` write while the list still coasts from a
  * flick (TODO "Scroll: iOS dropped writes"). These writes keep the reader's
  * place when content above them changes height - a prepended page, an image
- * or an artifact growing, a thinking block collapsing - so a dropped one
+ * or an artifact growing, a thinking line opened or closed - so a dropped one
  * shows as a jump. This only measures (counts per source, read by the
  * device checks); it never retries, which could fight a real user scroll.
  */
 import { SCROLL_WRITE_MIN_VERIFY_PX } from '../config';
 
-export type ScrollWriteSource = 'pagination-prepend' | 'image-growth' | 'artifact-resize' | 'thinking-collapse' | 'session';
+export type ScrollWriteSource = 'pagination-prepend' | 'image-growth' | 'artifact-resize' | 'thinking-toggle' | 'session';
 
 interface LastWrite {
   fromPx: number;
@@ -34,7 +34,7 @@ const SOURCES: readonly ScrollWriteSource[] = [
   'pagination-prepend',
   'image-growth',
   'artifact-resize',
-  'thinking-collapse',
+  'thinking-toggle',
   'session',
 ];
 

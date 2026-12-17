@@ -13,6 +13,7 @@ import {
   collapseThinkingIndicator,
   createThinkingIndicator,
   createThinkingState,
+  finalizeThinkingIndicator,
   latestThoughtHeading,
   markToolCompletedInTrace,
   updateThinkingIndicator,
@@ -46,6 +47,9 @@ describe('latestThoughtHeading', () => {
 describe('the live line', () => {
   let indicator: HTMLElement;
   let state: ThinkingState;
+  const line = (): string => [...indicator.querySelectorAll('.thinking-line > *')].map((el) => el.textContent).filter(Boolean).join(' ');
+  const toggle = (): HTMLButtonElement => indicator.querySelector<HTMLButtonElement>('.thinking-toggle')!;
+  const details = (): HTMLElement => indicator.querySelector<HTMLElement>('.thinking-details')!;
 
   beforeEach(() => {
     indicator = createThinkingIndicator();
@@ -53,114 +57,65 @@ describe('the live line', () => {
     state = createThinkingState();
   });
 
-  it('marks one current step: the thinking, showing its latest heading', () => {
+  it('is the thinking with its latest heading', () => {
     addThinkingToTrace(state, THOUGHTS);
     updateThinkingIndicator(indicator, state);
-
-    const current = indicator.querySelectorAll('.thinking-trace-item.current');
-    expect(current).toHaveLength(1);
-    expect(current[0]?.querySelector('.thinking-heading')?.textContent).toBe("Reframing the User's Needs");
-    // The full text stays in the DOM for the expanded view
-    expect(current[0]?.querySelector('.thinking-markdown')?.textContent).toContain('single-dosing');
+    expect(line()).toBe("Thinking Reframing the User's Needs");
+    expect(indicator.querySelector('.thinking-light')).not.toBeNull();
   });
 
-  it('marks the running tool current, and the last tool once it is done', () => {
+  it('is the running tool, and the last tool once it is done', () => {
     addThinkingToTrace(state, THOUGHTS);
     addToolStartToTrace(state, 'web_search', 'sage barista touch');
     updateThinkingIndicator(indicator, state);
-    expect(indicator.querySelector('.thinking-trace-item.current')?.textContent).toContain('sage barista touch');
-
+    expect(line()).toContain('sage barista touch');
     markToolCompletedInTrace(state, 'web_search');
     updateThinkingIndicator(indicator, state);
-    expect(indicator.querySelector('.thinking-trace-item.current')?.textContent).toContain('sage barista touch');
+    expect(line()).toContain('sage barista touch');
+    expect(indicator.querySelector('.thinking-light')).toBeNull();
   });
 
-  it('is collapsed by default, and a tap expands it across updates', () => {
+  it('opens and closes only by the reader, the same button all along', () => {
     addThinkingToTrace(state, THOUGHTS);
     updateThinkingIndicator(indicator, state);
-    const toggle = (): HTMLButtonElement => indicator.querySelector<HTMLButtonElement>('.thinking-live-expand')!;
-    expect(indicator.classList.contains('live-expanded')).toBe(false);
-    expect(toggle().getAttribute('aria-expanded')).toBe('false');
+    const button = toggle();
+    expect(details().hidden).toBe(true);
+    button.click();
+    expect(details().hidden).toBe(false);
+    expect(details().textContent).toContain('single-dosing');
 
-    toggle().click();
-    expect(indicator.classList.contains('live-expanded')).toBe(true);
-    addThinkingToTrace(state, `${THOUGHTS}\n\nMore.`);
+    addThinkingToTrace(state, `${THOUGHTS}\n\nAnd more.`);
     updateThinkingIndicator(indicator, state);
-    expect(indicator.classList.contains('live-expanded')).toBe(true);
+    expect(toggle()).toBe(button); // a press is never lost to an update
+    expect(details().hidden).toBe(false);
+    expect(details().textContent).toContain('And more.');
+
+    button.click();
+    expect(details().hidden).toBe(true);
+  });
+
+  it('the answer starting turns it into the summary; a later round makes it live again', () => {
+    addThinkingToTrace(state, THOUGHTS);
+    updateThinkingIndicator(indicator, state);
+    const button = toggle();
+    collapseThinkingIndicator(indicator, state);
+    expect(line()).toBe('Thought');
+    expect(details().hidden).toBe(true);
+
+    addToolStartToTrace(state, 'web_search', 'second round');
+    updateThinkingIndicator(indicator, state);
+    expect(toggle()).toBe(button);
+    expect(line()).toContain('second round');
+    expect(indicator.classList.contains('finalized')).toBe(false);
+  });
+
+  it('opened while live stays open when the answer starts', () => {
+    addThinkingToTrace(state, THOUGHTS);
+    updateThinkingIndicator(indicator, state);
+    toggle().click();
+    collapseThinkingIndicator(indicator, state);
     expect(toggle().getAttribute('aria-expanded')).toBe('true');
-
-    toggle().click();
-    expect(indicator.classList.contains('live-expanded')).toBe(false);
-  });
-
-  it('a thinking update during a tap does not replace the pressed line', () => {
-    // WebKit fires no click when the pressed node is replaced before the
-    // finger lifts: taps on the live line were lost while thoughts streamed
-    addThinkingToTrace(state, THOUGHTS);
-    updateThinkingIndicator(indicator, state);
-    const pressed = indicator.querySelector('.thinking-heading')!;
-
-    pressed.dispatchEvent(new Event('pointerdown', { bubbles: true }));
-    addThinkingToTrace(state, `${THOUGHTS}\n\n**Checking the Grinder**\n\nIt is a Sage.`);
-    updateThinkingIndicator(indicator, state);
-    expect(pressed.isConnected).toBe(true);
-
-    pressed.dispatchEvent(new Event('pointerup', { bubbles: true }));
-    (pressed as HTMLElement).click();
-    expect(indicator.classList.contains('live-expanded')).toBe(true);
-    // The held update lands once the tap is over
-    expect(indicator.querySelector('.thinking-heading')?.textContent).toBe('Checking the Grinder');
-  });
-
-  it('a repeated identical update leaves the line alone', () => {
-    addThinkingToTrace(state, THOUGHTS);
-    updateThinkingIndicator(indicator, state);
-    const line = indicator.querySelector('.thinking-trace-item')!;
-
-    updateThinkingIndicator(indicator, state);
-    expect(line.isConnected).toBe(true);
-  });
-
-  it('an update that changes a step re-renders the line', () => {
-    addToolStartToTrace(state, 'web_search', 'first query');
-    updateThinkingIndicator(indicator, state);
-    const line = indicator.querySelector('.thinking-trace-item')!;
-
-    markToolCompletedInTrace(state, 'web_search');
-    updateThinkingIndicator(indicator, state);
-    expect(line.isConnected).toBe(false);
-    expect(indicator.querySelector('.thinking-trace-item.completed .thinking-checkmark')).not.toBeNull();
-  });
-});
-
-describe('collapseThinkingIndicator (the answer started)', () => {
-  let indicator: HTMLElement;
-  let state: ThinkingState;
-
-  beforeEach(() => {
-    indicator = createThinkingIndicator();
-    document.body.replaceChildren(indicator);
-    state = createThinkingState();
-  });
-
-  it('becomes the finished summary toggle, closed', () => {
-    addThinkingToTrace(state, THOUGHTS);
-    updateThinkingIndicator(indicator, state);
-    collapseThinkingIndicator(indicator, state);
-
-    expect(indicator.querySelector('.thinking-toggle')?.getAttribute('aria-expanded')).toBe('false');
-    expect(indicator.querySelector('.thinking-details')?.hasAttribute('hidden')).toBe(true);
-    expect(indicator.querySelector('.thinking-indicator-content')).toBeNull();
-  });
-
-  it('stays open when the user had expanded the live view', () => {
-    addThinkingToTrace(state, THOUGHTS);
-    updateThinkingIndicator(indicator, state);
-    indicator.querySelector<HTMLButtonElement>('.thinking-live-expand')!.click();
-    collapseThinkingIndicator(indicator, state);
-
-    expect(indicator.querySelector('.thinking-toggle')?.getAttribute('aria-expanded')).toBe('true');
-    expect(indicator.querySelector('.thinking-details')?.hasAttribute('hidden')).toBe(false);
+    expect(details().hidden).toBe(false);
   });
 
   it('hides (not removes) an empty trace, so a later round can still show', () => {
@@ -168,21 +123,61 @@ describe('collapseThinkingIndicator (the answer started)', () => {
     collapseThinkingIndicator(indicator, state);
     expect(indicator.isConnected).toBe(true);
     expect(indicator.hidden).toBe(true);
-
     addToolStartToTrace(state, 'web_search', 'next round');
     updateThinkingIndicator(indicator, state);
     expect(indicator.hidden).toBe(false);
-    expect(indicator.querySelector('.thinking-trace-item.current')?.textContent).toContain('next round');
+    expect(line()).toContain('next round');
+  });
+});
+
+describe('the opened details', () => {
+  function finished(build: (state: ThinkingState) => void): HTMLElement {
+    const indicator = createThinkingIndicator();
+    document.body.replaceChildren(indicator);
+    const state = createThinkingState();
+    build(state);
+    finalizeThinkingIndicator(indicator, state);
+    indicator.querySelector<HTMLButtonElement>('.thinking-toggle')!.click();
+    return indicator;
+  }
+  const search = (state: ThinkingState, detail: string): void => {
+    addToolStartToTrace(state, 'web_search', detail, { label: 'Searching', label_past: 'Searched', icon: 'search' });
+    markToolCompletedInTrace(state, 'web_search');
+  };
+  const button = (el: HTMLElement, name: string): HTMLButtonElement =>
+    [...el.querySelectorAll('button')].find((b) => b.textContent === name && !b.hidden)!;
+
+  it('lists the steps, then the thinking once', () => {
+    const el = finished((state) => {
+      addThinkingToTrace(state, THOUGHTS);
+      search(state, 'sage grinder');
+    });
+    const children = [...el.querySelectorAll('.thinking-step, .thinking-thought')];
+    expect(children.map((c) => c.className)).toEqual(['thinking-step', 'thinking-thought']);
+    expect(el.querySelector('.thinking-details')!.textContent!.match(/Reframing the User's Needs/g)).toHaveLength(1);
+    expect(el.querySelector('.thinking-checkmark')).toBeNull(); // all are done: ticks say nothing
   });
 
-  it('a later round reopens the live line', () => {
-    addThinkingToTrace(state, THOUGHTS);
-    updateThinkingIndicator(indicator, state);
-    collapseThinkingIndicator(indicator, state);
+  it('shows four steps and the rest on request', () => {
+    const el = finished((state) => Array.from({ length: 7 }, (_, i) => search(state, `query ${i}`)));
+    expect(el.querySelectorAll('.thinking-step')).toHaveLength(4);
+    button(el, 'Show 3 more steps').click();
+    expect(el.querySelectorAll('.thinking-step')).toHaveLength(7);
+    button(el, 'Show fewer steps').click();
+    expect(el.querySelectorAll('.thinking-step')).toHaveLength(4);
+  });
 
-    addToolStartToTrace(state, 'web_search', 'second round');
-    updateThinkingIndicator(indicator, state);
-    expect(indicator.querySelector('.thinking-toggle')).toBeNull();
-    expect(indicator.querySelector('.thinking-trace-item.current')?.textContent).toContain('second round');
+  it('web addresses are links by site and path, whatever else is said', () => {
+    const el = finished((state) => search(state, 'https://www.example.cz/recenze/test/?utm=1, then javascript:alert(1) <b>'));
+    const links = [...el.querySelectorAll<HTMLAnchorElement>('.thinking-step a')];
+    expect(links.map((a) => [a.textContent, a.href])).toEqual([['example.cz/recenze/test', 'https://www.example.cz/recenze/test/?utm=1']]);
+    expect(el.querySelector('.thinking-step b')).toBeNull();
+  });
+
+  it('Close details closes it and gives the focus back to the line', () => {
+    const el = finished((state) => search(state, 'x'));
+    button(el, 'Close details').click();
+    expect(el.querySelector<HTMLElement>('.thinking-details')!.hidden).toBe(true);
+    expect(document.activeElement).toBe(el.querySelector('.thinking-toggle'));
   });
 });

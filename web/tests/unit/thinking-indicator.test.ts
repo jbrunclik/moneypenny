@@ -36,18 +36,6 @@ describe('ThinkingIndicator', () => {
       expect(indicator.getAttribute('aria-live')).toBe('polite');
     });
 
-    it('should contain initial thinking trace item', () => {
-      const indicator = createThinkingIndicator();
-
-      const traceItem = indicator.querySelector('.thinking-trace-item');
-      expect(traceItem).toBeTruthy();
-
-      const label = indicator.querySelector('.thinking-label');
-      expect(label?.textContent).toBe('Thinking');
-
-      const dots = indicator.querySelector('.thinking-dots');
-      expect(dots).toBeTruthy();
-    });
   });
 
   describe('createThinkingState', () => {
@@ -200,7 +188,7 @@ describe('ThinkingIndicator', () => {
       state.isThinking = true;
       updateThinkingIndicator(indicator, state);
 
-      const traceItem = indicator.querySelector('.thinking-trace-item');
+      const traceItem = indicator.querySelector('.thinking-line');
       expect(traceItem).toBeTruthy();
     });
 
@@ -208,31 +196,18 @@ describe('ThinkingIndicator', () => {
       addToolStartToTrace(state, 'web_search', 'test query', TOOL_METADATA.web_search);
       updateThinkingIndicator(indicator, state);
 
-      const tool = indicator.querySelector('.thinking-trace-item.active');
+      const tool = indicator.querySelector('.thinking-line.active');
       expect(tool).toBeTruthy();
 
       const label = tool?.querySelector('.thinking-label');
       expect(label?.textContent).toBe('Searching the web');
     });
 
-    it('should show completed tools in trace', () => {
-      addThinkingToTrace(state, 'Initial thinking');
-      addToolStartToTrace(state, 'web_search');
-      markToolCompletedInTrace(state, 'web_search');
-      addToolStartToTrace(state, 'fetch_url', 'https://example.com');
-      markToolCompletedInTrace(state, 'fetch_url');
-      updateThinkingIndicator(indicator, state);
-
-      // 3 items: 2 tools + thinking (thinking at end, marked completed when tools start)
-      const completedTools = indicator.querySelectorAll('.thinking-trace-item.completed');
-      expect(completedTools.length).toBe(3);
-    });
-
     it('should use correct label for generate_image tool', () => {
       addToolStartToTrace(state, 'generate_image', 'a blue circle', TOOL_METADATA.generate_image);
       updateThinkingIndicator(indicator, state);
 
-      const label = indicator.querySelector('.thinking-trace-item.active .thinking-label');
+      const label = indicator.querySelector('.thinking-line.active .thinking-label');
       expect(label?.textContent).toBe('Generating image');
     });
 
@@ -240,7 +215,7 @@ describe('ThinkingIndicator', () => {
       addToolStartToTrace(state, 'fetch_url', 'https://example.com', TOOL_METADATA.fetch_url);
       updateThinkingIndicator(indicator, state);
 
-      const label = indicator.querySelector('.thinking-trace-item.active .thinking-label');
+      const label = indicator.querySelector('.thinking-line.active .thinking-label');
       expect(label?.textContent).toBe('Fetching page');
     });
 
@@ -248,7 +223,7 @@ describe('ThinkingIndicator', () => {
       addToolStartToTrace(state, 'unknown_tool');
       updateThinkingIndicator(indicator, state);
 
-      const label = indicator.querySelector('.thinking-trace-item.active .thinking-label');
+      const label = indicator.querySelector('.thinking-line.active .thinking-label');
       expect(label?.textContent).toBe('Running unknown_tool');
     });
 
@@ -256,7 +231,7 @@ describe('ThinkingIndicator', () => {
       addToolStartToTrace(state, 'todoist', 'list_tasks: today', TOOL_METADATA.todoist);
       updateThinkingIndicator(indicator, state);
 
-      const label = indicator.querySelector('.thinking-trace-item.active .thinking-label');
+      const label = indicator.querySelector('.thinking-line.active .thinking-label');
       expect(label?.textContent).toBe('Managing tasks');
     });
 
@@ -264,7 +239,7 @@ describe('ThinkingIndicator', () => {
       addToolStartToTrace(state, 'web_search', 'best pizza in town');
       updateThinkingIndicator(indicator, state);
 
-      const detail = indicator.querySelector('.thinking-detail');
+      const detail = indicator.querySelector('.thinking-heading');
       expect(detail?.textContent).toContain('best pizza in town');
     });
 
@@ -280,10 +255,10 @@ describe('ThinkingIndicator', () => {
       markToolCompletedInTrace(state, 'garmin_connect');
       updateThinkingIndicator(indicator, state);
 
-      const item = indicator.querySelector('.thinking-trace-item.completed');
+      const item = indicator.querySelector('.thinking-line');
       expect(item?.querySelector('.thinking-label')?.textContent).toBe('Read Garmin data');
       expect(item?.textContent).not.toContain('Used garmin_connect');
-      expect(item?.querySelector('.thinking-detail')?.textContent).toContain(
+      expect(item?.querySelector('.thinking-heading')?.textContent).toContain(
         'readiness snapshot'
       );
     });
@@ -292,9 +267,9 @@ describe('ThinkingIndicator', () => {
       addToolStartToTrace(state, 'kv_store', 'merge: cycling:progress', TOOL_METADATA.kv_store);
       updateThinkingIndicator(indicator, state);
 
-      const item = indicator.querySelector('.thinking-trace-item.active');
+      const item = indicator.querySelector('.thinking-line.active');
       expect(item?.querySelector('.thinking-label')?.textContent).toBe('Accessing storage');
-      expect(item?.querySelector('.thinking-detail')?.textContent).toContain(
+      expect(item?.querySelector('.thinking-heading')?.textContent).toContain(
         'merge: cycling:progress'
       );
     });
@@ -372,66 +347,6 @@ describe('ThinkingIndicator', () => {
       expect(summary?.textContent).toBe('Searched · Fetched · Generated image · +1 more');
     });
 
-    it('should create expandable details section', () => {
-      addToolStartToTrace(state, 'web_search');
-      markToolCompletedInTrace(state, 'web_search');
-      finalizeThinkingIndicator(indicator, state);
-
-      const details = indicator.querySelector('.thinking-details');
-      expect(details).toBeTruthy();
-      expect(details?.hasAttribute('hidden')).toBe(true);
-    });
-
-    it('should toggle details when button is clicked', () => {
-      addToolStartToTrace(state, 'web_search');
-      markToolCompletedInTrace(state, 'web_search');
-      finalizeThinkingIndicator(indicator, state);
-
-      const toggle = indicator.querySelector('.thinking-toggle') as HTMLButtonElement;
-      const details = indicator.querySelector('.thinking-details');
-
-      // Initially hidden
-      expect(details?.hasAttribute('hidden')).toBe(true);
-      expect(toggle.getAttribute('aria-expanded')).toBe('false');
-
-      // Click to expand
-      toggle.click();
-      expect(details?.hasAttribute('hidden')).toBe(false);
-      expect(toggle.getAttribute('aria-expanded')).toBe('true');
-      expect(indicator.classList.contains('expanded')).toBe(true);
-
-      // Click to collapse again
-      toggle.click();
-      expect(details?.hasAttribute('hidden')).toBe(true);
-      expect(toggle.getAttribute('aria-expanded')).toBe('false');
-      expect(indicator.classList.contains('expanded')).toBe(false);
-    });
-
-    it('should show thinking detail in details trace', () => {
-      addThinkingToTrace(state, 'My detailed thinking process');
-      finalizeThinkingIndicator(indicator, state);
-
-      const trace = indicator.querySelector('.thinking-details .thinking-trace');
-      expect(trace).toBeTruthy();
-
-      const detail = trace?.querySelector('.thinking-detail');
-      expect(detail?.textContent).toContain('My detailed thinking process');
-    });
-
-    it('should list completed tools in details trace', () => {
-      addThinkingToTrace(state, 'Initial thinking');
-      addToolStartToTrace(state, 'web_search', 'query 1');
-      markToolCompletedInTrace(state, 'web_search');
-      addToolStartToTrace(state, 'fetch_url', 'https://example.com');
-      markToolCompletedInTrace(state, 'fetch_url');
-      finalizeThinkingIndicator(indicator, state);
-
-      // 3 items: thinking (reordered to first in finalized view) + 2 tools
-      const trace = indicator.querySelector('.thinking-details .thinking-trace');
-      const tools = trace?.querySelectorAll('.thinking-trace-item');
-      expect(tools?.length).toBe(3);
-    });
-
     it('keeps the summary while expanded (aria-expanded carries the state)', () => {
       addToolStartToTrace(state, 'web_search', undefined, TOOL_METADATA.web_search);
       markToolCompletedInTrace(state, 'web_search');
@@ -445,26 +360,15 @@ describe('ThinkingIndicator', () => {
       expect(toggle.getAttribute('aria-expanded')).toBe('true');
     });
 
-    it('lists thinking before tools in the finalized trace', () => {
-      addToolStartToTrace(state, 'web_search', 'query 1');
-      markToolCompletedInTrace(state, 'web_search');
-      addThinkingToTrace(state, 'Later thinking');
-      finalizeThinkingIndicator(indicator, state);
-
-      const items = [...indicator.querySelectorAll('.thinking-details .thinking-trace-item')];
-      expect(items).toHaveLength(2);
-      expect(items[0]?.querySelector('.thinking-detail')?.textContent).toContain('Later thinking');
-    });
-
     it('builds the trace from thinking text and completed tools when there is no trace', () => {
       state.trace = [];
       state.thinkingText = 'Plain thinking';
       state.completedTools = ['web_search', 'fetch_url'];
       finalizeThinkingIndicator(indicator, state);
 
-      const items = indicator.querySelectorAll('.thinking-details .thinking-trace-item');
-      expect(items).toHaveLength(3);
-      expect(items[0]?.querySelector('.thinking-detail')?.textContent).toContain('Plain thinking');
+      indicator.querySelector<HTMLButtonElement>('.thinking-toggle')?.click();
+      expect(indicator.querySelectorAll('.thinking-step')).toHaveLength(2);
+      expect(indicator.querySelector('.thinking-markdown')?.textContent).toContain('Plain thinking');
       expect(indicator.querySelector('.thinking-toggle-summary')?.textContent).not.toBe('');
     });
   });

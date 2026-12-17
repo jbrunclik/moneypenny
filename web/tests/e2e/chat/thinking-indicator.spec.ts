@@ -2,7 +2,7 @@
  * E2E tests for thinking indicator collapse/expand behavior
  */
 import { test, expect, enableStreaming, clickStop } from './fixtures';
-import { appReady } from '../waits';
+import { appReady, pageSettled } from '../waits';
 
 test.describe('Chat - Thinking Indicator', () => {
   test.beforeEach(async ({ page }) => {
@@ -94,17 +94,16 @@ test.describe('Chat - Thinking Indicator', () => {
     await page.click('#send-btn');
 
     const indicator = page.locator('.message.assistant.streaming .thinking-indicator');
-    const current = indicator.locator('.thinking-trace-item.current');
-    await expect(current.locator('.thinking-heading')).toHaveText("Reframing the User's Needs", { timeout: 10000 });
-    await expect(current.locator('.thinking-markdown')).toBeHidden();
+    const line = indicator.locator('.thinking-toggle');
+    await expect(line).toContainText("Reframing the User's Needs", { timeout: 10000 });
+    await expect(indicator.locator('.thinking-details')).toBeHidden();
     expect((await indicator.boundingBox())!.height).toBeLessThan(60);
 
-    // A tap opens the full text (one tap: updates are held while it is pressed)
-    await current.click();
-    await expect(current.locator('.thinking-markdown')).toBeVisible();
-    await expect(current.locator('.thinking-markdown')).toContainText('single-dosing');
-    await indicator.locator('.thinking-live-expand').click();
-    await expect(current.locator('.thinking-markdown')).toBeHidden();
+    // A tap opens the full text, the next one closes it
+    await line.click();
+    await expect(indicator.locator('.thinking-markdown')).toContainText('single-dosing');
+    await line.click();
+    await expect(indicator.locator('.thinking-details')).toBeHidden();
 
     // The answer starts: the summary toggle, closed, while the reply still writes
     await request.post('/test/release-thinking');
@@ -117,70 +116,46 @@ test.describe('Chat - Thinking Indicator', () => {
   });
 
   for (const [name, width] of [['desktop', 1280], ['mobile', 390]] as const) {
-    test(`an expanded live trace keeps chevron room on the first row only (${name})`, async ({ page, request }) => {
-      // Dec 11 2026: the collapsed view's room for the chevron (36px right
-      // padding on the current row) stayed on when the trace was opened, so
-      // the last row's checkmark sat left of every other row's
-      // Force the search at desktop width (a phone keeps it in the tools menu)
-      await page.locator('#search-btn').dispatchEvent('click');
-      await expect(page.locator('#search-btn')).toHaveClass(/active/);
-      await page.setViewportSize({ width, height: 844 });
-      await request.post('/test/set-emit-thinking', { data: { emit: true, text: '**Planning**\n\nSearching.' } });
-      // Slow enough that the search stays the running step while we look
-      await request.post('/test/set-stream-delay', { data: { delay_ms: 2500 } });
-      await page.fill('#message-input', 'Search for something');
-      await page.click('#send-btn');
-
-      const indicator = page.locator('.message.assistant.streaming .thinking-indicator');
-      const items = indicator.locator('.thinking-indicator-content .thinking-trace-item');
-      // The search runs (current, listed first) after the finished thinking
-      await expect(items).toHaveCount(2, { timeout: 10000 });
-      await indicator.locator('.thinking-live-expand').click();
-      await expect(indicator).toHaveClass(/live-expanded/);
-      // In production the current step is usually the last row (a finished
-      // tool while the next round runs); the mock answers straight after a
-      // tool, so put the running row last the same way. The search holds
-      // the stream (no event re-renders the trace) while this runs
-      await items.first().evaluate((row) => row.parentElement!.appendChild(row));
-      const padding = (row: number): Promise<{ left: number; right: number }> =>
-        items.nth(row).evaluate((el) => {
-          const style = getComputedStyle(el);
-          return { left: parseFloat(style.paddingLeft), right: parseFloat(style.paddingRight) };
-        });
-      await expect(items.nth(1)).toHaveClass(/current/);
-      const first = await padding(0);
-      const current = await padding(1);
-      expect(first.right).toBeGreaterThan(first.left); // the chevron's line
-      expect(current.right).toBe(current.left);
-
-      // The delay holds for the whole reply (2.5 s a word): stop it here
-      await clickStop(page);
-      await expect(page.locator('.message.assistant')).not.toHaveClass(/streaming/, { timeout: 20000 });
-    });
-
-    test(`the live line's chevron is centred on its row (${name})`, async ({ page, request }) => {
-      // Oct 2026: on mobile the row is 30px (6px padding) and the chevron button
-      // stayed 34px tall, so the chevron sat 2px below the icon and the text
-      await page.setViewportSize({ width, height: 844 });
-      await request.post('/test/set-emit-thinking', {
-        data: { emit: true, text: '**Inspecting the file**\n\nLooking at it.', until_released: true },
+    test(`opening and closing the details moves nothing the reader looks at (${name})`, async ({ page, request }) => {
+      const thoughts = Array.from({ length: 12 }, (_, i) => `**Step ${i + 1}**\n\nChecking the noise, the tank and the price of one more diffuser.`).join('\n\n');
+      await request.post('/test/set-emit-thinking', { data: { emit: true, text: thoughts } });
+      await request.post('/test/set-mock-response', {
+        data: { response: Array.from({ length: 40 }, (_, i) => `Answer line ${i + 1}.`).join('\n\n') },
       });
-      await page.fill('#message-input', 'Look at it');
+      await page.setViewportSize({ width, height: 844 });
+      await page.fill('#message-input', 'Which diffuser?');
       await page.click('#send-btn');
+      const reply = page.locator('.message.assistant:not(.streaming)');
+      await expect(reply).toContainText('Answer line 40', { timeout: 20000 });
+      const line = reply.locator('.thinking-toggle');
+      const top = (selector: string): Promise<number> =>
+        reply.locator(selector).first().evaluate((el) => el.getBoundingClientRect().top);
 
-      const indicator = page.locator('.message.assistant.streaming .thinking-indicator');
-      await expect(indicator.locator('.thinking-heading')).toBeVisible({ timeout: 10000 });
-      const centre = async (selector: string): Promise<number> => {
-        const box = (await indicator.locator(selector).first().boundingBox())!;
-        return box.y + box.height / 2;
-      };
-      const icon = await centre('.thinking-trace-item.current .thinking-icon');
-      expect(Math.abs((await centre('.thinking-live-expand svg')) - icon)).toBeLessThanOrEqual(0.5);
+      await line.scrollIntoViewIfNeeded();
+      await pageSettled(page);
+      const lineTop = await top('.thinking-toggle');
+      await line.click();
+      await pageSettled(page);
+      expect(Math.abs((await top('.thinking-toggle')) - lineTop)).toBeLessThanOrEqual(1);
+      // Six lines of thinking at first, the rest on request
+      const text = reply.locator('.thinking-markdown');
+      expect((await text.boundingBox())!.height).toBeLessThanOrEqual(121);
+      await reply.getByRole('button', { name: 'Show full thinking' }).click();
+      expect((await text.boundingBox())!.height).toBeGreaterThan(400);
 
-      // Let the turn finish (Stop would race it: the short mock reply can end
-      // before the button is clicked - Oct 25 2026, 4 of 4 attempts in CI)
-      await request.post('/test/release-thinking');
-      await expect(page.locator('.message.assistant')).not.toHaveClass(/streaming/, { timeout: 20000 });
+      // Closed from its end: the answer stays where it is
+      const close = reply.getByRole('button', { name: 'Close details' });
+      // (high in the view: enough is scrolled off above to take up the change)
+      await close.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      await page.mouse.move(width / 2, 400);
+      await page.mouse.wheel(0, 320);
+      await pageSettled(page);
+      const answer = '.message-content > p';
+      const answerTop = await top(answer);
+      await close.click();
+      await pageSettled(page);
+      expect(Math.abs((await top(answer)) - answerTop)).toBeLessThanOrEqual(1);
+      await expect(reply.locator('.thinking-details')).toBeHidden();
     });
   }
 });

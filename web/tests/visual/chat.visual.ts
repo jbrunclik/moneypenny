@@ -397,14 +397,30 @@ for (const [name, viewport] of [
 }
 
 test.describe('Visual: Thinking Indicator', () => {
-  // Note: Visual tests for thinking indicator are run via E2E tests instead.
-  // The thinking indicator only appears during streaming and is difficult to capture
-  // in visual tests because:
-  // 1. The mock server emits thinking events quickly, making capture timing-sensitive
-  // 2. The indicator is removed after finalization if no meaningful content (by design)
-  //
-  // The E2E tests in chat.spec.ts verify the thinking indicator behavior.
-  // The component structure and styling are covered by unit tests.
+  for (const [name, width] of [['desktop', 1280], ['mobile', 390]] as const) {
+    test(`thinking details, opened (${name})`, async ({ page, request }) => {
+      const thoughts = Array.from(
+        { length: 5 },
+        (_, i) => `**Checking source ${i + 1}**\n\nThe shop page gives the price and the tank size, but says nothing about the noise at night.`
+      ).join('\n\n');
+      await request.post('/test/set-emit-thinking', { data: { emit: true, text: thoughts } });
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto('/');
+      await appReady(page);
+      if (width > 768) await page.click('#new-chat-btn');
+      const streamBtn = page.locator('#stream-btn');
+      if ((await streamBtn.getAttribute('aria-pressed')) !== 'true') await streamBtn.dispatchEvent('click');
+      await page.locator('#search-btn').dispatchEvent('click');
+      await page.fill('#message-input', 'Please think about this question');
+      await page.click('#send-btn');
+      const reply = page.locator('.message.assistant:not(.streaming)');
+      await expect(reply).toContainText('mock response', { timeout: 10000 });
+      await reply.locator('.thinking-toggle').click();
+      await page.mouse.move(0, 0);
+      await pageSettled(page);
+      await expect(reply).toHaveScreenshot(`thinking-details-${name}.png`);
+    });
+  }
 
   test('message with streaming response', async ({ page }) => {
     await page.goto('/');

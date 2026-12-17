@@ -1,11 +1,5 @@
 [
   {
-    "file": "e2e/chat/thinking-indicator.spec.ts",
-    "title": "the live line's chevron is centred on its row (desktop)",
-    "project": "webkit",
-    "todo": "Open E2E flakes (WebKit: the live line's chevron)"
-  },
-  {
     "file": "e2e/chat/pdf-viewer.spec.ts",
     "title": "a chunk deleted by a deploy reloads the page",
     "project": "webkit",
