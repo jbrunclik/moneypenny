@@ -15,7 +15,7 @@ import {
   installScrollLog,
   attachScrollLog,
 } from './fixtures';
-import { appReady, nextFrames, scrollSettled } from '../waits';
+import { appReady, nextFrames, openSidebar, scrollSettled } from '../waits';
 
 test.describe('Chat - Streaming Mode', () => {
   test.beforeEach(async ({ page }) => {
@@ -1333,7 +1333,7 @@ test.describe('Send-to-top - the user takes over the glide', () => {
     }));
     await request.post('/test/seed', { data: { conversations: [{ title: 'History', messages }] } });
     await page.goto('/');
-    await page.click('#menu-btn');
+    await openSidebar(page);
     await page.locator('.conversation-item-wrapper', { hasText: 'History' }).click();
     await expect(page.locator('.message', { hasText: 'Message 30' })).toBeVisible();
     await scrollSettled(page);
@@ -1497,7 +1497,7 @@ test.describe('Send-to-top - animated glide on a phone', () => {
     // "Keyboard open": a short viewport
     await page.setViewportSize({ width: 390, height: 420 });
     await page.goto('/');
-    await page.click('#menu-btn');
+    await openSidebar(page);
     await page.locator('.conversation-item-wrapper', { hasText: 'History' }).click();
     await expect(page.locator('.message', { hasText: 'Message 30' })).toBeVisible();
     await scrollSettled(page);
@@ -1527,7 +1527,7 @@ test.describe('Send-to-top - animated glide on a phone', () => {
     }));
     await request.post('/test/seed', { data: { conversations: [{ title: 'History', messages }] } });
     await page.goto('/');
-    await page.click('#menu-btn');
+    await openSidebar(page);
     await page.locator('.conversation-item-wrapper', { hasText: 'History' }).click();
     await expect(page.locator('.message', { hasText: 'Message 30' })).toBeVisible();
     await scrollSettled(page);

@@ -4,7 +4,7 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../global-setup';
 import { wheelMessages } from './gestures';
-import { appReady, scrollSettled } from './waits';
+import { appReady, openSidebar, scrollSettled } from './waits';
 
 const messages = Array.from({ length: 30 }, (_, i) => ({
   role: i % 2 ? 'assistant' : 'user',
@@ -16,7 +16,7 @@ async function openLongChat(page: Page): Promise<void> {
   expect(seeded.ok()).toBeTruthy();
   await page.goto('/');
   await appReady(page);
-  if (await page.locator('#menu-btn').isVisible()) await page.click('#menu-btn');
+  if (await page.locator('#menu-btn').isVisible()) await openSidebar(page);
   await page.locator('.conversation-item-wrapper', { hasText: 'History' }).click();
   await expect(page.locator('.message', { hasText: 'Message 30' })).toBeVisible();
   await scrollSettled(page);

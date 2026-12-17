@@ -3,7 +3,7 @@
  */
 import { test, expect } from '../global-setup';
 import { openMessageMenu } from '../e2e/message-menu';
-import { appReady, pageSettled } from '../e2e/waits';
+import { appReady, openSidebar, pageSettled } from '../e2e/waits';
 
 test.describe('Visual: Chat Interface', () => {
   test('empty conversation state', async ({ page }) => {
@@ -346,7 +346,7 @@ test.describe('Visual: A draft', () => {
     });
     await page.goto('/');
     await appReady(page);
-    await page.click('#menu-btn');
+    await openSidebar(page);
     await page.locator('.conversation-item-wrapper', { hasText: 'Post' }).click();
     await page.waitForSelector('.draft');
     await pageSettled(page);
@@ -364,7 +364,7 @@ test.describe('Visual: Wide content on a phone', () => {
     });
     await page.goto('/');
     await appReady(page);
-    await page.click('#menu-btn');
+    await openSidebar(page);
     await page.locator('.conversation-item-wrapper', { hasText: 'Trip' }).click();
     await page.waitForSelector('.table-column-btn:not([hidden])');
     await pageSettled(page);

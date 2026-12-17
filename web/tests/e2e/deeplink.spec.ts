@@ -5,7 +5,7 @@
  * Format: #/conversations/{conversationId}
  */
 import { test, expect } from '../global-setup';
-import { appReady } from './waits';
+import { appReady, openSidebar } from './waits';
 import { rowAction } from './row-menu';
 
 test.describe('Deep Linking', () => {
@@ -162,7 +162,7 @@ test.describe('Deep Linking', () => {
     await appReady(page);
     let fail = true;
     await page.route(/\/api\/conversations\/[^/?]+(\?.*)?$/, (route) => (fail ? route.abort() : route.continue()));
-    if (await page.locator('#menu-btn').isVisible()) await page.click('#menu-btn');
+    if (await page.locator('#menu-btn').isVisible()) await openSidebar(page);
     await page.locator('.conversation-item-wrapper', { hasText: 'Trip' }).click();
     await expect(page.locator('#messages')).toContainText('Couldn’t open this chat', { timeout: 20000 });
     await expect(page.locator('#chat-header')).toContainText('Trip');

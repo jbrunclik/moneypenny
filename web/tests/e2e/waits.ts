@@ -114,3 +114,9 @@ export async function serverReplySaved(page: Page, timeoutMs = 20000): Promise<v
 export async function appReady(page: Page, timeoutMs = 15000): Promise<void> {
   await page.locator('html[data-app-ready]').waitFor({ state: 'attached', timeout: timeoutMs });
 }
+
+/** Opens the phone's sidebar and waits until it stands still: a tap while it slides in lands beside the row. */
+export async function openSidebar(page: Page): Promise<void> {
+  await page.click('#menu-btn');
+  await pageSettled(page);
+}

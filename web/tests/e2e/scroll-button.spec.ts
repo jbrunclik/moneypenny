@@ -7,7 +7,7 @@
  */
 import { test, expect } from '../global-setup';
 import { wheelMessages } from './gestures';
-import { scrollSettled } from './waits';
+import { openSidebar, scrollSettled } from './waits';
 
 test.use({ viewport: { width: 390, height: 664 }, hasTouch: true });
 
@@ -18,7 +18,7 @@ test('one tap reaches the bottom even when content grows during the scroll', asy
   }));
   await request.post('/test/seed', { data: { conversations: [{ title: 'Long', messages }] } });
   await page.goto('/');
-  await page.click('#menu-btn');
+  await openSidebar(page);
   await page.locator('.conversation-item-wrapper', { hasText: 'Long' }).click();
   await expect(page.locator('#messages .message').last()).toBeVisible();
   await scrollSettled(page);
@@ -51,7 +51,7 @@ test('a tap while the list still coasts from a flick reaches the bottom', async 
   }));
   await request.post('/test/seed', { data: { conversations: [{ title: 'Long', messages }] } });
   await page.goto('/');
-  await page.click('#menu-btn');
+  await openSidebar(page);
   await page.locator('.conversation-item-wrapper', { hasText: 'Long' }).click();
   await expect(page.locator('#messages .message').last()).toBeVisible();
   await scrollSettled(page);
@@ -88,7 +88,7 @@ test('the button appears when content grows below without a scroll', async ({ pa
   }));
   await request.post('/test/seed', { data: { conversations: [{ title: 'Long', messages }] } });
   await page.goto('/');
-  await page.click('#menu-btn');
+  await openSidebar(page);
   await page.locator('.conversation-item-wrapper', { hasText: 'Long' }).click();
   await expect(page.locator('#messages .message').last()).toBeVisible();
   await scrollSettled(page);
@@ -117,7 +117,7 @@ test('the button does not blink just above the bottom threshold', async ({ page,
   }));
   await request.post('/test/seed', { data: { conversations: [{ title: 'Long', messages }] } });
   await page.goto('/');
-  await page.click('#menu-btn');
+  await openSidebar(page);
   await page.locator('.conversation-item-wrapper', { hasText: 'Long' }).click();
   await expect(page.locator('#messages .message').last()).toBeVisible();
   await scrollSettled(page);

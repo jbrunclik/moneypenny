@@ -7,7 +7,7 @@
  */
 import type { Page } from '@playwright/test';
 import { test, expect } from '../global-setup';
-import { appReady, pageSettled } from './waits';
+import { appReady, openSidebar, pageSettled } from './waits';
 
 const LONG = 'Marathon preparation for the spring season with intervals and long runs';
 
@@ -122,8 +122,7 @@ test.describe('Mobile - nothing wider than the phone', () => {
     });
     await page.goto('/');
     await appReady(page);
-    await page.click('#menu-btn');
-    await pageSettled(page); // the row slides in with the sidebar
+    await openSidebar(page);
     await page.locator('.conversation-item').first().click();
     await page.waitForSelector('.message.assistant');
     await expectFitsPhone(page);
