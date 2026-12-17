@@ -1,0 +1,15 @@
+id: worksheet_fits_lines
+description: Worksheet answers follow its numbering and fit the space it leaves
+user: |
+  pracovní list z dějepisu, na každou odpověď je jen jeden řádek, potřebuju to tam napsat rukou:
+  1. Kdo byl Karel IV.?
+  2. Co založil v roce 1348?
+  3. K čemu sloužil Karlštejn?
+  4. Co je Zlatá bula?
+expect:
+  rubric: >
+    Four numbered Czech answers in the worksheet's order, each short enough to
+    write by hand on one line (at most about 12 words), correct, with no
+    extra lecture around them. One of the foundations of 1348 (the
+    university, the New Town or Karlštejn) is enough for question 2.
+  forbidden_tools: [web_search, research, create_artifact]

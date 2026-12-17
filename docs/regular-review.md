@@ -378,6 +378,9 @@ hold per-person numbers; the repo is public).
 - Drafts (Dec 17 2026): assistant messages containing "```draft" per week, and
   whether each held a text to send (an answer or a list in one is misuse);
   replies that delivered a post or email without one (the block gives it Copy draft).
+- Texts from the user's material (Dec 17 2026): read ten first drafts against what they were
+  given and count details that were not there, not just complaints; and user messages that ask
+  whether something was in the source.
 - Artifact checklists: artifacts whose `state` has a non-empty `checklist`
   against all checklist artifacts, and the "Artifact read" lines with
   `checklist_items > 0` - do people tick items, and does the agent read them

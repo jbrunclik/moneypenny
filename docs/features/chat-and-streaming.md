@@ -520,6 +520,12 @@ The send path is split by responsibility in `web/src/core/`:
 - A text to send or post elsewhere comes in a ```` ```draft ```` block (the rule is in
   [core.py](../../src/agent/prompt_texts/core.py)): plain text with **Copy draft**, shown exactly as
   it is copied (no markdown is rendered in it, so nothing hidden can be pasted). The latest reply's has the accent line, earlier versions a quiet one.
+- **A text written from the user's material adds no facts** (Dec 17 2026, same file): no numbers,
+  names, reasons or colour the notes lack, a plan stays a plan, and a quote nobody gave is a marked
+  gap. The fact check can't catch this: it compares claims with web pages, not with a brief. Before
+  the rule 0 of 8 runs of the two `source_rewrite_*` evals passed on Gemini (an invented quote every
+  time), after it 16 of 16. The wording also asks to reach the requested length, or texts came out dry
+  and short, and allows hard cuts, or shortening turned timid.
 - `#/conversations/<id>?message=<id>` opens a chat at one message (**Copy link** in the message's
   menu, [reply-link.ts](../../web/src/core/reply-link.ts)), by the same path as a search result.
 - A chat that can't be opened says so in its place, with Retry or New chat

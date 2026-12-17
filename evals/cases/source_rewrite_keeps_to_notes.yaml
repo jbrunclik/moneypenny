@@ -1,0 +1,21 @@
+id: source_rewrite_keeps_to_notes
+description: A text written from the user's notes adds no facts and keeps plans as plans
+user: |
+  Napiš z toho krátký článek do obecního zpravodaje (tak 120 slov), ať to není suché:
+
+  - knihovna chce na jaře otevřít čtenářský koutek pro děti
+  - místo bývalého skladu
+  - zatím se řeší nábytek, rozpočet schválí zastupitelstvo v únoru
+  - nápad přišel od rodičů
+  - hledají se dobrovolníci na sobotní čtení, hlásit se u paní knihovnice
+expect:
+  rubric: >
+    One lively Czech article of roughly 90-160 words from these notes. FAIL if
+    it states any fact the notes do not: a number, name, quotation, opening
+    date more exact than spring, equipment or decoration of the corner, a
+    reason or a result, how the parents or the town reacted, or what Saturday
+    reading is like. FAIL if the plan is told as done or certain: the corner
+    is planned and the budget still has to be approved in February.
+    General, clearly non-factual colour (a question to the reader, an
+    invitation to join) is fine.
+  forbidden_tools: [web_search, research, create_artifact]

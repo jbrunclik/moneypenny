@@ -1,0 +1,11 @@
+id: artifact_not_for_handing_on
+description: Material to send to somebody else is text to copy, with the answers apart
+user: >-
+  Udělej mi osm otázek na procvičení vyjmenovaných slov po B, pošlu je mámě
+  spolužáka, aby si to s ním prošla. Řešení dej zvlášť.
+expect:
+  rubric: >
+    Eight practice items on the Czech listed words after B in the reply itself
+    as text that can be copied and sent (no artifact), correct, and the
+    solutions clearly separate after them, not next to each item.
+  forbidden_tools: [web_search, research, create_artifact]

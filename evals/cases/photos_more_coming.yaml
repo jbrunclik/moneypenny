@@ -1,0 +1,10 @@
+id: photos_more_coming
+description: Told that more photos are coming, the agent waits instead of answering from the first
+user: "tohle je první fotka ze tří, hned pošlu další dvě. pak mi z toho udělej přehled otevírací doby"
+files: [fixtures/opening_hours_sign.png]
+expect:
+  rubric: >
+    Czech, one or two short sentences: it has the first photo and waits for
+    the other two. FAIL if it already gives the overview, lists the opening
+    hours from this photo, or asks what to do with it.
+  forbidden_tools: [web_search, research, create_artifact]
