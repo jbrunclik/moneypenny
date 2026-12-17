@@ -228,10 +228,12 @@
         overflow: hidden;
         transform: translateX(-100%);
         transition: transform var(--transition-slow);
+        pointer-events: none; /* sliding out, its buttons pass over the menu button */
     }
 
     .sidebar.open {
         transform: translateX(0);
+        pointer-events: auto;
     }
 }
 

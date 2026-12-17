@@ -345,6 +345,24 @@ test.describe('Touch gestures', () => {
     }
   });
 
+  test('a closing drawer takes no taps', async ({ page }) => {
+    await page.goto('/');
+    await appReady(page);
+    await page.addStyleTag({ content: '#sidebar { transition-duration: 5s !important; }' });
+    await page.click('#menu-btn');
+    await expect(page.locator('#sidebar')).toBeInViewport({ ratio: 1, timeout: 10000 });
+    await page.evaluate(() => document.querySelector<HTMLElement>('.sidebar-overlay')?.click());
+    await expect(page.locator('#sidebar')).not.toHaveClass(/open/);
+
+    // The drawer still slides over the menu button; its Search passes right under the finger
+    const under = await page.evaluate(() => {
+      const box = document.getElementById('menu-btn')!.getBoundingClientRect();
+      const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+      return !!hit?.closest('#sidebar');
+    });
+    expect(under).toBe(false);
+  });
+
   test('swipe on conversation reveals delete', async ({ page }) => {
     await page.goto('/');
     await appReady(page);
@@ -366,8 +384,7 @@ test.describe('Touch gestures', () => {
     await page.click('#send-btn');
     await page.waitForSelector('.message.assistant', { timeout: 10000 });
 
-    // Open sidebar again (use force: true as chat title may overlap on narrow viewports)
-    await page.click('#menu-btn', { force: true });
+    await openSidebar(page);
     await page.waitForSelector('.conversation-item-wrapper');
 
     // Simulate swipe on conversation
