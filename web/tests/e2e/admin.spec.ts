@@ -4,6 +4,7 @@
  */
 import type { Page } from '@playwright/test';
 import { test, expect } from '../global-setup';
+import { appReady } from './waits';
 
 async function seedSpend(page: Page, usd: number): Promise<void> {
   const response = await page.request.post('/test/seed', {
@@ -114,7 +115,7 @@ test.describe('Spend warning banner', () => {
     // A dismissed day skips the status call entirely: wait for the page's
     // own startup instead, then check the banner stayed away
     await page.reload();
-    await expect(page.locator('.user-cost')).not.toHaveText('—');
+    await appReady(page);
     await expect(page.locator('.spend-banner')).toHaveCount(0);
   });
 
