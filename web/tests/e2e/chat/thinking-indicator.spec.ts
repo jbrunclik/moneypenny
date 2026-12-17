@@ -145,6 +145,8 @@ test.describe('Chat - Thinking Indicator', () => {
       expect((await text.boundingBox())!.height).toBeGreaterThan(400);
 
       // Closed from its end: the answer stays where it is
+      // A script's scroll in the same frame as the growth reads as the browser's own
+      await pageSettled(page);
       const close = reply.getByRole('button', { name: 'Close details' });
       // (high in the view: enough is scrolled off above to take up the change)
       await close.evaluate((el) => el.scrollIntoView({ block: 'center' }));
