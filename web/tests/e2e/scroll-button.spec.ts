@@ -81,7 +81,7 @@ test('a tap while the list still coasts from a flick reaches the bottom', async 
 });
 
 test('the button appears when content grows below without a scroll', async ({ page, request }) => {
-  test.skip(process.env.SCROLL_ENGINE === 'session', 'the session engine follows late content at the end');
+  test.skip(process.env.SCROLL_ENGINE !== 'old', 'the session engine follows late content at the end');
   const messages = Array.from({ length: 20 }, (_, i) => ({
     role: i % 2 ? 'assistant' : 'user',
     content: `Message ${i + 1} ` + 'lorem ipsum '.repeat(30),

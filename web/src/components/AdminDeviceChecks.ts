@@ -95,13 +95,13 @@ export function renderDeviceCheckRuns(runs: readonly DeviceCheckRun[], now = new
   return createElement('ul', { class: 'device-check-runs' }, runs.map((run) => runItem(run, now)));
 }
 
-/** The new scroll engine, on this device only, until the checks and daily use prove it. */
+/** The way back to the old scroll engine, on this device only, until daily use proves the new one. */
 function scrollEngineRow(): HTMLElement {
   const { element, input } = switchRow(
     'scroll-engine',
     isSessionEngineOn(),
     'New scrolling',
-    'On this device only. The app restarts to switch.'
+    'On for everyone. Turn it off only on this device; the app restarts to switch.'
   );
   input.addEventListener('change', () => {
     setSessionEngine(input.checked);

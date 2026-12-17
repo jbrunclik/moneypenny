@@ -110,9 +110,9 @@ brings the page back with the new run on top: "[kb19] 3/3 passed, 3 skipped
 · standalone · iOS 26.1 · today 14:32", expandable to every scenario's
 status, notes and measurements.
 
-**New scrolling** (Dec 17 2026), a switch above the run button, turns the
-[session scroll engine](../ui/scroll-behavior.md#the-session-engine-behind-a-switch)
-on for this device; its runs are marked "[kb20-session]".
+**New scrolling** (Dec 17 2026), a switch above the run button, is on for everyone; off puts
+[session scroll engine](../ui/scroll-behavior.md#the-session-engine-the-default)
+aside for the old one on this device. Runs on it are marked "[kb20-session]".
 
 - `POST /api/admin/device-check-runs` (201, the stored run with its passed /
   failed - errors included - / skipped tallies) and

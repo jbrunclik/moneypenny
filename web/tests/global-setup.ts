@@ -41,9 +41,9 @@ export const test = base.extend<{
         new MutationObserver(pin).observe(document, { childList: true, subtree: true });
       });
     }
-    // SCROLL_ENGINE=session runs any spec on the new scroll engine
-    if (process.env.SCROLL_ENGINE === 'session') {
-      await context.addInitScript(() => localStorage.setItem('scrollEngine', 'session'));
+    // SCROLL_ENGINE=old runs any spec on the old scroll engine
+    if (process.env.SCROLL_ENGINE === 'old') {
+      await context.addInitScript(() => localStorage.setItem('scrollEngine', 'old'));
     }
     // The web fonts ship as unicode-range subsets with font-display: swap, so
     // a face only starts loading the first time text uses it. A visual test

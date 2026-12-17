@@ -84,12 +84,12 @@ for (const [name, viewport] of [
       await expect(run.locator('.device-check-scenario[data-status="passed"]')).toHaveCount(3);
     });
 
-    test('the new scroll engine is switched on and off for this device', async ({ page }) => {
-      test.skip(process.env.SCROLL_ENGINE === 'session', 'this run forces the engine on at every load');
+    test('the new scroll engine is switched off and on again for this device', async ({ page }) => {
+      test.skip(process.env.SCROLL_ENGINE === 'old', 'this run forces the old engine at every load');
       await page.goto('/');
       for (const [engine, isOn] of [
-        ['session', true],
-        [null, false],
+        ['old', false],
+        [null, true],
       ] as const) {
         await openAdmin(page);
         // The switch restarts the app, which then runs the chosen engine
@@ -128,9 +128,9 @@ for (const engine of ['old', 'session'] as const) {
     });
 
     test('both measure the corrections made while the list moves', async ({ page }) => {
-      test.skip(engine === 'old' && process.env.SCROLL_ENGINE === 'session', 'this run forces the engine on');
+      test.skip(engine === 'session' && process.env.SCROLL_ENGINE === 'old', 'this run forces the old engine');
       test.slow(); // the whole suite of checks, two gestures included
-      if (engine === 'session') await page.addInitScript(() => localStorage.setItem('scrollEngine', 'session'));
+      if (engine === 'old') await page.addInitScript(() => localStorage.setItem('scrollEngine', 'old'));
       await page.goto('/');
       await openAdmin(page);
       await page.click('.device-check-run-btn');

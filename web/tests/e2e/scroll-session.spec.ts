@@ -1,6 +1,6 @@
 /**
  * The session scroll engine, switched on here whatever the suite runs with.
- * Run every spec on it with SCROLL_ENGINE=session.
+ * Every other spec runs on it too, unless SCROLL_ENGINE=old.
  */
 import type { Page } from '@playwright/test';
 import { test, expect } from '../global-setup';
@@ -53,7 +53,7 @@ for (const [name, viewport] of [
     test.use({ viewport });
 
     test.beforeEach(async ({ page }) => {
-      await page.addInitScript(() => localStorage.setItem('scrollEngine', 'session'));
+      await page.addInitScript(() => localStorage.removeItem('scrollEngine'));
     });
 
     test('follows the end through late content and a smaller window, until the user scrolls up', async ({ page }) => {

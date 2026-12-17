@@ -80,7 +80,7 @@ describe('runDeviceChecks', () => {
 
     expect(order).toEqual([`one on ${FIXTURE_ID}`]);
     const body = save.mock.calls[0]?.[0];
-    expect(body?.build_marker).toMatch(/^kb\d+$/);
+    expect(body?.build_marker).toMatch(/^kb\d+-session$/);
     expect(body?.app_version).toBe('abc1234');
     expect(body?.scenarios.map((s) => [s.id, s.status])).toEqual([
       ['one', 'passed'],

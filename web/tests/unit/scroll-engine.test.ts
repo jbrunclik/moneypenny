@@ -8,23 +8,28 @@ afterEach(() => {
 });
 
 describe('the scroll engine switch', () => {
-  it('is off until turned on here, and names itself in the reports', () => {
-    expect(isSessionEngineOn()).toBe(false);
-    expect(layoutBuildMarker()).toBe(KEYBOARD_BUILD_MARKER);
-    setSessionEngine(true);
+  it('is on until turned off here, and names itself in the reports', () => {
     expect(isSessionEngineOn()).toBe(true);
     expect(layoutBuildMarker()).toBe(`${KEYBOARD_BUILD_MARKER}-session`);
     setSessionEngine(false);
     expect(isSessionEngineOn()).toBe(false);
+    expect(layoutBuildMarker()).toBe(KEYBOARD_BUILD_MARKER);
+    setSessionEngine(true);
+    expect(isSessionEngineOn()).toBe(true);
   });
 
-  it('is off when storage is blocked', () => {
+  it('stays on for a device that turned it on before it was the default', () => {
+    localStorage.setItem('scrollEngine', 'session');
+    expect(isSessionEngineOn()).toBe(true);
+  });
+
+  it('is on when storage is blocked', () => {
     vi.stubGlobal('localStorage', {
       getItem: () => {
         throw new Error('blocked');
       },
       clear: () => undefined,
     });
-    expect(isSessionEngineOn()).toBe(false);
+    expect(isSessionEngineOn()).toBe(true);
   });
 });
