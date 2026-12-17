@@ -1,10 +1,5 @@
-<svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="1.55 1.7 12.8 12.8" xmlns="http://www.w3.org/2000/svg">
 <defs>
-<linearGradient id="flick-small-ground" x1="1" y1="0" x2="14" y2="16" gradientUnits="userSpaceOnUse">
-<stop stop-color="#25252d"/>
-<stop offset=".55" stop-color="#16161b"/>
-<stop offset="1" stop-color="#0c0c10"/>
-</linearGradient>
 <linearGradient id="flick-small-body" x1="4" y1="2.3" x2="11" y2="13.3" gradientUnits="userSpaceOnUse">
 <stop stop-color="#8c90fa"/>
 <stop offset=".3" stop-color="#645fe5"/>
@@ -19,7 +14,6 @@
 <stop offset="1" stop-color="#98a4fa"/>
 </linearGradient>
 </defs>
-<rect width="16" height="16" rx="3.6" fill="url(#flick-small-ground)"/>
 <path fill="url(#flick-small-wall)" d="M6.96 2.46
 C9.3 2.09 10.88 1.79 11.97 2.38
 C13.03 2.95 13.27 4.11 13.47 5.65

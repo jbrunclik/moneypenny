@@ -183,7 +183,7 @@ shortcuts of the installed app, the face in the app (`face.png`, the tile withou
 ground) and the iPhone launch screens in both themes (`static/launch/`). Phones keep icons
 for a long time: raise the `?v=` in the templates, `web/index.html`, `sw.js` and the manifest after a
 change. The ground is near-black, like iOS's own dark icons (Dec 17 2026; a pale one stood
-out on a dark home screen). The page opens on the same mark in the same spot (`.launch`, login.css), so the
+out on a dark home screen); the favicon has none, a tile glows in a dark browser's tabs. The page opens on the same mark in the same spot (`.launch`, login.css), so the
 installed app goes from its launch screen to the app without a jump.
 
 ### Radius, Shadows, Layout, Z-index
