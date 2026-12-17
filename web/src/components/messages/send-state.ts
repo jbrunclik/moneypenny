@@ -28,6 +28,7 @@ export function createSendFailedActions(messageId: string): HTMLElement {
 
   const label = document.createElement('span');
   label.className = 'send-status-label';
+  label.setAttribute('role', 'status');
   setIcon(label, WARNING_ICON);
   label.appendChild(document.createTextNode('Not sent'));
   row.appendChild(label);

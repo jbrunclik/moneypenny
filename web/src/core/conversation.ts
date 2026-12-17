@@ -6,6 +6,7 @@
  * in conversation-header.ts.
  */
 
+import { renderChatHeader } from '../components/ChatHeader';
 import { useStore } from '../state/store';
 import { createLogger } from '../utils/logger';
 import { jobs } from '../api/jobs';
@@ -235,6 +236,7 @@ export async function selectConversation(convId: string): Promise<void> {
 
   store.setLoading(true);
   showConversationLoader();
+  renderChatHeader({ title: store.conversations.find((c) => c.id === convId)?.title ?? '' });
   beginDraftForLoadingConversation(convId);
 
   try {

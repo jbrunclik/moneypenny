@@ -274,6 +274,11 @@ a.welcome-date:hover,
     color: var(--warning-text);
 }
 
+/* The user's own stop is no warning */
+.message-stopped-early--user {
+    color: var(--text-secondary);
+}
+
 .message-stopped-early-continue {
     display: none;
     font: inherit;
@@ -1735,8 +1740,8 @@ a.document-name:hover {
     display: flex;
     align-items: center;
     justify-content: center;
+    /* Under the top bar and the message box: both stay */
     background-color: var(--bg-primary);
-    z-index: 10;
 }
 
 .conversation-loader-content {
@@ -1987,6 +1992,11 @@ a.document-name:hover {
     min-width: min(480px, 80vw);
 }
 
+/* The message's own actions wait until the edit is done */
+.message:has(.message-edit-area) .message-actions {
+    display: none;
+}
+
 .message-edit-textarea {
     width: 100%;
     padding: var(--space-3);
@@ -2011,7 +2021,6 @@ a.document-name:hover {
     font-size: var(--font-size-sm);
     color: var(--text-muted);
     margin-right: auto;
-    order: -1;
 }
 
 /* ----------------------------------------

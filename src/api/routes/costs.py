@@ -299,11 +299,11 @@ def get_user_cost_history(user: User, query: CostHistoryQuery) -> tuple[dict[str
 
     days = [
         {
-            "date": day["date"],
-            "total": (amount := convert_currency(day["total_usd"], Config.COST_CURRENCY)),
+            "date": day,
+            "total": (amount := convert_currency(total_usd, Config.COST_CURRENCY)),
             "formatted": format_cost(amount, Config.COST_CURRENCY),
         }
-        for day in db.get_user_daily_costs(user.id, current_year, current_month)
+        for day, total_usd in db.get_user_daily_costs(user.id, current_year, current_month)
     ]
 
     # Convert to display format

@@ -16,7 +16,7 @@ function handleOffline(): void {
   log.info('Connection lost');
   if (offlineNotificationId) return;
   offlineNotificationId = toast.warning(
-    "You're offline. Messages you send will be kept and retried.",
+    "You’re offline. Messages you send will be kept and retried.",
     { duration: 0 }
   );
 }

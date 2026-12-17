@@ -209,18 +209,26 @@
    Spend warning banner
    ---------------------------------------- */
 
+/* Under the top bar, over the chat: solid, so it reads whatever passes below */
 .spend-banner {
+    position: absolute;
+    z-index: var(--z-banner);
+    top: calc(var(--header-bottom) + var(--space-2));
+    right: var(--space-4);
+    left: var(--space-4);
     display: flex;
     align-items: center;
     gap: var(--space-2);
+    width: fit-content;
     max-width: min(var(--message-max-width), calc(100% - 2 * var(--space-4)));
-    margin: var(--space-2) auto 0;
-    padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--border);
+    margin: 0 auto;
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+    border: 1px solid var(--glass-border);
     border-radius: var(--radius-md);
-    background: var(--bg-secondary);
+    background: var(--glass-solid-dialog);
+    box-shadow: var(--shadow-md);
     color: var(--text-secondary);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-ui);
 }
 
 .spend-banner span {
@@ -229,7 +237,11 @@
 
 .spend-banner-dismiss {
     display: inline-flex;
-    padding: var(--space-1);
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
     border: none;
     border-radius: var(--radius-sm);
     background: transparent;
@@ -240,23 +252,6 @@
 .spend-banner-dismiss svg {
     width: 16px;
     height: 16px;
-}
-
-/* On mobile the messages run under the fixed header (layout.css): float the
-   banner just below it instead of above the list, where the header covers it */
-@media (max-width: 768px) {
-    .spend-banner {
-        position: absolute;
-        top: calc(var(--header-bottom) + var(--space-2));
-        left: var(--space-4);
-        right: var(--space-4);
-        max-width: none;
-        margin: 0;
-        z-index: var(--z-banner);
-        background: var(--glass-bg-header);
-        backdrop-filter: blur(var(--glass-blur-header));
-        -webkit-backdrop-filter: blur(var(--glass-blur-header));
-    }
 }
 
 /* The section's own divider closes a list: no double line under its last row */

@@ -1,5 +1,5 @@
 import { getElementById, autoResizeTextarea } from '../utils/dom';
-import { MICROPHONE_ICON, STOP_ICON, setIcon } from '../utils/icons';
+import { CHECK_ICON, MICROPHONE_ICON, STOP_ICON, createIconElement, setIcon } from '../utils/icons';
 import { updateSendButtonState } from './MessageInput';
 import { toast } from './Toast';
 import { isTouchDevice } from '../gestures/swipe';
@@ -157,10 +157,12 @@ function showLanguageSelector(voiceBtn: HTMLButtonElement): void {
     const option = document.createElement('button');
     option.className = 'voice-lang-option';
     option.type = 'button';
+    option.textContent = getLanguageDisplayName(lang);
+    option.setAttribute('aria-pressed', String(lang === currentLang));
     if (lang === currentLang) {
       option.classList.add('selected');
+      option.append(createIconElement('', CHECK_ICON));
     }
-    option.textContent = getLanguageDisplayName(lang);
     option.dataset.lang = lang;
 
     // Click handler for desktop (and fallback for touch)
@@ -346,6 +348,8 @@ function attachRecognitionHandlers(
     setIcon(voiceBtn, STOP_ICON);
     voiceBtn.setAttribute('aria-pressed', 'true');
     voiceBtn.title = 'Stop recording';
+    idlePlaceholder = input.placeholder;
+    input.placeholder = LISTENING_PLACEHOLDER;
     // Remember where to insert text
     insertPosition = input.value.length;
     if (insertPosition > 0 && !input.value.endsWith(' ')) {
@@ -508,12 +512,25 @@ export function initVoiceInput(): void {
   voiceBtn.addEventListener('click', handleClick, { signal });
 }
 
+const LISTENING_PLACEHOLDER = 'Listening…';
+// UI-local (F2): the message box's own placeholder while it says Listening
+let idlePlaceholder = '';
+
+/** Put the box's placeholder back, unless another screen has set its own since. */
+function restorePlaceholder(): void {
+  const input = document.getElementById('message-input');
+  if (input instanceof HTMLTextAreaElement && input.placeholder === LISTENING_PLACEHOLDER) {
+    input.placeholder = idlePlaceholder;
+  }
+}
+
 /**
  * Reset recording state and button appearance
  */
 function resetRecordingState(voiceBtn: HTMLButtonElement): void {
   if (isRecording) hapticTick();
   isRecording = false;
+  restorePlaceholder();
   voiceBtn.classList.remove('recording');
   setIcon(voiceBtn, MICROPHONE_ICON);
   voiceBtn.setAttribute('aria-pressed', 'false');

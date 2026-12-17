@@ -53,7 +53,7 @@ test.describe('Login Screen', () => {
     await expect(loginBox).toBeVisible();
 
     // Check heading
-    const heading = loginBox.locator('h2');
+    const heading = loginBox.locator('h1');
     await expect(heading).toHaveText('Moneypenny');
 
     // Check subtitle

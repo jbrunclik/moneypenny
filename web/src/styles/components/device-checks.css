@@ -19,9 +19,8 @@
     transform: translateX(-50%);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
-    background: var(--glass-bg-dialog);
-    backdrop-filter: blur(var(--glass-blur-dialog));
-    -webkit-backdrop-filter: blur(var(--glass-blur-dialog));
+    /* Solid: it is read while the chat under it moves */
+    background: var(--bg-secondary);
     box-shadow: var(--shadow-lg);
     color: var(--text-primary);
 }

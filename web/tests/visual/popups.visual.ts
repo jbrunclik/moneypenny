@@ -58,7 +58,7 @@ async function openReply(page: Page, images: string[]): Promise<void> {
   });
   const { conversation_ids } = (await response.json()) as { conversation_ids: string[] };
   const id = conversation_ids[0] ?? '';
-  await page.route(`**/api/conversations/${id}?*`, async (route) => {
+  await page.route(new RegExp(`/api/conversations/${id}(\\?|$)`), async (route) => {
     const reply = await route.fetch();
     const json = (await reply.json()) as { messages: Record<string, unknown>[] };
     for (const message of json.messages) {

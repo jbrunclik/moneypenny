@@ -3,6 +3,7 @@
  * browser back/forward hash changes to the right view.
  */
 
+import { renderChatHeader } from '../components/ChatHeader';
 import { useStore } from '../state/store';
 import { createLogger } from '../utils/logger';
 import { conversations } from '../api/conversations';
@@ -49,6 +50,7 @@ const log = createLogger('conversation');
  */
 async function fetchDeepLinked(conversationId: string): Promise<ConversationDetailResponse | null> {
   showConversationLoader();
+  renderChatHeader({ title: useStore.getState().conversations.find((c) => c.id === conversationId)?.title ?? '' });
   const response = await conversations.get(conversationId);
 
   // Check if user navigated away during API call

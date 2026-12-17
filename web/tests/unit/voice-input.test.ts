@@ -75,6 +75,14 @@ describe('voice input', () => {
     expect(input.value).toBe('Hello world. How');
   });
 
+  it('says it is listening in the message box, and puts its own words back', () => {
+    input.placeholder = 'Message Moneypenny';
+    btn.click();
+    expect(input.placeholder).toBe('Listening…');
+    btn.click();
+    expect(input.placeholder).toBe('Message Moneypenny');
+  });
+
   it('stops on a second click and resets the button', () => {
     btn.click();
     btn.click();

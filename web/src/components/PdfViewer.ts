@@ -41,8 +41,8 @@ function buildViewerOverlay(fileName: string, onDownload: () => void): HTMLDivEl
     createElement('div', { class: 'pdf-viewer-toolbar' }, [
       createElement('span', { class: 'pdf-viewer-title' }, [fileName]),
       createElement('span', { class: 'pdf-viewer-pages' }),
-      createIconButton({ class: 'pdf-viewer-download', 'aria-label': 'Download', title: 'Download' }, DOWNLOAD_ICON),
-      createIconButton({ class: 'pdf-viewer-close', 'aria-label': 'Close', title: 'Close' }, CLOSE_ICON),
+      createIconButton({ class: 'lightbox-btn pdf-viewer-download', 'aria-label': 'Download', title: 'Download' }, DOWNLOAD_ICON),
+      createIconButton({ class: 'lightbox-btn pdf-viewer-close', 'aria-label': 'Close', title: 'Close' }, CLOSE_ICON),
     ]),
     createElement('div', { class: 'pdf-viewer-scroll' }, [
       createElement('div', { class: 'pdf-viewer-loading' }, ['Loading PDF...']),

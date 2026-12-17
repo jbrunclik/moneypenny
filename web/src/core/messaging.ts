@@ -508,9 +508,9 @@ export async function dispatchSend(convId: string, entry: SendEntry): Promise<vo
 function toastSendError(error: unknown): void {
   if (error instanceof ApiError) {
     if (error.isTimeout) {
-      toast.error('That took too long. Use Retry on the message to send it again.');
+      toast.error('That took too long. Your message is kept in its chat, with Retry.');
     } else if (error.isNetworkError) {
-      toast.error('No connection. Check it and try again.');
+      toast.error('No connection. Your message is kept in its chat, with Retry.');
     } else {
       toast.error(error.message || 'Couldn’t send the message.');
     }
@@ -551,8 +551,9 @@ async function handleSendFailure(convId: string, messageId: string, error: unkno
   const isTransient = error instanceof ApiError && (error.isNetworkError || error.isTimeout);
   if (isTransient && claimAutoRetry(messageId)) {
     log.info('Auto-retrying send after transient failure', { conversationId: convId, messageId });
-    toast.info('Connection problem. Trying again…');
+    const waiting = toast.loading('Connection problem. Trying again…');
     await new Promise((resolve) => setTimeout(resolve, SEND_AUTO_RETRY_DELAY_MS));
+    waiting.dismiss();
     const entry = getOutboxEntry(convId, messageId);
     // Switched away meanwhile: a dispatch now rendered its streaming bubble
     // into the conversation on screen - leave it failed (Retry on return)
@@ -563,5 +564,8 @@ async function handleSendFailure(convId: string, messageId: string, error: unkno
   }
 
   markSendFailed(convId, messageId);
+  // The message on screen now says "Not sent" with Retry beside it: a notice
+  // saying the same lay over that button on a phone (Dec 17 2026)
+  if (isTransient && useStore.getState().currentConversation?.id === convId) return;
   toastSendError(error);
 }

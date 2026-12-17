@@ -1,6 +1,6 @@
 /**
  * Inline editing of a sent user message: the bubble content swaps for a
- * textarea with Save & Resend / Cancel. Saving is handled by core/messaging
+ * textarea with Cancel / Send again. Saving is handled by core/messaging
  * (truncate the tail server-side, resend the edited text).
  */
 
@@ -29,7 +29,7 @@ export function beginInlineEdit(
 
   const save = document.createElement('button');
   save.className = 'btn btn-primary btn-sm message-edit-save';
-  save.textContent = 'Save & Resend';
+  save.textContent = 'Send again';
 
   const cancel = document.createElement('button');
   cancel.className = 'btn btn-secondary btn-sm message-edit-cancel';
@@ -37,9 +37,9 @@ export function beginInlineEdit(
 
   const hint = document.createElement('span');
   hint.className = 'message-edit-hint';
-  hint.textContent = 'Replaces this message and everything after it';
+  hint.textContent = 'Replaces this message and everything after it.';
 
-  buttons.append(save, cancel, hint);
+  buttons.append(hint, cancel, save);
   editor.append(textarea, buttons);
 
   const closeEditor = (): void => {

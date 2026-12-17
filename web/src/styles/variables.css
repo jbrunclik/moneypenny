@@ -130,6 +130,7 @@
     /* Overlay/backdrop for modals and popups */
     --overlay-bg: rgba(5, 7, 15, 0.38);
     --lightbox-bg: rgba(4, 5, 9, 0.95);
+    --pdf-bg: #1b1c22; /* solid: paper is read on it, and nothing may show through its bar */
 
     /* ----------------------------------------
        Liquid glass materials (iOS 26-style)
@@ -312,7 +313,6 @@
     --black-a50: rgba(0, 0, 0, 0.5);
     --black-a55: rgba(0, 0, 0, 0.55);
     --black-a70: rgba(0, 0, 0, 0.7);
-    --black-a88: rgba(0, 0, 0, 0.88);
     --error-a10: rgba(239, 68, 68, 0.1);
     --error-a15: rgba(239, 68, 68, 0.15);
     --error-light-a30: rgba(248, 113, 113, 0.3);

@@ -137,7 +137,7 @@ export function initToolbarButtons(): void {
       if (!convId) {
         // On a project's page a send starts a chat in the project: never anonymous
         if (state.isProjectView) {
-          toast.info("An anonymous chat can't be in a project. Start it outside the project.");
+          toast.info("An anonymous chat can’t be in a project. Start it outside the project.");
           return;
         }
         // No conversation exists, store as pending anonymous mode
@@ -150,7 +150,7 @@ export function initToolbarButtons(): void {
       const newState = !currentState;
       // An anonymous chat is never in a project (it would get no project memory)
       if (newState && state.currentConversation?.project_id) {
-        toast.info("An anonymous chat can't be in a project. Remove this chat from the project first.");
+        toast.info("An anonymous chat can’t be in a project. Remove this chat from the project first.");
         return;
       }
       state.setAnonymousMode(convId, newState);

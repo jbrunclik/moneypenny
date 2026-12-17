@@ -74,7 +74,7 @@ export function showConversationLoader(): void {
         <span></span>
         <span></span>
       </div>
-      <p>Loading conversation...</p>
+      <p>Loading chat…</p>
     </div>
   `;
   container.appendChild(loader);

@@ -78,7 +78,11 @@ test('a prompt sheet sits above the keyboard', async ({ page }) => {
     document.documentElement.style.setProperty('--keyboard-inset', '340px');
     document.documentElement.classList.add('kb-open');
   });
-  const box = await page.locator('.modal').boundingBox();
-  expect(box).not.toBeNull();
-  expect(box!.y + box!.height).toBeLessThanOrEqual(812 - 340);
+  // The sheet may still be sliding in
+  await expect
+    .poll(async () => {
+      const box = await page.locator('.modal').boundingBox();
+      return box ? box.y + box.height : Number.POSITIVE_INFINITY;
+    })
+    .toBeLessThanOrEqual(812 - 340);
 });

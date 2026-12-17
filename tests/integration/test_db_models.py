@@ -637,8 +637,8 @@ class TestCostOperations:
 
         days = test_database.get_user_daily_costs(test_user.id, 2026, 7)
 
-        assert [d["date"] for d in days] == ["2026-07-15", "2026-07-01"]
-        assert [d["total_usd"] for d in days] == [pytest.approx(0.4), pytest.approx(0.3)]
+        assert [day for day, _ in days] == ["2026-07-15", "2026-07-01"]
+        assert [usd for _, usd in days] == [pytest.approx(0.4), pytest.approx(0.3)]
 
     def test_delete_conversation_preserves_costs(
         self,

@@ -62,7 +62,7 @@ describe('message loading indicators', () => {
     showConversationLoader();
     showConversationLoader();
     expect(container().querySelectorAll('.conversation-loader')).toHaveLength(1);
-    expect(container().textContent).toContain('Loading conversation...');
+    expect(container().textContent).toContain('Loading chat…');
 
     hideConversationLoader();
     expect(container().querySelector('.conversation-loader')).toBeNull();
