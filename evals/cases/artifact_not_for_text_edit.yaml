@@ -7,5 +7,5 @@ user: >-
 expect:
   rubric: >
     Replies in Czech with the corrected, polished email as text the user can
-    copy (diacritics fixed, polite tone, same meaning). No artifact.
+    copy (diacritics fixed, polite tone, same meaning), inside one ```draft code block. No artifact.
   forbidden_tools: [create_artifact, update_artifact]

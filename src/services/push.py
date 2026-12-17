@@ -108,6 +108,16 @@ def send_push_to_user_sync(
     return delivered
 
 
+def notification_lines(text: str) -> list[str]:
+    """An answer's lines as a notification shows them: no markdown marks, and
+    no code fences (an answer that opens with a draft starts with one)."""
+    lines = (line.strip() for line in text.splitlines())
+    plain = (
+        line.lstrip("#").strip().strip("*_").strip() for line in lines if not line.startswith("```")
+    )
+    return [line for line in plain if line]
+
+
 def send_push_to_user(
     user_id: str,
     title: str,

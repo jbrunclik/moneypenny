@@ -85,6 +85,12 @@ hljs.registerLanguage('kt', kotlin);
 const copyButtonHtml = (what: string): string =>
   `<button class="inline-copy-btn">${COPY_ICON}<span class="inline-copy-label">Copy ${what}</span></button>`;
 
+/** A ```draft block (prompt_texts/core.py): `source` is what Copy draft copies. */
+const draftHtml = (source: string, bodyHtml: string): string =>
+  `<section class="draft copyable-content" aria-label="Draft" data-source="${escapeHtml(source)}">` +
+  `<div class="draft-head"><span class="draft-label">Draft</span>${copyButtonHtml('draft')}</div>` +
+  `<div class="draft-body">${bodyHtml}</div></section>`;
+
 // ============ LaTeX math rendering (KaTeX) ============
 // The model emits math as $inline$, $$display$$, \(inline\) and
 // \[display\]. Math is extracted BEFORE markdown parsing (preprocess
@@ -335,6 +341,9 @@ marked.use({
         if (quizHtml) return quizHtml;
         // Fallback to regular code block on parse error
       }
+
+      // A text to send or post elsewhere: prose in its own block, copied as written
+      if (lang === 'draft') return draftHtml(token.text, this.parser.parse(marked.lexer(token.text)));
 
       const langClass = lang ? `language-${escapeHtml(lang)}` : '';
       const langLabel = lang ? `<span class="code-language">${escapeHtml(lang)}</span>` : '';

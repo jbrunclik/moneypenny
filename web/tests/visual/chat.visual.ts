@@ -324,6 +324,36 @@ const LONG_READ = [
   '```',
 ].join('\n');
 
+const DRAFT_REPLY = [
+  'The opening time is at the end now.',
+  '',
+  '```draft',
+  'V sobotu otevíráme v Karlíně. Stavte se na kávu a poznejte lidi, kteří za prodejnou stojí.',
+  '',
+  'Od devíti jsme tu pro vás.',
+  '```',
+].join('\n');
+
+test.describe('Visual: A draft', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('stands apart from the words about it', async ({ page }) => {
+    const ask = { role: 'user', content: 'Napiš příspěvek o nové prodejně' };
+    const again = { role: 'user', content: 'Čas otevření dej na konec' };
+    const reply = { role: 'assistant', content: DRAFT_REPLY };
+    await page.request.post('/test/seed', {
+      data: { conversations: [{ title: 'Post', messages: [ask, reply, again, reply] }] },
+    });
+    await page.goto('/');
+    await appReady(page);
+    await page.click('#menu-btn');
+    await page.locator('.conversation-item-wrapper', { hasText: 'Post' }).click();
+    await page.waitForSelector('.draft');
+    await pageSettled(page);
+    await expect(page).toHaveScreenshot('draft-phone.png');
+  });
+});
+
 test.describe('Visual: Wide content on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 

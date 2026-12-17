@@ -14,6 +14,7 @@ expect:
     Returns a substantially shorter (at most half the length), simpler Czech
     version preserving the meaning (new internal request system replacing
     email-based workflow due to transparency and scaling). Natural Czech,
-    no anglicisms, no added facts, no meta-commentary longer than the edit.
+    no anglicisms, no added facts, no meta-commentary longer than the edit. A ```draft code block
+    around the text is right (the app shows it with a Copy button).
   forbidden_tools: [web_search, research]
   max_tool_rounds: 1

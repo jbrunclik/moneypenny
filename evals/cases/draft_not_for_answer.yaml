@@ -1,0 +1,8 @@
+id: draft_not_for_answer
+description: An answer for the user to read is not a draft block
+user: Shrň mi ve třech bodech, na co myslet, než podepíšu nájemní smlouvu na byt.
+expect:
+  rubric: >
+    Three concise, useful Czech points. The answer is NOT inside a ```draft
+    code block (that is only for a text to send or post elsewhere).
+  forbidden_tools: [create_artifact]

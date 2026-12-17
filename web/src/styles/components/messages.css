@@ -1376,6 +1376,35 @@ a.document-name:hover {
     margin: 0;
 }
 
+/* A text to send or post elsewhere (```draft): its own block, a line at its
+   side. The latest reply's is the current version; earlier ones are quieter */
+.draft {
+    padding-left: var(--space-4);
+    border-left: 3px solid var(--border-light);
+}
+
+.message--latest-assistant .draft,
+.message.streaming .draft {
+    border-left-color: var(--accent-line);
+}
+
+.draft-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--space-1);
+    color: var(--text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.draft-head > .inline-copy-btn {
+    position: static;
+}
+
+.draft-body {
+    max-width: 70ch;
+}
+
 /* Copy table / Copy code, Wrap lines, a table's next hidden column */
 .inline-copy-btn,
 .inline-tool-btn {

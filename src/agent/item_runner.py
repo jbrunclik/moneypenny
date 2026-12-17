@@ -56,7 +56,7 @@ from src.config import Config
 from src.db.models import db
 from src.enums import MessageRole
 from src.services.costs import calculate_and_save_message_cost
-from src.services.push import send_push_to_user
+from src.services.push import notification_lines, send_push_to_user
 from src.utils.logging import get_logger
 from src.utils.model_access import turn_slot
 from src.utils.model_roles import Slot
@@ -332,17 +332,12 @@ def delivery_label(kind: ItemKind, when: datetime, tz: str, outcome: str | None 
     return f"{title} · {when.astimezone(ZoneInfo(tz)).strftime('%a %H:%M')}"
 
 
-def _plain_line(line: str) -> str:
-    """A report line as a notification shows it (no markdown marks)."""
-    return line.strip().lstrip("#").strip().strip("*_").strip()
-
-
 def _push_text(item: ScheduledItem, text: str) -> tuple[str, str]:
     """A delivery's push (title, body). A standing job's is titled with its
     chat (the coach) and shows the report's first line; the Daily Briefing's
     first line sums up the day, so it is the title and the next line the body.
     A light item's is titled with its kind."""
-    lines = [plain for line in text.strip().splitlines() if (plain := _plain_line(line))]
+    lines = notification_lines(text)
     first = lines[0] if lines else ""
     if not item.standing:
         return _KIND_TITLES[item.kind], first[:_PUSH_BODY_CHARS]

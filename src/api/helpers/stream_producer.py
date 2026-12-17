@@ -34,7 +34,7 @@ from src.api.helpers.turn_steering import defer_unanswered_steering
 from src.config import Config
 from src.db.blob_store import get_blob_store
 from src.db.models import db
-from src.services.push import send_push_to_user
+from src.services.push import notification_lines, send_push_to_user
 from src.utils.logging import carry_request_id, get_logger
 
 if TYPE_CHECKING:
@@ -66,7 +66,8 @@ def notify_response_ready(
     except Exception:  # tag fallback must never block the push
         logger.debug("Conversation lookup for push tag failed", exc_info=True)
 
-    body = content.strip().split("\n", 1)[0][:160] or "Open the app to view it."
+    lines = notification_lines(content)
+    body = lines[0][:160] if lines else "Open the app to view it."
     send_push_to_user(
         user_id,
         title,
