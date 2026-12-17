@@ -81,6 +81,77 @@
     overflow-wrap: anywhere;
 }
 
+/* A planner card's row: its time can be changed before the yes (time-block-editor.ts) */
+.proposal-card--time-blocks .proposal-card__row dd {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-2);
+}
+
+.time-block-edit-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    margin: -6px 0;
+    background: none;
+    border: none;
+    border-radius: var(--radius-sm);
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.time-block-edit-btn:hover {
+    background-color: var(--bg-control-hover);
+    color: var(--text-primary);
+}
+
+.time-block-edit-btn svg {
+    width: 16px;
+    height: 16px;
+}
+
+@media (pointer: coarse) {
+    .time-block-edit-btn {
+        width: 44px;
+        height: 44px;
+        margin: -12px -8px -12px 0;
+    }
+}
+
+.time-block-editor {
+    grid-column: 1 / -1;
+    padding: var(--space-3) 0 var(--space-2);
+}
+
+.time-block-editor__fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 9rem));
+    gap: var(--space-3);
+}
+
+.time-block-editor__fields .field {
+    margin: 0;
+}
+
+.time-block-editor__actions {
+    display: flex;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+}
+
+.time-block-editor .field-error {
+    margin: var(--space-2) 0 0;
+}
+
+/* Finish the change first: a yes now would reserve the time being changed */
+.proposal-card:has(.time-block-editor) > .proposal-card__actions {
+    display: none;
+}
+
 /* A setup change card: the field rows and "Based on", as in the Review */
 .proposal-card__change,
 .proposal-card .qa-review-evidence {

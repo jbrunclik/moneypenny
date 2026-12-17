@@ -35,6 +35,7 @@ function proposal(plan: Partial<ResearchPlan> = {}, state: Proposal['state'] = '
     chosen: state === 'approved' ? 0 : null,
     result: state === 'approved' ? 'Started' : null,
     changes: null,
+    blocks: null,
     research: {
       question: 'Přepis SPZ',
       context: 'rodina, Praha',
@@ -50,7 +51,7 @@ function proposal(plan: Partial<ResearchPlan> = {}, state: Proposal['state'] = '
 function render(proposal: Proposal | null, options?: { live?: boolean }): HTMLElement {
   document.body.innerHTML = '<div id="messages"><div class="message assistant" data-message-id="m1"><div class="message-content-wrapper"><div class="message-content"><p>Odpověď</p></div></div></div></div>';
   initResearchOffers({ start: startDeepResearch });
-  initProposalCards({ approve: approveProposal, decline: declineProposal, reply: replyProposal });
+  initProposalCards({ approve: approveProposal, decline: declineProposal, reply: replyProposal, editBlock: vi.fn() });
   const el = document.querySelector<HTMLElement>('.message')!;
   decorateProposals(el, { id: 'm1', proposals: proposal ? [proposal] : [] }, options);
   return el;

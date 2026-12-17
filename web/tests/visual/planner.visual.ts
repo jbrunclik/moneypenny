@@ -1331,4 +1331,36 @@ test.describe('Visual: Planner - time for tasks and shared events', () => {
       await expect(page.locator('.action-sheet')).toHaveScreenshot(`event-owner-${name}.png`);
     });
   }
+
+  test("a proposed time being changed, and why it does not fit", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const row = (id: string, title: string, start: string, end: string): Record<string, string> => ({
+      task_id: id, event_id: id, title, start: `2024-12-26T${start}:00+01:00`, end: `2024-12-26T${end}:00+01:00`,
+    });
+    await page.request.post('/test/seed-proposal', {
+      data: {
+        time_blocks: {
+          details: {
+            'Thu 26 Dec, 14:15–15:15': 'Finish the newsletter · due 16:00',
+            'Thu 26 Dec, 16:30–17:15': 'Sort the photos · due 19:00',
+          },
+          blocks: [row('b1', 'Finish the newsletter', '14:15', '15:15'), row('b2', 'Sort the photos', '16:30', '17:15')],
+        },
+      },
+    });
+    await page.route('**/api/proposals/*/blocks/b2', (route) =>
+      route.fulfill({
+        status: 400,
+        json: { error: { code: 'VALIDATION_ERROR', message: '“Sort the photos”: 17:30–18:15 overlaps “Swimming” (17:00–18:00).' } },
+      })
+    );
+    await page.goto('/#/planner');
+    const card = page.locator('.proposal-card');
+    await card.getByRole('button', { name: 'Edit time for Sort the photos' }).click();
+    await card.getByLabel('Start').fill('17:30');
+    await card.getByRole('button', { name: 'Update' }).click();
+    await expect(card.getByRole('alert')).toContainText('overlaps');
+    await pageSettled(page);
+    await expect(card).toHaveScreenshot('time-block-editor.png');
+  });
 });

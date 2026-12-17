@@ -50,6 +50,10 @@ planner chat only, with both Todoist and Calendar connected) files a `time_block
   means the end of that day; an overdue task has no bound), not over an event that takes
   the user's time, one block per task. If a source did not answer, nothing is
   proposed. A schedule that changed meanwhile fails the card with the reason
+- **One time can be changed on the card** before the yes: ✎ on a row gives it another start
+  or length (`PUT /api/proposals/<id>/blocks/<block>`, `edit_block`). The same rules run; a
+  time that breaks one leaves the card as it was and says why. The agent is told the edited
+  times with the answer (`EDITED_BY_USER`). "Time block edited" logs `minutes` and `problems`
 - **The night** (23:00-06:00) is left alone by instruction, not by code: the user may
   ask for it. Evenings and breaks are free unless the calendar says otherwise
 - **What is written**: a private event in the user's own calendar, with the task's id in

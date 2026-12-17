@@ -46,6 +46,7 @@ export function initMessageUi(): void {
       return card;
     },
     decline: proposals.decline,
+    editBlock: proposals.editBlock,
     reply: (text) => sendUiMessage(text),
   });
   initResearchProgress();

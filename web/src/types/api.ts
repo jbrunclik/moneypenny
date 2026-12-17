@@ -142,6 +142,8 @@ export type ArtifactVersion = Schemas['ArtifactVersionResponse'];
 export type ResearchRates = Schemas['MessageResponse.ResearchRatesResponse'];
 
 /** A deep_research card's plan, for its editor (src/api/utils.py _research_plan) */
+/** One block of a planner card, for its editor. */
+export type TimeBlock = NonNullable<Proposal['blocks']>[number];
 export type ResearchPlan = NonNullable<Proposal['research']>;
 
 /** A finished run's data on the report message (src/agent/deep_research/pipeline.py _run_data) */

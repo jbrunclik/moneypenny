@@ -8704,6 +8704,98 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/proposals/{proposal_id}/blocks/{block_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change when one block of an open time_blocks card starts or how long it
+         * @description takes. Nothing is reserved. 400 with the reason when the time is not free
+         *     or ends after the task's deadline; the card then stays as it was.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    proposal_id: string;
+                    block_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["EditTimeBlockRequest"];
+                };
+            };
+            responses: {
+                /** @description Successful response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProposalResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HTTPError"];
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HTTPError"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HTTPError"];
+                    };
+                };
+                /** @description Validation error */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ValidationError"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HTTPError"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sports/programs/{program_id}/setup-review": {
         parameters: {
             query?: never;
@@ -9934,6 +10026,12 @@ export interface components {
              */
             changes: components["schemas"]["JobsOverviewResponse.SetupFieldChange"][] | null;
             /**
+             * Blocks
+             * @description time_blocks only: the blocks its editor changes
+             * @default null
+             */
+            blocks: components["schemas"]["JobsOverviewResponse.TimeBlockResponse"][] | null;
+            /**
              * Job Id
              * @description The job whose run asked
              */
@@ -9965,6 +10063,23 @@ export interface components {
             before: string;
             /** After */
             after: string;
+        };
+        /**
+         * TimeBlockResponse
+         * @description One block of a time_blocks card, for its editor (in the rows' order).
+         */
+        "JobsOverviewResponse.TimeBlockResponse": {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Start
+             * @description ISO datetime with its offset
+             */
+            start: string;
+            /** Minutes */
+            minutes: number;
         };
         /**
          * JobsOverviewResponse
@@ -11174,6 +11289,12 @@ export interface components {
              */
             changes: components["schemas"]["PendingApprovalsResponse.SetupFieldChange"][] | null;
             /**
+             * Blocks
+             * @description time_blocks only: the blocks its editor changes
+             * @default null
+             */
+            blocks: components["schemas"]["PendingApprovalsResponse.TimeBlockResponse"][] | null;
+            /**
              * Job Id
              * @description The job whose run asked
              */
@@ -11205,6 +11326,23 @@ export interface components {
             before: string;
             /** After */
             after: string;
+        };
+        /**
+         * TimeBlockResponse
+         * @description One block of a time_blocks card, for its editor (in the rows' order).
+         */
+        "PendingApprovalsResponse.TimeBlockResponse": {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Start
+             * @description ISO datetime with its offset
+             */
+            start: string;
+            /** Minutes */
+            minutes: number;
         };
         /**
          * PendingApprovalsResponse
@@ -13411,6 +13549,12 @@ export interface components {
              * @default null
              */
             changes: components["schemas"]["PlannerConversationResponse.SetupFieldChange"][] | null;
+            /**
+             * Blocks
+             * @description time_blocks only: the blocks its editor changes
+             * @default null
+             */
+            blocks: components["schemas"]["PlannerConversationResponse.TimeBlockResponse"][] | null;
         };
         /**
          * QuickActionActionResponse
@@ -13502,6 +13646,23 @@ export interface components {
             title: string;
             /** Url */
             url: string;
+        };
+        /**
+         * TimeBlockResponse
+         * @description One block of a time_blocks card, for its editor (in the rows' order).
+         */
+        "PlannerConversationResponse.TimeBlockResponse": {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Start
+             * @description ISO datetime with its offset
+             */
+            start: string;
+            /** Minutes */
+            minutes: number;
         };
         /**
          * VerifyClaimActionResponse
@@ -14085,6 +14246,12 @@ export interface components {
              * @default null
              */
             changes: components["schemas"]["MessageResponse.SetupFieldChange"][] | null;
+            /**
+             * Blocks
+             * @description time_blocks only: the blocks its editor changes
+             * @default null
+             */
+            blocks: components["schemas"]["MessageResponse.TimeBlockResponse"][] | null;
         };
         /**
          * QuickActionActionResponse
@@ -14176,6 +14343,23 @@ export interface components {
             title: string;
             /** Url */
             url: string;
+        };
+        /**
+         * TimeBlockResponse
+         * @description One block of a time_blocks card, for its editor (in the rows' order).
+         */
+        "MessageResponse.TimeBlockResponse": {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Start
+             * @description ISO datetime with its offset
+             */
+            start: string;
+            /** Minutes */
+            minutes: number;
         };
         /**
          * VerifyClaimActionResponse
@@ -14853,6 +15037,12 @@ export interface components {
              * @default null
              */
             changes: components["schemas"]["ConversationDetailPaginatedResponse.SetupFieldChange"][] | null;
+            /**
+             * Blocks
+             * @description time_blocks only: the blocks its editor changes
+             * @default null
+             */
+            blocks: components["schemas"]["ConversationDetailPaginatedResponse.TimeBlockResponse"][] | null;
         };
         /**
          * QuickActionActionResponse
@@ -14944,6 +15134,23 @@ export interface components {
             title: string;
             /** Url */
             url: string;
+        };
+        /**
+         * TimeBlockResponse
+         * @description One block of a time_blocks card, for its editor (in the rows' order).
+         */
+        "ConversationDetailPaginatedResponse.TimeBlockResponse": {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Start
+             * @description ISO datetime with its offset
+             */
+            start: string;
+            /** Minutes */
+            minutes: number;
         };
         /**
          * VerifyClaimActionResponse
@@ -15877,6 +16084,23 @@ export interface components {
             after: string;
         };
         /**
+         * TimeBlockResponse
+         * @description One block of a time_blocks card, for its editor (in the rows' order).
+         */
+        "ProposalResponse.TimeBlockResponse": {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Start
+             * @description ISO datetime with its offset
+             */
+            start: string;
+            /** Minutes */
+            minutes: number;
+        };
+        /**
          * ProposalResponse
          * @description A card awaiting (or past) the user's answer.
          */
@@ -15928,6 +16152,12 @@ export interface components {
              * @default null
              */
             changes: components["schemas"]["ProposalResponse.SetupFieldChange"][] | null;
+            /**
+             * Blocks
+             * @description time_blocks only: the blocks its editor changes
+             * @default null
+             */
+            blocks: components["schemas"]["ProposalResponse.TimeBlockResponse"][] | null;
         };
         /**
          * ReopenProposalRequest
@@ -16522,6 +16752,12 @@ export interface components {
              * @default null
              */
             changes: components["schemas"]["MessagesListResponse.SetupFieldChange"][] | null;
+            /**
+             * Blocks
+             * @description time_blocks only: the blocks its editor changes
+             * @default null
+             */
+            blocks: components["schemas"]["MessagesListResponse.TimeBlockResponse"][] | null;
         };
         /**
          * QuickActionActionResponse
@@ -16613,6 +16849,23 @@ export interface components {
             title: string;
             /** Url */
             url: string;
+        };
+        /**
+         * TimeBlockResponse
+         * @description One block of a time_blocks card, for its editor (in the rows' order).
+         */
+        "MessagesListResponse.TimeBlockResponse": {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Start
+             * @description ISO datetime with its offset
+             */
+            start: string;
+            /** Minutes */
+            minutes: number;
         };
         /**
          * VerifyClaimActionResponse
@@ -16949,6 +17202,12 @@ export interface components {
              * @default null
              */
             changes: components["schemas"]["ChatBatchResponse.SetupFieldChange"][] | null;
+            /**
+             * Blocks
+             * @description time_blocks only: the blocks its editor changes
+             * @default null
+             */
+            blocks: components["schemas"]["ChatBatchResponse.TimeBlockResponse"][] | null;
         };
         /**
          * ResearchPlanResponse
@@ -17011,6 +17270,23 @@ export interface components {
             title: string;
             /** Url */
             url: string;
+        };
+        /**
+         * TimeBlockResponse
+         * @description One block of a time_blocks card, for its editor (in the rows' order).
+         */
+        "ChatBatchResponse.TimeBlockResponse": {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Start
+             * @description ISO datetime with its offset
+             */
+            start: string;
+            /** Minutes */
+            minutes: number;
         };
         /**
          * ChatBatchResponse
@@ -17502,6 +17778,19 @@ export interface components {
         FinishNowRequest: {
             /** Message Id */
             message_id: string;
+        };
+        /**
+         * EditTimeBlockRequest
+         * @description Another start or length for one block of an open time_blocks card.
+         */
+        EditTimeBlockRequest: {
+            /**
+             * Start
+             * @description Local, YYYY-MM-DDTHH:MM
+             */
+            start: string;
+            /** Minutes */
+            minutes: number;
         };
         /**
          * QuickActionItem

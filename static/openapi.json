@@ -7842,6 +7842,104 @@
         "description": "cannot leave their own project - they delete it instead."
       }
     },
+    "/api/proposals/{proposal_id}/blocks/{block_id}": {
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "proposal_id",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "block_id",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalResponse"
+                }
+              }
+            },
+            "description": "Successful response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "tags": [
+          "Conversations"
+        ],
+        "summary": "Change when one block of an open time_blocks card starts or how long it",
+        "description": "takes. Nothing is reserved. 400 with the reason when the time is not free\nor ends after the task's deadline; the card then stays as it was.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditTimeBlockRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/sports/programs/{program_id}/setup-review": {
       "post": {
         "parameters": [
@@ -9332,6 +9430,22 @@
             "description": "program_setup / custom_instructions: what changes, one row per field",
             "title": "Changes"
           },
+          "blocks": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/JobsOverviewResponse.TimeBlockResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "time_blocks only: the blocks its editor changes",
+            "title": "Blocks"
+          },
           "job_id": {
             "description": "The job whose run asked",
             "title": "Job Id",
@@ -9364,6 +9478,7 @@
           "result",
           "research",
           "changes",
+          "blocks",
           "job_id",
           "job_name",
           "conversation_id",
@@ -9394,6 +9509,36 @@
           "after"
         ],
         "title": "SetupFieldChange",
+        "type": "object"
+      },
+      "JobsOverviewResponse.TimeBlockResponse": {
+        "description": "One block of a time_blocks card, for its editor (in the rows' order).",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "start": {
+            "description": "ISO datetime with its offset",
+            "title": "Start",
+            "type": "string"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "start",
+          "minutes"
+        ],
+        "title": "TimeBlockResponse",
         "type": "object"
       },
       "JobsOverviewResponse": {
@@ -11712,6 +11857,22 @@
             "description": "program_setup / custom_instructions: what changes, one row per field",
             "title": "Changes"
           },
+          "blocks": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PendingApprovalsResponse.TimeBlockResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "time_blocks only: the blocks its editor changes",
+            "title": "Blocks"
+          },
           "job_id": {
             "description": "The job whose run asked",
             "title": "Job Id",
@@ -11744,6 +11905,7 @@
           "result",
           "research",
           "changes",
+          "blocks",
           "job_id",
           "job_name",
           "conversation_id",
@@ -11774,6 +11936,36 @@
           "after"
         ],
         "title": "SetupFieldChange",
+        "type": "object"
+      },
+      "PendingApprovalsResponse.TimeBlockResponse": {
+        "description": "One block of a time_blocks card, for its editor (in the rows' order).",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "start": {
+            "description": "ISO datetime with its offset",
+            "title": "Start",
+            "type": "string"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "start",
+          "minutes"
+        ],
+        "title": "TimeBlockResponse",
         "type": "object"
       },
       "PendingApprovalsResponse": {
@@ -16036,6 +16228,22 @@
             "default": null,
             "description": "program_setup / custom_instructions: what changes, one row per field",
             "title": "Changes"
+          },
+          "blocks": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PlannerConversationResponse.TimeBlockResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "time_blocks only: the blocks its editor changes",
+            "title": "Blocks"
           }
         },
         "required": [
@@ -16048,7 +16256,8 @@
           "chosen",
           "result",
           "research",
-          "changes"
+          "changes",
+          "blocks"
         ],
         "title": "ProposalResponse",
         "type": "object"
@@ -16219,6 +16428,36 @@
           "url"
         ],
         "title": "SourceResponse",
+        "type": "object"
+      },
+      "PlannerConversationResponse.TimeBlockResponse": {
+        "description": "One block of a time_blocks card, for its editor (in the rows' order).",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "start": {
+            "description": "ISO datetime with its offset",
+            "title": "Start",
+            "type": "string"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "start",
+          "minutes"
+        ],
+        "title": "TimeBlockResponse",
         "type": "object"
       },
       "PlannerConversationResponse.VerifyClaimActionResponse": {
@@ -17308,6 +17547,22 @@
             "default": null,
             "description": "program_setup / custom_instructions: what changes, one row per field",
             "title": "Changes"
+          },
+          "blocks": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/MessageResponse.TimeBlockResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "time_blocks only: the blocks its editor changes",
+            "title": "Blocks"
           }
         },
         "required": [
@@ -17320,7 +17575,8 @@
           "chosen",
           "result",
           "research",
-          "changes"
+          "changes",
+          "blocks"
         ],
         "title": "ProposalResponse",
         "type": "object"
@@ -17491,6 +17747,36 @@
           "url"
         ],
         "title": "SourceResponse",
+        "type": "object"
+      },
+      "MessageResponse.TimeBlockResponse": {
+        "description": "One block of a time_blocks card, for its editor (in the rows' order).",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "start": {
+            "description": "ISO datetime with its offset",
+            "title": "Start",
+            "type": "string"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "start",
+          "minutes"
+        ],
+        "title": "TimeBlockResponse",
         "type": "object"
       },
       "MessageResponse.VerifyClaimActionResponse": {
@@ -18937,6 +19223,22 @@
             "default": null,
             "description": "program_setup / custom_instructions: what changes, one row per field",
             "title": "Changes"
+          },
+          "blocks": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ConversationDetailPaginatedResponse.TimeBlockResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "time_blocks only: the blocks its editor changes",
+            "title": "Blocks"
           }
         },
         "required": [
@@ -18949,7 +19251,8 @@
           "chosen",
           "result",
           "research",
-          "changes"
+          "changes",
+          "blocks"
         ],
         "title": "ProposalResponse",
         "type": "object"
@@ -19120,6 +19423,36 @@
           "url"
         ],
         "title": "SourceResponse",
+        "type": "object"
+      },
+      "ConversationDetailPaginatedResponse.TimeBlockResponse": {
+        "description": "One block of a time_blocks card, for its editor (in the rows' order).",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "start": {
+            "description": "ISO datetime with its offset",
+            "title": "Start",
+            "type": "string"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "start",
+          "minutes"
+        ],
+        "title": "TimeBlockResponse",
         "type": "object"
       },
       "ConversationDetailPaginatedResponse.VerifyClaimActionResponse": {
@@ -20980,6 +21313,36 @@
         "title": "SetupFieldChange",
         "type": "object"
       },
+      "ProposalResponse.TimeBlockResponse": {
+        "description": "One block of a time_blocks card, for its editor (in the rows' order).",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "start": {
+            "description": "ISO datetime with its offset",
+            "title": "Start",
+            "type": "string"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "start",
+          "minutes"
+        ],
+        "title": "TimeBlockResponse",
+        "type": "object"
+      },
       "ProposalResponse": {
         "description": "A card awaiting (or past) the user's answer.",
         "properties": {
@@ -21078,6 +21441,22 @@
             "default": null,
             "description": "program_setup / custom_instructions: what changes, one row per field",
             "title": "Changes"
+          },
+          "blocks": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ProposalResponse.TimeBlockResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "time_blocks only: the blocks its editor changes",
+            "title": "Blocks"
           }
         },
         "required": [
@@ -21090,7 +21469,8 @@
           "chosen",
           "result",
           "research",
-          "changes"
+          "changes",
+          "blocks"
         ],
         "title": "ProposalResponse",
         "type": "object"
@@ -22247,6 +22627,22 @@
             "default": null,
             "description": "program_setup / custom_instructions: what changes, one row per field",
             "title": "Changes"
+          },
+          "blocks": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/MessagesListResponse.TimeBlockResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "time_blocks only: the blocks its editor changes",
+            "title": "Blocks"
           }
         },
         "required": [
@@ -22259,7 +22655,8 @@
           "chosen",
           "result",
           "research",
-          "changes"
+          "changes",
+          "blocks"
         ],
         "title": "ProposalResponse",
         "type": "object"
@@ -22430,6 +22827,36 @@
           "url"
         ],
         "title": "SourceResponse",
+        "type": "object"
+      },
+      "MessagesListResponse.TimeBlockResponse": {
+        "description": "One block of a time_blocks card, for its editor (in the rows' order).",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "start": {
+            "description": "ISO datetime with its offset",
+            "title": "Start",
+            "type": "string"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "start",
+          "minutes"
+        ],
+        "title": "TimeBlockResponse",
         "type": "object"
       },
       "MessagesListResponse.VerifyClaimActionResponse": {
@@ -23049,6 +23476,22 @@
             "default": null,
             "description": "program_setup / custom_instructions: what changes, one row per field",
             "title": "Changes"
+          },
+          "blocks": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ChatBatchResponse.TimeBlockResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "time_blocks only: the blocks its editor changes",
+            "title": "Blocks"
           }
         },
         "required": [
@@ -23061,7 +23504,8 @@
           "chosen",
           "result",
           "research",
-          "changes"
+          "changes",
+          "blocks"
         ],
         "title": "ProposalResponse",
         "type": "object"
@@ -23187,6 +23631,36 @@
           "url"
         ],
         "title": "SourceResponse",
+        "type": "object"
+      },
+      "ChatBatchResponse.TimeBlockResponse": {
+        "description": "One block of a time_blocks card, for its editor (in the rows' order).",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "start": {
+            "description": "ISO datetime with its offset",
+            "title": "Start",
+            "type": "string"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "start",
+          "minutes"
+        ],
+        "title": "TimeBlockResponse",
         "type": "object"
       },
       "ChatBatchResponse": {
@@ -24184,6 +24658,29 @@
           "message_id"
         ],
         "title": "FinishNowRequest",
+        "type": "object"
+      },
+      "EditTimeBlockRequest": {
+        "description": "Another start or length for one block of an open time_blocks card.",
+        "properties": {
+          "start": {
+            "description": "Local, YYYY-MM-DDTHH:MM",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$",
+            "title": "Start",
+            "type": "string"
+          },
+          "minutes": {
+            "maximum": 720,
+            "minimum": 5,
+            "title": "Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "start",
+          "minutes"
+        ],
+        "title": "EditTimeBlockRequest",
         "type": "object"
       },
       "UpdateQuickActionsRequest.QuickActionItem": {

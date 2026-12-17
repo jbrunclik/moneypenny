@@ -113,7 +113,7 @@ hold per-person numbers; the repo is public).
   apply refusals worth fixing at the source.
 - Planner time blocks (from Dec 2026; [planner.md](features/planner.md#time-blocks)):
   "Time blocks proposed" against "Time blocks reserved" (`reserved`, `failed`) and the
-  `time_blocks` cards by state; "Time blocks refused" (`problems`) often = the model
+  `time_blocks` cards by state; "Time block edited" lines (often = the proposed lengths are off); "Time blocks refused" (`problems`) often = the model
   misreads the free time; "Time blocks stale" = the day changed before the yes. "Event
   owner set" counts use of the shared-event owner, `usual` the defaults.
 - Program self-tuning (from Nov 2026; [ui-composer.md](features/ui-composer.md#self-tuning)):

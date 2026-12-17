@@ -22,6 +22,7 @@ function proposal(overrides: Partial<Proposal> = {}): Proposal {
     result: null,
     research: null,
     changes: null,
+    blocks: null,
     ...overrides,
   };
 }
@@ -82,6 +83,7 @@ describe('proposal card', () => {
       approve: vi.fn(async () => proposal({ state: 'approved', chosen: 0, result: 'Reminder set - Fri 13 Nov 2026 08:00, then done.' })),
       decline: vi.fn(async () => proposal({ state: 'declined' })),
       reply: vi.fn(async () => true),
+      editBlock: vi.fn(),
     };
   });
 
@@ -231,7 +233,7 @@ describe('question card', () => {
   });
 
   it('a tap sends the pick as the user\'s reply and shows it', async () => {
-    const actions: ProposalActions = { approve: vi.fn(), decline: vi.fn(), reply: vi.fn(async () => true) };
+    const actions: ProposalActions = { approve: vi.fn(), decline: vi.fn(), editBlock: vi.fn(), reply: vi.fn(async () => true) };
     const el = reply([question()]);
     initProposalCards(actions, document.getElementById('messages')!);
     el.querySelector<HTMLButtonElement>('[data-proposal-choice="1"]')!.click();
@@ -242,7 +244,7 @@ describe('question card', () => {
   });
 
   it('the pick shows at once, while the reply it starts is still running', () => {
-    const actions: ProposalActions = { approve: vi.fn(), decline: vi.fn(), reply: vi.fn(() => new Promise<boolean>(() => {})) };
+    const actions: ProposalActions = { approve: vi.fn(), decline: vi.fn(), editBlock: vi.fn(), reply: vi.fn(() => new Promise<boolean>(() => {})) };
     const el = reply([question()]);
     initProposalCards(actions, document.getElementById('messages')!);
     el.querySelector<HTMLButtonElement>('[data-proposal-choice="1"]')!.click();
@@ -250,7 +252,7 @@ describe('question card', () => {
   });
 
   it('a pick that could not be sent leaves the card open', async () => {
-    const actions: ProposalActions = { approve: vi.fn(), decline: vi.fn(), reply: vi.fn(async () => false) };
+    const actions: ProposalActions = { approve: vi.fn(), decline: vi.fn(), editBlock: vi.fn(), reply: vi.fn(async () => false) };
     const el = reply([question()]);
     initProposalCards(actions, document.getElementById('messages')!);
     el.querySelector<HTMLButtonElement>('[data-proposal-choice="0"]')!.click();
@@ -267,7 +269,7 @@ describe('question card', () => {
       { id: 'm1', role: 'assistant', content: 'Shall I?', created_at: '' },
       { id: 'm2', role: 'assistant', content: 'Later reply', created_at: '' },
     ], page);
-    const actions: ProposalActions = { approve: vi.fn(), decline: vi.fn(), reply: vi.fn(async () => true) };
+    const actions: ProposalActions = { approve: vi.fn(), decline: vi.fn(), editBlock: vi.fn(), reply: vi.fn(async () => true) };
     const el = reply([question()]);
     initProposalCards(actions, document.getElementById('messages')!);
     el.querySelector<HTMLButtonElement>('[data-proposal-choice="0"]')!.click();
@@ -280,5 +282,74 @@ describe('question card', () => {
   it('answered in the chat when the user wrote their own reply', () => {
     const card = renderProposalCard(question({ state: 'expired' }));
     expect(card.textContent?.trim()).toBe('Answered in the chat - Which dentist appointment?');
+  });
+});
+
+describe('a planner card', () => {
+  const blocks = [
+    { id: 'e1', title: 'Newsletter', start: '2026-12-17T14:15:00+01:00', minutes: 60 },
+    { id: 'e2', title: 'Photos', start: '2026-12-17T16:30:00+01:00', minutes: 45 },
+  ];
+  const plan = (overrides: Partial<Proposal> = {}): Proposal =>
+    proposal({
+      kind: 'time_blocks',
+      details: [
+        { label: 'Thu 17 Dec, 14:15–15:15', value: 'Newsletter · due 16:00' },
+        { label: 'Thu 17 Dec, 16:30–17:15', value: 'Photos · due 19:00' },
+      ],
+      blocks,
+      ...overrides,
+    });
+
+  function openEditor(editBlock: ProposalActions['editBlock']): { el: HTMLElement; form: HTMLFormElement } {
+    document.body.innerHTML = '<div id="messages"></div>';
+    initProposalCards(
+      { approve: vi.fn(), decline: vi.fn(), reply: vi.fn(), editBlock },
+      document.getElementById('messages')!
+    );
+    const el = reply([plan()]);
+    el.querySelector<HTMLButtonElement>('[title="Edit time for Photos"]')!.click();
+    return { el, form: el.querySelector<HTMLFormElement>('form')! };
+  }
+
+  const fill = (form: HTMLFormElement, start: string, minutes: string): void => {
+    const [time, length] = form.querySelectorAll('input');
+    time!.value = start;
+    length!.value = minutes;
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
+  };
+
+  it('changes one time and shows the card the server answered with', async () => {
+    const changed = plan({
+      details: [{ label: 'Thu 17 Dec, 17:30–18:00', value: 'Photos · due 19:00' }],
+      blocks: [{ ...blocks[1]!, start: '2026-12-17T17:30:00+01:00', minutes: 30 }],
+    });
+    const editBlock = vi.fn().mockResolvedValue(changed);
+    const { el, form } = openEditor(editBlock);
+    expect([...form.querySelectorAll('input')].map((i) => i.value)).toEqual(['16:30', '45']);
+    fill(form, '17:30', '30');
+    await flush();
+    expect(editBlock).toHaveBeenCalledWith('p1', 'e2', '2026-12-17T17:30', 30);
+    expect(el.textContent).toContain('17:30–18:00');
+    expect(el.querySelector('form')).toBeNull();
+  });
+
+  it('says why a time does not fit and keeps what was typed', async () => {
+    const refusal = Object.assign(new Error('“Photos” overlaps “Lunch”.'), { status: 400 });
+    const { form } = openEditor(vi.fn().mockRejectedValue(refusal));
+    fill(form, '12:00', '45');
+    await flush();
+    expect(form.querySelector('.field-error')!.textContent).toBe('“Photos” overlaps “Lunch”.');
+    expect(form.querySelector('input')!.value).toBe('12:00');
+  });
+
+  it('a time changed on another device replaces the card on screen', () => {
+    const { el } = openEditor(vi.fn());
+    const details = [{ label: 'Thu 17 Dec, 15:00–16:00', value: 'Newsletter' }];
+    decorateProposals(el, {
+      id: 'm1',
+      proposals: [plan({ details, blocks: [{ ...blocks[0]!, start: '2026-12-17T15:00:00+01:00' }] })],
+    });
+    expect(el.textContent).toContain('15:00–16:00');
   });
 });

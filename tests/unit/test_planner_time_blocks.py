@@ -10,11 +10,12 @@ from unittest.mock import patch
 
 import pytest
 
-from src.agent.proposals import resolve
+from src.agent.proposals import resolve, turn_note
 from src.agent.tool_results import set_current_request_id
 from src.agent.tools import time_blocks as tool_module
 from src.agent.tools.context import set_conversation_context
-from src.agent.tools.time_blocks import TimeBlockArg, plan_time_blocks
+from src.agent.tools.time_blocks import BlockEditError, TimeBlockArg, edit_block, plan_time_blocks
+from src.api.utils import proposal_to_response
 from src.db.models import use_database
 from src.services.planner.dashboard import place_tasks
 from src.services.planner.google_calendar import CalendarWriteError, format_event
@@ -246,6 +247,40 @@ class TestCard:
         answer = _plan(("news", "2026-12-17T14:30", "2026-12-17T15:30"))
         assert "overlaps “School play”" in answer
         assert test_database.kind_proposals(test_conversation.id, "time_blocks") == []
+
+    def _edit(self, card: Any, index: int, start: str, minutes: int) -> Any:
+        return edit_block(card, proposal_to_response(card)["blocks"][index]["id"], start, minutes)
+
+    def test_one_block_gets_another_time_and_the_rest_stays(
+        self, planner_chat: Any, test_database: Database, test_conversation: Conversation
+    ) -> None:
+        _plan(*TWO)
+        card = self._card(test_database, test_conversation)
+        changed = self._edit(card, 1, "2026-12-17T18:00", 30)
+        assert list(changed.details) == ["Thu 17 Dec, 12:00–13:00", "Thu 17 Dec, 18:00–18:30"]
+        assert [b["minutes"] for b in proposal_to_response(changed)["blocks"]] == [60, 30]
+        assert planner_chat == []
+        assert resolve(changed, 0, "button").state == "approved"
+        assert planner_chat[1]["start"]["dateTime"] == "2026-12-17T18:00:00+01:00"
+
+    def test_a_time_that_breaks_a_rule_leaves_the_card(
+        self, planner_chat: Any, test_database: Database, test_conversation: Conversation
+    ) -> None:
+        _plan(*TWO)
+        card = self._card(test_database, test_conversation)
+        with pytest.raises(BlockEditError, match="due Thu 17 Dec 16:00"):
+            self._edit(card, 0, "2026-12-17T15:30", 60)
+        with pytest.raises(BlockEditError, match="overlap each other"):
+            self._edit(card, 1, "2026-12-17T12:30", 45)
+        assert self._card(test_database, test_conversation).details == card.details
+
+    def test_the_agent_hears_the_times_the_user_set(
+        self, planner_chat: Any, test_database: Database, test_conversation: Conversation
+    ) -> None:
+        _plan(*TWO)
+        self._edit(self._card(test_database, test_conversation), 1, "2026-12-17T18:00", 30)
+        resolve(self._card(test_database, test_conversation), None, "button")
+        assert "18:00–18:30: Sort the photos" in (turn_note(test_conversation.id) or "")
 
     def test_yes_writes_private_events_that_name_their_task(
         self, planner_chat: Any, test_database: Database, test_conversation: Conversation

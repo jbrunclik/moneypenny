@@ -4,11 +4,14 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Iterator
-from typing import TYPE_CHECKING
+from dataclasses import replace
+from typing import TYPE_CHECKING, ClassVar
+from unittest.mock import patch
 
 import pytest
 
 from src.agent.proposals import register_kind
+from src.agent.tools.time_blocks import BlockEditError
 from src.db.models import Proposal
 from src.enums import MessageRole
 from src.utils.clock import utc_now
@@ -146,3 +149,74 @@ def test_choice_out_of_range_is_400(
     assert response.status_code == 400  # type: ignore[attr-defined]
     found = test_database.get_proposal(card.id, card.user_id)
     assert found is not None and found.state == "pending"
+
+
+class TestEditTimeBlock:
+    """PUT /api/proposals/<id>/blocks/<block>: the planner card's one time."""
+
+    URL = "/api/proposals/{}/blocks/{}"
+    BODY: ClassVar = {"start": "2099-01-05T10:00", "minutes": 30}
+
+    def _card(self, db: Database, conv: Conversation) -> Proposal:
+        card = _card(db, conv)
+        row = {
+            "task_id": "t",
+            "title": "Newsletter",
+            "start": "2099-01-05T09:00:00+01:00",
+            "end": "2099-01-05T10:00:00+01:00",
+            "event_id": "e1",
+        }
+        card = replace(card, id="blocks", kind="time_blocks")
+        card.options[0]["payload"] = {"blocks": [row]}
+        return db.create_proposal(card)
+
+    def test_returns_the_changed_card(
+        self,
+        client: FlaskClient,
+        auth_headers: dict[str, str],
+        test_database: Database,
+        test_conversation: Conversation,
+    ) -> None:
+        card = self._card(test_database, test_conversation)
+        with patch("src.api.routes.proposals.edit_block", return_value=card) as edit:
+            response = client.put(
+                self.URL.format(card.id, "e1"), json=self.BODY, headers=auth_headers
+            )
+        assert response.status_code == 200
+        assert response.get_json()["blocks"] == [
+            {
+                "id": "e1",
+                "title": "Newsletter",
+                "start": "2099-01-05T09:00:00+01:00",
+                "minutes": 60,
+            }
+        ]
+        assert edit.call_args.args[1:] == ("e1", "2099-01-05T10:00", 30)
+
+    def test_says_why_a_time_does_not_fit(
+        self,
+        client: FlaskClient,
+        auth_headers: dict[str, str],
+        test_database: Database,
+        test_conversation: Conversation,
+    ) -> None:
+        card = self._card(test_database, test_conversation)
+        with patch(
+            "src.api.routes.proposals.edit_block", side_effect=BlockEditError("It overlaps Lunch.")
+        ):
+            response = client.put(
+                self.URL.format(card.id, "e1"), json=self.BODY, headers=auth_headers
+            )
+        assert response.status_code == 400
+        assert response.get_json()["error"]["message"] == "It overlaps Lunch."
+
+    def test_other_cards_have_no_blocks(
+        self,
+        client: FlaskClient,
+        auth_headers: dict[str, str],
+        test_database: Database,
+        test_conversation: Conversation,
+    ) -> None:
+        card = _card(test_database, test_conversation)
+        response = client.put(self.URL.format(card.id, "e1"), json=self.BODY, headers=auth_headers)
+        assert response.status_code == 404

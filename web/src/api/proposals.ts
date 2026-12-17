@@ -24,6 +24,14 @@ export const proposals = {
     });
   },
 
+  /** Another start (local YYYY-MM-DDTHH:MM) or length for one block of a planner card. */
+  async editBlock(proposalId: string, blockId: string, start: string, minutes: number): Promise<Proposal> {
+    return request<Proposal>(`/api/proposals/${proposalId}/blocks/${blockId}`, {
+      method: 'PUT',
+      body: JSON.stringify({ start, minutes }),
+    });
+  },
+
   /** Decline a card ("Not now"). */
   async decline(proposalId: string): Promise<Proposal> {
     return request<Proposal>(`/api/proposals/${proposalId}/decline`, { method: 'POST' });

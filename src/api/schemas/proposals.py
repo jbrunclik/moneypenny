@@ -44,6 +44,15 @@ class ResearchPlanResponse(ResponseModel):
     kind: Literal["initial", "followup"]
 
 
+class TimeBlockResponse(ResponseModel):
+    """One block of a time_blocks card, for its editor (in the rows' order)."""
+
+    id: str
+    title: str
+    start: str = Field(description="ISO datetime with its offset")
+    minutes: int
+
+
 class ProposalResponse(ResponseModel):
     """A card awaiting (or past) the user's answer."""
 
@@ -64,6 +73,9 @@ class ProposalResponse(ResponseModel):
         default=None,
         description="program_setup / custom_instructions: what changes, one row per field",
     )
+    blocks: list[TimeBlockResponse] | None = Field(
+        default=None, description="time_blocks only: the blocks its editor changes"
+    )
 
 
 class ReopenProposalRequest(RequestModel):
@@ -79,3 +91,12 @@ class ApproveProposalRequest(RequestModel):
     """Approving a card: which of its options (0 when it has one)."""
 
     choice: int = Field(default=0, ge=0, description="The option's index")
+
+
+class EditTimeBlockRequest(RequestModel):
+    """Another start or length for one block of an open time_blocks card."""
+
+    start: str = Field(
+        pattern=r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$", description="Local, YYYY-MM-DDTHH:MM"
+    )
+    minutes: int = Field(ge=5, le=720)

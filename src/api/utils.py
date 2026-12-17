@@ -11,6 +11,7 @@ from src.agent.deep_research.offer import KIND as RESEARCH_KIND
 from src.config import Config
 from src.db.models import Message, Proposal, db
 from src.enums import MessageRole
+from src.services.planner.time_blocks import moment
 from src.utils.clock import to_api, utc_now
 from src.utils.files import StoredFile, UploadedFile
 from src.utils.logging import get_logger
@@ -161,7 +162,27 @@ def proposal_to_response(proposal: Proposal) -> dict[str, object]:
         "result": proposal.result,
         "research": _research_plan(proposal) if proposal.kind == RESEARCH_KIND else None,
         "changes": _change_rows(proposal),
+        "blocks": _time_blocks(proposal) if proposal.kind == "time_blocks" else None,
     }
+
+
+def _time_blocks(proposal: Proposal) -> list[dict[str, object]]:
+    """A time_blocks card's blocks, for its editor."""
+    rows = proposal.options[0]["payload"].get("blocks") if proposal.options else None
+    blocks = []
+    for row in rows if isinstance(rows, list) else []:
+        start, end = moment(row["start"]), moment(row["end"])
+        if start is None or end is None:
+            continue
+        blocks.append(
+            {
+                "id": row["event_id"],
+                "title": row["title"],
+                "start": row["start"],
+                "minutes": round((end - start).total_seconds() / 60),
+            }
+        )
+    return blocks
 
 
 def _change_rows(proposal: Proposal) -> list[dict[str, str]] | None:

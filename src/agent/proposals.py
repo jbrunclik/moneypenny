@@ -412,6 +412,18 @@ _OUTCOME = {
 }
 
 
+# In an option's payload: the user changed the card before answering it
+EDITED_BY_USER = "edited_by_user"
+
+
+def _edited_rows(proposal: Proposal) -> str:
+    """What an edited card showed at the end; the agent knows only what it filed."""
+    if not any(option["payload"].get(EDITED_BY_USER) for option in proposal.options):
+        return ""
+    rows = "; ".join(f"{label}: {value}" for label, value in proposal.details.items())
+    return f" (the user had changed the card to: {rows})"
+
+
 def turn_note(conversation_id: str, since: datetime | None = None) -> str | None:
     """What happened to this conversation's proposals since the agent last
     heard (one line each), plus - with `since` - everything resolved since
@@ -429,6 +441,7 @@ def turn_note(conversation_id: str, since: datetime | None = None) -> str | None
         {**_OUTCOME, **_KIND_OUTCOMES.get(p.kind, {})}[p.state].format(
             summary=p.summary, result=p.result or ""
         )
+        + _edited_rows(p)
         for p in news
         if p.state in _OUTCOME
     ]

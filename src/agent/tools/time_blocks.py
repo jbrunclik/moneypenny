@@ -9,11 +9,19 @@ it is never planned differently under an old yes. Todoist is not touched.
 from __future__ import annotations
 
 import uuid
+from dataclasses import replace
+from datetime import timedelta
 
 from langchain_core.tools import tool
 from pydantic import BaseModel, Field
 
-from src.agent.proposals import ProposalFailedError, card_shown, file_proposal, register_kind
+from src.agent.proposals import (
+    EDITED_BY_USER,
+    ProposalFailedError,
+    card_shown,
+    file_proposal,
+    register_kind,
+)
 from src.agent.tools.context import get_conversation_context
 from src.agent.tools.errors import tool_error
 from src.agent.tools.planner import user_tokens
@@ -115,35 +123,76 @@ def plan_time_blocks(blocks: list[TimeBlockArg]) -> str:
     return card_shown(_file(parsed, dashboard))
 
 
-def _file(blocks: list[TimeBlock], dashboard: PlannerDashboard) -> Proposal:
+def _card(
+    blocks: list[tuple[TimeBlock, str]], dashboard: PlannerDashboard, *, edited: bool = False
+) -> tuple[dict[str, object], ProposalOption]:
+    """A card's rows and its option, for blocks with their events' ids."""
     tasks = {task.id: task for task in all_tasks(dashboard)}
-    details = {
+    details: dict[str, object] = {
         # The deadline wraps as one piece
         f"{day_label(b.start)}, {span(b.start, b.end)}": f"{b.title} · "
         + due_label(tasks[b.task_id], b.start).replace(" ", "\u00a0")
-        for b in blocks
+        for b, _ in blocks
     }
     payload: dict[str, object] = {
-        # The events' ids, made now: approving twice cannot make a second event
         "blocks": [
             {
                 "task_id": b.task_id,
                 "title": b.title,
                 "start": b.start.isoformat(),
                 "end": b.end.isoformat(),
-                "event_id": uuid.uuid4().hex,
+                "event_id": event_id,
             }
-            for b in blocks
+            for b, event_id in blocks
         ]
     }
+    if edited:
+        payload[EDITED_BY_USER] = True
     label = "Reserve time" if len(blocks) == 1 else f"Reserve {len(blocks)} time blocks"
     option: ProposalOption = {
         "label": label,
         "description": "Private, in your Google Calendar. Todoist deadlines stay as they are.",
         "payload": payload,
     }
+    return details, option
+
+
+def _file(blocks: list[TimeBlock], dashboard: PlannerDashboard) -> Proposal:
+    # The events' ids, made now: approving twice cannot make a second event
+    details, option = _card([(block, uuid.uuid4().hex) for block in blocks], dashboard)
     logger.info("Time blocks proposed", extra={"blocks": len(blocks)})
     return file_proposal(KIND, _summary(len(blocks)), details, [option])
+
+
+class BlockEditError(Exception):
+    """The new time cannot be reserved; str(e) says why."""
+
+
+def edit_block(proposal: Proposal, block_id: str, start: str, minutes: int) -> Proposal:
+    """Give one block of an open card another start or length, by the plan's rules.
+
+    The card's other blocks stay as they are. Raises BlockEditError.
+    """
+    blocks = _approved_blocks(proposal.options[0])
+    begins = moment(start)
+    if begins is None or block_id not in {event_id for _, event_id in blocks}:
+        raise BlockEditError("That time block is not on the card.")
+    ends = begins + timedelta(minutes=minutes)
+    changed = sorted(
+        (
+            (replace(block, start=begins, end=ends) if event_id == block_id else block, event_id)
+            for block, event_id in blocks
+        ),
+        key=lambda row: row[0].start,
+    )
+    dashboard = _fresh_dashboard(proposal.user_id)
+    problems = block_problems(dashboard, [block for block, _ in changed], utc_now())
+    logger.info("Time block edited", extra={"minutes": minutes, "problems": len(problems)})
+    if problems:
+        raise BlockEditError(" ".join(problems))
+    details, option = _card(changed, dashboard, edited=True)
+    db.extend_proposal(proposal.id, proposal.summary, details, [option])
+    return db.get_proposal(proposal.id, proposal.user_id) or proposal
 
 
 def _approved_blocks(option: ProposalOption) -> list[tuple[TimeBlock, str]]:

@@ -25,6 +25,7 @@ import {
 } from '../../utils/icons';
 import { createLogger } from '../../utils/logger';
 import { changeRows, evidenceList } from '../setup-change';
+import { makeTimesEditable, type EditBlock } from './time-block-editor';
 import { refreshReportLinks, renderResearchCard, stopResearchCountdowns } from './research-offer';
 
 const log = createLogger('proposals');
@@ -43,6 +44,8 @@ export interface ProposalActions {
   decline: (proposalId: string) => Promise<Proposal>;
   /** Send text as the user's message (a question's pick); false when it could not go now */
   reply: (text: string) => Promise<boolean>;
+  /** Another start or length for one block of a planner card */
+  editBlock: EditBlock;
 }
 
 /** The pending card's icon tile, by kind (looked up at render: no import-time reads). */
@@ -193,16 +196,31 @@ export function renderProposalCard(proposal: Proposal, options: { live?: boolean
     return card;
   }
   proposalsByCard.set(card, proposal);
+  const rows = details(proposal);
+  if (rows && proposal.blocks && actions) {
+    makeTimesEditable(rows, proposal.blocks, {
+      proposalId: proposal.id,
+      edit: actions.editBlock,
+      onChanged: (changed) => replaceCard(card, changed),
+    });
+  }
   card.append(
     createElement('div', { class: 'proposal-card__header' }, [
       createIconElement('proposal-card__icon', kindIcon(proposal.kind)),
       createElement('span', { class: 'proposal-card__summary' }, [proposal.summary]),
     ]),
     ...(setupChange(proposal) ?? []),
-    ...[details(proposal), effectNote(proposal)].filter((n): n is HTMLElement => n !== null),
+    ...[rows, effectNote(proposal)].filter((n): n is HTMLElement => n !== null),
     buttons(proposal)
   );
   return card;
+}
+
+/** Whether a card on screen still says what the server has: its times may be edited on another device. */
+function showsProposal(card: HTMLElement, proposal: Proposal): boolean {
+  if (card.dataset.proposalState !== proposal.state) return false;
+  const shown = proposalsByCard.get(card);
+  return !shown?.blocks || JSON.stringify(shown.blocks) === JSON.stringify(proposal.blocks);
 }
 
 /** Render (or replace) a reply's cards under its text; none removes the list.
@@ -232,7 +250,7 @@ export function decorateProposals(
   list.replaceChildren(
     ...shown.map((proposal) => {
       const kept = onScreen.get(proposal.id);
-      return kept && kept.dataset.proposalState === proposal.state ? kept : renderProposalCard(proposal, options);
+      return kept && showsProposal(kept, proposal) ? kept : renderProposalCard(proposal, options);
     })
   );
   refreshReportLinks(list);
@@ -248,10 +266,14 @@ function storeOutcome(messageEl: HTMLElement, updated: Proposal): void {
   useStore.getState().updateMessage(convId, messageId, { proposals });
 }
 
-function showOutcome(card: HTMLElement, updated: Proposal): void {
+function replaceCard(card: HTMLElement, updated: Proposal): void {
   const messageEl = card.closest<HTMLElement>('.message');
   card.replaceWith(renderProposalCard(updated));
   if (messageEl) storeOutcome(messageEl, updated);
+}
+
+function showOutcome(card: HTMLElement, updated: Proposal): void {
+  replaceCard(card, updated);
   // Lists that summarise cards (the Agents page) refresh on it
   document.dispatchEvent(new CustomEvent('proposal:resolved', { detail: updated }));
 }

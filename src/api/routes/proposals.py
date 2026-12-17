@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from src.agent.deep_research.plan import OfferConflictError, reopen_offer
 from src.agent.proposals import STREAM_STARTED, ProposalNotPendingError, resolve
+from src.agent.tools.time_blocks import KIND as TIME_BLOCKS
+from src.agent.tools.time_blocks import BlockEditError, edit_block
 from src.api.errors import raise_conflict_error, raise_not_found_error, raise_validation_error
 from src.api.helpers.chat_turn import refuse_if_read_only
 from src.api.helpers.turn_steering import running_turn_id
@@ -17,6 +19,7 @@ from src.api.rate_limiting import rate_limit_conversations
 from src.api.routes.conversations import api
 from src.api.schemas.proposals import (
     ApproveProposalRequest,
+    EditTimeBlockRequest,
     ProposalResponse,
     ReopenProposalRequest,
 )
@@ -93,6 +96,27 @@ def reopen_proposal(user: User, data: ReopenProposalRequest, proposal_id: str) -
         return proposal_to_response(reopen_offer(proposal, data.message_id, data.reason))
     except OfferConflictError as e:
         raise_conflict_error(str(e), {"proposal": proposal_to_response(proposal)})
+
+
+@api.route("/proposals/<proposal_id>/blocks/<block_id>", methods=["PUT"])
+@api.output(ProposalResponse)
+@api.doc(responses=[400, 404, 409, 429])
+@rate_limit_conversations
+@require_auth
+@validate_request(EditTimeBlockRequest)
+def edit_time_block(
+    user: User, data: EditTimeBlockRequest, proposal_id: str, block_id: str
+) -> dict[str, object]:
+    """Change when one block of an open time_blocks card starts or how long it
+    takes. Nothing is reserved. 400 with the reason when the time is not free
+    or ends after the task's deadline; the card then stays as it was."""
+    proposal = _open_proposal(user, proposal_id)
+    if proposal.kind != TIME_BLOCKS:
+        raise_not_found_error("Time block")
+    try:
+        return proposal_to_response(edit_block(proposal, block_id, data.start, data.minutes))
+    except BlockEditError as e:
+        raise_validation_error(str(e), field="start")
 
 
 @api.route("/proposals/<proposal_id>/decline", methods=["POST"])

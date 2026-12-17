@@ -185,7 +185,8 @@ def seed_proposal() -> tuple[dict[str, Any], int]:
         )
         kind, details = "time_blocks", blocks["details"]
         summary = f"Reserve time for {len(details)} tasks"
-        label, payload = f"Reserve {len(details)} time blocks", {"blocks": []}
+        label = f"Reserve {len(details)} time blocks"
+        payload = {"blocks": blocks.get("blocks", [])}
     g.db.create_proposal(
         Proposal(
             id=str(uuid.uuid4()),
