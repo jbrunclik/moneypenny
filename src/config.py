@@ -680,8 +680,7 @@ class Config:
     FRESHNESS_GATE_ENABLED: bool = os.getenv("FRESHNESS_GATE_ENABLED", "true").lower() == "true"
     # It runs before every regular turn: past this the turn goes ahead without it
     FRESHNESS_GATE_TIMEOUT_SECONDS: float = float(os.getenv("FRESHNESS_GATE_TIMEOUT_SECONDS", "3"))
-    # OpenAI's light model at medium effort: p50 2.5 s, p90 2.8 s; 3 of 7 prod
-    # turns missed the 3 s cap (Dec 9 2026). Re-measured with the trial
+    # Only without a Gemini key: OpenAI's light model is slower (p50 ~4 s, Dec 2026)
     FRESHNESS_GATE_OPENAI_TIMEOUT_SECONDS: float = float(
         os.getenv("FRESHNESS_GATE_OPENAI_TIMEOUT_SECONDS", "5")
     )

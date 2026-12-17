@@ -246,6 +246,19 @@ class TestDeadlines:
             decision = freshness.decide_freshness(_TURN)
         assert (decision.lookup, decision.failed) == (False, False)
 
+    @pytest.mark.parametrize(("has_gemini", "asked"), [(True, "gemini"), (False, None)])
+    def test_gemini_decides_for_both_providers(self, has_gemini: bool, asked: str | None) -> None:
+        """Dec 10-17 2026: OpenAI's light model took ~4 s and missed the cap on 56
+        of 236 turns; Gemini's took 0.7 s and missed none of 181."""
+        model = _verdict_model(freshness.GateVerdict(lookup=False))
+        with (
+            patch("src.services.model_provider.active_provider", return_value="openai"),
+            patch.object(Config, "provider_credentials_ok", return_value=has_gemini),
+            patch.object(freshness, "side_chat_model", return_value=("m", model)) as side,
+        ):
+            freshness.decide_freshness(_TURN)
+        assert side.call_args.kwargs["provider"] == asked
+
     def test_openai_waits_its_own_longer_cap(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """Dec 9 2026: Luna at medium effort answered in 2.5 s p50 and missed the
         3 s cap on 3 of 7 prod turns (Gemini: 2 of 462)."""
@@ -260,6 +273,7 @@ class TestDeadlines:
 
         with (
             patch("src.services.model_provider.active_provider", return_value="openai"),
+            patch.object(Config, "provider_credentials_ok", return_value=False),  # no Gemini key
             patch.object(freshness, "_ask_gate", side_effect=slower_than_gemini_cap),
         ):
             decision = freshness.decide_freshness(_TURN)

@@ -38,7 +38,7 @@ from pydantic import BaseModel, Field
 from src.agent.content import strip_full_result_from_tool_content
 from src.agent.guidance import with_guidance
 from src.agent.prompt_texts.freshness import FRESHNESS_GATE_PROMPT
-from src.agent.side_models import side_chat_model
+from src.agent.side_models import side_chat_model, waited_on_provider
 from src.agent.tool_display import TOOL_METADATA
 from src.agent.tools.research import research
 from src.agent.turn_usage import cache_write_tokens
@@ -160,7 +160,7 @@ def _usage(raw: Any, model_id: str) -> dict[str, Any]:
 
 def _gate_timeout_seconds() -> float:
     """The wall-clock cap for the gate on the provider serving it."""
-    if provider_of(resolve("light")) == "openai":
+    if provider_of(resolve("light", waited_on_provider())) == "openai":
         return Config.FRESHNESS_GATE_OPENAI_TIMEOUT_SECONDS
     return Config.FRESHNESS_GATE_TIMEOUT_SECONDS
 
@@ -185,6 +185,7 @@ def _ask_gate(
         # wait in decide_freshness
         timeout=max(_gate_timeout_seconds(), GEMINI_MIN_REQUEST_DEADLINE_SECONDS),
         max_retries=0,
+        provider=waited_on_provider(),
     )
     prompt = FRESHNESS_GATE_PROMPT.format(
         today=_today().isoformat(),

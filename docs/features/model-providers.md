@@ -17,7 +17,7 @@ maps it ([src/config.py](../../src/config.py)):
 | `fast` | the Fast slot, jobs, `delegate_task`, deep-research subagents | gemini-4-hydrogen | gpt-6.1-terra |
 | `balanced` | the Balanced slot (admin-only) | gemini-4-neon | gpt-6.2-sol |
 | `advanced` | the Advanced slot (admin-only) | gemini-4-carbon | gpt-6.3-astra |
-| `light` | freshness gate, grounding check (Gemini on both), titles, memory summaries | gemini-3.5-flash-lite | gpt-6-luna |
+| `light` | freshness gate and grounding check (Gemini on both), titles, memory summaries | gemini-3.5-flash-lite | gpt-6-luna |
 | `standard` | compaction, memory review, program and instructions reviews, AI assist, deep-research follow-up extraction | gemini-4-hydrogen | gpt-6.1-terra |
 | `writer` | deep-research report, memory defrag | gemini-4-carbon | gpt-6.2-sol |
 | `embedding` | semantic recall | gemini-embedding-001 | text-embedding-3-small |
@@ -115,8 +115,8 @@ production `.env`, never in the repo.
 - **Identity**: the base prompt names the assistant Moneypenny and says not to
   name the model or company behind it (Dec 9 2026: the OpenAI model answered
   "Jsem ChatGPT od OpenAI", which also broke the blind trial).
-- **Freshness gate**: Luna at medium effort takes ~2.5 s, so OpenAI waits
-  `FRESHNESS_GATE_OPENAI_TIMEOUT_SECONDS` (5 s) instead of 3 s ([freshness.md](freshness.md)).
+- **Freshness gate**: Gemini's light model decides for both providers
+  ([why](freshness.md#gemini-decides-for-both-providers-dec-17-2026)).
 - **Semantic recall**: text-embedding-3-small scores lower than Gemini's model
   (3% of prod memory pairs reach 0.5, against 81%), so each model has its own
   cut-off (`MIN_SIMILARITY_BY_EMBEDDING_MODEL`: 0.5 Gemini, 0.3 OpenAI - on query-style

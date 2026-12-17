@@ -61,6 +61,14 @@ def _openai_side_model(
     )
 
 
+def waited_on_provider() -> Provider | None:
+    """Gemini, for the light calls a turn waits on (the freshness gate, the
+    grounding check), whoever writes the answer: OpenAI's light model is too slow
+    for them (Dec 2026: gate ~4 s against 0.7 s, grounding ~30 s against 1.6 s).
+    None = the active provider, for a setup without a Gemini key."""
+    return "gemini" if Config.provider_credentials_ok("gemini") else None
+
+
 def side_chat_model(
     role: Role,
     *,

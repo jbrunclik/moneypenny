@@ -20,7 +20,7 @@ from langchain_core.messages import BaseMessage, HumanMessage, ToolMessage
 from src.agent.content import extract_text_content, strip_echoed_msg_context
 from src.agent.grounding_annotations import GroundingVerdict, summarize, validate_claims
 from src.agent.prompt_texts.grounding import GROUNDING_CHECK_PROMPT
-from src.agent.side_models import side_chat_model
+from src.agent.side_models import side_chat_model, waited_on_provider
 from src.agent.source_pages import WEB_TOOL_NAMES, SourcePage, turn_pages, uncited_web_text
 from src.agent.specifics_net import missed_specifics
 from src.agent.tools.delegate import in_delegate_run
@@ -227,14 +227,6 @@ def _today() -> date:
     return local_today()
 
 
-def _verifier_provider() -> Provider | None:
-    """Gemini checks both providers' answers: OpenAI's light model needs ~30 s
-    at medium effort (9 s at low, missing more) against Lite's 1.6 s, so most
-    OpenAI answers went out unchecked (Dec 2026). None = the active provider,
-    for a setup without a Gemini key."""
-    return "gemini" if Config.provider_credentials_ok("gemini") else None
-
-
 def _run_verifier(
     answer: str,
     sources: str,
@@ -250,7 +242,7 @@ def _run_verifier(
         temperature=0,
         timeout=max(timeout, GEMINI_MIN_REQUEST_DEADLINE_SECONDS),
         max_retries=0,
-        provider=_verifier_provider(),
+        provider=waited_on_provider(),
     )
     structured = model.with_structured_output(GroundingVerdict, include_raw=True)
     prompt = GROUNDING_CHECK_PROMPT.format(
