@@ -114,7 +114,9 @@ test.describe('Visual: Dialogs of a reply', () => {
   });
 
   test('image generation popup with multiple images', async ({ page }) => {
-    await openReply(page, [MOUNTAIN, 'The same mountains from the valley, with a small wooden church']);
+    // Both wrap: with one line the second row sat on exactly half a pixel, drawn up or down by machine
+    const valley = 'The same mountains from the valley, with a small wooden church and a stream in the mist';
+    await openReply(page, [MOUNTAIN, valley]);
     await press(page, '.message-imagegen-btn');
     await expect(page.locator('#imagegen-popup .detail-rows')).toBeVisible();
     await expect(await panel(page, 'imagegen-popup')).toHaveScreenshot('popup-imagegen-multiple.png');
