@@ -8,6 +8,7 @@
 import { APP_NAME } from '../config';
 import { useStore } from '../state/store';
 import { createLogger } from '../utils/logger';
+import { chatName } from '../utils/conversation-title';
 
 const log = createLogger('attention');
 
@@ -65,12 +66,14 @@ export function initAttention(): void {
   // The open conversation names the window; other views show the app's name.
   // An anonymous chat stays unnamed: the title would land in the browser's
   // history and the system's window list
-  const shownTitle = (state: ReturnType<typeof useStore.getState>): string | undefined => {
+  const windowTitle = (state: ReturnType<typeof useStore.getState>): string | undefined => {
     const conv = state.currentConversation;
-    return conv && !state.anonymousModeByConversation.get(conv.id) ? conv.title : undefined;
+    return conv && !state.anonymousModeByConversation.get(conv.id) ? chatName(conv) : undefined;
   };
-  setBaseTitle(titleFor(shownTitle(useStore.getState())));
-  useStore.subscribe(shownTitle, (title) => setBaseTitle(titleFor(title)));
+  const update = (): void => setBaseTitle(titleFor(windowTitle(useStore.getState())));
+  update();
+  useStore.subscribe(windowTitle, update);
+  document.addEventListener('chat-titles:changed', update);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) clearAttention();
   });

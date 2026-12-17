@@ -43,6 +43,7 @@ import { leaveLanguageView, navigateToLanguageProgram, navigateToLanguage } from
 import { leaveAgentsView, navigateToAgents } from './agents';
 import { leaveProjectView, navigateToProject } from './projects';
 import { DEFAULT_CONVERSATION_TITLE } from '../types/api';
+import { chatName } from '../utils/conversation-title';
 
 const log = createLogger('conversation');
 
@@ -54,7 +55,7 @@ const log = createLogger('conversation');
 async function fetchDeepLinked(conversationId: string): Promise<ConversationDetailResponse | null> {
   showConversationLoader();
   setActiveConversation(conversationId);
-  renderChatHeader({ title: useStore.getState().conversations.find((c) => c.id === conversationId)?.title ?? '' });
+  renderChatHeader({ title: chatName(useStore.getState().conversations.find((c) => c.id === conversationId)) });
   const response = await conversations.get(conversationId);
 
   // Check if user navigated away during API call

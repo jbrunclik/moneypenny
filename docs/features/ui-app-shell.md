@@ -138,6 +138,13 @@ window.__testVersionBanner()
   the hidden-tab counter in front: "(1) Trip to Vienna · Moneypenny").
 - **Print** ([print.css](../../web/src/styles/print.css)): only the messages, in
   the light palette and full width, flowing onto further pages.
+- **Hide chat titles** (Settings > Appearance, per device, off at first): `chatName()` in
+  [conversation-title.ts](../../web/src/utils/conversation-title.ts) says "Chat" in the sidebar,
+  header, window title, menus and notices, and message previews are off with it. Agents and What's
+  new keep their names. Search results and the confirmation before deleting for good show the
+  real title. Anywhere else that shows a chat's title to the reader uses `chatName`, not `.title`
+- **App data values** (Library) are named rows and lists, not JSON
+  ([data-value.ts](../../web/src/components/data-value.ts))
 - **Text size** (Settings > Appearance; `TEXT_SIZES` in
   [preferences.ts](../../web/src/utils/preferences.ts)): Default, Large (112.5%),
   Larger (125%) on `html[data-text-size]`, per device. Every size is a rem, so the

@@ -190,19 +190,16 @@
 }
 
 .app-data-key {
-    margin: 0;
-    font-family: var(--font-family-mono);
-    font-size: var(--font-size-sm);
+    margin: 0 0 var(--space-1);
+    font-weight: 600;
     color: var(--text-primary);
     overflow-wrap: anywhere;
 }
 
 .app-data-value {
-    margin: 0;
-    font-family: var(--font-family-mono);
     font-size: var(--font-size-sm);
     line-height: 1.55;
-    color: var(--text-secondary);
+    color: var(--text-primary);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
@@ -213,16 +210,34 @@
     mask-image: linear-gradient(to bottom, black 60%, transparent);
 }
 
-.app-data-value .json-string {
-    color: var(--syntax-string);
+.data-rows,
+.data-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
 }
 
-.app-data-value .json-number {
-    color: var(--syntax-number);
+/* A name and its value on one line; a nested group goes under its name */
+.data-rows > div:not(.data-nested) {
+    display: grid;
+    grid-template-columns: minmax(7rem, 2fr) 5fr;
+    gap: var(--space-3);
 }
 
-.app-data-value .json-keyword {
-    color: var(--syntax-keyword);
+.data-rows dt {
+    color: var(--text-secondary);
+}
+
+.data-rows dd {
+    margin: 0;
+}
+
+.data-nested > dd {
+    padding-left: var(--space-4);
+}
+
+.data-list > li + li {
+    margin-top: var(--space-1);
 }
 
 .app-data-entry .btn-link {

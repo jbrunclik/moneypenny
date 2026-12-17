@@ -3,6 +3,7 @@
  */
 
 const SIDEBAR_PREVIEWS_KEY = 'sidebar_previews_enabled';
+const CHAT_TITLES_HIDDEN_KEY = 'chat_titles_hidden';
 const SWIPE_QUICK_ACTION_KEY = 'swipe_quick_action';
 const TEXT_SIZE_KEY = 'text_size';
 const PROJECTS_FOLDED_KEY = 'sidebar_projects_folded';
@@ -25,6 +26,16 @@ export function isSidebarPreviewsEnabled(): boolean {
 
 export function setSidebarPreviewsEnabled(enabled: boolean): void {
   localStorage.setItem(SIDEBAR_PREVIEWS_KEY, String(enabled));
+}
+
+/** Generic names instead of chat titles, for a screen others can see: off unless turned on. */
+export function areChatTitlesHidden(): boolean {
+  return localStorage.getItem(CHAT_TITLES_HIDDEN_KEY) === 'true';
+}
+
+export function setChatTitlesHidden(hidden: boolean): void {
+  localStorage.setItem(CHAT_TITLES_HIDDEN_KEY, String(hidden));
+  document.dispatchEvent(new Event('chat-titles:changed'));
 }
 
 /** The sidebar's Projects group: open unless folded on this device. */

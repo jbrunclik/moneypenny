@@ -262,12 +262,11 @@ describe('app data', () => {
     expect([...page.querySelectorAll('.app-data-name')].map((n) => n.textContent)).toEqual(['Agent', 'ns', 'Sports programs']);
   });
 
-  it('opening a group loads its entries, JSON coloured by token', async () => {
+  it('opening a group loads its entries, JSON as named rows', async () => {
     const page = mount(withGroup);
     await open(page);
     const [json, raw] = [...page.querySelectorAll<HTMLElement>('.app-data-value')];
-    expect(json?.textContent).toBe('{\n  "name": "Eva 2",\n  "age": 7,\n  "ok": true\n}');
-    expect(json?.querySelector('.json-keyword')?.textContent).toBe('true');
+    expect([...(json?.querySelectorAll('dt, dd') ?? [])].map((el) => el.textContent)).toEqual(['Name', 'Eva 2', 'Age', '7', 'Ok', 'Yes']);
     expect(raw?.textContent).toBe('not <json>');
     expect(raw?.children).toHaveLength(0);
   });

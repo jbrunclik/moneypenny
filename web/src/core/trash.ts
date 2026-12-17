@@ -16,7 +16,7 @@ import { getSyncManager } from '../sync/SyncManager';
 import { cleanupTrashInfiniteScroll } from '../components/TrashView';
 import { setTrashHash, setConversationHash, clearConversationHash } from '../router/deeplink';
 import type { Conversation } from '../types/api';
-import { quotedTitle, shownTitle } from '../utils/conversation-title';
+import { quotedName, shownTitle } from '../utils/conversation-title';
 import { isTempConversation } from '../utils/conversation-id';
 import { CONVERSATIONS_BULK_MAX_IDS } from '../config';
 
@@ -54,7 +54,7 @@ export async function restoreConversation(convId: string, conv?: Conversation): 
       void loadArchivedConversations();
       void getSyncManager()?.incrementalSync();
     }
-    toast.success(source ? `Restored ${quotedTitle(source.title)}.` : 'Chat restored.');
+    toast.success(source ? `Restored ${quotedName(source)}.` : 'Chat restored.');
   } catch (error) {
     log.error('Failed to restore conversation', { error, conversationId: convId });
     toast.error('Couldn’t restore the chat. Try again.');

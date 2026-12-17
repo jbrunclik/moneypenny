@@ -13,7 +13,7 @@ import { planner } from '../api/planner';
 import { projects } from '../api/projects';
 import { PLANNER_DASHBOARD_CACHE_MS } from '../config';
 import { isTempConversation } from '../utils/conversation-id';
-import { shownTitle } from '../utils/conversation-title';
+import { chatName } from '../utils/conversation-title';
 import { createElement } from '../utils/dom';
 import { AI_AVATAR, CHAT_ICON, CHEVRON_RIGHT_ICON, createIconElement } from '../utils/icons';
 import { createLogger } from '../utils/logger';
@@ -80,7 +80,7 @@ function continueLink(): HTMLElement | null {
     createIconElement('welcome-continue-icon', CHAT_ICON),
     createElement('span', { class: 'welcome-continue-text' }, [
       createElement('span', { class: 'welcome-continue-label' }, ['Continue · ']),
-      shownTitle(chat.title),
+      chatName(chat),
     ]),
   ]);
 }

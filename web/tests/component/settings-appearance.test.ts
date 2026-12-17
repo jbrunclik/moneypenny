@@ -15,6 +15,8 @@ const theme = vi.hoisted(() => ({
 const prefs = vi.hoisted(() => ({
   isSidebarPreviewsEnabled: vi.fn(() => true),
   setSidebarPreviewsEnabled: vi.fn(),
+  areChatTitlesHidden: vi.fn(() => false),
+  setChatTitlesHidden: vi.fn(),
   getSwipeQuickAction: vi.fn(() => 'archive' as 'archive' | 'delete'),
   setSwipeQuickAction: vi.fn(),
   TEXT_SIZES: ['default', 'large', 'larger'] as const,

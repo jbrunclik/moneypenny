@@ -6,9 +6,9 @@
 import { useStore } from '../state/store';
 import { createElement } from '../utils/dom';
 import { DELETE_ICON, MORE_ICON, createIconButton } from '../utils/icons';
-import { createJsonBlock } from '../utils/json-highlight';
 import type { KVKeysResponse, KVNamespacesResponse } from '../types/api';
 import { showActionSheet } from './ActionSheet';
+import { createDataValue, keyLabel } from './data-value';
 import { createDisclosure } from './Disclosure';
 import type { SectionView } from './KnowledgeSection';
 import { showConfirm } from './Modal';
@@ -21,30 +21,37 @@ export interface AppDataActions {
   clear: (namespace: string) => Promise<unknown>;
 }
 
-/** Values longer than this start folded */
-const VALUE_PREVIEW_LINES = 8;
+/** A value with more rows than this starts folded */
+const VALUE_PREVIEW_ROWS = 8;
+/** A long text counts as a row per this many characters */
+const ROW_CHARS = 60;
 
 function entryCount(count: number): string {
   return `${count} ${count === 1 ? 'entry' : 'entries'}`;
 }
 
+function rowCount(block: HTMLElement): number {
+  const lines = block.querySelectorAll('dt, li').length;
+  return Math.max(lines, Math.ceil((block.textContent ?? '').length / ROW_CHARS));
+}
+
 function valueBlock(value: string): HTMLElement[] {
-  const block = createJsonBlock(value, 'app-data-value');
-  const lines = (block.textContent ?? '').split('\n').length;
-  if (lines <= VALUE_PREVIEW_LINES) return [block];
+  const block = createDataValue(value, 'app-data-value');
+  if (rowCount(block) <= VALUE_PREVIEW_ROWS) return [block];
   block.classList.add('is-clamped');
-  const toggle = createElement('button', { type: 'button', class: 'btn btn-link btn-sm' }, [`Show all ${lines} lines`]);
+  const toggle = createElement('button', { type: 'button', class: 'btn btn-link btn-sm', 'aria-expanded': 'false' }, ['Show all']);
   toggle.addEventListener('click', () => {
     const clamped = block.classList.toggle('is-clamped');
-    toggle.textContent = clamped ? `Show all ${lines} lines` : 'Show less';
+    toggle.textContent = clamped ? 'Show all' : 'Show less';
+    toggle.setAttribute('aria-expanded', String(!clamped));
   });
   return [block, toggle];
 }
 
 function entryRow(entry: KVKeysResponse['keys'][number], onDelete: (row: HTMLElement) => void): HTMLElement {
-  const remove = createIconButton({ type: 'button', class: 'btn-icon app-data-delete', title: 'Delete', 'aria-label': `Delete ${entry.key}` }, DELETE_ICON);
+  const remove = createIconButton({ type: 'button', class: 'btn-icon app-data-delete', title: 'Delete', 'aria-label': `Delete ${keyLabel(entry.key)}` }, DELETE_ICON);
   const row = createElement('li', { class: 'page-row app-data-entry' }, [
-    createElement('div', { class: 'knowledge-body' }, [createElement('p', { class: 'app-data-key' }, [entry.key]), ...valueBlock(entry.value)]),
+    createElement('div', { class: 'knowledge-body' }, [createElement('p', { class: 'app-data-key', title: entry.key }, [keyLabel(entry.key)]), ...valueBlock(entry.value)]),
     remove,
   ]);
   remove.addEventListener('click', () => onDelete(row));
@@ -74,7 +81,7 @@ function groupRow(namespace: string, count: number, actions: AppDataActions, onG
   const deleteEntry = async (key: string, row: HTMLElement): Promise<void> => {
     const confirmed = await showConfirm({
       title: 'Delete entry?',
-      subject: key,
+      subject: keyLabel(key),
       message: ' will be deleted for good. Whatever uses it starts without it.',
       confirmLabel: 'Delete entry',
       danger: true,

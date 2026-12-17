@@ -18,6 +18,7 @@ import { attemptRecovery, cancelRecovery, hasPendingRecovery } from '../stream-r
 import { updateConversationCost } from '../toolbar';
 import { loadTrashedConversations } from '../trash';
 import { DEFAULT_CONVERSATION_TITLE } from '../../types/api';
+import { chatName } from '../../utils/conversation-title';
 
 const log = createLogger('init');
 
@@ -85,7 +86,7 @@ const SYNC_CALLBACKS: SyncManagerCallbacks = {
   onCurrentConversationDeleted,
   onCurrentConversationExternalUpdate,
   onCurrentConversationRenamed: (title: string) => {
-    updateChatTitle(title);
+    updateChatTitle(chatName({ title }));
   },
   onArchiveOrTrashChanged: ({ archive, trash }) => {
     // Rows and counts come from the server (a trash row needs its purge date)

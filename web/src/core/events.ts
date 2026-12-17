@@ -13,7 +13,7 @@ import { getElementById } from '../utils/dom';
 import { resetSwipeStates } from '../gestures/swipe';
 import { showActionSheet, type SheetAction } from '../components/ActionSheet';
 import { canJoinProject } from '../utils/conversation-id';
-import { shownTitle } from '../utils/conversation-title';
+import { chatName } from '../utils/conversation-title';
 import { useStore } from '../state/store';
 import { ARCHIVE_ICON, DELETE_ICON, DOWNLOAD_ICON, EDIT_ICON, FOLDER_ICON, FOLDER_MINUS_ICON, PIN_ICON, RESTORE_ICON, UNARCHIVE_ICON, UNPIN_ICON } from '../utils/icons';
 
@@ -62,7 +62,7 @@ function openConversationActionSheet(
   const conv = archived
     ? store.archivedConversations.find((c) => c.id === convId)
     : store.conversations.find((c) => c.id === convId);
-  const title = shownTitle(conv?.title);
+  const title = chatName(conv);
 
   const actions = archived
     ? [
@@ -101,7 +101,7 @@ function openTrashedActionSheet(convId: string): void {
   const conv = useStore.getState().trashedConversations.find((c) => c.id === convId);
   const anchor = document.querySelector(`[data-trash-id="${convId}"]`) ?? undefined;
   showActionSheet(
-    shownTitle(conv?.title),
+    chatName(conv),
     [
       { label: 'Restore', icon: RESTORE_ICON, onSelect: () => void restoreConversation(convId) },
       {

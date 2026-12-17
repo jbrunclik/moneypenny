@@ -9,7 +9,7 @@
 import { createElement } from '../utils/dom';
 import { DELETE_ICON, RESTORE_ICON, createIconButton } from '../utils/icons';
 import { useStore } from '../state/store';
-import { shownTitle } from '../utils/conversation-title';
+import { chatName } from '../utils/conversation-title';
 import type { Conversation } from '../types/api';
 import { conversations as conversationsApi } from '../api/conversations';
 import { createLogger } from '../utils/logger';
@@ -50,7 +50,7 @@ function trashedConversationItem(conv: Conversation): HTMLElement {
   return createElement('div', { class: 'conversation-item-wrapper', 'data-trash-id': id }, [
     createElement('div', { class: 'conversation-item trash-item', tabindex: '-1' }, [
       createElement('div', { class: 'conversation-text' }, [
-        createElement('div', { class: 'conversation-title' }, [shownTitle(conv.title)]),
+        createElement('div', { class: 'conversation-title' }, [chatName(conv)]),
         createElement('div', { class: 'conversation-preview trash-days-left' }, [daysLeftLabel(conv.purge_at)]),
       ]),
       createElement('div', { class: 'conversation-actions' }, [

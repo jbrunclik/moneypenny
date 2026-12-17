@@ -1,12 +1,12 @@
 import { createElement, getElementById, clearElement } from '../utils/dom';
 import { formatRelativeTime, groupForDate } from '../utils/relative-time';
 import { createUserAvatarElement } from '../utils/avatar';
-import { isProjectsFolded, isSidebarPreviewsEnabled, getSwipeQuickAction, setProjectsFolded } from '../utils/preferences';
+import { isProjectsFolded, areChatTitlesHidden, isSidebarPreviewsEnabled, getSwipeQuickAction, setProjectsFolded } from '../utils/preferences';
 import { ACTIVITY_ICON, ARCHIVE_ICON, CHECK_ICON, CHEVRON_DOWN_ICON, CLOCK_ICON, COST_ICON, DATABASE_ICON, DELETE_ICON, FOLDER_ICON, LANGUAGE_ICON, LOGOUT_ICON, MORE_ICON, PLANNER_ICON, PLUS_ICON, ROBOT_ICON, SETTINGS_ICON, SPARKLES_ICON, SPORTS_ICON, UNARCHIVE_ICON, createIconButton, createIconElement, iconNodes, type IconHtml } from '../utils/icons';
 import { useStore } from '../state/store';
 import { cachedNavShown } from '../state/list-cache';
 import { isTempConversation } from '../utils/conversation-id';
-import { shownTitle } from '../utils/conversation-title';
+import { chatName } from '../utils/conversation-title';
 import type { Conversation, JobsOverviewResponse, Project, User } from '../types/api';
 import { conversations as conversationsApi } from '../api/conversations';
 import { createLogger } from '../utils/logger';
@@ -417,13 +417,14 @@ function conversationItem(conv: Conversation, isActive: boolean): HTMLElement {
       el('div', { class: 'conversation-text' }, [
         el('div', { class: 'conversation-title' }, [
           conv.is_whats_new ? createIconElement('conversation-title-icon', SPARKLES_ICON) : null,
-          shownTitle(conv.title),
+          chatName(conv),
         ]),
         conv.pinned ? projectLabel(conv) : null,
         // One-line snippet of the newest message (iMessage-style
         // scanability); per-device settings toggle
         !!conv.last_message_preview &&
           isSidebarPreviewsEnabled() &&
+          !areChatTitlesHidden() &&
           el('div', { class: 'conversation-preview' }, [conv.last_message_preview]),
       ]),
       unread > 0 && el('span', { class: 'unread-badge' }, [unread > 99 ? '99+' : String(unread)]),
@@ -473,7 +474,7 @@ function archivedConversationItem(conv: Conversation): HTMLElement {
   return el('div', { class: 'conversation-item-wrapper', 'data-conv-id': id }, [
     el('div', { class: 'conversation-item', role: 'button', tabindex: '-1' }, [
       el('div', { class: 'conversation-text' }, [
-        el('div', { class: 'conversation-title' }, [shownTitle(conv.title)]),
+        el('div', { class: 'conversation-title' }, [chatName(conv)]),
         projectLabel(conv),
       ]),
       conversationTime(conv),

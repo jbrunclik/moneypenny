@@ -14,6 +14,7 @@ import { createElement, getElementById } from '../utils/dom';
 import { CHAT_ICON } from '../utils/icons';
 import { cleanupPreviousConversation } from './conversation-switch';
 import { updateConversationCost } from './toolbar';
+import { chatName } from '../utils/conversation-title';
 
 /** Gone for good, or someone else's: the server answers both the same. */
 const isMissing = (error: unknown): boolean => error instanceof ApiError && error.status === 404;
@@ -26,7 +27,8 @@ export function showUnavailableChat(
   const list = getElementById<HTMLDivElement>('messages');
   if (!list) return;
   const store = useStore.getState();
-  const title = store.conversations.find((c) => c.id === conversationId)?.title ?? 'Chat';
+  const conv = store.conversations.find((c) => c.id === conversationId);
+  const title = conv ? chatName(conv) : 'Chat';
 
   cleanupPreviousConversation(conversationId);
   store.setCurrentConversation(null);

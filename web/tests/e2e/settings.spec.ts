@@ -198,3 +198,35 @@ test.describe('Instructions Review - mobile', () => {
     await reviewAndAccept(page, true);
   });
 });
+
+test.describe('Hidden chat titles', () => {
+  test('no title on screen, in the menu or in the window; back when shown again', async ({ page }) => {
+    const seed = await page.request.post('/test/seed', {
+      data: { conversations: [{ title: 'Doctor results', messages: [{ role: 'user', content: 'Cholesterol?' }, { role: 'assistant', content: 'Fine.' }] }] },
+    });
+    const { conversation_ids: [id] } = (await seed.json()) as { conversation_ids: string[] };
+    await page.goto(`/#/conversations/${id}`);
+    await appReady(page);
+    await expect(page).toHaveTitle(/Doctor results/);
+
+    const popup = await openSettings(page);
+    await popup.locator('label[for="chat-titles-hidden"]').click();
+    await expect(popup.locator('#sidebar-previews-enabled')).toBeDisabled();
+    await page.keyboard.press('Escape');
+
+    await expect(page.locator('#current-chat-title')).toHaveText('Chat');
+    await expect(page.locator('.conversation-title')).toHaveText(['Chat']);
+    await expect(page.locator('.conversation-preview')).toHaveCount(0);
+    await expect(page).not.toHaveTitle(/Doctor/);
+    await page.reload();
+    await appReady(page);
+    await expect(page.locator('#current-chat-title')).toHaveText('Chat');
+    await expect(page.locator('body')).not.toContainText('Doctor results');
+
+    const again = await openSettings(page);
+    await again.locator('label[for="chat-titles-hidden"]').click();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#current-chat-title')).toHaveText('Doctor results');
+    await expect(page).toHaveTitle(/Doctor results/);
+  });
+});

@@ -2,7 +2,10 @@ import { settings } from '../../api/settings';
 import { useStore } from '../../state/store';
 import { createElement } from '../../utils/dom';
 import { CHECK_ICON, THEME_PICTURE, createIconElement } from '../../utils/icons';
+import { chatName } from '../../utils/conversation-title';
 import {
+  areChatTitlesHidden,
+  setChatTitlesHidden,
   isSidebarPreviewsEnabled,
   setSidebarPreviewsEnabled,
   getSwipeQuickAction,
@@ -13,6 +16,7 @@ import {
   type TextSize,
 } from '../../utils/preferences';
 import { type ColorScheme, getStoredColorScheme, saveColorScheme, applyColorScheme } from '../../utils/theme';
+import { updateChatHeaderTitle } from '../ChatHeader';
 import { choiceRow, selectInput, switchRow } from '../form-parts';
 import { renderConversationsList } from '../Sidebar';
 import { toast } from '../Toast';
@@ -118,6 +122,30 @@ function historySwitches(): HTMLElement[] {
     setSidebarPreviewsEnabled(previews.input.checked);
     renderConversationsList();
   });
+  const titles = switchRow(
+    'chat-titles-hidden',
+    areChatTitlesHidden(),
+    'Hide chat titles',
+    'Generic names in the sidebar and header, for a screen others can see.'
+  );
+  const previewsHint = previews.element.querySelector('.field-hint');
+  const showPreviewState = (): void => {
+    previews.input.disabled = areChatTitlesHidden();
+    if (previewsHint) {
+      previewsHint.textContent = areChatTitlesHidden()
+        ? 'Previews are hidden while chat titles are hidden.'
+        : 'Include the latest message in the sidebar.';
+    }
+  };
+  showPreviewState();
+  titles.input.addEventListener('change', () => {
+    setChatTitlesHidden(titles.input.checked);
+    showPreviewState();
+    renderConversationsList();
+    // The chat behind the settings
+    const open = useStore.getState().currentConversation;
+    if (open && !open.is_agent) updateChatHeaderTitle(chatName(open));
+  });
   const swipe = switchRow(
     'swipe-quick-delete',
     getSwipeQuickAction() === 'delete',
@@ -128,7 +156,7 @@ function historySwitches(): HTMLElement[] {
     setSwipeQuickAction(swipe.input.checked ? 'delete' : 'archive');
     renderConversationsList();
   });
-  return [previews.element, swipe.element];
+  return [titles.element, previews.element, swipe.element];
 }
 
 export function renderAppearanceSection(): HTMLElement[] {

@@ -50,6 +50,7 @@ import { showUnavailableChat } from './unavailable-chat';
 import { updateConversationCost, updateAnonymousButtonState } from './toolbar';
 import { leaveLibraryView } from './library';
 import { isTempConversation, projectDraftKey } from '../utils/conversation-id';
+import { chatName } from '../utils/conversation-title';
 
 const log = createLogger('conversation');
 
@@ -237,7 +238,7 @@ export async function selectConversation(convId: string): Promise<void> {
 
   store.setLoading(true);
   showConversationLoader();
-  renderChatHeader({ title: store.conversations.find((c) => c.id === convId)?.title ?? '' });
+  renderChatHeader({ title: chatName(store.conversations.find((c) => c.id === convId)) });
   beginDraftForLoadingConversation(convId);
 
   try {
@@ -492,7 +493,7 @@ export function createConversation(
 
   renderConversationsList();
   setActiveConversation(conv.id);
-  updateChatTitle(conv.title);
+  updateChatTitle(chatName(conv));
   renderChatHeaderForConversation(conv);
   renderMessages([], { welcome: !forSend });
   renderModelDropdown();

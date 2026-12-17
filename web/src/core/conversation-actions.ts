@@ -11,13 +11,13 @@ import { showConfirm, showPrompt } from '../components/Modal';
 import { renderConversationsList } from '../components/Sidebar';
 import { renderMessages, updateChatTitle } from '../components/messages';
 import { clearConversationHash } from '../router/deeplink';
-import { DEFAULT_CONVERSATION_TITLE } from '../types/api';
+import { DEFAULT_CONVERSATION_TITLE, type Conversation } from '../types/api';
 import { TRASH_RETENTION_DAYS } from '../config';
 import { MS_PER_DAY } from '../constants';
 import { renderChatHeader } from '../components/ChatHeader';
 import { updateConversationCost } from './toolbar';
 import { isTempConversation } from '../utils/conversation-id';
-import { quotedTitle, shownTitle } from '../utils/conversation-title';
+import { chatName, quotedName } from '../utils/conversation-title';
 import { loadTrashedConversations, restoreConversation, restoreConversations } from './trash';
 import { buildBulkTrashRequest, selectedLoadedIds } from '../state/slices/selection';
 import { renderSelectionChrome } from '../components/SidebarSelection';
@@ -53,11 +53,10 @@ function removeConversationFromUI(convId: string): void {
   removeConversationsFromUI([convId]);
 }
 
-/** The chat's title as the app shows it, from whichever list has it. */
-function titleOf(convId: string): string {
+/** The chat, from whichever list has it. */
+function chatOf(convId: string): Conversation | undefined {
   const { conversations: rows, archivedConversations, currentConversation } = useStore.getState();
-  const conv = [...rows, ...archivedConversations, ...(currentConversation ? [currentConversation] : [])].find((c) => c.id === convId);
-  return shownTitle(conv?.title);
+  return [...rows, ...archivedConversations, ...(currentConversation ? [currentConversation] : [])].find((c) => c.id === convId);
 }
 
 /**
@@ -68,7 +67,7 @@ export async function deleteConversation(convId: string): Promise<void> {
   const until = new Date(Date.now() + TRASH_RETENTION_DAYS * MS_PER_DAY);
   const confirmed = await showConfirm({
     title: 'Move chat to trash?',
-    subject: titleOf(convId),
+    subject: chatName(chatOf(convId)),
     message: ` can be restored from the trash until ${until.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}. After that it is deleted for good.`,
     confirmLabel: 'Move to trash',
     cancelLabel: 'Cancel',
@@ -95,7 +94,7 @@ export async function deleteConversation(convId: string): Promise<void> {
   const isArchived = archivedConv !== undefined || found?.archived === true;
   const conv = found ? { ...found, archived: isArchived } : undefined;
 
-  const name = quotedTitle(titleOf(convId));
+  const name = quotedName(chatOf(convId));
 
   try {
     getSyncManager()?.noteLocalChange(convId);
@@ -264,7 +263,7 @@ function validRenameTitle(currentTitle: string, newTitle: string): string | null
 /** Show a stored rename: the open chat's title, the sidebar, a toast. */
 function showRenamedTitle(isCurrent: boolean, title: string): void {
   if (isCurrent) {
-    updateChatTitle(title);
+    updateChatTitle(chatName({ title }));
   }
   renderConversationsList();
   toast.success('Chat renamed.');
@@ -336,7 +335,7 @@ export function updateConversationTitle(convId: string, title?: string | null): 
   if (conv && conv.title !== DEFAULT_CONVERSATION_TITLE) return;
   getSyncManager()?.noteLocalChange(convId);
   store.updateConversation(convId, { title });
-  if (store.currentConversation?.id === convId) updateChatTitle(title);
+  if (store.currentConversation?.id === convId) updateChatTitle(chatName({ ...conv, title }));
   renderConversationsList();
 }
 

@@ -42,6 +42,7 @@ import { isTempConversation } from '../utils/conversation-id';
 import { renderAgentHeader } from './agent-header';
 import { renderChatHeaderForConversation } from './conversation-header';
 import { updateConversationCost, updateAnonymousButtonState } from './toolbar';
+import { chatName } from '../utils/conversation-title';
 
 const log = createLogger('conversation');
 
@@ -214,7 +215,7 @@ export function switchToConversation(conv: Conversation, totalMessageCount?: num
 
   useStore.getState().setCurrentConversation(conv);
   setActiveConversation(conv.id);
-  updateChatTitle(conv.title);
+  updateChatTitle(chatName(conv));
 
   // Regular conversations get the shared chat header; agent conversations
   // keep their sticky in-messages header (hide the regular one)

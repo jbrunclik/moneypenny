@@ -9,6 +9,7 @@ import { renderChatHeader } from '../components/ChatHeader';
 import { createIconButton, MORE_ICON } from '../utils/icons';
 import { renameConversationTo } from './conversation-actions';
 import { isTempConversation } from '../utils/conversation-id';
+import { chatName } from '../utils/conversation-title';
 
 // UI-local (F2): injected by startup (F1: the menu's actions sit above this module)
 let openChatMenu: ((conversationId: string) => void) | null = null;
@@ -39,11 +40,11 @@ function moreButton(convId: string): HTMLElement {
 export function renderChatHeaderForConversation(conv: Conversation): void {
   const project = projectLink(conv);
   if (isTempConversation(conv.id)) {
-    renderChatHeader({ title: conv.title, project });
+    renderChatHeader({ title: chatName(conv), project });
     return;
   }
   renderChatHeader({
-    title: conv.title,
+    title: chatName(conv),
     onRenameCommit: (newTitle) => void renameConversationTo(conv.id, newTitle),
     actions: [moreButton(conv.id)],
     project,
