@@ -249,9 +249,7 @@
     }
 
     :root.header-hidden .main:not(:has(.chat-header :focus-visible))::before {
-        transform: translateY(
-            calc(var(--space-4) - var(--header-inset) - var(--header-height))
-        );
+        transform: translateY(calc(var(--space-4) - var(--header-inset) - var(--header-height)));
     }
 
     /* The bar and the composer float OVER the message list, so messages scroll
