@@ -34,11 +34,12 @@
 <body>
     <img src="/static/face.png" alt="" width="48" height="48">
     <h1>Privacy Policy</h1>
-    <p class="updated">Last updated: March 15, 2026</p>
+    <p class="updated">Last updated: December 17, 2026</p>
 
-    <p>This privacy policy describes how {{ app_name }} ("the App") collects, uses, and protects your information when you use our service and its Google Calendar integration.</p>
+    <p>This privacy policy describes how {{ app_name }} ("the App") collects, uses, and protects your information, including what it reads from Google Calendar when you connect it.</p>
 
     <h2>Data We Collect</h2>
+    <p>The App keeps what you give it: your messages and files, the assistant's replies, what it remembers about you, and data from the services you connect.</p>
     <p>When you connect your Google account, the App accesses:</p>
     <ul>
         <li><strong>Google Calendar events</strong> - event titles, times, descriptions, attendees, and calendar metadata</li>
@@ -50,22 +51,31 @@
     <ul>
         <li>Calendar events are displayed in the App's planner dashboard and used by the AI assistant to help manage your schedule</li>
         <li>Your email address is used to identify your connected Google account within the App</li>
-        <li>Data is processed locally to provide personalized scheduling assistance</li>
     </ul>
 
     <h2>Data Storage</h2>
     <ul>
-        <li>All data is stored locally in a SQLite database on the server running the App</li>
+        <li>The App's own copy of your data is stored in a database on the server running the App</li>
         <li>OAuth tokens (access and refresh tokens) are stored in the local database to maintain your Google Calendar connection</li>
         <li>Calendar data is cached locally for performance (1-hour TTL)</li>
-        <li><strong>Your data is not shared with any third parties</strong></li>
-        <li>No data is sold, rented, or otherwise distributed to external services</li>
+        <li>Your data is never sold or rented, and never used for advertising</li>
     </ul>
+
+    <h2>Who Else Receives Data</h2>
+    <p>The assistant runs on AI models and services of other companies. To answer you, the App sends them what the task needs:</p>
+    <ul>
+        <li><strong>AI providers</strong> - Google (Gemini) and OpenAI models hosted by Microsoft Azure receive your messages, the files you attach, relevant parts of earlier chats and memories, and data the assistant reads for you, such as calendar events, tasks, or health data from services you connected</li>
+        <li><strong>Web search and page reading</strong> - search providers (Brave, Exa, Linkup, Tavily, DuckDuckGo) and the websites opened for you receive search queries and page addresses, which can contain details from your question</li>
+        <li><strong>Maps and weather</strong> - Mapy.com and the Norwegian Meteorological Institute receive the places you ask about or set as your location</li>
+        <li><strong>Services you connect</strong> - Google Calendar, Todoist, Garmin, Rouvy, or WhatsApp receive the requests and changes made there for you</li>
+        <li><strong>Notifications</strong> - if you turn them on, your browser's or phone's push service delivers them</li>
+    </ul>
+    <p>These companies handle the data under their own terms.</p>
 
     <h2>Data Retention</h2>
     <ul>
-        <li>Your data is retained as long as your account exists and your Google Calendar is connected</li>
-        <li>When you disconnect Google Calendar, all stored tokens and cached calendar data are immediately deleted</li>
+        <li>Your data is kept as long as your account exists, or until you delete it</li>
+        <li>When you disconnect Google Calendar, all stored tokens and cached calendar data are immediately deleted; what was already discussed in a chat stays in that chat</li>
     </ul>
 
     <h2>Revoking Access</h2>
@@ -77,7 +87,7 @@
 
     <h2>Security</h2>
     <ul>
-        <li>All communication with Google APIs uses HTTPS encryption</li>
+        <li>Communication with Google and the other services uses HTTPS encryption</li>
         <li>OAuth 2.0 is used for authentication (the App never sees your Google password)</li>
         <li>Access tokens are short-lived and automatically refreshed</li>
     </ul>
