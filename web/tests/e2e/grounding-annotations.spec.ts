@@ -41,6 +41,8 @@ for (const streaming of [true, false]) {
       // reply's claim is above the screen. Bring it into view first: the card
       // closes on list scroll, and the scroll a click triggers lands after it
       // opens.
+      // (Its glide can outlast a short answer, and would close the card.)
+      await scrollSettled(page);
       const firstClaim = page.locator('.message.assistant .claim').first();
       await firstClaim.evaluate((el) => el.scrollIntoView({ block: 'center' }));
       await nextFrames(page);

@@ -85,9 +85,10 @@ test.describe('Settings', () => {
     await expect(textarea).toHaveValue('Respond in Czech.');
     await textarea.fill('');
     await save.click();
-    await expect(save).toBeDisabled();
-    const saved = await (await page.request.get('/api/users/me/settings')).json();
-    expect(saved.custom_instructions).toBe('');
+    // The button is off while it saves too, so ask until the save is in
+    await expect
+      .poll(async () => (await (await page.request.get('/api/users/me/settings')).json()).custom_instructions)
+      .toBe('');
   });
 
   test('keeps typed instructions when Settings close', async ({ page }) => {

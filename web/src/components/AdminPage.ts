@@ -155,7 +155,7 @@ function sideCalls(list: Spend['side_calls']): HTMLElement[] {
   ];
 }
 
-function spendSections(spend: Spend): HTMLElement[] {
+function spendSections(spend: Spend, asOf: string): HTMLElement[] {
   const people = spend.users.map((u) => [
     u.name,
     { text: u.today.formatted, warn: u.over_threshold },
@@ -165,7 +165,7 @@ function spendSections(spend: Spend): HTMLElement[] {
   ]);
   return [
     moneyLead(
-      `Family spending · ${monthSoFar()}`,
+      `Family spending · ${monthSoFar(new Date(toMillis(asOf)))}`,
       spend.month.formatted,
       `${spend.today.formatted} today, background calls included`
     ),
@@ -380,7 +380,7 @@ function systemFold(system: AdminOverview['system']): HTMLElement {
 /** The body for an overview; `deviceChecks` joins the health folds. */
 export function renderAdminOverview(data: AdminOverview, deviceChecks: HTMLElement | null = null): HTMLElement[] {
   return [
-    ...spendSections(data.spend),
+    ...spendSections(data.spend, data.generated_at),
     providersSection(data.search),
     section('Health', [
       agentsFold(data.agents),
