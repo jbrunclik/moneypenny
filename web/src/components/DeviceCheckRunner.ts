@@ -134,6 +134,8 @@ export function openDeviceCheckRunner(
       const line = createElement('p', { class: 'device-check-instruction' }, [text]);
       prompt.replaceChildren(line);
       prompt.classList.remove('hidden');
+      // The whole card covered most of a phone's list, and took the flicks meant for it
+      root.classList.add('is-gesture');
       live.textContent = text;
       return {
         update(next) {
@@ -141,6 +143,7 @@ export function openDeviceCheckRunner(
         },
         hide() {
           if (!line.isConnected) return;
+          root.classList.remove('is-gesture');
           prompt.classList.add('hidden');
           prompt.replaceChildren();
         },

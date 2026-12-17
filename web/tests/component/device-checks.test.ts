@@ -90,7 +90,10 @@ describe('device check runner card', () => {
     expect(prompt?.querySelector('button')).toBeNull();
     instruction.update('Keep scrolling - 3 s');
     expect(prompt?.textContent).toBe('Keep scrolling - 3 s');
+    // The card gives the screen to the list meanwhile
+    expect(document.querySelector('.device-check-card')?.classList.contains('is-gesture')).toBe(true);
     instruction.hide();
+    expect(document.querySelector('.device-check-card')?.classList.contains('is-gesture')).toBe(false);
     expect(prompt?.classList.contains('hidden')).toBe(true);
   });
 

@@ -19,7 +19,9 @@ FIXTURE_ARTIFACT_TITLE = "Device check card"
 
 # Grows and shrinks only while on screen and for 3 s after it leaves, so it
 # changes height above the viewport while the user scrolls past it - and
-# never while the earlier checks measure the list at its bottom
+# never while the earlier checks measure the list at its bottom. It reports
+# its height itself: browsers pause the layout of a frame nobody sees, so the
+# frame's own ResizeObserver never speaks up off screen (Dec 17 2026)
 FIXTURE_ARTIFACT_HTML = """<div id="card" style="height:120px;border-radius:12px;\
 background:#9db8f5;color:#102a5c;display:flex;align-items:center;justify-content:center;\
 font:15px system-ui;transition:none">This card changes height while you scroll past it</div>
@@ -36,7 +38,9 @@ let tall = false;
 setInterval(() => {
   if (!visible && Date.now() > activeUntil) return;
   tall = !tall;
-  card.style.height = (tall ? 360 : 120) + 'px';
+  const height = tall ? 360 : 120;
+  card.style.height = height + 'px';
+  parent.postMessage({ type: 'mp:height', height: height + 4 }, '*');
 }, 700);
 </script>"""
 

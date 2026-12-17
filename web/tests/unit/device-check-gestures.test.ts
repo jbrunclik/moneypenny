@@ -5,8 +5,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GESTURE_SCENARIOS } from '@/core/device-checks/gesture-scenarios';
 import type { DeviceCheckContext } from '@/core/device-checks/scenarios';
+import { setScrollOwner, type ScrollOwner } from '@/utils/scroll-owner';
 import { _resetScrollWriteStats, writeScrollTop } from '@/utils/scroll-writes';
-import { DEVICE_CHECK_ARTIFACT_SCROLL_MS } from '@/config';
+import { DEVICE_CHECK_ARTIFACT_TIMEOUT_MS } from '@/config';
 
 const [flick, artifact] = GESTURE_SCENARIOS;
 
@@ -52,7 +53,7 @@ describe('gesture steps', () => {
     expect(outcome).toMatchObject({ status: 'error', notes: ['the test card is not in the list'] });
   });
 
-  it('the artifact step asks with a countdown and judges the corrections made meanwhile', async () => {
+  it('the artifact step says what to do and judges the corrections made meanwhile', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance', 'requestAnimationFrame'] });
     const container = document.getElementById('messages')!;
     container.appendChild(document.createElement('div')).className = 'artifact-card';
@@ -65,12 +66,32 @@ describe('gesture steps', () => {
     // A correction during the countdown that the browser ignored (jsdom keeps scrollTop at 0)
     await vi.advanceTimersByTimeAsync(1500);
     writeScrollTop(container, 400, 'artifact-resize');
-    await vi.advanceTimersByTimeAsync(DEVICE_CHECK_ARTIFACT_SCROLL_MS + 10_000);
+    await vi.advanceTimersByTimeAsync(DEVICE_CHECK_ARTIFACT_TIMEOUT_MS + 10_000);
     const outcome = await running;
 
-    expect(ctx.texts[0]).toBe('Scroll slowly up and down past the blue card - 6 s');
+    expect(ctx.texts[0]).toBe('Push the blue card up off the screen and back, until this ends');
     expect(ctx.texts).toContain('(hidden)');
     expect(outcome.status).toBe('failed');
     expect(outcome.measurements).toMatchObject({ verified: 1, dropped: 1 });
+  });
+
+  it('counts the corrections of the engine that runs', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance', 'requestAnimationFrame'] });
+    const container = document.getElementById('messages')!;
+    container.appendChild(document.createElement('div')).className = 'artifact-card';
+    Object.defineProperty(container, 'scrollHeight', { value: 5000 });
+    Object.defineProperty(container, 'clientHeight', { value: 800 });
+    container.scrollTop = 0;
+    setScrollOwner(container, {} as ScrollOwner);
+    const running = artifact!.run(context(container));
+    await vi.advanceTimersByTimeAsync(1500);
+    for (const top of [400, 800, 400]) {
+      writeScrollTop(container, top, 'session');
+      await vi.advanceTimersByTimeAsync(50); // checked on the next frame
+    }
+    // Three are enough: it ends long before its limit
+    await vi.advanceTimersByTimeAsync(5000);
+    const outcome = await running;
+    expect(outcome).toMatchObject({ status: 'passed', measurements: { verified: 3 } });
   });
 });

@@ -7,16 +7,21 @@
 import { useStore } from '../../state/store';
 import type { DeviceCheckMeasurements } from '../../types/api';
 import {
-  DEVICE_CHECK_ARTIFACT_SCROLL_MS,
+  DEVICE_CHECK_ARTIFACT_CORRECTIONS,
+  DEVICE_CHECK_ARTIFACT_TIMEOUT_MS,
   DEVICE_CHECK_FLICK_TIMEOUT_MS,
   LOAD_OLDER_MESSAGES_THRESHOLD_PX,
 } from '../../config';
+import { scrollOwner } from '../../utils/scroll-owner';
 import { scrollWriteStats, type ScrollWriteSource, type ScrollWriteStats } from '../../utils/scroll-writes';
 import { evaluateScrollWrites } from './evaluate';
 import { waitForStable, waitUntil } from './measure';
 import type { DeviceCheckContext, DeviceCheckScenario, ScenarioOutcome } from './scenarios';
 
-const COUNTDOWN_TICK_MS = 1000;
+/** Who corrects the position here: the session engine makes every correction under its own name. */
+function corrector(container: HTMLElement, source: ScrollWriteSource): ScrollWriteSource {
+  return scrollOwner(container) ? 'session' : source;
+}
 
 /** The change in one source's counts between two snapshots. */
 function delta(before: ScrollWriteStats, after: ScrollWriteStats): ScrollWriteStats {
@@ -71,21 +76,20 @@ const olderMessagesFlick: DeviceCheckScenario = {
     // A couple of screens from the top: one hard flick coasts into the load threshold
     ctx.container.scrollTop = LOAD_OLDER_MESSAGES_THRESHOLD_PX + 2 * ctx.container.clientHeight;
     await settle(ctx);
-    const before = scrollWriteStats()['pagination-prepend'];
-    const instruction = ctx.instruct('Flick the list down hard, towards older messages');
-    const loaded = await waitUntil(
-      () => scrollWriteStats()['pagination-prepend'].writes > before.writes,
-      DEVICE_CHECK_FLICK_TIMEOUT_MS,
-      ctx.signal
-    );
+    const source = corrector(ctx.container, 'pagination-prepend');
+    const before = scrollWriteStats()[source];
+    const instruction = ctx.instruct('Flick towards older messages, until they load');
+    const loadedIds = (): number => useStore.getState().getMessages(conversationId).length;
+    const countBefore = loadedIds();
+    const loaded = await waitUntil(() => loadedIds() > countBefore, DEVICE_CHECK_FLICK_TIMEOUT_MS, ctx.signal);
     instruction.update('Hold still…');
     await settle(ctx);
     instruction.hide();
     return judge(
-      'pagination-prepend',
+      source,
       before,
       { older_loaded: loaded },
-      'older messages never loaded - flick harder next time'
+      loaded ? 'older messages loaded, but nothing had to be corrected' : 'the top of the list was not reached in time'
     );
   },
 };
@@ -93,18 +97,6 @@ const olderMessagesFlick: DeviceCheckScenario = {
 /** The fixture's resizing artifact (src/api/helpers/device_checks.py). */
 function artifactCard(container: HTMLElement): HTMLElement | null {
   return container.querySelector<HTMLElement>('.artifact-card');
-}
-
-async function countdown(ctx: DeviceCheckContext, text: string, totalMs: number): Promise<void> {
-  const instruction = ctx.instruct(`${text} - ${Math.ceil(totalMs / COUNTDOWN_TICK_MS)} s`);
-  try {
-    for (let left = totalMs; left > 0; left -= COUNTDOWN_TICK_MS) {
-      instruction.update(`${text} - ${Math.ceil(left / COUNTDOWN_TICK_MS)} s`);
-      await waitUntil(() => false, Math.min(COUNTDOWN_TICK_MS, left), ctx.signal);
-    }
-  } finally {
-    instruction.hide();
-  }
 }
 
 const artifactResizeScroll: DeviceCheckScenario = {
@@ -118,15 +110,17 @@ const artifactResizeScroll: DeviceCheckScenario = {
     const offset = card.getBoundingClientRect().top - ctx.container.getBoundingClientRect().top;
     ctx.container.scrollTop += offset - ctx.container.clientHeight / 3;
     await settle(ctx);
-    const before = scrollWriteStats()['artifact-resize'];
-    await countdown(ctx, 'Scroll slowly up and down past the blue card', DEVICE_CHECK_ARTIFACT_SCROLL_MS);
-    await settle(ctx);
-    return judge(
-      'artifact-resize',
-      before,
-      {},
-      'the card never changed height above the screen - scroll it fully off the top'
+    const source = corrector(ctx.container, 'artifact-resize');
+    const before = scrollWriteStats()[source];
+    const instruction = ctx.instruct('Push the blue card up off the screen and back, until this ends');
+    await waitUntil(
+      () => scrollWriteStats()[source].verified - before.verified >= DEVICE_CHECK_ARTIFACT_CORRECTIONS,
+      DEVICE_CHECK_ARTIFACT_TIMEOUT_MS,
+      ctx.signal
     );
+    instruction.hide();
+    await settle(ctx);
+    return judge(source, before, {}, 'the card never changed height above the screen');
   },
 };
 

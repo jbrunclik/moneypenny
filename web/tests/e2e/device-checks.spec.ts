@@ -4,7 +4,7 @@
  * "skipped - no software keyboard" without asking for a tap; the rest runs
  * for real on the fixture conversation and lands in the admin history.
  */
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { test, expect } from '../global-setup';
 
 async function seedConversation(page: Page): Promise<string> {
@@ -115,6 +115,44 @@ for (const [name, viewport] of [
       await expect
         .poll(async () => ((await (await page.request.get('/api/conversations/archived')).json()) as { conversations: unknown[] }).conversations)
         .toEqual([]);
+    });
+  });
+}
+
+// The gesture steps, for real: a phone by its user agent, the finger a wheel
+for (const engine of ['old', 'session'] as const) {
+  test.describe(`Device check gestures (${engine} engine)`, () => {
+    test.use({
+      viewport: { width: 390, height: 844 },
+      userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148',
+    });
+
+    test('both measure the corrections made while the list moves', async ({ page }) => {
+      test.skip(engine === 'old' && process.env.SCROLL_ENGINE === 'session', 'this run forces the engine on');
+      test.slow(); // the whole suite of checks, two gestures included
+      if (engine === 'session') await page.addInitScript(() => localStorage.setItem('scrollEngine', 'session'));
+      await page.goto('/');
+      await openAdmin(page);
+      await page.click('.device-check-run-btn');
+      const card = page.locator('.device-check-card');
+      const row = (id: string): Locator => card.locator(`[data-check-id="${id}"]`);
+      await card.locator('.device-check-tap').click({ timeout: 30000 });
+
+      await expect(card).toHaveClass(/is-gesture/, { timeout: 30000 });
+      await page.mouse.move(195, 400);
+      await expect(async () => {
+        await page.mouse.wheel(0, -500);
+        await expect(row('older-messages-flick')).not.toHaveAttribute('data-status', 'running', { timeout: 100 });
+      }).toPass({ timeout: 30000 });
+      await expect(row('older-messages-flick')).toHaveAttribute('data-status', 'passed');
+
+      await expect(card).toHaveClass(/is-gesture/, { timeout: 30000 });
+      let direction = 1;
+      await expect(async () => {
+        await page.mouse.wheel(0, 700 * direction);
+        direction = -direction;
+        await expect(row('artifact-resize-scroll')).toHaveAttribute('data-status', 'passed', { timeout: 1200 });
+      }).toPass({ timeout: 40000 });
     });
   });
 }
