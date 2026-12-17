@@ -68,6 +68,9 @@ class Segment:
     end: int
     # Summarization passes this text has been through (1 = straight from messages)
     passes: int
+    # Fingerprint of the messages it covers (conversation_compaction.py); None
+    # for segments stored before Dec 17 2026
+    mark: str | None = None
 
 
 def _words(text: str) -> int:

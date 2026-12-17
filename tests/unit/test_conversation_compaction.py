@@ -121,7 +121,10 @@ def _saved(mock_db: MagicMock) -> dict[str, Any]:
     _user, namespace, key, value = mock_db.kv_set.call_args.args
     assert namespace == cc.KV_NAMESPACE
     assert key == "c1"
-    return json.loads(value)
+    state: dict[str, Any] = json.loads(value)
+    for segment in state["segments"]:
+        segment.pop("mark", None)  # TestEditedHistory's
+    return state
 
 
 class TestGating:
@@ -307,16 +310,69 @@ class TestSegmentedSummary:
         assert fake_extend.calls == [([], 0, 16)]
         assert result is history
 
-    def test_coverage_clamped_when_history_shrinks(
+    def test_coverage_clamped_when_the_tail_grows(
         self, compaction_config: None, mock_db: MagicMock, fake_extend: FakeExtend
     ) -> None:
-        mock_db.kv_get.return_value = _state(("OLD", 999, 1))
-        history = _history(20)  # older=16
-        result = build_compacted_history("u1", "c1", history)
+        mock_db.kv_get.return_value = _state(("OLD", 18, 1))
+        result = build_compacted_history("u1", "c1", _history(20))  # older=16
 
         assert fake_extend.calls == []
         assert result[0]["content"] == _summary_content("OLD")
         assert len(result) == 1 + 0 + 4
+
+
+class TestEditedHistory:
+    """A summary of messages the user edited or deleted must not live on."""
+
+    @pytest.fixture
+    def store(self, mock_db: MagicMock) -> dict[str, str]:
+        saved: dict[str, str] = {}
+        mock_db.kv_get.side_effect = lambda _u, _n, key: saved.get(key)
+        mock_db.kv_set.side_effect = lambda _u, _n, key, value: saved.update({key: value})
+        return saved
+
+    def _summarized(self, n: int) -> list[dict[str, Any]]:
+        history = [{**m, "id": f"m{i}"} for i, m in enumerate(_history(n))]
+        build_compacted_history("u1", "c1", history)
+        return history
+
+    def test_an_unchanged_chat_keeps_its_summary(
+        self, compaction_config: None, store: dict[str, str], fake_extend: FakeExtend
+    ) -> None:
+        history = self._summarized(20)
+        result = build_compacted_history("u1", "c1", history)
+        assert result[0]["content"] == _summary_content("NEW")
+
+    def test_a_rewritten_tail_drops_only_what_covered_it(
+        self, compaction_config: None, store: dict[str, str], fake_extend: FakeExtend
+    ) -> None:
+        self._summarized(12)  # one segment: 0-8
+        history = self._summarized(20)  # and 8-16
+        edited = [*history[:10], *({**m, "id": f"n{i}"} for i, m in enumerate(_history(10)))]
+
+        result = build_compacted_history("u1", "c1", edited)
+
+        assert [(s[0].end, *rest) for s, *rest in fake_extend.calls[2:]] == [(8, 8, 16)]
+        assert result[0]["content"] == _summary_content("NEW")
+        assert result[1:] == edited[8:]
+
+    def test_a_message_deleted_or_edited_inside_it_drops_it(
+        self, compaction_config: None, store: dict[str, str], fake_extend: FakeExtend
+    ) -> None:
+        history = self._summarized(20)
+        shorter = [*history[:3], *history[4:]]
+        assert build_compacted_history("u1", "c1", shorter) == shorter
+
+        history = self._summarized(20)
+        reworded = [*history[:15], {**history[15], "content": "reworded"}, *history[16:]]
+        assert build_compacted_history("u1", "c1", reworded) == reworded
+
+    def test_the_status_shows_no_summary_the_next_turn_will_not_send(
+        self, compaction_config: None, store: dict[str, str], fake_extend: FakeExtend
+    ) -> None:
+        history = self._summarized(20)
+        assert get_compaction_status("u1", "c1", history) is not None
+        assert get_compaction_status("u1", "c1", [*history[:3], *history[4:]]) is None
 
 
 class TestSummarizerInput:
@@ -485,7 +541,7 @@ class TestCompactionStatus:
     def test_coverage_clamped_to_older_portion(
         self, compaction_config: None, mock_db: MagicMock
     ) -> None:
-        mock_db.kv_get.return_value = _state(("S", 999, 1))
+        mock_db.kv_get.return_value = _state(("S", 18, 1))
         status = get_compaction_status("u1", "c1", _history(20))
         assert status is not None
         assert status.summarized_count == 16  # 20 - keep_recent(4)

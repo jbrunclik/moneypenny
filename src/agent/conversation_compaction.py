@@ -15,9 +15,11 @@ recomputed only every few turns instead of on every request.
 
 from __future__ import annotations
 
+import hashlib
+import itertools
 import json
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from typing import Any
@@ -135,7 +137,8 @@ def _parse_state(data: dict[str, Any]) -> _State:
     retry_after = data.get("retry_after")
     if "segments" in data:
         segments = tuple(
-            Segment(str(s["text"]), int(s["end"]), int(s["passes"])) for s in data["segments"]
+            Segment(str(s["text"]), int(s["end"]), int(s["passes"]), s.get("mark"))
+            for s in data["segments"]
         )
         # A legacy state whose rebuild failed is re-saved in segment form but
         # keeps its marker, so the rebuild is retried once backoff clears
@@ -165,6 +168,26 @@ def _parse_state(data: dict[str, Any]) -> _State:
     )
 
 
+def _mark(history: Sequence[Mapping[str, object]], end: int) -> str:
+    """Fingerprint of the first ``end`` messages: which they are, and the text
+    of the last (an edit in place removes everything after it). Not every
+    text: a message the provider's filter blocked reads differently per caller."""
+    ids = [m.get("id") for m in history[:end]]
+    return hashlib.sha256(json.dumps([ids, history[end - 1]["content"]]).encode()).hexdigest()[:16]
+
+
+def _current_state(state: _State, history: Sequence[Mapping[str, object]]) -> _State:
+    """``state`` without the segments whose messages were edited or deleted
+    since: what the user took back must not reach the model as a summary."""
+    kept = tuple(
+        itertools.takewhile(
+            lambda s: s.end <= len(history) and s.mark in (None, _mark(history, s.end)),
+            state.segments,
+        )
+    )
+    return state if len(kept) == len(state.segments) else replace(state, segments=kept)
+
+
 def _load_state(user_id: str, conversation_id: str) -> _State:
     """Load the persisted summary state (empty when absent or malformed)."""
     raw = db.kv_get(user_id, KV_NAMESPACE, conversation_id)
@@ -183,7 +206,15 @@ def _load_state(user_id: str, conversation_id: str) -> _State:
 def _save_state(user_id: str, conversation_id: str, state: _State) -> None:
     """Persist the segments (plus failure backoff, when set)."""
     data: dict[str, Any] = {
-        "segments": [{"text": s.text, "end": s.end, "passes": s.passes} for s in state.segments],
+        "segments": [
+            {
+                "text": s.text,
+                "end": s.end,
+                "passes": s.passes,
+                **({"mark": s.mark} if s.mark else {}),
+            }
+            for s in state.segments
+        ],
         "covered_count": state.covered_count,
     }
     if state.legacy:
@@ -259,6 +290,7 @@ def _schedule_summary_refresh(
     The current turn proceeds with whatever summary state exists; the fresh
     summary lands in kv_store for subsequent turns.
     """
+    covered = [{"id": m.get("id"), "content": m["content"]} for m in older]
     # Project eagerly: the worker must not share the caller's history dicts.
     # A turn's tool results live only in metadata (tool_outputs) - fold them
     # into the text so the summary can keep them once the turn is summarized.
@@ -273,7 +305,10 @@ def _schedule_summary_refresh(
         try:
             segments = _refresh_segments(prior, projected)
             if segments:
-                _save_state(user_id, conversation_id, _State(tuple(segments)))
+                marked = tuple(
+                    s if s.mark else replace(s, mark=_mark(covered, s.end)) for s in segments
+                )
+                _save_state(user_id, conversation_id, _State(marked))
                 logger.info(
                     "Compaction summary refreshed in background",
                     extra={
@@ -319,10 +354,12 @@ def summarized_message_ids(user_id: str, conversation_id: str) -> set[str]:
     They are no longer verbatim in the prompt, so conversation search must be
     able to reach them (the rest of the conversation is already in context).
     """
-    covered_count = _load_state(user_id, conversation_id).covered_count
-    if covered_count <= 0:
+    state = _load_state(user_id, conversation_id)
+    if not state.segments:
         return set()
-    return {m.id for m in db.get_messages(conversation_id)[:covered_count]}
+    messages = db.get_messages(conversation_id)
+    state = _current_state(state, [{"id": m.id, "content": m.content} for m in messages])
+    return {m.id for m in messages[: state.covered_count]}
 
 
 def _keep_recent_count(history: list[dict[str, Any]]) -> int | None:
@@ -373,7 +410,7 @@ def get_compaction_status(
     keep_recent = _keep_recent_count(history)
     if keep_recent is None:
         return None
-    state = _load_state(user_id, conversation_id)
+    state = _current_state(_load_state(user_id, conversation_id), history)
     covered_count = max(0, min(state.covered_count, len(history) - keep_recent))
     if not state.summary or covered_count == 0:
         return None
@@ -418,9 +455,15 @@ def build_compacted_history(
     older = history[:-keep_recent]
     recent = history[-keep_recent:]
 
-    state = _load_state(user_id, conversation_id)
+    stored = _load_state(user_id, conversation_id)
+    state = _current_state(stored, history)
+    if dropped := len(stored.segments) - len(state.segments):
+        logger.info(
+            "Compaction summary of edited messages dropped",
+            extra={"conversation_id": conversation_id, "segments": dropped},
+        )
     prior_summary = state.summary
-    # Clamp coverage in case history shrank (e.g. messages deleted from the UI)
+    # Clamp coverage in case the verbatim tail grew over it
     covered_count = max(0, min(state.covered_count, len(older)))
     uncovered = older[covered_count:]
 

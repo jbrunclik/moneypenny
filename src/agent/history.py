@@ -360,6 +360,8 @@ def enrich_history(messages: list[Message]) -> list[dict[str, Any]]:
 
         enriched.append(
             {
+                # Never sent: it tells the compaction which messages a summary covers
+                "id": msg.id,
                 "role": msg.role.value,
                 "content": msg.content,
                 "metadata": metadata,
