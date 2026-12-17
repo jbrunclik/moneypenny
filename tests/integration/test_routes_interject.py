@@ -572,7 +572,7 @@ class TestUnansweredSteeringIsFlagged:
             deadline = time.monotonic() + 5
             while len(test_database.get_messages(test_conversation.id)) < 2:
                 assert time.monotonic() < deadline, "no placeholder"
-                time.sleep(0.01)
+                time.sleep(0.01)  # polls for the row the request thread writes
             client.post(
                 f"/api/conversations/{test_conversation.id}/chat/interject",
                 json={"message": "and the 2025 ones"},
