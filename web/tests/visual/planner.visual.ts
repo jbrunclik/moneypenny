@@ -1278,3 +1278,57 @@ test.describe('Visual: Time Indicator & Past Events', () => {
     await expect(page.locator('.dashboard-day').first()).toHaveScreenshot('time-indicator-past-events.png');
   });
 });
+
+test.describe('Visual: Planner - time for tasks and shared events', () => {
+  const family = {
+    is_all_day: false,
+    calendar_id: 'family',
+    calendar_summary: 'Family',
+    members: [
+      { id: 'u1', name: 'Eva' },
+      { id: 'u2', name: 'Petr' },
+    ],
+  };
+
+  test.beforeEach(async ({ page }) => {
+    await page.request.post('/test/set-planner-integrations', { data: { todoist: true, calendar: true } });
+    await page.request.post('/test/set-planner-dashboard', {
+      data: {
+        dashboard: {
+          days: [
+            {
+              date: '2024-12-25',
+              day_name: 'Today',
+              events: [
+                { ...family, id: 'e1', summary: 'Swimming', start: '2024-12-25T17:00:00', end: '2024-12-25T18:00:00', owner_ids: ['u1'] },
+                { ...family, id: 'e2', summary: 'Parents evening', start: '2024-12-25T18:30:00', end: '2024-12-25T19:30:00', owner_ids: ['u2'], takes_my_time: false },
+                { id: 'e3', summary: 'Finish the newsletter', start: '2024-12-25T20:00:00', end: '2024-12-25T21:00:00', is_all_day: false, calendar_id: 'primary', task_id: 't1' },
+              ],
+              tasks: [
+                { id: 't1', content: 'Finish the newsletter', priority: 4, due_date: '2024-12-25T22:00:00' },
+                { id: 't2', content: 'Pay the school trip', priority: 1, due_date: '2024-12-25', project_name: 'Family' },
+              ],
+            },
+          ],
+          overdue_tasks: [],
+          todoist_connected: true,
+          calendar_connected: true,
+          server_time: '2024-12-25T16:00:00',
+        },
+      },
+    });
+  });
+
+  for (const [name, size] of Object.entries({ desktop: { width: 1280, height: 800 }, mobile: { width: 390, height: 844 } })) {
+    test(`reserved time and owners, ${name}`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await page.goto('/#/planner');
+      await page.waitForSelector('#planner-dashboard .planner-item-owner');
+      await pageSettled(page);
+      await expect(page.locator('#planner-dashboard')).toHaveScreenshot(`planning-${name}.png`);
+      await page.locator('.planner-item-owner').last().click();
+      await pageSettled(page);
+      await expect(page.locator('.action-sheet')).toHaveScreenshot(`event-owner-${name}.png`);
+    });
+  }
+});
