@@ -3,7 +3,7 @@
  * brought into sight, and a message has an address.
  */
 import { test, expect } from '../global-setup';
-import { appReady, scrollSettled } from './waits';
+import { appReady, pageSettled, scrollSettled } from './waits';
 
 const PASTED = Array.from({ length: 20 }, (_, i) => `Pasted line ${i + 1}`).join('\n');
 const REPLY = [
@@ -41,6 +41,7 @@ for (const [name, viewport] of [
       await page.goto('/');
       await appReady(page);
       if (name === 'phone') await page.click('#menu-btn');
+      await pageSettled(page); // a tap while the sidebar slides in lands beside the row
       await page.locator('.conversation-item-wrapper', { hasText: 'Trip' }).click();
       await page.locator('.message.user', { hasText: 'Pasted line 1' }).scrollIntoViewIfNeeded();
       await scrollSettled(page);
@@ -109,6 +110,7 @@ test.describe('A wide table on a phone', () => {
     await page.goto('/');
     await appReady(page);
     await page.click('#menu-btn');
+    await pageSettled(page);
     await page.locator('.conversation-item-wrapper', { hasText: 'Trip' }).click();
     const button = page.locator('.table-column-btn');
     const evening = page.getByRole('columnheader', { name: 'Evening dinner' });
