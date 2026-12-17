@@ -207,9 +207,8 @@ test.describe('Sync - Conversation Deletion Detection', () => {
     // Conversation should be removed from sidebar
     await expect(page.locator('.conversation-item-wrapper')).toHaveCount(0);
 
-    // Main area should show welcome state (no current conversation)
-    const welcomeMessage = page.locator('.welcome-message');
-    await expect(welcomeMessage).toBeVisible();
+    // The reload asked for this chat: the page says it is gone
+    await expect(page.locator('#messages')).toContainText('This chat isn’t here');
   });
 
   test('shows warning toast when current conversation is deleted externally during live sync', async ({
