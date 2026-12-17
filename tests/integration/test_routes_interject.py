@@ -568,6 +568,11 @@ class TestUnansweredSteeringIsFlagged:
         test_conversation: Conversation,
     ) -> None:
         def mock_stream_events(*args: Any, **kwargs: Any) -> Any:
+            # Nobody steers before the turn's empty reply is there to steer
+            deadline = time.monotonic() + 5
+            while len(test_database.get_messages(test_conversation.id)) < 2:
+                assert time.monotonic() < deadline, "no placeholder"
+                time.sleep(0.01)
             client.post(
                 f"/api/conversations/{test_conversation.id}/chat/interject",
                 json={"message": "and the 2025 ones"},
