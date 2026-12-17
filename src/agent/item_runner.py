@@ -23,9 +23,9 @@ from __future__ import annotations
 import re
 import uuid
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from datetime import datetime
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, TypedDict
 from zoneinfo import ZoneInfo
 
 from src.agent.agent import ChatAgent
@@ -57,6 +57,11 @@ from src.db.models import db
 from src.enums import MessageRole
 from src.services.costs import calculate_and_save_message_cost
 from src.services.push import notification_lines, send_push_to_user
+from src.utils.files import UploadedFile
+from src.utils.images import (
+    extract_code_output_files_from_tool_results,
+    extract_generated_images_from_tool_results,
+)
 from src.utils.logging import get_logger
 from src.utils.model_access import turn_slot
 from src.utils.model_roles import Slot
@@ -111,6 +116,17 @@ class RunOutcome:
     # The model that wrote the report when the run's own was down (the chat
     # path stores the same on messages.model_fallback)
     model_fallback: str | None = None
+    # Files and images the run made, attached to the delivered turn
+    files: list[UploadedFile] = field(default_factory=list)
+
+
+class _RunExtras(TypedDict):
+    """What a run leaves besides its text (RunOutcome's fields)."""
+
+    record_cost: Callable[[str], None]
+    tool_outputs: list[dict[str, str]] | None
+    model_fallback: str | None
+    files: list[UploadedFile]
 
 
 def parse_reply(raw: str) -> RunOutcome:
@@ -197,7 +213,7 @@ def _chat(
     item: ScheduledItem,
     request_id: str,
     run: tuple[RunTrigger, str | None],
-) -> tuple[str, Callable[[str], None], list[dict[str, str]] | None, str | None]:
+) -> tuple[str, _RunExtras]:
     trigger, message = run
     tools = _tools(item)
     chat_agent = ChatAgent(
@@ -266,7 +282,15 @@ def _chat(
             job_id=item.id,
         )
 
-    return raw, record_cost, tool_outputs, usage.get("model_fallback")
+    return raw, {
+        "record_cost": record_cost,
+        "tool_outputs": tool_outputs,
+        "model_fallback": usage.get("model_fallback"),
+        "files": [
+            *extract_generated_images_from_tool_results(tool_results),
+            *extract_code_output_files_from_tool_results(tool_results),
+        ],
+    }
 
 
 def run_model_item(
@@ -292,9 +316,7 @@ def run_model_item(
     )
     set_job_context(context)
     try:
-        raw, record_cost, tool_outputs, fallback = _chat(
-            setup, user, item, request_id, (trigger, message)
-        )
+        raw, extras = _chat(setup, user, item, request_id, (trigger, message))
     except ApprovalRequestedException as e:
         if execution_id is None:  # a light item has no request_approval tool
             return RunOutcome("failed", "", error=str(e))
@@ -315,12 +337,9 @@ def run_model_item(
         clear_job_context()
     if execution_id is not None:
         db.update_execution(execution_id, status="completed")
-    outcome = parse_reply(raw)
-    outcome.record_cost = record_cost
-    outcome.tool_outputs = tool_outputs
-    outcome.model_fallback = fallback
+    outcome = replace(parse_reply(raw), **extras)
     if outcome.status == "silent":
-        record_cost(f"silent:{uuid.uuid4()}")
+        extras["record_cost"](f"silent:{uuid.uuid4()}")
     return outcome
 
 
@@ -364,6 +383,7 @@ def deliver(
         item.conversation_id,
         MessageRole.ASSISTANT,
         text,
+        files=(outcome.files or None) if outcome is not None else None,
         delivery={"kind": item.kind, "label": label},
         tool_outputs=outcome.tool_outputs if outcome is not None else None,
         model_fallback=outcome.model_fallback if outcome is not None else None,

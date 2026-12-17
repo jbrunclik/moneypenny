@@ -752,3 +752,29 @@ def test_other_standing_jobs_fetch_nothing_up_front(
 
     prefetch.assert_not_called()
     assert fake_llm.instances[-1].chat_kwargs.get("prefetched") is None
+
+
+def test_a_file_a_job_makes_arrives_with_its_report(
+    db: Database,
+    test_user: User,
+    test_conversation: Conversation,
+    fake_llm: type[FakeChatAgent],
+    push: MagicMock,
+) -> None:
+    """The runner read the file for pricing and dropped it; the report still
+    said it was attached."""
+    fake_llm.response = "Your plan is attached."
+    made = json.dumps(
+        {"_full_result": {"files": [{"name": "plan.csv", "mime_type": "text/csv", "data": "YSxi"}]}}
+    )
+    job = _job(test_user, test_conversation)
+    with patch(
+        "src.agent.item_runner.get_full_tool_results",
+        return_value=[{"type": "tool", "content": made}],
+    ):
+        outcome = run_model_item(job, test_user)
+    message = deliver(job, outcome.text, "Recurring · Mon 07:15", outcome=outcome)
+
+    saved = db.get_message_by_id(message.id)
+    assert saved is not None
+    assert [f["name"] for f in saved.files] == ["plan.csv"]

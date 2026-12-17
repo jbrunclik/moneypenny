@@ -60,7 +60,8 @@ message, each belonging to the chat that set it
   that looks like injected instructions is not replayed. The run prompt
   (`prompt_texts/scheduled_items.py`) gets what to check, the end condition and the
   previous report; it replies `[SILENT]` (nothing posted or pushed), a report, or for a
-  watcher `[DONE]` + report. Cost is recorded against the item's chat - on the delivered
+  watcher `[DONE]` + report. Files and images a run makes are attached to
+  the delivered turn (until Dec 17 2026 they were dropped); a silent run's are not kept. Cost is recorded against the item's chat - on the delivered
   turn, or for a silent run under a `silent:` message id.
 - **Delivery:** a result is an ordinary assistant message in the item's chat with a
   `delivery` label (`{"kind", "label"}`, e.g. "Check-in · Fri 18:00", "Watcher · found"),
