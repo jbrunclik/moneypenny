@@ -127,6 +127,36 @@ describe('following', () => {
     expect(session.isFollowing()).toBe(false);
   });
 
+  it('a scroll the browser reports late is not undone at rest', () => {
+    session.follow(false);
+    session.takeOver();
+    top = 300; // a busy page: no scroll event before the list counts as still
+    rest();
+    expect(position()).toBe(300);
+    session.onScroll();
+    rest();
+    expect(position()).toBe(300);
+    expect(session.isFollowing()).toBe(false);
+  });
+
+  it('a scroll up in the same frame as the reply grows is the user', () => {
+    session.follow(false);
+    heights.set(list.lastElementChild as Element, 900);
+    top = 300;
+    session.onScroll();
+    rest();
+    expect(position()).toBe(300);
+    expect(session.isFollowing()).toBe(false);
+  });
+
+  it('the browser moving a list that got shorter is not', () => {
+    session.follow(false);
+    heights.set(list.lastElementChild as Element, 100);
+    position();
+    session.onScroll();
+    expect(session.isFollowing()).toBe(true);
+  });
+
   it('a scroll nobody announced (the clock tapped, a screen reader) is the user', () => {
     session.follow(false);
     top = 0;
@@ -260,6 +290,18 @@ describe('reading', () => {
     userScroll(position() - 50);
     rest();
     expect(onScreen(seen)).toBe(before + 50);
+  });
+
+  it('a scroll and an older page in the same frame both count', () => {
+    session.goTo(1500, 'start', false);
+    session.reconcile();
+    const read = list.children[4] as HTMLElement;
+    const before = onScreen(read);
+    list.prepend(message(700));
+    top += 60;
+    session.onScroll();
+    rest();
+    expect(onScreen(read)).toBe(before - 60);
   });
 
   it('the older-page loader coming and going at the very top moves nothing', () => {

@@ -1359,7 +1359,8 @@ test.describe('Send-to-top - the user takes over the glide', () => {
     await page.waitForTimeout(700); // the rest of the glide's span: proves it stopped
 
     const after = await page.evaluate(() => document.getElementById('messages')!.scrollTop);
-    expect(Math.abs(after - held)).toBeLessThan(2);
+    // Caught within 3px of its end (TURN_HOLD_PX), the list settles on the turn
+    expect(Math.abs(after - held)).toBeLessThanOrEqual(3);
     await clearMockResponse(page);
     await resetStreamDelay(page);
   });

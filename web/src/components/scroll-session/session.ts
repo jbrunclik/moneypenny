@@ -152,8 +152,7 @@ export class ScrollSession implements ScrollOwner {
   onScroll(): void {
     if (this.glide.isRunning()) return;
     const top = this.list.scrollTop;
-    if (this.isGeometryNew() && !this.gesture) {
-      // The browser moved the list to fit its new size: not the user
+    if (!this.gesture && this.isBrowserMove()) {
       this.reconcile();
       return;
     }
@@ -162,12 +161,19 @@ export class ScrollSession implements ScrollOwner {
     // tapped on an iPhone, a screen reader
     this.gesture ??= { from: this.seen.top, mode: this.mode };
     if (this.mode !== 'READ') this.setMode('READ');
+    // What also moved above the reader in this frame (an older page) comes on top
+    else if (this.isGeometryNew()) this.keepMark();
     this.remember();
     this.restSoon();
   }
 
   /** The list stands still after the user's scroll: did they come back to the end? */
   private rest(): void {
+    // A busy page reports the scroll after this timer: the old place is not the one to keep
+    if (Math.abs(this.list.scrollTop - this.seen.top) >= SAME_PLACE_PX) {
+      this.onScroll();
+      return;
+    }
     const gesture = this.gesture;
     this.gesture = null;
     if (!gesture || !this.isChatShown() || this.glide.isRunning()) return;
@@ -223,6 +229,15 @@ export class ScrollSession implements ScrollOwner {
   private see(): void {
     const { scrollHeight, clientHeight, scrollTop } = this.list;
     this.seen = { scrollHeight, clientHeight, top: scrollTop };
+  }
+
+  /** Is the list where it was, or at the end of a size it no longer fits? Only that is the browser's doing. */
+  private isBrowserMove(): boolean {
+    if (!this.isGeometryNew()) return false;
+    const { scrollTop, scrollHeight, clientHeight } = this.list;
+    const end = scrollHeight - clientHeight;
+    const isClamped = this.seen.top > end && scrollTop >= end - SAME_PLACE_PX;
+    return isClamped || Math.abs(scrollTop - this.seen.top) < SAME_PLACE_PX;
   }
 
   private isGeometryNew(): boolean {
