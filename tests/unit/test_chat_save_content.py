@@ -7,6 +7,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from src.agent.cancellation import STOPPED_EMPTY_TEXT
+from src.agent.tool_results import get_full_tool_results, store_tool_result
 from src.api.helpers.chat_save import save_message_to_db
 from src.config import Config
 
@@ -88,3 +89,39 @@ def test_a_fallback_reply_logs_the_model_that_answered(caplog: pytest.LogCapture
         )
     line = _turn_line(caplog)
     assert (line.model, line.provider) == (fast, "gemini")
+
+
+def test_a_saved_reply_survives_a_failing_follow_up_step() -> None:
+    """The save reported a failure when only the bookkeeping after it broke, and
+    a batch turn then deleted the reply it had just stored."""
+    module = "src.api.helpers.chat_save"
+    with (
+        patch(f"{module}.db") as mock_db,
+        patch(f"{module}._extract_stream_metadata", return_value=([], [], "en")),
+        patch(f"{module}._collect_generated_files", return_value=([], [])),
+        patch(f"{module}._research_for_turn", return_value=None),
+        patch(f"{module}.extract_artifact_refs", return_value=[]),
+        patch(f"{module}.build_tool_outputs", return_value=None),
+        patch(f"{module}.calculate_and_save_message_cost", side_effect=RuntimeError("locked")),
+        patch(f"{module}.resolve_title_update", return_value="A title"),
+        patch(f"{module}.record_turn_facts") as facts,
+    ):
+        mock_db.add_message.return_value = MagicMock(id="m1")
+        mock_db.link_proposals.side_effect = RuntimeError("locked")
+        saved = save_message_to_db("hello", [], [], {}, "c1", "u1", "model", "hi", "r1", True)
+
+    assert saved is not None and saved.message_id == "m1"
+    assert saved.generated_title == "A title"
+    facts.assert_called_once()
+
+
+def test_a_failed_save_keeps_the_tool_results_for_the_retry() -> None:
+    """The cleanup thread saves again; the first try had taken the files."""
+    store_tool_result("r-retry", "an image")
+    with patch("src.api.helpers.chat_save.db") as mock_db:
+        mock_db.add_message.side_effect = RuntimeError("locked")
+        assert (
+            save_message_to_db("hello", [], [], {}, "c1", "u1", "model", "hi", "r-retry", True)
+            is None
+        )
+    assert [r["content"] for r in get_full_tool_results("r-retry")] == ["an image"]

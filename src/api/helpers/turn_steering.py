@@ -81,7 +81,7 @@ def discard_unused_placeholder(message_id: str | None) -> None:
     if message_id is None:
         return
     try:
-        db.delete_message_by_id(message_id)
+        db.delete_empty_message(message_id)
     except Exception:
         logger.warning(
             "Failed to delete unused placeholder message",

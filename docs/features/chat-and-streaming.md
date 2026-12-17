@@ -73,6 +73,12 @@ reply that history already shows it: `renderBatchReply`
 (Dec 2026: it was appended twice with the same `data-message-id`; the store's
 `appendMessage` already replaced by id). Test: `batch-reply-already-shown.test.ts`.
 
+Once the reply is stored, nothing that follows can undo it: cost, title, cards, facts
+and the memory review each run in `_follow_up()`, which logs a failure ("Reply saved,
+but a follow-up step failed") and goes on, and `delete_empty_message()` only deletes a
+placeholder that is still empty. A save that fails before that returns None: no "your
+answer is ready" push, and the tool results go back for the cleanup thread's retry.
+
 **Streaming** (`chat_stream`): `create_stream_generator(user, turn, ctx)` returns the SSE
 generator. The work is split three ways:
 

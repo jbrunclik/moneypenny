@@ -241,7 +241,7 @@ def test_generator_error_does_not_delete_saved_message(monkeypatch) -> None:
     monkeypatch.setattr("src.api.helpers.stream_consumer.db", fake_db)
 
     list(handle_generator_error(ctx, RuntimeError("boom")))
-    fake_db.delete_message_by_id.assert_not_called()
+    fake_db.delete_empty_message.assert_not_called()
 
 
 def test_consumer_normal_completion_no_timeout() -> None:

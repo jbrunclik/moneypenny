@@ -212,3 +212,28 @@ class TestCleanupSavePassesStopReason:
         with patch.object(chat_streaming, "save_message_to_db") as save:
             save_callable()
         assert save.call_args.kwargs["stop_reason"] == "user"
+
+    def test_a_failed_save_says_nothing_is_ready(self) -> None:
+        """It pushed "your answer is ready" for a reply that was not stored."""
+        import threading
+        from unittest.mock import MagicMock, patch
+
+        from src.api.helpers.stream_producer import cleanup_and_save
+
+        done = threading.Event()
+        done.set()
+        stream_thread = MagicMock(spec=threading.Thread)
+        stream_thread.is_alive.return_value = False
+        final_results = {"ready": True, "saved": False, "clean_content": "x", "usage_info": {}}
+        with patch("src.api.helpers.stream_producer.notify_response_ready") as notify:
+            cleanup_and_save(
+                stream_thread=stream_thread,
+                final_results=final_results,
+                save_lock=threading.Lock(),
+                generator_done_event=done,
+                conv_id="c1",
+                user_id="u1",
+                save_func=MagicMock(return_value=None),
+            )
+        notify.assert_not_called()
+        assert final_results["saved"] is False

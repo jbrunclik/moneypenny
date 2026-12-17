@@ -242,7 +242,7 @@ def handle_generator_error(context: StreamContext, error: Exception) -> Generato
     ):
         record_lost_actions(context.user_id, context.conv_id, context.expected_assistant_msg_id)
         try:
-            db.delete_message_by_id(context.expected_assistant_msg_id)
+            db.delete_empty_message(context.expected_assistant_msg_id)
         except Exception:  # cleanup must not mask the original error
             logger.warning(
                 "Failed to clean up placeholder message after error",

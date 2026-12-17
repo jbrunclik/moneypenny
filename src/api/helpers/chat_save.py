@@ -11,7 +11,7 @@ the fact.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from typing import Any, TypedDict
 
 from src.agent.artifact_refs import extract_artifact_refs
@@ -24,7 +24,11 @@ from src.agent.content import (
 from src.agent.deep_research.offer import extract_offer, file_offer_card
 from src.agent.grounding_check import GroundingResult
 from src.agent.tool_outputs import build_tool_outputs
-from src.agent.tool_results import get_full_tool_results, set_current_request_id
+from src.agent.tool_results import (
+    get_full_tool_results,
+    set_current_request_id,
+    store_tool_result,
+)
 from src.agent.tools import (
     set_conversation_context,
     set_current_message_files,
@@ -299,6 +303,47 @@ def _price_reply(
         )
 
 
+def _follow_up[T](message_id: str, step: str, run: Callable[[], T]) -> T | None:
+    """Run one thing that follows a stored reply; a failure is logged, no more.
+
+    It used to fail the save, and a batch turn then deleted the stored reply as
+    an unused placeholder (Astra's review, Dec 17 2026).
+    """
+    try:
+        return run()
+    except Exception:
+        logger.exception(
+            "Reply saved, but a follow-up step failed",
+            extra={"message_id": message_id, "step": step},
+        )
+        return None
+
+
+def _log_saved(
+    message_id: str,
+    conv_id: str,
+    user_id: str,
+    usage: Mapping[str, object],
+    answering_model: str,
+    turn: Mapping[str, object],
+) -> None:
+    logger.info(
+        "Chat turn completed and saved",
+        extra={
+            "user_id": user_id,
+            "conversation_id": conv_id,
+            "message_id": message_id,
+            **turn,
+            # The freshness gate's level (low/medium/high; absent = the
+            # model's own): joins the turn's message_costs row for review
+            "thinking": usage.get("thinking"),
+            # Per-provider review (docs/regular-review.md)
+            "model": answering_model,
+            "provider": provider_or_none(answering_model),
+        },
+    )
+
+
 def save_message_to_db(
     content: str,
     result_messages: list[Any],
@@ -342,6 +387,7 @@ def save_message_to_db(
     # priced - an unknown name, so as Hydrogen
     if model in SLOTS:
         model = resolve(model)
+    taken: list[str] = []
     try:
         sources, generated_images_meta, language = _extract_stream_metadata(
             content, result_messages, tools, user_id, conv_id
@@ -349,6 +395,7 @@ def save_message_to_db(
         all_generated_files, full_tool_results = _collect_generated_files(
             stream_request_id, user_id, conv_id
         )
+        taken = [str(result["content"]) for result in full_tool_results]
         content = _visible_content(content, all_generated_files, stop_reason)
         research = _research_for_turn(
             conv_id, user_id, result_messages, usage, message_text, stream_request_id
@@ -373,51 +420,41 @@ def save_message_to_db(
             artifacts,
             usage.get("model_fallback"),
         )
-        # The versions follow this reply (cleanup on delete/regenerate)
-        db.link_artifact_versions(assistant_msg.id, [(a["id"], a["version"]) for a in artifacts])
-        # The cards this turn filed show under this reply
-        db.link_proposals(stream_request_id, assistant_msg.id)
-
-        _price_reply(
-            assistant_msg.id,
+        # Stored: whatever fails from here on is logged and the rest still runs
+        reply_id = assistant_msg.id
+        refs = [(a["id"], a["version"]) for a in artifacts]
+        priced = (model, usage, full_tool_results, content, mode, research)
+        steps: dict[str, Callable[[], object]] = {
+            # The versions follow this reply (cleanup on delete/regenerate)
+            "versions": lambda: db.link_artifact_versions(reply_id, refs),
+            # The cards this turn filed show under this reply
+            "cards": lambda: db.link_proposals(stream_request_id, reply_id),
+            "cost": lambda: _price_reply(reply_id, conv_id, user_id, *priced),
+            "facts": lambda: record_turn_facts(conv_id, user_id, reply_id, result_messages),
+            "memory_review": lambda: note_memory_review_turn(
+                conv_id, user_id, reply_id, result_messages
+            ),
+            "shared_project": lambda: note_shared_project_writes(conv_id, user_id, reply_id),
+        }
+        for step, run in steps.items():
+            _follow_up(reply_id, step, run)
+        generated_title = _follow_up(
+            reply_id,
+            "title",
+            lambda: resolve_title_update(conv_id, user_id, message_text, content, result_messages),
+        )
+        _log_saved(
+            reply_id,
             conv_id,
             user_id,
-            model,
             usage,
-            full_tool_results,
-            content,
-            mode,
-            research,
-        )
-
-        generated_title = resolve_title_update(
-            conv_id, user_id, message_text, content, result_messages
-        )
-        record_turn_facts(conv_id, user_id, assistant_msg.id, result_messages)
-        note_memory_review_turn(conv_id, user_id, assistant_msg.id, result_messages)
-        note_shared_project_writes(conv_id, user_id, assistant_msg.id)
-
-        logger.info(
-            "Chat turn completed and saved",
-            extra={
-                "mode": mode,
-                "user_id": user_id,
-                "conversation_id": conv_id,
-                "message_id": assistant_msg.id,
-                "response_length": len(content),
-                "client_connected": client_connected,
-                # The freshness gate's level (low/medium/high; absent = the
-                # model's own): joins the turn's message_costs row for review
-                "thinking": usage.get("thinking"),
-                # Per-provider review (docs/regular-review.md)
-                "model": _answering_model(usage, model),
-                "provider": provider_or_none(_answering_model(usage, model)),
-            },
+            _answering_model(usage, model),
+            {"mode": mode, "response_length": len(content), "client_connected": client_connected},
         )
 
         # Return extracted data for building done event
         return SaveResult(
-            message_id=assistant_msg.id,
+            message_id=reply_id,
             sources=sources,
             generated_images_meta=generated_images_meta,
             all_generated_files=all_generated_files,
@@ -433,4 +470,7 @@ def save_message_to_db(
                 "error": str(e),
             },
         )
+        # Taken above: the cleanup thread's second try needs the files again
+        for result_text in taken:
+            store_tool_result(stream_request_id, result_text)
         return None

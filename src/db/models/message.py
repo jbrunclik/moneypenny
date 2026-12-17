@@ -574,22 +574,22 @@ class MessageMixin:
 
         return row_to_message(row)
 
-    def delete_message_by_id(self, message_id: str) -> bool:
-        """Delete a message by ID without ownership checks.
+    def delete_empty_message(self, message_id: str) -> bool:
+        """Delete a placeholder by ID without ownership checks.
 
-        Lightweight internal cleanup for placeholder messages that have no
-        blobs or associated data.
+        Only while it is still empty: a turn that failed after its reply was
+        stored must not take the reply back.
 
         Args:
             message_id: The message ID to delete
 
         Returns:
-            True if the message was deleted, False if not found
+            True if the message was deleted, False if not found or not empty
         """
         with self._pool.get_connection() as conn:
             cursor = self._execute_with_timing(
                 conn,
-                "DELETE FROM messages WHERE id = ?",
+                "DELETE FROM messages WHERE id = ? AND TRIM(content) = ''",
                 (message_id,),
             )
             conn.commit()

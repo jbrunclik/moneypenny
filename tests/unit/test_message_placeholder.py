@@ -1,6 +1,6 @@
 """Unit tests for placeholder message DB operations.
 
-Tests update_message_content() and delete_message_by_id() methods
+Tests update_message_content() and delete_empty_message() methods
 used by the stream recovery placeholder pattern.
 """
 
@@ -165,16 +165,16 @@ class TestUpdateMessageContent:
         assert "data" not in updated.files[0]
 
 
-class TestDeleteMessageById:
-    """Tests for delete_message_by_id method."""
+class TestDeleteEmptyMessage:
+    """Tests for delete_empty_message method."""
 
     def test_deletes_existing_message(
         self, test_database: Database, test_conversation: Conversation
     ) -> None:
         """Should delete message and return True."""
-        msg = test_database.add_message(test_conversation.id, MessageRole.ASSISTANT, "to delete")
+        msg = test_database.add_message(test_conversation.id, MessageRole.ASSISTANT, "")
 
-        result = test_database.delete_message_by_id(msg.id)
+        result = test_database.delete_empty_message(msg.id)
 
         assert result is True
         # Verify message is gone
@@ -182,7 +182,7 @@ class TestDeleteMessageById:
 
     def test_returns_false_for_nonexistent(self, test_database: Database) -> None:
         """Should return False when message doesn't exist."""
-        result = test_database.delete_message_by_id("nonexistent-id")
+        result = test_database.delete_empty_message("nonexistent-id")
         assert result is False
 
     def test_does_not_affect_other_messages(
@@ -190,11 +190,20 @@ class TestDeleteMessageById:
     ) -> None:
         """Should only delete the specified message."""
         msg1 = test_database.add_message(test_conversation.id, MessageRole.USER, "keep this")
-        msg2 = test_database.add_message(test_conversation.id, MessageRole.ASSISTANT, "delete this")
+        msg2 = test_database.add_message(test_conversation.id, MessageRole.ASSISTANT, "")
 
-        test_database.delete_message_by_id(msg2.id)
+        test_database.delete_empty_message(msg2.id)
 
         # msg1 should still exist
         assert test_database.get_message_by_id(msg1.id) is not None
         # msg2 should be gone
         assert test_database.get_message_by_id(msg2.id) is None
+
+    def test_keeps_a_reply_that_has_text(
+        self, test_database: Database, test_conversation: Conversation
+    ) -> None:
+        """A turn that failed after its reply was stored must not take it back."""
+        msg = test_database.add_message(test_conversation.id, MessageRole.ASSISTANT, "The answer")
+
+        assert test_database.delete_empty_message(msg.id) is False
+        assert test_database.get_message_by_id(msg.id) is not None

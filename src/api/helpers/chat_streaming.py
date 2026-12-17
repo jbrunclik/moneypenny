@@ -207,7 +207,7 @@ class StreamContext:
         self.placeholder_saved = False
         record_lost_actions(self.user_id, self.conv_id, self.expected_assistant_msg_id)
         try:
-            db.delete_message_by_id(self.expected_assistant_msg_id)
+            db.delete_empty_message(self.expected_assistant_msg_id)
         except Exception:
             logger.warning(
                 "Failed to delete unused placeholder message",

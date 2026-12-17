@@ -45,7 +45,7 @@ def test_deleting_the_setting_message_drops_its_facts(
     test_database.apply_conversation_facts(conv_id, test_user.id, a, [("blinds", "Installed")], [])
     test_database.apply_conversation_facts(conv_id, test_user.id, b, [("walls", "Concrete")], [])
 
-    test_database.delete_message_by_id(a)
+    test_database.delete_message(a, test_user.id)
 
     assert _facts(test_database, conv_id) == [("walls", "Concrete", b)]
 

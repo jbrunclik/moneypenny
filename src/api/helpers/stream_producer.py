@@ -403,9 +403,10 @@ def cleanup_and_save(
                     )
                 # Save the message and mark as saved
                 saved = save_func()
+                if saved is None:  # logged by the save; nothing is ready to announce
+                    return
                 final_results["saved"] = True
-                if saved is not None:
-                    defer_final_steering(final_results, conv_id, saved.message_id)
+                defer_final_steering(final_results, conv_id, saved.message_id)
                 # The turn finished but no client was connected to see it
                 # (typically mobile screen lock) - nudge the user's devices.
                 # Not after Stop: the user was there and ended it themselves

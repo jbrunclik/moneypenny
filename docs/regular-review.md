@@ -110,7 +110,11 @@ hold per-person numbers; the repo is public).
   `kind` the share approved / declined / expired / failed, `resolved_by` button vs typed,
   median seconds to an answer. Many expired = people answer in words the typed alias
   misses (look at nothing, only the counts - then widen the word list); many failed =
-  apply refusals worth fixing at the source.
+  apply refusals worth fixing at the source. "Typed answer fits several cards"
+  lines (from Dec 17 2026): often = replies offer too much at once.
+- Saves (from Dec 17 2026): any "Reply saved, but a follow-up step failed" line
+  (`step`) is a lost cost row, title or card link; any "Error saving stream
+  message to DB" is a lost reply.
 - Planner time blocks (from Dec 2026; [planner.md](features/planner.md#time-blocks)):
   "Time blocks proposed" against "Time blocks reserved" (`reserved`, `failed`) and the
   `time_blocks` cards by state; "Time block edited" lines (often = the proposed lengths are off); "Time blocks refused" (`problems`) often = the model

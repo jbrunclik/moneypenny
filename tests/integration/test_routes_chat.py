@@ -2242,7 +2242,7 @@ class TestConversationFacts:
             self._record("walls", "All walls are concrete"),
         )
         reply = test_database.get_messages(test_conversation.id)[-1]
-        test_database.delete_message_by_id(reply.id)
+        test_database.delete_message(reply.id, test_conversation.user_id)
 
         agent = self._batch(
             client, auth_headers, test_conversation.id, {"rerun_mode": "regenerate"}
