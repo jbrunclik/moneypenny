@@ -144,8 +144,13 @@ permanent delete) deletes its proposals and their payloads.
   one-option card; `1`-`4` or an option's exact label pick among several (a
   yes then answers nothing - unless the kind registered `yes_is_first`: a
   run card's yes is Approve, Always allow its `2`); no words (`no`, `not now`, `ne`, `zrušit`, 👎)
-  decline. They resolve **every** pending card on the latest reply showing
-  any. Any other message expires the conversation's pending cards - the user
+  decline. They answer the latest reply showing any card. A no declines all
+  of them; **a yes that fits several cards approves none** (Dec 17 2026: one
+  "ano" approved two unrelated cards): they stay open and the agent asks which
+  one (`_UNCLEAR_HINT`; log line "Typed answer fits several cards"). Items
+  asked for together (`several_per_turn`: reminders at 8, 12 and 18) count as
+  one, and "both" / "all" / "oboje" / "všechno" (`_YES_TO_ALL`) approves every
+  card. Any other message expires the conversation's pending cards - the user
   moved on - and a reply that never saved its card (the turn failed) leaves it
   unlinked: it expires the same way, except while another turn is live in the
   conversation (a send with attachments is not steering): the cards that turn

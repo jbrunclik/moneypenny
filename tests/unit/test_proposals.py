@@ -17,6 +17,7 @@ from src.agent.proposals import (
     file_proposal,
     register_kind,
     resolve,
+    start_turn,
     turn_note,
     typed_answer,
 )
@@ -203,16 +204,68 @@ def test_schedule_items_are_filed_several_per_turn() -> None:
     assert scheduling.PROPOSAL_KIND in proposals._SEVERAL_PER_TURN
 
 
-def test_answer_typed_resolves_all_on_the_latest_reply(db: Database, conv: str) -> None:
+def _two_kinds(db: Database, conv: str) -> None:
     register_kind("other_kind", _apply)
     _file()
     _file(kind="other_kind")
     _on_reply(db, conv)
 
-    answered = answer_typed(conv, "ano")
+
+def test_a_yes_that_fits_two_cards_approves_neither(db: Database, conv: str) -> None:
+    """One "ano" used to approve both. The cards stay open, and the agent
+    hears that it has to ask."""
+    _two_kinds(db, conv)
+
+    note, answered = start_turn(conv, "ano")
+
+    assert answered == [] and _APPLIED == []
+    assert len(db.pending_proposals(conv)) == 2
+    assert note is not None and "more than one" in note
+
+
+@pytest.mark.parametrize("text", ["oboje", "ano, obojí", "both", "yes to all"])
+def test_a_yes_to_all_approves_every_card(db: Database, conv: str, text: str) -> None:
+    _two_kinds(db, conv)
+
+    _note, answered = start_turn(conv, text)
 
     assert sorted(p.state for p in answered) == ["approved", "approved"]
-    assert len(_APPLIED) == 2
+
+
+def test_a_no_declines_every_card(db: Database, conv: str) -> None:
+    _two_kinds(db, conv)
+
+    assert [p.state for p in answer_typed(conv, "ne")] == ["declined", "declined"]
+
+
+def test_one_yes_approves_the_items_asked_for_together(db: Database, conv: str) -> None:
+    """ "Remind me at 8, 12 and 18" files three cards of one request."""
+    register_kind("several_kind", _apply, several_per_turn=True)
+    _file(kind="several_kind")
+    _file(kind="several_kind")
+    _on_reply(db, conv)
+
+    assert [p.state for p in answer_typed(conv, "ano")] == ["approved", "approved"]
+
+
+def test_a_word_for_all_is_no_answer_to_a_single_card(db: Database, conv: str) -> None:
+    _file()
+    _on_reply(db, conv)
+
+    assert answer_typed(conv, "oboje") == []
+    assert _APPLIED == []
+
+
+def test_a_batch_yes_counts_the_stream_only_card_too(db: Database, conv: str) -> None:
+    register_kind("stream_kind", _apply, stream_only=True)
+    _file()
+    _file(kind="stream_kind")
+    _on_reply(db, conv)
+
+    note, answered = start_turn(conv, "ano", streaming=False)
+
+    assert answered == [] and _APPLIED == []
+    assert note is not None and "more than one" in note
 
 
 def test_a_non_answer_expires_pending(db: Database, conv: str, test_user: User) -> None:

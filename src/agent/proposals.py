@@ -49,6 +49,14 @@ _YES = frozenset(
     }
 )  # fmt: skip
 _NO = frozenset({"no", "nope", "not now", "cancel", "ne", "nechci", "zrušit", "👎"})
+# A yes to every card of a reply; with one card it is no answer
+_YES_TO_ALL = frozenset(
+    {
+        "both", "all", "all of them", "yes both", "yes all", "yes to both", "yes to all",
+        "obojí", "oboje", "obě", "oba", "vše", "všechno", "všechny",
+        "ano obojí", "ano oboje", "ano obě", "ano oba", "ano vše", "ano všechno", "ano všechny",
+    }
+)  # fmt: skip
 _TRAILING = re.compile(r"[\s.!,]+$")
 _INNER = re.compile(r"[\s,]+")
 
@@ -295,34 +303,68 @@ def _apply(proposal: Proposal, option: ProposalOption) -> tuple[ProposalState, s
     return "approved", result
 
 
-def answer_typed(
-    conversation_id: str, text: str, turn_running: bool = False, streaming: bool = True
-) -> list[Proposal]:
-    """Resolve the latest reply's pending proposals from the user's typed
-    message (cards under older replies, and expired ones, wait for a tap);
-    a message that answers none of them expires them all - except, while
-    another turn runs (turn_running), the cards it filed and has not shown
-    yet, and in a batch turn (not streaming) the stream-only kinds."""
-    spared: frozenset[str] = frozenset() if streaming else frozenset(_STREAM_ONLY)
-    on_reply = [p for p in db.latest_reply_proposals(conversation_id) if p.kind not in spared]
-    answers = [
+Answers = list[tuple[Proposal, int | NoAnswer | None]]
+
+
+def _typed_answers(conversation_id: str, text: str) -> Answers:
+    """What the message says to each card of the latest reply that has any."""
+    to_all = _normalized(text) in _YES_TO_ALL
+    answers: Answers = [
         (
             p,
             NO_ANSWER
             if p.request_id == REVIEW_REQUEST_ID
             else typed_answer(
-                text,
+                "yes" if to_all else text,
                 p.options,
                 yes_is_first=p.kind in _YES_FIRST,
                 extra_yes=_EXTRA_YES.get(p.kind, frozenset()),
                 by_number=p.kind not in _LABELS_ONLY,
             ),
         )
-        for p in on_reply
+        for p in db.latest_reply_proposals(conversation_id)
     ]
     # A pick on an exclusive card (a question) is the message's only answer
     if any(p.kind in _EXCLUSIVE and answer != NO_ANSWER for p, answer in answers):
         answers = [(p, a if p.kind in _EXCLUSIVE else NO_ANSWER) for p, a in answers]
+    if to_all and len(_approved_asks(answers)) < 2:
+        return [(p, NO_ANSWER) for p, _ in answers]
+    return answers
+
+
+def _approved_asks(answers: Answers) -> set[str]:
+    """The separate things these answers approve. Items one message asked for
+    together (reminders at 8, 12 and 18) are one."""
+    return {
+        p.kind if p.kind in _SEVERAL_PER_TURN else p.id
+        for p, answer in answers
+        if isinstance(answer, int)
+    }
+
+
+def _unclear_cards(text: str, answers: Answers) -> list[Proposal]:
+    """The cards a yes would approve although they are separate asks: the user
+    has to say which (none when they said all, or there is one ask)."""
+    if _normalized(text) in _YES_TO_ALL or len(_approved_asks(answers)) < 2:
+        return []
+    return [p for p, answer in answers if isinstance(answer, int)]
+
+
+def answer_typed(
+    conversation_id: str, text: str, turn_running: bool = False, streaming: bool = True
+) -> list[Proposal]:
+    """Resolve the latest reply's pending proposals from the user's typed
+    message (cards under older replies, and expired ones, wait for a tap).
+    A yes that fits separate cards approves none and leaves them open;
+    a message that answers none of them expires them all - except, while
+    another turn runs (turn_running), the cards it filed and has not shown
+    yet, and in a batch turn (not streaming) the stream-only kinds."""
+    spared: frozenset[str] = frozenset() if streaming else frozenset(_STREAM_ONLY)
+    every = _typed_answers(conversation_id, text)
+    if unclear := _unclear_cards(text, every):
+        logger.info("Typed answer fits several cards", extra={"kinds": [p.kind for p in unclear]})
+        return []
+    answers = [(p, answer) for p, answer in every if p.kind not in spared]
     if all(answer == NO_ANSWER for _, answer in answers):
         db.expire_proposals(conversation_id, keep_unlinked=turn_running, keep_kinds=spared)
         return []
@@ -352,7 +394,13 @@ def start_turn(
     message's time): what that message answered is told again - the failed
     attempt heard it, its retry did not."""
     db.fail_stale_applying(before=utc_now() - APPLY_STALE_AFTER)
-    waiting = _stream_only_yes(conversation_id, text) if text and not streaming else []
+    typed = _typed_answers(conversation_id, text) if text else []
+    unclear = _unclear_cards(text or "", typed)
+    waiting = (
+        []
+        if streaming or unclear
+        else [p for p, answer in typed if p.kind in _STREAM_ONLY and isinstance(answer, int)]
+    )
     answered = (
         answer_typed(conversation_id, text, turn_running=turn_running, streaming=streaming)
         if text is not None
@@ -360,7 +408,17 @@ def start_turn(
     )
     note = turn_note(conversation_id, since=since)
     hints = [_STREAM_ONLY_HINT.format(summary=p.summary) for p in waiting]
+    if unclear:
+        hints.append(_UNCLEAR_HINT.format(cards="; ".join(f"“{p.summary}”" for p in unclear)))
     return "\n".join(line for line in [note, *hints] if line) or None, answered
+
+
+# A yes that fits separate cards: asking beats approving the wrong one
+_UNCLEAR_HINT = (
+    "The user's yes fits more than one open card: {cards}. Nothing was approved, and the cards "
+    "are still open. Ask in one sentence which one they mean: they press it on its card, or "
+    "reply that they want all of them. Do not propose these again and do not do them yourself."
+)
 
 
 # A yes a batch turn cannot act on (deep research runs only on the stream)
@@ -368,17 +426,6 @@ _STREAM_ONLY_HINT = (
     "The user said yes to “{summary}”, but with streaming off it starts only from its "
     "Start button: ask them to press Start on the card."
 )
-
-
-def _stream_only_yes(conversation_id: str, text: str) -> list[Proposal]:
-    """The latest reply's stream-only cards this message would have answered."""
-    return [
-        p
-        for p in db.latest_reply_proposals(conversation_id)
-        if p.kind in _STREAM_ONLY
-        and typed_answer(text, p.options, extra_yes=_EXTRA_YES.get(p.kind, frozenset()))
-        not in (NO_ANSWER, None)
-    ]
 
 
 def answer_and_note(
