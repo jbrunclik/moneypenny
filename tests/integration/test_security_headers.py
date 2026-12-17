@@ -1,5 +1,7 @@
 """Integration tests for the security headers added in app.py (S10)."""
 
+import base64
+import hashlib
 from unittest.mock import patch
 
 import pytest
@@ -41,6 +43,17 @@ class TestSecurityHeaders:
         assert "default-src 'self'" in csp
         assert "frame-ancestors 'none'" in csp
         assert "https://accounts.google.com" in csp
+
+    def test_csp_allows_exactly_the_theme_script(self, client: FlaskClient) -> None:
+        """The page sets its theme before anything paints: the one inline script."""
+        from src.app import THEME_SCRIPT
+        from src.config import Config
+
+        with patch.object(Config, "FLASK_ENV", "production"):
+            response = client.get("/api/health")
+        digest = base64.b64encode(hashlib.sha256(THEME_SCRIPT.encode()).digest()).decode()
+        csp = response.headers["Content-Security-Policy"]
+        assert f"script-src 'self' 'sha256-{digest}' https://accounts.google.com" in csp
 
     def test_csp_allows_blob_media(self, client: FlaskClient) -> None:
         """Video attachments play from object URLs (the JWT rides a header, so a

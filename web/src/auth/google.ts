@@ -82,7 +82,8 @@ export function renderGoogleButton(container: HTMLElement): void {
   }
 
   google.accounts.id.renderButton(container, {
-    theme: 'filled_black',
+    // The button that stands out on the card (Google offers these two)
+    theme: document.documentElement.dataset.theme === 'light' ? 'filled_black' : 'outline',
     size: 'large',
     text: 'signin_with',
     // Pill: matches the app's rounded controls
@@ -98,6 +99,9 @@ async function handleGoogleCredential(
   response: google.accounts.id.CredentialResponse
 ): Promise<void> {
   const store = useStore.getState();
+  // The app draws itself once this answers: until then the button rests
+  const button = document.getElementById('google-login-btn');
+  button?.classList.add('signing-in');
 
   try {
     const authResponse = await auth.googleLogin(response.credential);
@@ -115,6 +119,8 @@ async function handleGoogleCredential(
     window.dispatchEvent(
       new CustomEvent('auth:error', { detail: { error } })
     );
+  } finally {
+    button?.classList.remove('signing-in');
   }
 }
 

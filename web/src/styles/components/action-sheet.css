@@ -21,7 +21,7 @@
     background-color: var(--bg-secondary);
     border: 1px solid var(--border);
     border-radius: var(--radius-panel);
-    animation: popup-in var(--duration-fast) var(--ease-out);
+    animation: popup-in var(--duration-base) var(--ease-out);
 }
 
 .action-sheet-head {

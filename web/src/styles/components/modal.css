@@ -13,7 +13,7 @@
     padding: var(--space-4);
     /* Dim only (iOS alerts/sheets): the DIALOG is the glass. A blurred scrim
        became the dialog's backdrop root, so its own glass saw only grey. */
-    animation: modal-overlay-enter 0.15s ease-out;
+    animation: scrim-in var(--duration-base) var(--ease-out);
 }
 
 @media (min-width: 769px) {
@@ -27,24 +27,12 @@
 }
 
 .modal-container.modal-overlay-exit {
-    animation: modal-overlay-exit 0.15s ease-in forwards;
-}
-
-@keyframes modal-overlay-enter {
-    from {
-        opacity: 0;
-    }
-    to {
-        opacity: 1;
-    }
+    animation: modal-overlay-exit var(--duration-fast) var(--ease-out) forwards;
 }
 
 @keyframes modal-overlay-exit {
-    from {
-        opacity: 1;
-    }
     to {
-        opacity: 0;
+        background-color: transparent;
     }
 }
 
@@ -57,32 +45,16 @@
     padding: var(--space-6);
     max-width: var(--dialog-width-sm);
     width: 100%;
-    animation: modal-enter 0.15s ease-out;
+    animation: popup-in var(--duration-base) var(--ease-out);
 }
 
 .modal.modal-exit {
-    animation: modal-exit 0.15s ease-in forwards;
-}
-
-@keyframes modal-enter {
-    from {
-        opacity: 0;
-        transform: scale(0.98);
-    }
-    to {
-        opacity: 1;
-        transform: scale(1);
-    }
+    animation: modal-exit var(--duration-fast) var(--ease-out) forwards;
 }
 
 @keyframes modal-exit {
-    from {
-        opacity: 1;
-        transform: scale(1);
-    }
     to {
         opacity: 0;
-        transform: scale(0.95);
     }
 }
 

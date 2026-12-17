@@ -166,7 +166,7 @@ export function closeModal(result: boolean | string | null = null): void {
       currentResolve(result);
       currentResolve = null;
     }
-  }, 150); // Match CSS animation duration
+  }, 120); // --duration-fast, the CSS exit
 }
 
 /**

@@ -162,7 +162,7 @@
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
-    transition: transform 0.15s ease-out;
+    transition: transform var(--duration-base) var(--ease-out);
 }
 
 #lightbox-img.zoomed {

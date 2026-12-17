@@ -1,3 +1,5 @@
+import base64
+import hashlib
 import json
 import sys
 import uuid
@@ -21,6 +23,16 @@ from src.utils.logging import get_logger, set_request_id, setup_logging
 from src.utils.malloc_trim import start_malloc_trimmer
 from src.utils.memory_profile import install_memory_profiler
 
+# The page's theme, set before anything paints: the app's own script runs too
+# late for that, and a light page flashed dark first. Keys and attribute as in
+# web/src/utils/theme.ts. The CSP allows exactly this text.
+THEME_SCRIPT = (
+    "try{var s=localStorage.getItem('ai-chatbot-color-scheme')}catch(e){}"
+    "if(s==='light'||(s!=='dark'&&!matchMedia('(prefers-color-scheme: dark)').matches))"
+    "document.documentElement.setAttribute('data-theme','light')"
+)
+_THEME_SCRIPT_HASH = base64.b64encode(hashlib.sha256(THEME_SCRIPT.encode()).digest()).decode()
+
 # Production CSP (S10). Notes on the non-obvious sources:
 # - script-src/frame-src/connect-src accounts.google.com: Google Identity Services
 # - style-src 'unsafe-inline': KaTeX and the GSI client inject inline styles
@@ -30,7 +42,7 @@ from src.utils.memory_profile import install_memory_profiler
 _CSP_POLICY = "; ".join(
     [
         "default-src 'self'",
-        "script-src 'self' https://accounts.google.com",
+        f"script-src 'self' 'sha256-{_THEME_SCRIPT_HASH}' https://accounts.google.com",
         "style-src 'self' 'unsafe-inline'",
         "img-src 'self' data: blob: https://*.googleusercontent.com",
         "font-src 'self' data:",
@@ -322,6 +334,7 @@ def _register_app_shell(
                 css_files=css_files,
                 dev_mode=dev_mode,
                 app_version=app_version,
+                theme_script=THEME_SCRIPT,
             )
         )
         response.headers["Cache-Control"] = "no-cache"

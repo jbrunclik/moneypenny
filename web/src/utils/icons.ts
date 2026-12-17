@@ -58,7 +58,7 @@ export function createIconElement(className: string, markup: IconHtml, tag: 'spa
 /**
  * AI assistant avatar (robot image)
  */
-export const AI_AVATAR = icon(`<img src="/static/avatar.png" alt="AI" class="ai-avatar-img">`);
+export const AI_AVATAR = icon(`<img src="/static/face.png" alt="Moneypenny" class="ai-avatar-img">`);
 
 /**
  * Get SVG icon for file type

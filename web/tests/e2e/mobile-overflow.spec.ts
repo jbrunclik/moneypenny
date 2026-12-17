@@ -123,6 +123,7 @@ test.describe('Mobile - nothing wider than the phone', () => {
     await page.goto('/');
     await appReady(page);
     await page.click('#menu-btn');
+    await pageSettled(page); // the row slides in with the sidebar
     await page.locator('.conversation-item').first().click();
     await page.waitForSelector('.message.assistant');
     await expectFitsPhone(page);

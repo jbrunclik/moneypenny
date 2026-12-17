@@ -226,7 +226,7 @@
     width: 0;
     border-radius: inherit;
     background: var(--accent);
-    transition: width 0.4s ease;
+    transition: width var(--duration-slow) var(--ease-out);
 }
 
 .research-progress__items,
@@ -325,7 +325,7 @@
 }
 
 .research-progress__finding {
-    animation: research-finding-in 0.35s ease;
+    animation: research-finding-in var(--duration-slow) var(--ease-out);
 }
 
 @keyframes research-finding-in {
@@ -490,7 +490,7 @@
 .message--flash {
     background: var(--claim-highlight);
     border-radius: var(--radius-md);
-    transition: background 0.3s;
+    transition: background var(--duration-base) var(--ease-out);
 }
 
 /* --- Mobile -------------------------------------------------------------- */

@@ -56,10 +56,10 @@ self.addEventListener('fetch', (event) => {
           if (cached) return cached;
           return new Response(
             '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">' +
-              '<title>Offline</title><body style="font-family:system-ui;background:#0f0f0f;color:#eee;' +
+              '<title>Offline</title><body style="font-family:system-ui;background:#101115;color:#f0f1f5;' +
               'display:flex;align-items:center;justify-content:center;height:100vh;margin:0">' +
-              '<div style="text-align:center"><h1>You\'re offline</h1>' +
-              '<p>Moneypenny needs a connection for the first load.</p></div>',
+              '<div style="text-align:center"><h1>No connection</h1>' +
+              '<p>Moneypenny needs one the first time it opens.</p></div>',
             { status: 503, headers: { 'Content-Type': 'text/html' } }
           );
         }
@@ -103,8 +103,8 @@ self.addEventListener('push', (event) => {
   const url = payload.url || '/';
   const options = {
     body: payload.body || '',
-    icon: '/static/icon-192.png',
-    badge: '/static/icon-192.png',
+    icon: '/static/icon-192.png?v=2',
+    badge: '/static/badge-96.png',
     tag: payload.tag || undefined,
     data: { url },
   };

@@ -44,7 +44,7 @@ function sidebar(): HTMLElement {
   return el('aside', { id: 'sidebar', class: 'sidebar' }, [
     el('div', { class: 'sidebar-header' }, [
       el('div', { class: 'sidebar-brand' }, [
-        el('img', { class: 'sidebar-logo', src: '/static/icon-192.png', alt: '', width: '28', height: '28' }),
+        el('img', { class: 'sidebar-logo', src: '/static/face.png', alt: '', width: '28', height: '28' }),
         el('h1', {}, [APP_NAME]),
       ]),
       // An icon until it has the focus, then in the brand's place (sidebar.css)
@@ -205,9 +205,9 @@ function lightbox(): HTMLElement {
 /** The sign-in overlay (shown and hidden by startup/auth.ts). */
 function loginOverlay(): HTMLElement {
   return el('div', { id: 'login-overlay', class: 'login-overlay hidden' }, [
-    el('div', { class: 'login-box' }, [
-      el('img', { class: 'login-logo', src: '/static/icon-192.png', alt: '', width: '64', height: '64' }),
-      el('h2', {}, [APP_NAME]),
+    el('section', { class: 'login-box', 'aria-label': 'Sign in' }, [
+      el('img', { class: 'login-logo', src: '/static/face.png', alt: '', width: '64', height: '64' }),
+      el('h1', {}, [APP_NAME]),
       el('p', {}, ['Sign in to continue']),
       el('div', { id: 'google-login-btn', class: 'google-btn-container' }),
       el('a', { href: '/privacy', class: 'login-privacy-link', target: '_blank' }, ['Privacy Policy']),

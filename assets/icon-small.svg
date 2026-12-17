@@ -1,0 +1,59 @@
+<svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="flick-small-ground" x1="1" y1="0" x2="14" y2="16" gradientUnits="userSpaceOnUse">
+<stop stop-color="#f7f9ff"/>
+<stop offset=".55" stop-color="#e7ebff"/>
+<stop offset="1" stop-color="#d4dcff"/>
+</linearGradient>
+<linearGradient id="flick-small-body" x1="4" y1="2.3" x2="11" y2="13.3" gradientUnits="userSpaceOnUse">
+<stop stop-color="#8c90fa"/>
+<stop offset=".3" stop-color="#645fe5"/>
+<stop offset=".69" stop-color="#4640c2"/>
+<stop offset=".89" stop-color="#5552d0"/>
+<stop offset="1" stop-color="#858cf1"/>
+</linearGradient>
+<linearGradient id="flick-small-wall" x1="3" y1="13" x2="14" y2="11.2" gradientUnits="userSpaceOnUse">
+<stop stop-color="#8087eb"/>
+<stop offset=".53" stop-color="#3b36a6"/>
+<stop offset=".8" stop-color="#5554c7"/>
+<stop offset="1" stop-color="#98a4fa"/>
+</linearGradient>
+</defs>
+<rect width="16" height="16" rx="3.6" fill="url(#flick-small-ground)"/>
+<path fill="url(#flick-small-wall)" d="M6.96 2.46
+C9.3 2.09 10.88 1.79 11.97 2.38
+C13.03 2.95 13.27 4.11 13.47 5.65
+C13.65 7.02 13.88 8.41 13.95 9.49
+C14.11 11.96 12.55 13.33 9.12 13.86
+C5.8 14.37 3.78 13.54 3.13 11.1
+C2.85 10.05 2.54 8.84 2.29 7.74
+C1.91 6.08 1.91 4.84 2.78 3.89
+C3.59 3.01 4.96 2.78 6.96 2.46Z"/>
+<path fill="url(#flick-small-body)" d="M6.96 2.46
+C9.3 2.09 10.88 1.79 11.97 2.38
+C13.03 2.95 13.27 4.11 13.47 5.65
+C13.62 6.8 13.76 7.94 13.79 8.85
+C13.87 11.13 12.34 12.44 8.98 12.98
+C5.74 13.5 3.8 12.71 3.11 10.55
+C2.8 9.58 2.5 8.66 2.29 7.74
+C1.91 6.08 1.91 4.84 2.78 3.89
+C3.59 3.01 4.96 2.78 6.96 2.46Z"/>
+<g fill="#fff">
+<path d="M5.78 5.98
+C6.35 5.89 6.82 6.46 6.96 7.31
+C7.1 8.16 6.82 8.88 6.24 8.97
+C5.66 9.06 5.19 8.48 5.05 7.63
+C4.91 6.78 5.2 6.07 5.78 5.98Z"/>
+<path d="M9.76 5.1
+C10.34 5.01 10.81 5.59 10.95 6.44
+C11.09 7.29 10.8 8 10.22 8.09
+C9.65 8.18 9.18 7.61 9.04 6.76
+C8.9 5.91 9.18 5.19 9.76 5.1Z"/>
+<path d="M6.43 9.93
+C7.94 10.34 9.43 10.02 10.6 8.89
+C10.88 8.62 11.22 8.78 11.13 9.16
+C10.88 10.23 10.01 11.01 8.93 11.22
+C7.86 11.43 6.76 11.07 6.16 10.38
+C5.92 10.1 6.09 9.84 6.43 9.93Z"/>
+</g>
+</svg>

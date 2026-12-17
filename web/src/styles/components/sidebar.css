@@ -586,7 +586,7 @@
 }
 
 .user-menu:not(.hidden) {
-    animation: popup-in var(--duration-fast) var(--ease-out);
+    animation: popup-in var(--duration-base) var(--ease-out);
 }
 
 .user-menu-item {

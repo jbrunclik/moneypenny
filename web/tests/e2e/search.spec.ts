@@ -23,7 +23,7 @@ test.describe('Search - Input', () => {
     await searchInput.focus();
 
     // Should show search hint when focused with empty query
-    const searchEmpty = page.locator('#conversations-list .list-notice');
+    const searchEmpty = page.locator('#conversations-list .list-notice', { hasText: 'Search titles, messages' });
     await expect(searchEmpty).toBeVisible();
     await expect(searchEmpty).toContainText('Search titles, messages');
   });
@@ -37,7 +37,7 @@ test.describe('Search - Input', () => {
     await expect(searchInput).toHaveValue('test query');
 
     // Search mode should be active - search empty state visible
-    const searchEmpty = page.locator('#conversations-list .list-notice');
+    const searchEmpty = page.locator('#conversations-list .list-notice', { hasNotText: 'No chats yet' });
     await expect(searchEmpty).toBeVisible();
 
     // Press escape
@@ -76,7 +76,7 @@ test.describe('Search - Input', () => {
     await expect(searchInput).toBeFocused();
 
     // Search mode should still be active (search empty state visible)
-    const searchEmpty = page.locator('#conversations-list .list-notice');
+    const searchEmpty = page.locator('#conversations-list .list-notice', { hasText: 'Search titles, messages' });
     await expect(searchEmpty).toBeVisible();
   });
 
@@ -97,7 +97,7 @@ test.describe('Search - Input', () => {
   test('clear button exits search mode when clicked with empty input', async ({ page }) => {
     const searchInput = page.locator('#search-input');
     const clearBtn = page.locator('.search-clear-btn');
-    const searchEmpty = page.locator('#conversations-list .list-notice');
+    const searchEmpty = page.locator('#conversations-list .list-notice', { hasText: 'Search titles, messages' });
 
     // Focus to activate search mode
     await searchInput.focus();
@@ -122,7 +122,7 @@ test.describe('Search - Input', () => {
   test('two clicks exits search mode when input has text', async ({ page }) => {
     const searchInput = page.locator('#search-input');
     const clearBtn = page.locator('.search-clear-btn');
-    const searchEmpty = page.locator('#conversations-list .list-notice');
+    const searchEmpty = page.locator('#conversations-list .list-notice', { hasText: 'Search titles, messages' });
 
     // Type something to activate search with text
     await searchInput.fill('test query');

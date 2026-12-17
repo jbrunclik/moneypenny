@@ -269,7 +269,7 @@
 .btn-send.uploading,
 .btn-stop.uploading {
     position: relative;
-    transition: --progress 0.15s ease-out;
+    transition: --progress var(--duration-base) var(--ease-out);
 }
 
 /* Shrink the icon so the ring has breathing room around it */

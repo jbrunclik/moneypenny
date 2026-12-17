@@ -76,8 +76,6 @@
     display: flex;
     width: 28px;
     height: 28px;
-    overflow: hidden;
-    border-radius: var(--radius-sm);
 }
 
 .welcome-face img {
@@ -463,40 +461,19 @@ a.welcome-date:hover,
    Message Avatar
    ---------------------------------------- */
 
+/* Moneypenny's face: a shape of its own, so nothing is drawn around it */
 .message-avatar {
-    width: 32px;
-    height: 32px;
-    border-radius: var(--radius-full);
-    background-color: var(--bg-tertiary);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: var(--font-size-ui);
+    width: 28px;
+    height: 28px;
     flex-shrink: 0;
     align-self: flex-start;
-    margin-top: var(--space-2);
-}
-
-.message-avatar img {
-    width: 100%;
-    height: 100%;
-    border-radius: var(--radius-full);
-    object-fit: cover;
-}
-
-.message-avatar svg {
-    width: 20px;
-    height: 20px;
+    margin-top: var(--space-1);
 }
 
 .message-avatar .ai-avatar-img {
+    display: block;
     width: 100%;
     height: 100%;
-    object-fit: contain;
-}
-
-.message.assistant .message-avatar {
-    background: var(--gradient-assistant-avatar);
 }
 
 /* ----------------------------------------
@@ -552,17 +529,6 @@ a.welcome-date:hover,
 /* Keep a COMPACT avatar as the role marker (removing it entirely erased the
    user/assistant distinction) but drop the bubble - so the avatar column is
    the only extra width, and it's smaller + tighter than before. */
-.message-avatar {
-    width: 28px;
-    height: 28px;
-    margin-top: var(--space-1);
-}
-
-.message-avatar svg {
-    width: 18px;
-    height: 18px;
-}
-
 .message {
     gap: var(--space-2-5);
 }
@@ -1721,10 +1687,6 @@ a.document-name:hover {
     margin: 0 auto;
     display: flex;
     gap: var(--space-4);
-}
-
-.message-loading .message-avatar {
-    background: var(--gradient-assistant-avatar);
 }
 
 .message-loading .loading-dots {

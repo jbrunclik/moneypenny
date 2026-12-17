@@ -58,7 +58,7 @@
 
 .toolbar-toggles.open {
     display: flex;
-    animation: popup-in var(--duration-fast) var(--ease-out);
+    animation: popup-in var(--duration-base) var(--ease-out);
 }
 
 .toolbar-toggles .btn-toolbar {
@@ -217,7 +217,7 @@
 }
 
 .model-dropdown:not(.hidden) {
-    animation: popup-in var(--duration-fast) var(--ease-out);
+    animation: popup-in var(--duration-base) var(--ease-out);
 }
 
 /* Model option styling */

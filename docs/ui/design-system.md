@@ -164,15 +164,29 @@ answer's own headings. Fonts are imported at the top of `main.ts`
 ### Motion
 
 ```css
---duration-fast: 120ms;   /* popover/modal entrances */
---duration-base: 180ms;   /* message entrance */
---duration-slow: 240ms;
+--duration-fast: 120ms;   /* presses, anything leaving */
+--duration-base: 180ms;   /* dialogs, menus and messages arriving */
+--duration-slow: 240ms;   /* phone sheets, the drawer */
 --ease-out: cubic-bezier(0.2, 0, 0, 1);
 --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
---transition-fast: 0.15s ease;  --transition-normal: 0.2s ease;  --transition-slow: 0.3s ease;
+--transition-fast / --transition-normal / --transition-slow   /* the three with --ease-out */
 ```
 
-All animation is disabled under `prefers-reduced-motion`.
+Glass holds still while it appears: a dialog or menu fades in place (`popup-in`) while
+its scrim fades by its colour (`scrim-in`). On a phone a sheet comes up from the edge it
+rests on (`sheet-in`, mobile-sheets.css). All animation is disabled under
+`prefers-reduced-motion`.
+
+### Icon, face and launch
+
+`assets/icon.svg` (the app icon), `icon-small.svg` (its 16px drawing, the favicon) and
+`icon-badge.svg` (one colour, for Android's status bar) are the drawings;
+`node scripts/render_icons.mjs` renders them to every file in `static/`: the icons, the
+shortcuts of the installed app, the face in the app (`face.png`, the tile without its
+ground) and the iPhone launch screens in both themes (`static/launch/`). Phones keep icons
+for a long time: raise the `?v=` in both `index.html` files and the manifest after a
+change. The page opens on the same mark in the same spot (`.launch`, login.css), so the
+installed app goes from its launch screen to the app without a jump.
 
 ### Radius, Shadows, Layout, Z-index
 
@@ -211,6 +225,9 @@ The theme is applied by setting `data-theme` on `<html>`:
 ```typescript
 document.documentElement.setAttribute('data-theme', 'light');
 ```
+
+The page itself sets it before anything paints, with the one inline script the CSP allows
+(`THEME_SCRIPT` in `src/app.py`); `utils/theme.ts` then owns it.
 
 How the user's choice (system / light / dark) is stored and applied is covered under
 Color Scheme in [App Shell](../features/ui-app-shell.md#color-scheme).

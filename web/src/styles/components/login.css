@@ -1,39 +1,115 @@
 /* ----------------------------------------
-   Login Overlay
+   Opening (index.html): the mark alone, until the app is drawn
+   ---------------------------------------- */
+
+.launch {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    /* A browser tab opens on a cached page in a moment: no flash of the mark.
+       The installed app carries on from its launch screen, so it shows at once. */
+    animation: launch-in var(--duration-slow) var(--ease-out) 300ms backwards;
+}
+
+@media (display-mode: standalone) {
+    .launch {
+        animation: none;
+    }
+}
+
+@keyframes launch-in {
+    from {
+        opacity: 0;
+    }
+}
+
+.launch-mark {
+    display: block;
+}
+
+/* ----------------------------------------
+   Signing in
    ---------------------------------------- */
 
 .login-overlay {
     position: fixed;
     inset: 0;
+    z-index: var(--z-modal-backdrop);
+    display: flex;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: max(env(safe-area-inset-top, 0px), var(--space-4)) var(--space-4)
+        max(env(safe-area-inset-bottom, 0px), var(--space-4));
     /* A soft brand glow behind the card - a plain grey card on a flat page
        read as a stray dialog. The card itself is the dialog glass. */
     background:
         radial-gradient(
-            ellipse 60% 45% at 50% 38%,
-            color-mix(in srgb, var(--accent) 22%, transparent),
-            transparent 70%
+            ellipse at 50% 46%,
+            color-mix(in srgb, var(--accent) 18%, transparent),
+            transparent 65%
         ),
         var(--bg-primary);
-    z-index: var(--z-modal-backdrop);
-    display: flex;
-    align-items: center;
-    justify-content: center;
 }
 
 .login-overlay.hidden {
     display: none;
 }
 
+/* margin auto centres it, and still scrolls from its top on a short screen */
 .login-box {
+    display: grid;
+    justify-items: center;
+    width: min(368px, 100%);
+    margin: auto;
+    padding: var(--space-10) var(--space-8) var(--space-6);
     text-align: center;
-    padding: var(--space-12) var(--space-10);
     background: var(--glass-bg-dialog);
     -webkit-backdrop-filter: blur(var(--glass-blur-dialog)) saturate(180%);
     backdrop-filter: blur(var(--glass-blur-dialog)) saturate(180%);
     border: 1px solid var(--glass-border);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-lg);
-    width: min(360px, calc(100vw - 2 * var(--space-4)));
+}
+
+.login-overlay:not(.hidden) .login-box {
+    animation: popup-in var(--duration-base) var(--ease-out);
+}
+
+.login-logo {
+    width: 64px;
+    height: 64px;
+    margin-bottom: var(--space-6);
+}
+
+.login-box h1 {
+    margin: 0 0 var(--space-2);
+    color: var(--text-primary);
+    font-family: var(--font-family-display);
+    font-size: var(--font-size-3xl);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+.login-box p {
+    margin: 0 0 var(--space-6);
+    color: var(--text-secondary);
+    font-size: var(--font-size-ui);
+}
+
+/* Google draws its own button in here: the room is held, so the card does not
+   jump when it arrives */
+.google-btn-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    max-width: 100%;
+}
+
+.google-btn-container.signing-in {
+    opacity: 0.5;
+    pointer-events: none;
 }
 
 .login-unavailable {
@@ -41,54 +117,22 @@
     flex-direction: column;
     align-items: center;
     gap: var(--space-3);
-    color: var(--text-secondary);
-    font-size: var(--font-size-sm);
 }
 
 .login-unavailable p {
     margin: 0;
 }
 
-.login-overlay:not(.hidden) .login-box {
-    animation: popup-in var(--duration-slow) var(--ease-out);
-}
-
-.login-logo {
-    width: 64px;
-    height: 64px;
-    border-radius: var(--radius-md);
-    margin-bottom: var(--space-5);
-}
-
-.login-box h2 {
-    font-family: var(--font-family-display);
-    font-size: var(--font-size-3xl);
-    font-weight: 600;
-    letter-spacing: -0.02em;
-    color: var(--text-primary);
-    margin: 0 0 var(--space-2);
-}
-
-.login-box p {
-    color: var(--text-secondary);
-    font-size: var(--font-size-md);
-    margin: 0 0 var(--space-6);
-}
-
-.google-btn-container {
-    display: flex;
-    justify-content: center;
-}
-
 .login-privacy-link {
-    display: inline-block;
-    margin-top: var(--space-5);
-    color: var(--text-muted);
-    font-size: var(--font-size-xs);
-    text-decoration: none;
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    margin-top: var(--space-2);
+    color: var(--text-secondary);
+    font-size: var(--font-size-sm);
+    text-underline-offset: 0.2em;
 }
 
 .login-privacy-link:hover {
-    color: var(--text-secondary);
-    text-decoration: underline;
+    color: var(--text-primary);
 }

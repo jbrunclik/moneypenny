@@ -150,7 +150,7 @@
 }
 
 .quiz-block.quiz-incomplete {
-    animation: quiz-shake 0.3s ease-in-out;
+    animation: quiz-shake var(--duration-slow) var(--ease-in-out);
 }
 
 @keyframes quiz-shake {

@@ -31,7 +31,7 @@
     padding-bottom: var(--space-2);
     margin-bottom: var(--space-1);
     border-bottom: 1px solid var(--border-light);
-    animation: qa-rise 120ms var(--ease-out);
+    animation: qa-rise var(--duration-fast) var(--ease-out);
 }
 
 .quick-actions-bar.hidden {
@@ -109,7 +109,7 @@
     padding-bottom: var(--space-3);
     margin-bottom: var(--space-1);
     border-bottom: 1px solid var(--border-light);
-    animation: qa-rise 120ms var(--ease-out);
+    animation: qa-rise var(--duration-fast) var(--ease-out);
 }
 
 .qa-mode.hidden {
@@ -167,7 +167,7 @@
     padding-bottom: var(--space-2);
     margin-bottom: var(--space-1);
     border-bottom: 1px solid var(--border-light);
-    animation: qa-rise 120ms var(--ease-out);
+    animation: qa-rise var(--duration-fast) var(--ease-out);
 }
 
 .qa-slash-menu.hidden {
@@ -369,7 +369,7 @@
 /* Nothing to change / All done: the app's empty state, in the list */
 .qa-review-result {
     list-style: none;
-    animation: qa-review-settle 220ms var(--ease-out);
+    animation: qa-review-settle var(--duration-slow) var(--ease-out);
 }
 .qa-review-close {
     display: inline-flex;
@@ -553,7 +553,7 @@
     font-size: var(--font-size-xs);
     font-weight: 600;
     white-space: nowrap;
-    animation: qa-review-settle 220ms var(--ease-out);
+    animation: qa-review-settle var(--duration-slow) var(--ease-out);
 }
 .qa-review-item-status[data-tone="applied"] {
     background: var(--success-a15);
@@ -573,7 +573,7 @@
     padding: var(--space-2) var(--space-3);
     border-radius: var(--radius-md);
     color: var(--text-primary);
-    animation: qa-review-settle 220ms var(--ease-out);
+    animation: qa-review-settle var(--duration-slow) var(--ease-out);
 }
 .qa-review-item-status[data-tone="info"] .qa-review-status-icon,
 .qa-review-item-status[data-tone="error"] .qa-review-status-icon {
@@ -671,7 +671,7 @@
     border-radius: var(--radius-md);
     background: var(--error-a10);
     list-style: none;
-    animation: qa-review-settle 220ms var(--ease-out);
+    animation: qa-review-settle var(--duration-slow) var(--ease-out);
 }
 .qa-review-error-icon {
     display: inline-flex;

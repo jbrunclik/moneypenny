@@ -36,7 +36,7 @@ describe('setIcon', () => {
     setIcon(el, AI_AVATAR);
     const img = el.querySelector('img');
     expect(img?.className).toBe('ai-avatar-img');
-    expect(img?.getAttribute('src')).toBe('/static/avatar.png');
+    expect(img?.getAttribute('src')).toBe('/static/face.png');
   });
 
   it('replaces existing children', () => {

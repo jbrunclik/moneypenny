@@ -6,7 +6,30 @@
    card inset from the screen edges and the home indicator, all corners
    rounded, capped at 85% of the viewport, with a grab handle. The handle is
    real - utils/sheet-gesture.ts drags the sheet down to dismiss it. */
+@keyframes sheet-in {
+    from {
+        transform: translateY(100%);
+    }
+}
+
+@keyframes sheet-out {
+    to {
+        transform: translateY(100%);
+    }
+}
+
 @media (max-width: 768px) {
+    /* A sheet comes up from the edge it rests on */
+    .info-popup:not(.hidden) .info-popup-content,
+    .modal,
+    .action-sheet {
+        animation: sheet-in var(--duration-slow) var(--ease-out);
+    }
+
+    .modal.modal-exit {
+        animation: sheet-out var(--duration-fast) var(--ease-out) forwards;
+    }
+
     .info-popup,
     .modal-container,
     .action-sheet-overlay {

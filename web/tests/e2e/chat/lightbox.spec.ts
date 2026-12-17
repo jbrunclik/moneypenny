@@ -86,7 +86,7 @@ test.describe('Chat - Lightbox', () => {
     // Error toast should appear (class is toast-error, not toast.error)
     const errorToast = page.locator('.toast-error');
     await expect(errorToast).toBeVisible({ timeout: 5000 });
-    await expect(errorToast).toContainText('Failed to load image');
+    await expect(errorToast).toContainText('Couldn’t load the picture');
 
     // Lightbox should be hidden (closed after error)
     const lightbox = page.locator('#lightbox');

@@ -25,15 +25,28 @@
     display: none;
 }
 
+/* Glass holds still while it appears: what it blurs is worked out again for
+   every frame it moves */
 @keyframes popup-in {
     from {
         opacity: 0;
-        transform: scale(0.98);
     }
 }
 
+/* The scrim fades by its colour: fading the whole layer would take the glass
+   out of the page it blurs */
+@keyframes scrim-in {
+    from {
+        background-color: transparent;
+    }
+}
+
+.info-popup:not(.hidden) {
+    animation: scrim-in var(--duration-base) var(--ease-out);
+}
+
 .info-popup:not(.hidden) .info-popup-content {
-    animation: popup-in var(--duration-fast) var(--ease-out);
+    animation: popup-in var(--duration-base) var(--ease-out);
 }
 
 .info-popup-content {
