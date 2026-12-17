@@ -110,6 +110,22 @@ def call_cost_usd(response: AIMessage, model_name: str) -> float:
     )
 
 
+def input_cost_usd(response: AIMessage, model_name: str) -> float:
+    """What one model call paid to read its prompt (no output)."""
+    usage = getattr(response, "usage_metadata", None)
+    if not usage:
+        return 0.0
+    read_only = response.model_copy(update={"usage_metadata": {**usage, "output_tokens": 0}})
+    return call_cost_usd(read_only, model_name)
+
+
+def work_cost_usd(state: AgentState) -> float:
+    """The turn's cost that counts against the limit: all but reading the
+    conversation in the first call. On Dec 17 2026 a long chat on Astra paid
+    $0.39 of the $0.40 for that alone, and stopped before its first lookup."""
+    return state.get("turn_cost_usd", 0.0) - state.get("turn_context_cost_usd", 0.0)
+
+
 StopReason = Literal["cost", "time", "rounds", "loop"]
 
 # Appended to the latest tool result (results are read; prompt text is not).
@@ -147,7 +163,7 @@ def final_guidance(facts: str) -> str:
 def stop_facts(reason: StopReason, state: AgentState, tool_rounds: int) -> str:
     """The stop in plain words, for the model and for the fallback line."""
     used = f"after {tool_rounds} tool rounds in {round(elapsed_s(state))} s"
-    spent = f"${state.get('turn_cost_usd', 0.0):.3f} spent"
+    spent = f"${work_cost_usd(state):.3f} spent"
     limits: dict[str, str] = {
         "cost": f"the ${Config.TURN_COST_LIMIT_USD:.2f} cost limit for one reply",
         "time": f"the {time_budget_s(state):.0f} s time limit for one reply",
@@ -165,7 +181,7 @@ def elapsed_s(state: AgentState) -> float:
 
 def budget_stop(state: AgentState, tool_rounds: int) -> StopReason | None:
     """The limit this turn just hit, if any: cost, then time, then rounds."""
-    if state.get("turn_cost_usd", 0.0) >= Config.TURN_COST_LIMIT_USD:
+    if work_cost_usd(state) >= Config.TURN_COST_LIMIT_USD:
         return "cost"
     if elapsed_s(state) >= time_budget_s(state):
         return "time"
@@ -185,7 +201,7 @@ def wrap_up_due(state: AgentState) -> bool:
         return False
     fraction = Config.TURN_WRAP_UP_FRACTION
     late = elapsed_s(state) >= fraction * time_budget_s(state)
-    costly = state.get("turn_cost_usd", 0.0) >= fraction * Config.TURN_COST_LIMIT_USD
+    costly = work_cost_usd(state) >= fraction * Config.TURN_COST_LIMIT_USD
     return late or costly
 
 
@@ -204,6 +220,7 @@ def log_stop(reason: StopReason, state: AgentState, tool_rounds: int) -> None:
             "tool_rounds": tool_rounds,
             "elapsed_s": round(elapsed_s(state), 1),
             "cost_usd": round(state.get("turn_cost_usd", 0.0), 4),
+            "context_cost_usd": round(state.get("turn_context_cost_usd", 0.0), 4),
         },
     )
 

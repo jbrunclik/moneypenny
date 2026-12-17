@@ -22,6 +22,9 @@ class AgentState(TypedDict):
     # less when the scheduler pass caps it (turn_budget.run_time_budget)
     turn_time_budget_s: NotRequired[float]
     turn_cost_usd: NotRequired[float]
+    # The part of it that was reading the conversation in the first call: not
+    # counted against the cost limit (turn_budget.work_cost_usd)
+    turn_context_cost_usd: NotRequired[float]
     failed_calls: NotRequired[dict[str, int]]
     final_answer: NotRequired[str]
     # The stop in plain words (turn_budget.stop_facts), for the final reply

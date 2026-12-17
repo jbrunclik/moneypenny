@@ -264,16 +264,18 @@ Since Nov 9 2026 a turn stops on what it costs and how long it runs, not on a ro
 
 | Limit | Setting (default) | `stopped_by` |
 |---|---|---|
-| Running cost of the turn: its model calls (priced by the answering model in `chat_node`), the freshness gate's call (`initial_state(messages, spent_usd)`, since Nov 17 2026) and `delegate_task` subagents (`tool_spend_usd`, added after each tool round; images are left out) | `TURN_COST_LIMIT_USD` (0.40; 0.15 until Nov 18 2026, when Hydrogen turns hit it on 7-10% of chat turns and sports chats stopped before their Garmin and KV writes) | `cost` |
+| Running cost of the turn: its model calls (priced by the answering model in `chat_node`), the freshness gate's call (`initial_state(messages, spent_usd)`, since Nov 17 2026) and `delegate_task` subagents (`tool_spend_usd`, added after each tool round; images are left out). Not counted: what the first call paid to read the conversation (`turn_context_cost_usd`, `work_cost_usd()`) | `TURN_COST_LIMIT_USD` (0.40; 0.15 until Nov 18 2026, when Hydrogen turns hit it on 7-10% of chat turns and sports chats stopped before their Garmin and KV writes) | `cost` |
 | Wall clock since the turn started | `TURN_TIME_BUDGET_SECONDS` (240) | `time` |
 | Round backstop against runaways (a run can override it, e.g. deep-research subagents: `round_cap_override`) | `TURN_MAX_TOOL_ROUNDS` (20) | `rounds` |
 | The same failing call keeps coming back | `TURN_LOOP_BLOCK_AFTER` (2) + 2 | `loop` |
 
 Measured Nov 23 2026 (`message_costs`, chat turns): before Nov 9 the round cap stopped 2.4% (p90 $0.070, 32.5 s); Nov 9-18 at $0.15, 4.3% stopped, nearly all on `cost`; since the $0.40 cap (Nov 18) none of 426 chat turns or 20 job runs stopped (p90 $0.114, 36 s; 2.27 rounds per tool-using turn). The cap stays as a runaway guard.
 
+**Reading the conversation is not counted** (since Dec 17 2026). The limit is one number for every model, and a 38-40k-token chat on Astra ($10 per million input) paid $0.39 before its first tool call: two product questions stopped after one round with no lookup, and Continue hit the limit again. Such a turn may now cost about twice the limit. Later rounds read the same text from the cache, and that does count.
+
 The wrap-up notice rides on the last tool result once either budget passes `TURN_WRAP_UP_FRACTION` (0.8) - time or cost (cost since Nov 17 2026), so a cost stop is announced a round ahead like a time stop.
 
-State keys (`AgentState`): `turn_started_at`, `turn_cost_usd`, `failed_calls`, `recent_rounds`, `seen_results`, `final_answer` (the stop reason), `wrap_up_noticed`, `batching_hinted`, `ab_warned`; `initial_state()` seeds them for both invokes.
+State keys (`AgentState`): `turn_started_at`, `turn_cost_usd`, `turn_context_cost_usd`, `failed_calls`, `recent_rounds`, `seen_results`, `final_answer` (the stop reason), `wrap_up_noticed`, `batching_hinted`, `ab_warned`; `initial_state()` seeds them for both invokes.
 
 - **Notes on results, never in them** - the wrap-up notice, the batching hint and the unchanged note sit in the ToolMessage's `additional_kwargs` (`with_note`); `chat_node` appends them to the copy it sends (`model_view`, after aging). The stored result stays parseable for source chips, artifacts and grounding.
 - **Wrap-up notice** - once, at `TURN_WRAP_UP_FRACTION` (0.8) of the cost or time budget, appended to the latest tool *result* (the model reads results, not standing guidance). It asks the model to say which parts of the request it could not cover (Dec 9 2026: a briefing cut short dropped sections silently).
@@ -283,7 +285,7 @@ State keys (`AgentState`): `turn_started_at`, `turn_cost_usd`, `failed_calls`, `
 - **Pricing** - `chat_node` gets the turn's `model_name` from the graph (the Gemini client has no attribute for it) and prices each call with it, or with the fallback that answered.
 - **Loop detector** ([tool_loops.py](../../src/agent/tool_loops.py)) - a call is its tool name + canonical args (`call_signature`). After `TURN_LOOP_BLOCK_AFTER` failures the same call gets a blocking error instead of running; a successful write resets the counts. Rounds alternating A-B-A-B get one warning. A byte-identical repeat result of `TURN_DUPLICATE_RESULT_MIN_CHARS` (2000)+ chars gets an "unchanged" note but keeps its content - the earlier copy was already aged to 2000 chars, and the model may have refetched to read past the cut.
 
-Logs: "Turn budget stop" (reason, tool_rounds, elapsed_s, cost_usd), "Turn wrap-up notice", "Turn batching hint", "Tool loop blocked", "Tool loop A-B-A-B warning". The reason travels as `response_metadata["turn_stop"]` (batch) or a custom `turn_stop` stream event into `usage_info["stopped_by"]` and the `message_costs.stopped_by` column (migration 0084 backfilled `rounds` for old capped turns). The regular review checks the mix ([regular-review.md](../regular-review.md)).
+Logs: "Turn budget stop" (reason, tool_rounds, elapsed_s, cost_usd, context_cost_usd), "Turn wrap-up notice", "Turn batching hint", "Tool loop blocked", "Tool loop A-B-A-B warning". The reason travels as `response_metadata["turn_stop"]` (batch) or a custom `turn_stop` stream event into `usage_info["stopped_by"]` and the `message_costs.stopped_by` column (migration 0084 backfilled `rounds` for old capped turns). The regular review checks the mix ([regular-review.md](../regular-review.md)).
 
 ## Stopped-Early Replies
 

@@ -133,6 +133,7 @@ def _budget_update(
             extra={
                 "tool_rounds": tool_rounds,
                 "cost_usd": round(state.get("turn_cost_usd", 0.0), 4),
+                "context_cost_usd": round(state.get("turn_context_cost_usd", 0.0), 4),
             },
         )
         notice = with_note(latest, WRAP_UP_NOTICE)

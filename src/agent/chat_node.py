@@ -28,6 +28,7 @@ from src.agent.turn_budget import (
     fallback_line,
     final_prompt,
     final_reply,
+    input_cost_usd,
     model_view,
 )
 from src.agent.turn_usage import model_timing_of, record_model_usage
@@ -222,6 +223,8 @@ def chat_node(
     if reason and isinstance(response, AIMessage):
         response, cost = _final_answer(response, state, messages, config, answering, cost)
     update: dict[str, object] = {"messages": [response], "turn_cost_usd": cost}
+    if "turn_context_cost_usd" not in state and isinstance(response, AIMessage):
+        update["turn_context_cost_usd"] = input_cost_usd(response, answering)
     if fallback_name:
         update["model_fallback"] = fallback_name
     return update

@@ -78,6 +78,20 @@ class TestTheTurnsBudget:
         assert first["turn_cost_usd"] == pytest.approx(one_call)
         assert second["turn_cost_usd"] == pytest.approx(2 * one_call)
 
+    def test_reading_the_conversation_is_kept_apart_once(self) -> None:
+        """The first call's input is the history; later input is this turn's work."""
+        model = MagicMock(model_name=FAST)
+        model.invoke.return_value = _reply(inp=40_000)
+        state: Any = initial_state([HumanMessage(content="hi")])
+
+        first = chat_node(state, model)
+        second = chat_node({**state, **first}, model)
+
+        assert first["turn_context_cost_usd"] == pytest.approx(
+            calculate_token_cost(FAST, 40_000, 0)
+        )
+        assert "turn_context_cost_usd" not in second
+
     def test_cost_uses_the_answering_model(self) -> None:
         primary = MagicMock(model_name=FAST)
         backup = MagicMock(model_name=ADVANCED)
@@ -626,3 +640,17 @@ class TestFinalPromptTrust:
         b = str(final_prompt(self._turn("x"), "f")[-1].content)
         code = re.compile(r"<<<tool-result ([0-9a-f]{16})")
         assert code.search(a).group(1) != code.search(b).group(1)
+
+
+def test_a_long_chat_may_still_work_after_reading_itself(budgets: pytest.MonkeyPatch) -> None:
+    """Dec 17 2026: $0.39 of the $0.40 went on reading a long chat on Astra, and
+    the turn stopped before its first lookup."""
+    budgets.setattr("src.agent.turn_budget.time.monotonic", lambda: 0.0)
+    read = _after_tools(turn_cost_usd=0.16, turn_context_cost_usd=0.14)
+    assert not check_tool_results(read).get("final_answer")
+    assert not check_tool_results(read).get("wrap_up_noticed")
+
+    worked = _after_tools(turn_cost_usd=0.30, turn_context_cost_usd=0.14)
+    out = check_tool_results(worked)
+    assert out["final_answer"] == "cost"
+    assert "$0.160 spent" in out["stop_facts"]

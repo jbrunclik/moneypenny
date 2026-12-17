@@ -284,6 +284,8 @@ hold per-person numbers; the repo is public).
   `message_costs.stopped_by` - the share of turns stopped and by which limit
   (cost, time, rounds, loop), and p90 turn cost and time. A limit that stops
   good turns, or one that never fires, is a value to retune in `src/config.py`.
+  `context_cost_usd` on those lines (from Dec 17 2026) is what reading the
+  conversation cost; it does not count against the limit.
   "Scheduled item over budget" lines (`item_id`, `kind`, `budget_usd`): any
   means a job or light item spent `UNATTENDED_DAILY_BUDGET_USD` (or its own
   budget) in a day - read what it ran before raising anything.

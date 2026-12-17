@@ -152,6 +152,7 @@ NEWER
 turn_started_at
 turn_time_budget_s
 turn_cost_usd
+turn_context_cost_usd
 failed_calls
 final_answer
 wrap_up_noticed

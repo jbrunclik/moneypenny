@@ -1138,7 +1138,8 @@ class Config:
     # running cost, its time, a loop or the round backstop - whichever comes
     # first - and ends with one tools-off answer. Replaced the 6-round cap after
     # the Nov 9 2026 eval A/B (judge 4.67 vs 4.50, cost +22%).
-    # Running cost of the turn's model calls, in USD (typical turns: $0.02-0.05)
+    # Running cost of the turn's model calls, in USD (typical turns: $0.02-0.05),
+    # without the first call's reading of the conversation
     TURN_COST_LIMIT_USD: float = float(os.getenv("TURN_COST_LIMIT_USD", "0.40"))
     # Wall-clock budget of the tool loop (well under CHAT_TIMEOUT_SECONDS)
     TURN_TIME_BUDGET_SECONDS: float = float(os.getenv("TURN_TIME_BUDGET_SECONDS", "240"))
