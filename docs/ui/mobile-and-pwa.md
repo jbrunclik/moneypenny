@@ -415,9 +415,8 @@ per `[kbN]` build ([admin.md](../features/admin.md#device-checks)).
    from a real tap, so the button's own handler focuses the composer. Don't
    touch the screen otherwise. Then **Tap to close the keyboard**.
 4. After the keyboard steps come two gesture steps. **Flick towards older
-   messages** until they load (up to 20 s). Then **push the blue card up off the
-   screen and bring it back**, again and again: the step ends by itself after three
-   measured corrections (up to 25 s). Meanwhile the check's
+   messages** until they load (up to 20 s). Then **scroll slowly up and down**: the step ends by itself
+   after three measured corrections (up to 25 s). Meanwhile the check's
    panel shrinks to one line that lets touches through (it used to cover most of the list
    and take the flicks). Both count the corrections of the scroll engine
    that runs (until Dec 17 2026 only the old one's, so with "New scrolling" on they
@@ -439,7 +438,7 @@ one left by a crashed run (app killed mid-run) is purged by the next run.
 | Scroll-to-bottom button with the keyboard up | the button shows after scrolling to the top; its tap ends within 2px of the bottom; composer gap as above; no pan |
 | Keyboard closes (tap) | inset 0, `kb-open` gone, `#app` as tall as the true viewport and the composer flush with its bottom (1px), no pan |
 | Older messages load during a flick (gesture) | every position correction the prepended page made landed: `utils/scroll-writes.ts` checks each one-shot `scrollTop` write on the next frame (landed = closer to its target than to where it was, which holds while the list coasts on). Stored: `writes`, `verified`, `dropped`, `max_miss_px`, the last write's `from/target/actual`, `older_loaded`. Skipped when no older page loaded |
-| Artifact resizes while you scroll (gesture) | the same for the artifact frame's height corrections: the fixture's card grows and shrinks (120 <-> 360 px every 700 ms) only while on screen and for 3 s after it leaves, so the earlier steps never see it move. It posts its height itself, because browsers pause the layout of a frame off screen. Skipped when it never resized above the screen |
+| Artifact resizes while you scroll (gesture) | the same for the artifact frame's height corrections: while the list moves below it, the check reports a new height for the fixture's card (124 <-> 364 px, every 700 ms) through the same message a frame sends. The card cannot do it itself: iOS stops a frame that is off screen, timers included (Dec 17 2026, 0 resizes on a real run). Skipped when the list did not move |
 
 The tolerances are `DEVICE_CHECK_*` in `web/src/config.ts`. Without a
 software keyboard (desktop, Playwright) the keyboard steps are "skipped - no

@@ -56,7 +56,7 @@ describe('gesture steps', () => {
   it('the artifact step says what to do and judges the corrections made meanwhile', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance', 'requestAnimationFrame'] });
     const container = document.getElementById('messages')!;
-    container.appendChild(document.createElement('div')).className = 'artifact-card';
+    container.innerHTML = '<div class="artifact-card"><iframe></iframe></div>';
     // A tall list whose scroll writes are ignored, like iOS mid-coast
     Object.defineProperty(container, 'scrollHeight', { value: 5000 });
     Object.defineProperty(container, 'clientHeight', { value: 800 });
@@ -69,7 +69,7 @@ describe('gesture steps', () => {
     await vi.advanceTimersByTimeAsync(DEVICE_CHECK_ARTIFACT_TIMEOUT_MS + 10_000);
     const outcome = await running;
 
-    expect(ctx.texts[0]).toBe('Push the blue card up off the screen and back, until this ends');
+    expect(ctx.texts[0]).toBe('Scroll slowly up and down, until this ends');
     expect(ctx.texts).toContain('(hidden)');
     expect(outcome.status).toBe('failed');
     expect(outcome.measurements).toMatchObject({ verified: 1, dropped: 1 });
@@ -78,7 +78,7 @@ describe('gesture steps', () => {
   it('counts the corrections of the engine that runs', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance', 'requestAnimationFrame'] });
     const container = document.getElementById('messages')!;
-    container.appendChild(document.createElement('div')).className = 'artifact-card';
+    container.innerHTML = '<div class="artifact-card"><iframe></iframe></div>';
     Object.defineProperty(container, 'scrollHeight', { value: 5000 });
     Object.defineProperty(container, 'clientHeight', { value: 800 });
     container.scrollTop = 0;

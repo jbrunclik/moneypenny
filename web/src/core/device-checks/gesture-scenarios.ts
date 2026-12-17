@@ -8,6 +8,7 @@ import { useStore } from '../../state/store';
 import type { DeviceCheckMeasurements } from '../../types/api';
 import {
   DEVICE_CHECK_ARTIFACT_CORRECTIONS,
+  DEVICE_CHECK_ARTIFACT_RESIZE_MS,
   DEVICE_CHECK_ARTIFACT_TIMEOUT_MS,
   DEVICE_CHECK_FLICK_TIMEOUT_MS,
   LOAD_OLDER_MESSAGES_THRESHOLD_PX,
@@ -17,6 +18,9 @@ import { scrollWriteStats, type ScrollWriteSource, type ScrollWriteStats } from 
 import { evaluateScrollWrites } from './evaluate';
 import { waitForStable, waitUntil } from './measure';
 import type { DeviceCheckContext, DeviceCheckScenario, ScenarioOutcome } from './scenarios';
+
+const ARTIFACT_SHORT_PX = 124;
+const ARTIFACT_TALL_PX = 364;
 
 /** Who corrects the position here: the session engine makes every correction under its own name. */
 function corrector(container: HTMLElement, source: ScrollWriteSource): ScrollWriteSource {
@@ -94,9 +98,25 @@ const olderMessagesFlick: DeviceCheckScenario = {
   },
 };
 
-/** The fixture's resizing artifact (src/api/helpers/device_checks.py). */
-function artifactCard(container: HTMLElement): HTMLElement | null {
-  return container.querySelector<HTMLElement>('.artifact-card');
+/**
+ * Resizes the artifact each time the list moves while the frame is above the
+ * screen, as if the frame had reported a new height (artifact-host.ts). From
+ * here, not from the frame: iOS stops a frame nobody sees, timers included.
+ */
+function resizeWhileScrolling(container: HTMLElement, frame: HTMLIFrameElement): () => void {
+  let isTall = false;
+  let last = -Infinity;
+  const onScroll = (): void => {
+    const now = performance.now();
+    if (now - last < DEVICE_CHECK_ARTIFACT_RESIZE_MS) return;
+    if (frame.getBoundingClientRect().bottom > container.getBoundingClientRect().top) return;
+    last = now;
+    isTall = !isTall;
+    const height = isTall ? ARTIFACT_TALL_PX : ARTIFACT_SHORT_PX;
+    window.dispatchEvent(new MessageEvent('message', { source: frame.contentWindow, data: { type: 'mp:height', height } }));
+  };
+  container.addEventListener('scroll', onScroll, { passive: true });
+  return () => container.removeEventListener('scroll', onScroll);
 }
 
 const artifactResizeScroll: DeviceCheckScenario = {
@@ -104,23 +124,29 @@ const artifactResizeScroll: DeviceCheckScenario = {
   title: 'Artifact resizes while you scroll',
   requires: 'touch',
   async run(ctx) {
-    const card = artifactCard(ctx.container);
-    if (!card) return { status: 'error', measurements: {}, notes: ['the test card is not in the list'] };
-    // Start with the card in the middle of the screen, where the user can find it
-    const offset = card.getBoundingClientRect().top - ctx.container.getBoundingClientRect().top;
-    ctx.container.scrollTop += offset - ctx.container.clientHeight / 3;
+    // The fixture's artifact (src/api/helpers/device_checks.py)
+    const frame = ctx.container.querySelector<HTMLIFrameElement>('.artifact-card iframe');
+    if (!frame) return { status: 'error', measurements: {}, notes: ['the test card is not in the list'] };
+    // Start a screen below it: scrolling either way keeps it above the screen
+    const offset = frame.getBoundingClientRect().bottom - ctx.container.getBoundingClientRect().top;
+    ctx.container.scrollTop += offset + ctx.container.clientHeight;
     await settle(ctx);
     const source = corrector(ctx.container, 'artifact-resize');
     const before = scrollWriteStats()[source];
-    const instruction = ctx.instruct('Push the blue card up off the screen and back, until this ends');
-    await waitUntil(
-      () => scrollWriteStats()[source].verified - before.verified >= DEVICE_CHECK_ARTIFACT_CORRECTIONS,
-      DEVICE_CHECK_ARTIFACT_TIMEOUT_MS,
-      ctx.signal
-    );
-    instruction.hide();
+    const instruction = ctx.instruct('Scroll slowly up and down, until this ends');
+    const stop = resizeWhileScrolling(ctx.container, frame);
+    try {
+      await waitUntil(
+        () => scrollWriteStats()[source].verified - before.verified >= DEVICE_CHECK_ARTIFACT_CORRECTIONS,
+        DEVICE_CHECK_ARTIFACT_TIMEOUT_MS,
+        ctx.signal
+      );
+    } finally {
+      stop();
+      instruction.hide();
+    }
     await settle(ctx);
-    return judge(source, before, {}, 'the card never changed height above the screen');
+    return judge(source, before, {}, 'the list did not move below the test card');
   },
 };
 

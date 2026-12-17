@@ -149,9 +149,9 @@ for (const engine of ['old', 'session'] as const) {
       await expect(card).toHaveClass(/is-gesture/, { timeout: 30000 });
       let direction = 1;
       await expect(async () => {
-        await page.mouse.wheel(0, 700 * direction);
+        await page.mouse.wheel(0, 150 * direction);
         direction = -direction;
-        await expect(row('artifact-resize-scroll')).toHaveAttribute('data-status', 'passed', { timeout: 1200 });
+        await expect(row('artifact-resize-scroll')).toHaveAttribute('data-status', 'passed', { timeout: 500 });
       }).toPass({ timeout: 40000 });
     });
   });

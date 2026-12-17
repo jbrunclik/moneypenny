@@ -758,6 +758,8 @@ export const DEVICE_CHECK_SETTLE_TIMEOUT_MS = 5000;
 export const DEVICE_CHECK_KEYBOARD_APPEAR_MS = 2500;
 /** Longest the flick step waits for the older page to load and the list to settle */
 export const DEVICE_CHECK_FLICK_TIMEOUT_MS = 20 * MS_PER_SECOND;
+/** The artifact step resizes the test card this often while the list moves */
+export const DEVICE_CHECK_ARTIFACT_RESIZE_MS = 700;
 /** The artifact step ends after this many measured corrections... */
 export const DEVICE_CHECK_ARTIFACT_CORRECTIONS = 3;
 /** ...or this long */

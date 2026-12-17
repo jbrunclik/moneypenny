@@ -199,7 +199,8 @@ class TestFixture:
             f"/api/artifacts/{ref['id']}/versions/{ref['version']}", headers=auth_headers
         )
         assert version.status_code == 200
-        assert "IntersectionObserver" in version.get_json()["html"]
+        # The check resizes it; a script inside would be frozen off screen on iOS
+        assert "<script" not in version.get_json()["html"]
 
     def test_delete_removes_the_artifact_too(
         self,
