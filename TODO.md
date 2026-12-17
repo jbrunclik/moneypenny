@@ -11,15 +11,17 @@ Every item with a date, in date order (add a line here when an item gets one, ho
 | Dec 18 | orjson: fixed release out? (not muted, the audit stays red until then) |
 | **Dec 22** | **OpenAI decision**, with the overloaded-provider cut-offs; re-measure projects |
 | ~Dec 23 | Re-measure: open loops, instructions self-tuning, program self-tuning, web search options (Web reading), memory end dates, artifact count, deep-research and question cards, log lines without a request id |
+| ~Dec 24 | Scroll session engine: compare the jump reports, then remove the old code |
 | Jan 1 2027 | Gemini model comparison: go without Helix? |
 | ~Dec 30 | Grounding: weekly flagged share, after two full weeks of checks |
 | ~Jan 5 | Garmin `weight` trend; browser press / select / download |
-| ~Jan 7 | Cost limit and research rounds; texts from the user's material |
+| ~Jan 7 | Cost limit and research rounds; texts from the user's material; saved workouts, schoolwork and ready-made first |
 | ~Jan 9 | Review prompt; answer feedback use |
 | **before Jan 12** | **Gemini cache writes**: size, price, opt out (re-measure ~Jan 19) |
 | ~Jan 13 | App-sent messages: use of Continue and quick actions |
 | ~Jan 14 | Planner time blocks and shared-event owners: used? |
 | ~Jan 16 | Flaky tests: drop the quiet ones |
+| ~Jan 17 | Second look at contradicted claims |
 | Jan 31 | Deep research: drop its re-measures if still unused |
 
 ## Agent & harness
@@ -183,6 +185,7 @@ Every item with a date, in date order (add a line here when an item gets one, ho
 
 ## Code quality & tooling
 
+- [ ] **Codebase review with GPT-6.3 Astra** (agreed Dec 17 2026, after the OpenAI decision) - the third of its reviews, after the design and the harness; second-check each finding before it becomes work.
 - [ ] **orjson advisories, no fix released** (check by Fri Dec 18 2026) - the weekly Dependency Audit (Mondays 09:00 UTC, and any push or PR touching the locks) fails on PYSEC-2026-4403 to 4406 in orjson 3.13.0, the newest release on Dec 15 2026. Low exposure: only `langsmith` and `langgraph-sdk` pull it in; `src/` and `evals/` never import it. A fixed release: `make lock`, full gate, deploy. None: leave the audit red, do not mute the ids (Jiri, Dec 16 2026), and look again before the next Monday run. PYSEC-2026-4406 already has a fix commit upstream.
 - [ ] **Re-check log lines without a request id** (~Dec 23 2026; fixed Dec 16 2026, [logging.md](docs/logging.md#request-ids)) - in the journal since the deploy, `src.agent.*` lines with no `request_id`, by message: 0 of 'LLM requested tool calls' and 'Aged ... tool result' expected (434 of 522 and 187 of 219 in Dec 9-16 2026). Then count the turns whose results were cut.
 - [ ] **Flaky tests** (check ~Jan 16 2027; details and what to capture in [e2e-reliability.md](docs/testing/e2e-reliability.md#open-flakes)) - read the flaky gate's lines in CI since Dec 16 (`quarantined:` ones too) and drop each entry after a quiet month:
