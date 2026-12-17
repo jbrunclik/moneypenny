@@ -509,15 +509,9 @@
     .btn-voice,
     .message-copy-btn,
     .message-feedback-btn,
-    .message-regenerate-btn,
-    .message-continue-btn,
-    .message-edit-btn,
     .message-sources-btn,
-    .message-imagegen-btn,
-    .message-cost-btn,
     .message-speak-btn,
-    .message-delete-btn,
-    .message-actions-overflow,
+    .message-more-btn,
     .conversation-delete
 ):active {
     transform: scale(0.9);

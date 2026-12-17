@@ -168,7 +168,7 @@ export function addActionRowToUI(message: Message, container: HTMLElement, optio
     if ((content || message.files?.length) && options?.renderBody) {
       wrapper.append(options.renderBody({ ...message, content }));
     }
-    wrapper.append(createMessageActions(message.id, message.created_at, null, null, 'user', null, { typed: false }));
+    wrapper.append(createMessageActions(message.created_at, null, null, 'user', null, { typed: false }));
   }
   applySendState(messageEl, wrapper, message.id, message.status);
   messageEl.appendChild(wrapper);

@@ -1,7 +1,8 @@
 /**
- * Message action buttons (copy, delete, speak, cost, sources) and their handlers.
+ * The row of actions under a message, and the menu behind its More button.
  */
 
+import { showActionSheet, type SheetAction } from '../ActionSheet';
 import { openImageGenPopup } from '../ImageGenPopup';
 import { openMessageCostPopup } from '../MessageCostPopup';
 import { openSourcesPopup } from '../SourcesPopup';
@@ -16,6 +17,8 @@ import {
   PIN_ICON,
   REFRESH_ICON,
   SPEAKER_ICON,
+  STOP_ICON,
+  MORE_ICON,
   COPY_ICON,
   createIconButton,
 } from '../../utils/icons';
@@ -25,229 +28,128 @@ import type { Source, GeneratedImage } from '../../types/api';
 
 const log = createLogger('messages');
 
-// ============================================================================
-// Button Handler Helpers
-// ============================================================================
-
 /**
- * Get message ID from DOM, handling temp-to-real ID updates.
+ * The message's id now: a button rendered while it was sending outlives its
+ * temporary id.
  */
-function getMessageIdFromDOM(button: HTMLElement, fallbackId: string): string | null {
-  const messageEl = button.closest('.message') as HTMLElement;
-  if (!messageEl) {
-    log.error('Failed to find message element', { fallbackId, button });
-    return null;
+function currentMessageId(button: HTMLElement): string | null {
+  const id = button.closest<HTMLElement>('.message')?.dataset.messageId;
+  if (!id) log.error('Message action without a message', { button: button.className });
+  return id || null;
+}
+
+/** Dispatched as document events: core owns the flows, and imports this module through render. */
+function dispatchForMessage(name: string, button: HTMLElement): void {
+  const messageId = currentMessageId(button);
+  if (messageId) document.dispatchEvent(new CustomEvent(name, { detail: { messageId } }));
+}
+
+function deleteMessage(button: HTMLElement): void {
+  const messageId = currentMessageId(button);
+  if (messageId) window.dispatchEvent(new CustomEvent('message:delete', { detail: { messageId } }));
+}
+
+/** Start reading aloud, or stop it. */
+function toggleSpeech(button: HTMLElement, language: string | undefined): void {
+  const messageId = currentMessageId(button);
+  if (messageId) window.dispatchEvent(new CustomEvent('message:speak', { detail: { messageId, language } }));
+}
+
+interface MessageMenuOptions {
+  role: 'user' | 'assistant';
+  createdAt: string | undefined;
+  generatedImages: GeneratedImage[];
+  language: string | undefined;
+  /** The user wrote it, not the app for them */
+  typed: boolean;
+}
+
+function replyActions(button: HTMLElement, { generatedImages, language }: MessageMenuOptions): SheetAction[] {
+  const messageId = currentMessageId(button) ?? '';
+  const row = button.closest('.message');
+  const actions: SheetAction[] = [];
+  // Running an earlier turn again would orphan what follows; the What's new chat only reads
+  const canRerun = row?.classList.contains('message--latest-assistant') && !document.body.classList.contains('read-only-chat');
+  if (canRerun) {
+    actions.push(
+      { label: 'Regenerate', icon: REFRESH_ICON, onSelect: () => dispatchForMessage('message:regenerate', button) },
+      { label: 'Continue', icon: CONTINUE_ICON, onSelect: () => dispatchForMessage('message:continue', button) }
+    );
   }
-
-  const attrValue = messageEl.getAttribute('data-message-id');
-  const datasetValue = messageEl.dataset.messageId;
-  const currentMessageId = attrValue || datasetValue;
-
-  if (!currentMessageId) {
-    log.error('Failed to get message ID from DOM attribute', {
-      fallbackId,
-      hasAttribute: messageEl.hasAttribute('data-message-id'),
-      attrValue,
-      datasetValue,
+  if (typeof speechSynthesis !== 'undefined') {
+    const isSpeaking = row?.querySelector('.message-speak-btn.speaking') != null;
+    actions.push({
+      label: isSpeaking ? 'Stop reading' : 'Read aloud',
+      icon: isSpeaking ? STOP_ICON : SPEAKER_ICON,
+      onSelect: () => toggleSpeech(button, language),
     });
-    return null;
   }
-
-  if (currentMessageId.startsWith('temp-')) {
-    log.error('Handler still seeing temp ID - DOM not updated?', {
-      currentMessageId,
-      closureId: fallbackId,
+  if (generatedImages.length > 0) {
+    actions.push({
+      label: 'Image details',
+      icon: SPARKLES_ICON,
+      onSelect: () => void openImageGenPopup(generatedImages, messageId),
     });
   }
-
-  return currentMessageId;
+  actions.push({ label: 'Message cost', icon: COST_ICON, onSelect: () => void openMessageCostPopup(messageId) });
+  return actions;
 }
 
-/**
- * Attach delete button handler.
- */
-function attachDeleteHandler(actions: HTMLElement, messageId: string): void {
-  const btn = actions.querySelector('.message-delete-btn');
-  btn?.addEventListener('click', (e) => {
-    const currentMessageId = getMessageIdFromDOM(e.currentTarget as HTMLElement, messageId);
-    if (!currentMessageId) return;
-
-    log.debug('Deleting message', { messageId: currentMessageId, closureId: messageId });
-    window.dispatchEvent(
-      new CustomEvent('message:delete', { detail: { messageId: currentMessageId } })
-    );
-  });
-}
-
-/**
- * Attach sources button handler.
- */
-function attachSourcesHandler(actions: HTMLElement, sources: Source[]): void {
-  const btn = actions.querySelector('.message-sources-btn');
-  btn?.addEventListener('click', () => {
-    openSourcesPopup(sources);
-  });
-}
-
-/**
- * Attach generated images button handler.
- */
-function attachImagegenHandler(
-  actions: HTMLElement,
-  generatedImages: GeneratedImage[],
-  messageId: string
-): void {
-  const btn = actions.querySelector('.message-imagegen-btn');
-  btn?.addEventListener('click', () => {
-    void openImageGenPopup(generatedImages, messageId);
-  });
-}
-
-/**
- * Attach cost button handler.
- */
-function attachCostHandler(actions: HTMLElement, messageId: string): void {
-  const btn = actions.querySelector('.message-cost-btn');
-  btn?.addEventListener('click', () => void openMessageCostPopup(messageId));
-}
-
-/**
- * Attach speak button handler.
- */
-function attachSpeakHandler(actions: HTMLElement, messageId: string, language?: string): void {
-  const btn = actions.querySelector('.message-speak-btn');
-  btn?.addEventListener('click', (e) => {
-    const button = e.currentTarget as HTMLElement;
-    const messageEl = button.closest('.message') as HTMLElement;
-    if (!messageEl) {
-      log.error('Failed to find message element for speak', { messageId });
-      return;
-    }
-
-    const messageContent = messageEl.querySelector('.message-content');
-    if (!messageContent) {
-      log.error('Failed to find message content for speak', { messageId });
-      return;
-    }
-
-    window.dispatchEvent(
-      new CustomEvent('message:speak', {
-        detail: { messageId, content: messageContent.textContent || '', language },
-      })
-    );
-  });
-}
-
-/**
- * Regenerate / continue: dispatched as document events so core/messaging can
- * own the flow without an import cycle (this module is imported by render).
- */
-function attachRerunHandlers(actions: HTMLElement, messageId: string): void {
-  actions.querySelector('.message-regenerate-btn')?.addEventListener('click', () => {
-    document.dispatchEvent(new CustomEvent('message:regenerate', { detail: { messageId } }));
-  });
-  actions.querySelector('.message-continue-btn')?.addEventListener('click', () => {
-    document.dispatchEvent(new CustomEvent('message:continue', { detail: { messageId } }));
-  });
-}
-
-function attachEditHandler(actions: HTMLElement, messageId: string): void {
-  actions.querySelector('.message-edit-btn')?.addEventListener('click', () => {
-    document.dispatchEvent(new CustomEvent('message:edit', { detail: { messageId } }));
-  });
-}
-
-function attachSaveQuickActionHandler(actions: HTMLElement, messageId: string): void {
-  actions.querySelector('.message-save-quick-action-btn')?.addEventListener('click', () => {
-    document.dispatchEvent(
-      new CustomEvent('message:save-quick-action', { detail: { messageId } })
-    );
-  });
-}
-
-// ============================================================================
-// Main Function
-// ============================================================================
-
-/** Which optional action buttons a message gets. */
-interface ActionButtons {
-  sources: Source[] | null;
-  generatedImages: GeneratedImage[] | null;
-  cost: boolean;
-  speak: boolean;
-  rerun: boolean;
-  edit: boolean;
-  saveQuickAction: boolean;
-}
-
-function actionButtonsFor(
-  role: 'user' | 'assistant',
-  sources: Source[] | null | undefined,
-  generatedImages: GeneratedImage[] | null | undefined,
-  typed: boolean
-): ActionButtons {
-  const isAssistant = role === 'assistant';
-  return {
-    sources: sources && sources.length > 0 ? sources : null,
-    generatedImages: generatedImages && generatedImages.length > 0 ? generatedImages : null,
-    cost: isAssistant,
-    speak: isAssistant && typeof speechSynthesis !== 'undefined',
-    // Rendered on every assistant/user message; CSS reveals them only where
-    // they make sense (regenerate/continue on the LAST assistant message)
-    rerun: isAssistant,
-    // Not on a message the app sent: its text is a saved prompt or a button's
-    edit: !isAssistant && typed,
-    // Only meaningful inside program conversations; CSS hides it elsewhere
-    // (body.has-quick-actions), so it is rendered on every user message.
-    saveQuickAction: !isAssistant && typed,
-  };
-}
-
-/** The secondary buttons (collapsed behind the overflow toggle on touch devices). */
-function secondaryButtons(timeStr: string, show: ActionButtons): (Node | false)[] {
-  return [
-    !!timeStr && createElement('span', { class: 'message-time' }, [timeStr]),
-    show.rerun && createIconButton({ class: 'message-regenerate-btn', title: 'Regenerate response' }, REFRESH_ICON),
-    show.rerun && createIconButton({ class: 'message-continue-btn', title: 'Continue response' }, CONTINUE_ICON),
-    show.edit && createIconButton({ class: 'message-edit-btn', title: 'Edit and resend' }, EDIT_ICON),
-    show.saveQuickAction &&
-      createIconButton({ class: 'message-save-quick-action-btn', title: 'Save as quick action' }, PIN_ICON),
-    !!show.generatedImages &&
-      createIconButton({ class: 'message-imagegen-btn', title: 'View image generation info' }, SPARKLES_ICON),
-    show.cost && createIconButton({ class: 'message-cost-btn', title: 'View message cost' }, COST_ICON),
-    show.speak && createIconButton({ class: 'message-speak-btn', title: 'Read aloud' }, SPEAKER_ICON),
-    createIconButton({ class: 'message-delete-btn', title: 'Delete message' }, DELETE_ICON),
+function ownMessageActions(button: HTMLElement, { typed }: MessageMenuOptions): SheetAction[] {
+  if (!typed) return []; // its text is a saved prompt or a button's
+  const actions: SheetAction[] = [
+    { label: 'Edit and resend', icon: EDIT_ICON, onSelect: () => dispatchForMessage('message:edit', button) },
   ];
+  if (document.body.classList.contains('has-quick-actions')) {
+    actions.push({
+      label: 'Save as quick action',
+      icon: PIN_ICON,
+      onSelect: () => dispatchForMessage('message:save-quick-action', button),
+    });
+  }
+  return actions;
+}
+
+/** Everything beyond copy, feedback and sources: one named menu, decided when it opens. */
+function openMessageMenu(button: HTMLElement, options: MessageMenuOptions): void {
+  const isReply = options.role === 'assistant';
+  const actions = isReply ? replyActions(button, options) : ownMessageActions(button, options);
+  showActionSheet(
+    isReply ? 'Reply' : 'Your message',
+    [
+      ...actions,
+      {
+        label: 'Delete',
+        icon: DELETE_ICON,
+        danger: true,
+        startsGroup: actions.length > 0,
+        onSelect: () => deleteMessage(button),
+      },
+    ],
+    { caption: options.createdAt ? formatMessageTime(options.createdAt) : undefined, anchor: button }
+  );
 }
 
 /** What the answer read: always in sight, with how many. */
-function sourcesButton(count: number): HTMLElement {
-  const button = createIconButton({ class: 'message-sources-btn', title: `View sources (${count})` }, SOURCES_ICON);
-  button.append(createElement('span', { class: 'message-sources-count' }, [String(count)]));
+function sourcesButton(sources: Source[]): HTMLElement {
+  const button = createIconButton(
+    { class: 'message-sources-btn', title: `View sources (${sources.length})` },
+    SOURCES_ICON
+  );
+  button.append(createElement('span', { class: 'message-sources-count' }, [String(sources.length)]));
+  button.addEventListener('click', () => openSourcesPopup(sources));
   return button;
 }
 
-function attachActionHandlers(
-  actions: HTMLElement,
-  messageId: string,
-  show: ActionButtons,
-  language: string | undefined
-): void {
-  attachDeleteHandler(actions, messageId);
-  if (show.rerun) attachRerunHandlers(actions, messageId);
-  if (show.edit) attachEditHandler(actions, messageId);
-  if (show.saveQuickAction) attachSaveQuickActionHandler(actions, messageId);
-  if (show.sources) attachSourcesHandler(actions, show.sources);
-  if (show.generatedImages) attachImagegenHandler(actions, show.generatedImages, messageId);
-  if (show.cost) attachCostHandler(actions, messageId);
-  if (show.speak) attachSpeakHandler(actions, messageId, language);
+/** Shown only while the message is read aloud (tts.ts marks it): one tap to stop. */
+function stopSpeakingButton(language: string | undefined): HTMLElement {
+  const button = createIconButton({ class: 'message-speak-btn', title: 'Stop reading' }, STOP_ICON);
+  button.addEventListener('click', () => toggleSpeech(button, language));
+  return button;
 }
 
-/**
- * Create message actions container with all buttons and handlers.
- */
+/** The row under a message: copy, its sources, and a menu with the rest. */
 export function createMessageActions(
-  messageId: string,
   createdAt: string | undefined,
   sources: Source[] | null | undefined,
   generatedImages: GeneratedImage[] | null | undefined,
@@ -255,27 +157,16 @@ export function createMessageActions(
   language?: string | null,
   { typed = true }: { typed?: boolean } = {}
 ): HTMLElement {
-  const actions = document.createElement('div');
-  actions.className = 'message-actions';
-
-  const timeStr = createdAt ? formatMessageTime(createdAt) : '';
-  const show = actionButtonsFor(role, sources, generatedImages, typed);
-
-  // Build HTML. On touch devices the secondary buttons collapse behind
-  // the overflow toggle (CSS-controlled); copy is the most-used action
-  // so it stays always visible next to the toggle. On desktop the
-  // overflow toggle is hidden and everything reveals on hover as before.
-  actions.append(
-    createIconButton({ class: 'message-copy-btn', title: 'Copy message' }, COPY_ICON),
-    ...(show.sources ? [sourcesButton(show.sources.length)] : []),
-    createElement(
-      'button',
-      { class: 'message-actions-overflow', 'aria-label': 'Message actions', 'aria-expanded': 'false' },
-      ['⋯']
-    ),
-    createElement('span', { class: 'message-actions-buttons' }, secondaryButtons(timeStr, show))
+  const options = { role, createdAt, generatedImages: generatedImages ?? [], language: language ?? undefined, typed };
+  const more = createIconButton(
+    { class: 'message-more-btn', title: 'More actions', 'aria-haspopup': 'menu' },
+    MORE_ICON
   );
-
-  attachActionHandlers(actions, messageId, show, language ?? undefined);
-  return actions;
+  more.addEventListener('click', () => openMessageMenu(more, options));
+  return createElement('div', { class: 'message-actions' }, [
+    createIconButton({ class: 'message-copy-btn', title: 'Copy message' }, COPY_ICON),
+    sources?.length ? sourcesButton(sources) : null,
+    role === 'assistant' ? stopSpeakingButton(options.language) : null,
+    more,
+  ]);
 }

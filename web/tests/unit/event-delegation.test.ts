@@ -253,7 +253,7 @@ describe('setupEventListeners', () => {
       expect(m.downloadFile).toHaveBeenCalledWith('m1', 3, 'file-3');
     });
 
-    it('routes copy, overflow and quiz buttons', () => {
+    it('routes copy and quiz buttons', () => {
       const copy = messages.appendChild(el('<button class="message-copy-btn"></button>'));
       click(copy);
       expect(m.copyMessageContent).toHaveBeenCalledWith(copy);
@@ -261,14 +261,6 @@ describe('setupEventListeners', () => {
       const inline = messages.appendChild(el('<button class="inline-copy-btn"></button>'));
       click(inline);
       expect(m.copyInlineContent).toHaveBeenCalledWith(inline);
-
-      const actions = messages.appendChild(
-        el('<div class="message-actions"><button class="message-actions-overflow"></button></div>')
-      );
-      const overflow = actions.querySelector('.message-actions-overflow') as HTMLElement;
-      click(overflow);
-      expect(actions.classList.contains('expanded')).toBe(true);
-      expect(overflow.getAttribute('aria-expanded')).toBe('true');
 
       const option = messages.appendChild(el('<button class="quiz-option"></button>'));
       click(option);

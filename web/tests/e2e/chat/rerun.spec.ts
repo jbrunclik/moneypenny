@@ -2,6 +2,7 @@
  * E2E tests for regenerate / continue / edit-and-resend (the
  * truncate-and-rerun family).
  */
+import { messageAction, openMessageMenu } from '../message-menu';
 import { test, expect, disableStreaming, enableStreaming, setMockResponse, clearMockResponse } from './fixtures';
 import { appReady } from '../waits';
 
@@ -26,7 +27,7 @@ test.describe('Chat - Regenerate / Continue / Edit', () => {
 
   test('regenerate replaces the last assistant response', async ({ page }) => {
     await setMockResponse(page, 'Second answer');
-    await page.click('.message.assistant .message-regenerate-btn');
+    await messageAction(page.locator('.message.assistant'), 'Regenerate');
 
     await expect(page.locator('.message.assistant')).toContainText('Second answer', {
       timeout: 20000,
@@ -42,7 +43,7 @@ test.describe('Chat - Regenerate / Continue / Edit', () => {
     // event): the old reply must survive - on screen and after a reload
     await page.route('**/chat/batch', (route) => route.abort('internetdisconnected'));
     await setMockResponse(page, 'Second answer');
-    await page.click('.message.assistant .message-regenerate-btn');
+    await messageAction(page.locator('.message.assistant'), 'Regenerate');
 
     const toast = page.locator('.toast').filter({ hasText: /fail|lost|network/i });
     await expect(toast).toBeVisible({ timeout: 20000 });
@@ -55,7 +56,7 @@ test.describe('Chat - Regenerate / Continue / Edit', () => {
 
     // The network is back: regenerate again replaces it
     await page.unroute('**/chat/batch');
-    await page.click('.message.assistant .message-regenerate-btn');
+    await messageAction(page.locator('.message.assistant'), 'Regenerate');
     await expect(page.locator('.message.assistant')).toContainText('Second answer', { timeout: 20000 });
     await expect(page.locator('.message.assistant')).toHaveCount(1);
   });
@@ -63,7 +64,7 @@ test.describe('Chat - Regenerate / Continue / Edit', () => {
   test('the Retry of a lost regenerate replaces the old reply', async ({ page }) => {
     await page.route('**/chat/batch', (route) => route.abort('internetdisconnected'));
     await setMockResponse(page, 'Second answer');
-    await page.click('.message.assistant .message-regenerate-btn');
+    await messageAction(page.locator('.message.assistant'), 'Regenerate');
     const retry = page.locator('.toast button', { hasText: 'Retry' });
     await expect(retry).toBeVisible({ timeout: 20000 });
 
@@ -78,7 +79,7 @@ test.describe('Chat - Regenerate / Continue / Edit', () => {
     await enableStreaming(page);
     await page.route('**/chat/stream', (route) => route.abort('internetdisconnected'));
     await setMockResponse(page, 'Second answer');
-    await page.click('.message.assistant .message-regenerate-btn');
+    await messageAction(page.locator('.message.assistant'), 'Regenerate');
 
     await expect(page.locator('.toast button', { hasText: 'Retry' })).toBeVisible({ timeout: 30000 });
     await expect(page.locator('.message.assistant')).toContainText('First answer');
@@ -87,7 +88,7 @@ test.describe('Chat - Regenerate / Continue / Edit', () => {
 
   test('continue appends a follow-on assistant response', async ({ page }) => {
     await setMockResponse(page, 'and the rest of it');
-    await page.click('.message.assistant .message-continue-btn');
+    await messageAction(page.locator('.message.assistant'), 'Continue');
 
     await expect(page.locator('.message.assistant')).toHaveCount(2, { timeout: 20000 });
     await expect(page.locator('.message.assistant').last()).toContainText('and the rest of it');
@@ -105,12 +106,12 @@ test.describe('Chat - Regenerate / Continue / Edit', () => {
 
   test('a continued response can be regenerated', async ({ page }) => {
     await setMockResponse(page, 'and the rest of it');
-    await page.click('.message.assistant .message-continue-btn');
+    await messageAction(page.locator('.message.assistant'), 'Continue');
     await expect(page.locator('.message.assistant')).toHaveCount(2, { timeout: 20000 });
     await expect(page.locator('.message.assistant').last()).toContainText('and the rest of it');
 
     await setMockResponse(page, 'a different rest');
-    await page.locator('.message.assistant').last().locator('.message-regenerate-btn').click();
+    await messageAction(page.locator('.message.assistant').last(), 'Regenerate');
     await expect(page.locator('.message.assistant').last()).toContainText('a different rest', { timeout: 20000 });
     await expect(page.locator('.message.assistant')).toHaveCount(2);
     await expect(page.locator('#messages')).toContainText('First answer');
@@ -118,7 +119,7 @@ test.describe('Chat - Regenerate / Continue / Edit', () => {
 
   test('edit-and-resend replaces the tail with the edited turn', async ({ page }) => {
     await setMockResponse(page, 'Answer to the edit');
-    await page.click('.message.user .message-edit-btn');
+    await messageAction(page.locator('.message.user'), 'Edit and resend');
 
     const textarea = page.locator('.message-edit-textarea');
     await expect(textarea).toBeVisible();
@@ -163,7 +164,7 @@ test.describe('Chat - Regenerate / Continue / Edit', () => {
     await expect(page.locator('.message.assistant')).toContainText('A one-pixel image.', { timeout: 20000 });
 
     await setMockResponse(page, 'Its colour is black.');
-    await page.click('.message.user .message-edit-btn');
+    await messageAction(page.locator('.message.user'), 'Edit and resend');
     await page.locator('.message-edit-textarea').fill('What colour is it?');
     await page.click('.message-edit-save');
 
@@ -179,7 +180,7 @@ test.describe('Chat - Regenerate / Continue / Edit', () => {
     await expect(page.locator('#messages')).not.toContainText('A one-pixel image.');
   });
 
-  test('regenerate buttons only appear on the last assistant message', async ({ page }) => {
+  test('Regenerate is offered only on the last assistant message', async ({ page }) => {
     // Add a second turn
     await setMockResponse(page, 'Second turn answer');
     await page.fill('#message-input', 'Second question');
@@ -188,7 +189,12 @@ test.describe('Chat - Regenerate / Continue / Edit', () => {
 
     const first = page.locator('.message.assistant').first();
     const last = page.locator('.message.assistant').last();
-    await expect(first.locator('.message-regenerate-btn')).toBeHidden();
-    await expect(last.locator('.message-regenerate-btn')).toBeAttached();
+    const regenerate = page.getByRole('menuitem', { name: 'Regenerate' });
+    await openMessageMenu(first);
+    await expect(page.getByRole('menuitem', { name: 'Delete' })).toBeVisible();
+    await expect(regenerate).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await openMessageMenu(last);
+    await expect(regenerate).toBeVisible();
   });
 });

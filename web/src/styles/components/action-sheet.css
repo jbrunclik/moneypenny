@@ -38,6 +38,12 @@
     overflow-wrap: anywhere;
 }
 
+.action-sheet-caption {
+    padding: 0 var(--space-5);
+    font-size: var(--font-size-sm);
+    color: var(--text-secondary);
+}
+
 .action-sheet-list {
     min-height: 0;
     overflow-y: auto;
@@ -123,6 +129,10 @@
     /* The button's own row or bar names the subject */
     .anchored .action-sheet-head {
         display: none;
+    }
+
+    .anchored .action-sheet-caption {
+        padding: var(--space-3) var(--space-5) 0;
     }
 
     .anchored .action-sheet-item {

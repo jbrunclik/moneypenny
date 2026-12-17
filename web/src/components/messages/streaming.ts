@@ -355,7 +355,6 @@ export function finalizeStreamingMessage(
   const contentWrapper = messageEl.querySelector('.message-content-wrapper');
   if (contentWrapper && !contentWrapper.querySelector('.message-actions')) {
     const actions = createMessageActions(
-      messageId,
       createdAt,
       sources,
       generatedImages,

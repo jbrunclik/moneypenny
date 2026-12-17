@@ -93,7 +93,8 @@ function askReason(button: HTMLButtonElement, convId: string, messageId: string)
         if (reason === 'other') askNote(button, convId, messageId);
         else void save(button, convId, messageId, { reason, note: null });
       },
-    }))
+    })),
+    { anchor: button }
   );
 }
 
@@ -112,7 +113,7 @@ export function renderFeedbackButton(actions: HTMLElement, messageId: string, gi
     showActionSheet('Your feedback', [
       { label: 'Change reason', icon: EDIT_ICON, onSelect: () => askReason(button, convId, messageId) },
       { label: 'Remove feedback', icon: DELETE_ICON, onSelect: () => void save(button, convId, messageId, null) },
-    ]);
+    ], { anchor: button });
   });
   const copy = actions.querySelector('.message-copy-btn');
   if (copy) copy.after(button);

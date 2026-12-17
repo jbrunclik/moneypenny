@@ -3,6 +3,7 @@
  * menu, and the lightbox. Every dialog is the app's own, filled from fixed
  * answers.
  */
+import { messageAction } from '../e2e/message-menu';
 import { test, expect } from '../global-setup';
 import type { Locator, Page } from '@playwright/test';
 import { appReady, pageSettled } from '../e2e/waits';
@@ -96,7 +97,7 @@ const MOUNTAIN = 'A serene mountain landscape at sunset with vibrant orange and 
 test.describe('Visual: Dialogs of a reply', () => {
   test('message cost popup', async ({ page }) => {
     await openReply(page, []);
-    await press(page, '.message-cost-btn');
+    await messageAction(page.locator('.message.assistant'), 'Message cost');
     await expect(await panel(page, 'message-cost-popup')).toHaveScreenshot('popup-message-cost.png');
   });
 
@@ -108,7 +109,7 @@ test.describe('Visual: Dialogs of a reply', () => {
 
   test('image generation popup', async ({ page }) => {
     await openReply(page, [MOUNTAIN]);
-    await press(page, '.message-imagegen-btn');
+    await messageAction(page.locator('.message.assistant'), 'Image details');
     await expect(page.locator('#imagegen-popup .detail-rows')).toBeVisible();
     await expect(await panel(page, 'imagegen-popup')).toHaveScreenshot('popup-imagegen.png');
   });
@@ -117,7 +118,7 @@ test.describe('Visual: Dialogs of a reply', () => {
     // Both wrap: with one line the second row sat on exactly half a pixel, drawn up or down by machine
     const valley = 'The same mountains from the valley, with a small wooden church and a stream in the mist';
     await openReply(page, [MOUNTAIN, valley]);
-    await press(page, '.message-imagegen-btn');
+    await messageAction(page.locator('.message.assistant'), 'Image details');
     await expect(page.locator('#imagegen-popup .detail-rows')).toBeVisible();
     await expect(await panel(page, 'imagegen-popup')).toHaveScreenshot('popup-imagegen-multiple.png');
   });
@@ -280,7 +281,7 @@ test.describe('Visual: Mobile dialogs', () => {
 
   test('mobile message cost popup', async ({ page }) => {
     await openReply(page, []);
-    await press(page, '.message-cost-btn');
+    await messageAction(page.locator('.message.assistant'), 'Message cost');
     await panel(page, 'message-cost-popup');
     await expect(page).toHaveScreenshot('mobile-popup-message-cost.png');
   });

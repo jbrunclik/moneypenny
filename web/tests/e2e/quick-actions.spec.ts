@@ -2,6 +2,7 @@
  * E2E: program quick actions (chip row, composer mode, slash menu, editor,
  * save-from-message).
  */
+import { messageAction } from './message-menu';
 import { test, expect } from '../global-setup';
 
 const PROGRAMS = [
@@ -187,7 +188,7 @@ test.describe('Quick actions - desktop', () => {
     await expect(replies).toHaveCount(before + 1, { timeout: 15000 });
     const userMsg = page.locator('.message.user').last();
     await userMsg.hover();
-    await userMsg.locator('.message-save-quick-action-btn').click({ force: true });
+    await messageAction(userMsg, 'Save as quick action');
     await expect(page.locator('.qa-detail-body')).toHaveValue('Business as usual please');
   });
 

@@ -284,7 +284,6 @@ export function addMessageToUI(
   }
 
   const actions = createMessageActions(
-    message.id,
     message.created_at,
     message.sources,
     message.generated_images,

@@ -21,6 +21,8 @@ export interface SheetAction {
 }
 
 interface ActionSheetOptions {
+  /** A quiet line above the actions (when the message was sent) */
+  caption?: string | undefined;
   /** A quiet line under the actions (what the chat has cost, say) */
   note?: string | undefined;
   /** The button that opened it: the desktop menu opens beside it */
@@ -46,7 +48,7 @@ function placeByAnchor(sheet: HTMLElement, anchor: DOMRect): void {
   sheet.style.top = `${clamp(top, height, window.innerHeight)}px`;
 }
 
-export function showActionSheet(title: string, actions: SheetAction[], { note, anchor }: ActionSheetOptions = {}): void {
+export function showActionSheet(title: string, actions: SheetAction[], { caption, note, anchor }: ActionSheetOptions = {}): void {
   closeActionSheet();
   // A button in the floating bar: the menu clears the bar, not just the button
   const button = window.innerWidth > MOBILE_BREAKPOINT_PX ? anchor?.getBoundingClientRect() : undefined;
@@ -73,6 +75,7 @@ export function showActionSheet(title: string, actions: SheetAction[], { note, a
         createElement('div', { class: 'action-sheet-title dialog-title' }, [title]),
         createIconButton({ class: 'action-sheet-cancel dialog-close', 'aria-label': 'Close' }, CLOSE_ICON),
       ]),
+      caption ? createElement('div', { class: 'action-sheet-caption' }, [caption]) : null,
       createElement('div', { class: 'action-sheet-list' }, items),
       note ? createElement('div', { class: 'action-sheet-note' }, [note]) : null,
     ])

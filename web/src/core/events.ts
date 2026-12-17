@@ -385,21 +385,11 @@ function downloadDocument(el: HTMLElement): void {
   }
 }
 
-/** Message actions overflow toggle (touch devices). */
-function toggleMessageActionsOverflow(overflowBtn: HTMLElement): void {
-  const actionsEl = overflowBtn.closest('.message-actions');
-  if (actionsEl) {
-    const expanded = actionsEl.classList.toggle('expanded');
-    overflowBtn.setAttribute('aria-expanded', String(expanded));
-  }
-}
-
-/** Clicks in the messages list: documents, copy buttons, actions overflow, quizzes. */
+/** Clicks in the messages list: documents, copy buttons, quizzes. */
 const MESSAGE_ACTIONS: readonly ClickAction[] = [
   { selector: '.document-preview', run: openDocumentPreview },
   { selector: '.document-download', run: downloadDocument },
   { selector: '.message-copy-btn', run: (el) => void copyMessageContent(el as HTMLButtonElement) },
-  { selector: '.message-actions-overflow', run: toggleMessageActionsOverflow },
   {
     selector: '.message-memory-note',
     run: () => {

@@ -22,15 +22,10 @@ export const test = base.extend<{
       'X-Test-Execution-Id': testExecutionId,
     });
     // Visual baselines must not depend on the minute they were rendered in:
-    // pin every message clock (send-to-top keeps a reply's action row, and
-    // so its time, in view in most conversation screenshots)
     if (testInfo.file.includes('/visual/')) {
       await context.addInitScript(() => {
         const pin = (): void => {
-          for (const el of document.querySelectorAll('.message-time')) {
-            if (el.textContent !== '12:00 PM') el.textContent = '12:00 PM';
-          }
-          // The day too: the welcome screen's date, and until when the trash keeps a chat
+          // The welcome screen's date, and until when the trash keeps a chat
           const date = document.querySelector('.welcome-date-text > span:first-child, p.welcome-date');
           if (date && date.textContent !== 'Wednesday, 16 December') date.textContent = 'Wednesday, 16 December';
           const greeting = document.querySelector('.welcome-head h2');

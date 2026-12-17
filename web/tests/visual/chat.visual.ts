@@ -2,6 +2,7 @@
  * Visual regression tests for chat interface
  */
 import { test, expect } from '../global-setup';
+import { openMessageMenu } from '../e2e/message-menu';
 import { appReady, pageSettled } from '../e2e/waits';
 
 test.describe('Visual: Chat Interface', () => {
@@ -229,12 +230,6 @@ test.describe('Visual: Long Content Wrapping', () => {
     expect(hasHorizontalScroll).toBe(false);
 
     // Screenshot the full messages area so the breakout is visible
-    // Message clock times are visible here: pin them, or a baseline rendered
-    // in another minute differs. (A mask is not enough - "11:34 AM" and
-    // "1:52 PM" differ in WIDTH, shifting the action icons next to them.)
-    await page.evaluate(() => {
-      for (const el of document.querySelectorAll('.message-time')) el.textContent = '12:00 PM';
-    });
     await expect(page.locator('#messages')).toHaveScreenshot('desktop-wide-table.png');
   });
 
@@ -315,6 +310,30 @@ test.describe('Visual: Answer feedback', () => {
     });
   }
 });
+
+for (const [name, viewport] of [
+  ['desktop', { width: 1280, height: 832 }],
+  ['phone', { width: 390, height: 844 }],
+] as const) {
+  test.describe(`Visual: A reply's menu (${name})`, () => {
+    test.use({ viewport });
+
+    test('names what the row under the reply leaves out', async ({ page }) => {
+      await page.goto('/');
+      await appReady(page);
+      await page.fill('#message-input', 'When is ballet?');
+      await page.click('#send-btn');
+      const reply = page.locator('.message.assistant:not(.streaming)').last();
+      await reply.waitFor({ timeout: 10000 });
+      await pageSettled(page);
+      await openMessageMenu(reply);
+      // The time of day would change the baseline
+      await page.locator('.action-sheet-caption').evaluate((el) => (el.textContent = '12:00 PM'));
+      await pageSettled(page);
+      await expect(page).toHaveScreenshot(`reply-menu-${name}.png`);
+    });
+  });
+}
 
 test.describe('Visual: Thinking Indicator', () => {
   // Note: Visual tests for thinking indicator are run via E2E tests instead.

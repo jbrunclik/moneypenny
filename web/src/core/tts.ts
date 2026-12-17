@@ -5,7 +5,6 @@
 
 import { createLogger } from '../utils/logger';
 import { toast } from '../components/Toast';
-import { SPEAKER_ICON, STOP_ICON, setIcon } from '../utils/icons';
 
 const log = createLogger('tts');
 
@@ -153,17 +152,13 @@ export function speakMessageInternal(messageId: string, language?: string): void
       const speakingMsgId = speakingButton.closest('.message')?.getAttribute('data-message-id');
       if (speakingMsgId === messageId) {
         speakingButton.classList.remove('speaking');
-        setIcon(speakingButton, SPEAKER_ICON);
         return;
       }
     }
   }
 
-  // Clear any previous speaking state and restore icons
-  document.querySelectorAll('.message-speak-btn.speaking').forEach(btn => {
-    btn.classList.remove('speaking');
-    setIcon(btn, SPEAKER_ICON);
-  });
+  // Clear any previous speaking state
+  document.querySelectorAll('.message-speak-btn.speaking').forEach((btn) => btn.classList.remove('speaking'));
 
   // Get the message content
   const messageEl = document.querySelector(`.message[data-message-id="${messageId}"]`);
@@ -184,7 +179,7 @@ export function speakMessageInternal(messageId: string, language?: string): void
     return;
   }
 
-  // One utterance per chunk, queued; the last one's end restores the button
+  // One utterance per chunk, queued; the last one's end hides the Stop button
   const voice = language ? findVoiceForLanguage(language) : null;
   if (language && !voice) {
     log.warn('No voice found for language, using browser default', { language });
@@ -198,20 +193,10 @@ export function speakMessageInternal(messageId: string, language?: string): void
   const utterance = utterances.at(-1);
   if (!utterance) return;
 
-  // Mark button as speaking and swap to stop icon
+  // Its Stop button shows while the message is read
   const speakBtn = messageEl.querySelector('.message-speak-btn');
-  if (speakBtn) {
-    speakBtn.classList.add('speaking');
-    setIcon(speakBtn, STOP_ICON);
-  }
-
-  // Handle end of speech - restore speaker icon
-  utterance.onend = () => {
-    speakBtn?.classList.remove('speaking');
-    if (speakBtn) {
-      setIcon(speakBtn, SPEAKER_ICON);
-    }
-  };
+  speakBtn?.classList.add('speaking');
+  utterance.onend = () => speakBtn?.classList.remove('speaking');
 
   const onError = (event: SpeechSynthesisErrorEvent): void => {
     // Don't log or toast user-initiated cancellation or interruption
@@ -219,9 +204,6 @@ export function speakMessageInternal(messageId: string, language?: string): void
     log.error('TTS error', { error: event.error, messageId });
     speechSynthesis.cancel(); // drop the rest of the queue
     speakBtn?.classList.remove('speaking');
-    if (speakBtn) {
-      setIcon(speakBtn, SPEAKER_ICON);
-    }
     toast.error('Couldn’t read the message aloud.');
   };
   utterances.forEach((u) => {

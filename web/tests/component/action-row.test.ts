@@ -154,11 +154,10 @@ describe('action rows', () => {
     expect(row('u9').querySelector('.message-content')!.textContent).toBe('note');
   });
 
-  it('can be copied and deleted, not edited', () => {
+  it('can be copied, and has a menu', () => {
     render([sent({ type: 'quick_action', label: 'Log', prompt_length: 4 }, 'Plan\n\nnote')]);
-    expect(row('u9').querySelector('.message-delete-btn')).not.toBeNull();
-    expect(row('u9').querySelector('.message-edit-btn')).toBeNull();
-    expect(row('u9').querySelector('.message-save-quick-action-btn')).toBeNull();
+    expect(row('u9').querySelector('.message-copy-btn')).not.toBeNull();
+    expect(row('u9').querySelector('.message-more-btn')).not.toBeNull();
   });
 });
 

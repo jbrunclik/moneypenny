@@ -24,10 +24,6 @@ async function sendAndWait(page: Page, text: string): Promise<void> {
   await page.fill('#message-input', text);
   await page.click('#send-btn');
   await page.waitForSelector('.message.assistant:not(.streaming)', { timeout: 15000 });
-  // Pin the visible message clock (baselines must not depend on the minute)
-  await page.evaluate(() => {
-    for (const el of document.querySelectorAll('.message-time')) el.textContent = '12:00 PM';
-  });
   await page.mouse.move(0, 0);
   await pageSettled(page);
 }

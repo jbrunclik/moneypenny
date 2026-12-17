@@ -27,7 +27,7 @@ for (const viewport of [
       await expect(post.locator('.release-card-footer')).toContainText('jen pro čtení');
       await expect(post.locator('.message-avatar')).toHaveCount(0);
       await expect(page.locator('.input-area')).toBeHidden();
-      await expect(page.locator('.message-regenerate-btn')).toBeHidden();
+      await expect(post.locator('.message-actions')).toBeHidden();
 
       // A new chat afterwards has its composer back (the button is in the
       // sidebar, open on desktop)

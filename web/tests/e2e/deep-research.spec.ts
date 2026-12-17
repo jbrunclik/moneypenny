@@ -1,3 +1,4 @@
+import { messageAction } from './message-menu';
 import type { APIRequestContext, Page } from '@playwright/test';
 import { test, expect } from '../global-setup';
 import { appReady } from './waits';
@@ -102,7 +103,7 @@ test.describe('Deep research', () => {
     // Not forced: the progress panel goes just after the chip shows and the
     // reply moves up ~230px, so a forced click (no wait for a still element)
     // landed on empty space
-    await report.locator('.message-regenerate-btn').click();
+    await messageAction(report, 'Regenerate');
 
     // The run (Start message and report) is gone; the card is open with the started plan
     await expect(page.locator('.research-chip')).toHaveCount(0);
