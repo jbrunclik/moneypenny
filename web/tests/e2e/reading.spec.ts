@@ -113,6 +113,7 @@ test.describe('A wide table on a phone', () => {
     const button = page.locator('.table-column-btn');
     const evening = page.getByRole('columnheader', { name: 'Evening dinner' });
     await expect(evening).not.toBeInViewport({ ratio: 0.9 });
+    await expect(button).toBeVisible(); // named and shown once the table is measured
     for (let i = 0; i < 3 && (await button.getAttribute('aria-label')) !== 'Show Morning walk column'; i++) {
       const label = await button.getAttribute('aria-label');
       await button.click();
