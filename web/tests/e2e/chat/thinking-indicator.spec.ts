@@ -2,7 +2,7 @@
  * E2E tests for thinking indicator collapse/expand behavior
  */
 import { test, expect, enableStreaming, clickStop } from './fixtures';
-import { appReady, pageSettled } from '../waits';
+import { appReady, pageSettled, scrollSettled } from '../waits';
 
 test.describe('Chat - Thinking Indicator', () => {
   test.beforeEach(async ({ page }) => {
@@ -123,7 +123,8 @@ test.describe('Chat - Thinking Indicator', () => {
         data: { response: Array.from({ length: 40 }, (_, i) => `Answer line ${i + 1}.`).join('\n\n') },
       });
       await page.setViewportSize({ width, height: 844 });
-      await page.fill('#message-input', 'Which diffuser?');
+      // A tall question: closing must have enough above it to scroll back
+      await page.fill('#message-input', Array.from({ length: 5 }, (_, i) => `Which diffuser for room ${i + 1}?`).join('\n'));
       await page.click('#send-btn');
       const reply = page.locator('.message.assistant:not(.streaming)');
       await expect(reply).toContainText('Answer line 40', { timeout: 20000 });
@@ -149,6 +150,7 @@ test.describe('Chat - Thinking Indicator', () => {
       await close.evaluate((el) => el.scrollIntoView({ block: 'center' }));
       await page.mouse.move(width / 2, 400);
       await page.mouse.wheel(0, 320);
+      await scrollSettled(page);
       await pageSettled(page);
       const answer = '.message-content > p';
       const answerTop = await top(answer);
