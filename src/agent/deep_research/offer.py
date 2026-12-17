@@ -18,6 +18,9 @@ from src.config import Config
 from src.db.models import Proposal, db
 from src.db.models.timestamps import from_db
 from src.utils.clock import to_api, utc_now
+from src.utils.logging import get_logger
+
+logger = get_logger(__name__)
 
 TOOL_NAME = "propose_deep_research"
 KIND = "deep_research"
@@ -106,7 +109,11 @@ def extract_offer(result_messages: list[BaseMessage], user_text: str = "") -> di
         return None
     try:
         offer = build_offer(args)
-    except PlanError:
+    except PlanError as e:
+        # The tool told the model there would be a card: this must be seen
+        logger.warning(
+            "Deep research offer dropped", extra={"reason": str(e), "given": sorted(args)}
+        )
         return None
     offer["autostart"] = offer["autostart"] and asks_for_deep_research(user_text)
     return offer
