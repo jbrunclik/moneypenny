@@ -10,7 +10,8 @@ export type ArtifactTheme = 'light' | 'dark';
 /** Chat -> frame */
 export type ToFrame =
   | { type: 'mp:init'; html: string; theme: ArtifactTheme; state: unknown }
-  | { type: 'mp:theme'; theme: ArtifactTheme };
+  | { type: 'mp:theme'; theme: ArtifactTheme }
+  | { type: 'mp:read' };
 
 /** Frame -> chat */
 export type FromFrame =
@@ -20,7 +21,9 @@ export type FromFrame =
   | { type: 'mp:send'; text: string }
   | { type: 'mp:state'; state: unknown }
   | { type: 'mp:link'; href: string }
-  | { type: 'mp:error'; message: string };
+  | { type: 'mp:error'; message: string }
+  /** The answer to mp:read: what the artifact says now */
+  | { type: 'mp:readable'; html: string };
 
 function isRecord(data: unknown): data is Record<string, unknown> {
   return typeof data === 'object' && data !== null;
@@ -46,6 +49,8 @@ export function isFromFrame(data: unknown): data is FromFrame {
       return typeof data.href === 'string';
     case 'mp:error':
       return typeof data.message === 'string';
+    case 'mp:readable':
+      return typeof data.html === 'string';
     default:
       return false;
   }
@@ -56,5 +61,5 @@ export function isToFrame(data: unknown): data is ToFrame {
   if (!isRecord(data)) return false;
   if (data.type === 'mp:init') return typeof data.html === 'string' && isTheme(data.theme);
   if (data.type === 'mp:theme') return isTheme(data.theme);
-  return false;
+  return data.type === 'mp:read';
 }

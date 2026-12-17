@@ -9,6 +9,7 @@ import { type ArtifactTheme, type FromFrame, isFromFrame, type ToFrame } from '.
 import {
   ARTIFACT_MAX_HEIGHT_VH,
   ARTIFACT_MIN_HEIGHT_PX,
+  ARTIFACT_READ_TIMEOUT_MS,
   ARTIFACT_READY_TIMEOUT_MS,
   ARTIFACT_SEND_MAX_CHARS,
   ARTIFACT_SEND_MIN_INTERVAL_MS,
@@ -41,6 +42,8 @@ interface Entry {
   pendingState: unknown;
   /** When this frame last sent a message (one send per click burst) */
   lastSendAt: number;
+  /** A copy waiting for the frame's text */
+  onReadable: ((html: string) => void) | null;
   /** Seen in the document: only then does "not connected" mean dropped */
   attached: boolean;
 }
@@ -176,9 +179,31 @@ function handle(entry: Entry, message: FromFrame): void {
       log.warn('Artifact error', { artifactId: entry.ref.id, message: message.message });
       entry.callbacks.onError?.(message.message);
       break;
+    case 'mp:readable':
+      entry.onReadable?.(message.html);
+      break;
     case 'mp:rendered':
       break;
   }
+}
+
+/**
+ * What the artifact in `frame` says now, as untrusted HTML; null when it does
+ * not answer (still loading, broken).
+ */
+export function readFrame(frame: HTMLIFrameElement): Promise<string | null> {
+  const entry = entries.get(frame);
+  if (!entry) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const finish = (html: string | null): void => {
+      window.clearTimeout(timer);
+      entry.onReadable = null;
+      resolve(html);
+    };
+    const timer = window.setTimeout(() => finish(null), ARTIFACT_READ_TIMEOUT_MS);
+    entry.onReadable = finish;
+    post(entry, { type: 'mp:read' });
+  });
 }
 
 function entryFor(source: MessageEventSource | null): Entry | undefined {
@@ -225,6 +250,7 @@ export function registerFrame(
     saveTimer: null,
     pendingState: null,
     lastSendAt: 0,
+    onReadable: null,
     attached: frame.isConnected,
   };
   entry.readyTimer = window.setTimeout(() => fail(entry), ARTIFACT_READY_TIMEOUT_MS);

@@ -51,6 +51,12 @@ describe('artifact frame entry', () => {
     expect(client.restoreChecklist).toHaveBeenCalledOnce();
   });
 
+  it('says what it shows when the chat asks', () => {
+    document.body.innerHTML = '<h2>Tip</h2><button>Reset</button>';
+    fromParent({ type: 'mp:read' });
+    expect(posted).toContainEqual({ type: 'mp:readable', html: '<h2>Tip</h2>' });
+  });
+
   it('follows theme changes', () => {
     fromParent({ type: 'mp:theme', theme: 'light' });
     expect(client.applyTheme).toHaveBeenCalledWith('light');

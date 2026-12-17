@@ -4,7 +4,7 @@
  */
 
 import { createLogger } from '../utils/logger';
-import { artifactCopyText } from '../components/messages/artifacts';
+import { readArtifacts } from '../components/messages/artifacts';
 import { conversations } from '../api/conversations';
 import { documents } from '../api/documents';
 import { files } from '../api/files';
@@ -161,17 +161,35 @@ export async function copyMessageContent(button: HTMLButtonElement): Promise<voi
   clone.querySelectorAll('sup.claim-cite').forEach((el) => el.remove());
   const textClone = clone.cloneNode(true) as HTMLElement;
   textClone.querySelectorAll('br').forEach((br) => br.replaceWith('\n'));
-  // Artifacts live outside the text: name them so the copy is complete
-  const artifacts = messageEl ? artifactCopyText(messageEl) : '';
   // The plain text is the reply's Markdown (headings, lists, links, bold
   // survive a paste into a plain-text editor); unformatted text as is
   const body = htmlToMarkdown(clone.innerHTML) ?? textClone.textContent?.trim();
-  const textContent = [body, artifacts].filter(Boolean).join('\n\n');
-  if (!textContent) return;
+  const reply = { html: clone.innerHTML, text: body ?? '' };
+  // Artifacts live outside the text: what they say is part of the reply
+  const hasArtifacts = messageEl?.querySelector('.artifact-card');
+  if (!reply.text && !hasArtifacts) return;
+  await copyTo(button, messageEl && hasArtifacts ? readArtifacts(messageEl).then((read) => joinCopies([reply, ...read])) : reply);
+}
 
+/** What one artifact says, ready to send to somebody. */
+export async function copyArtifactText(button: HTMLButtonElement): Promise<void> {
+  const card = button.closest('.artifact-card');
+  if (card) await copyTo(button, readArtifacts(card).then(joinCopies));
+}
+
+interface Copy {
+  html: string;
+  text: string;
+}
+
+const joinCopies = (parts: Copy[]): Copy => ({
+  html: parts.map(({ html }) => html).filter(Boolean).join('\n'),
+  text: parts.map(({ text }) => text).filter(Boolean).join('\n\n'),
+});
+
+async function copyTo(button: HTMLButtonElement, copy: Copy | Promise<Copy>): Promise<void> {
   try {
-    // Copy as both plain text and HTML for rich text support
-    await copyWithRichText(clone.innerHTML, textContent);
+    await copyWithRichText(copy);
     showCopySuccess(button);
   } catch (error) {
     log.error('Failed to copy to clipboard', { error });
@@ -180,7 +198,7 @@ export async function copyMessageContent(button: HTMLButtonElement): Promise<voi
 }
 
 /** A code block's, table's or draft's copy, as HTML and as plain text; null for anything else. */
-function inlineCopy(wrapper: Element): { html: string; text: string } | null {
+function inlineCopy(wrapper: Element): Copy | null {
   if (wrapper.classList.contains('code-block-wrapper')) {
     // Plain text only (no formatting needed)
     const text = wrapper.querySelector('code')?.textContent?.trim() ?? '';
@@ -203,29 +221,21 @@ function inlineCopy(wrapper: Element): { html: string; text: string } | null {
 export async function copyInlineContent(button: HTMLButtonElement): Promise<void> {
   const wrapper = button.closest('.copyable-content');
   const copy = wrapper && inlineCopy(wrapper);
-  if (!copy?.text) return;
-
-  try {
-    await copyWithRichText(copy.html, copy.text);
-    showCopySuccess(button);
-  } catch (error) {
-    log.error('Failed to copy to clipboard', { error });
-    toast.error('Couldn’t copy that.');
-  }
+  if (copy?.text) await copyTo(button, copy);
 }
 
 /**
- * Copy content with both HTML and plain text formats.
+ * Copy content with both HTML and plain text formats. A copy still being read
+ * goes in as a promise: Safari allows the write only inside the tap itself.
  */
-async function copyWithRichText(html: string, plainText: string): Promise<void> {
+async function copyWithRichText(copy: Copy | Promise<Copy>): Promise<void> {
   // Try to use the modern clipboard API with multiple formats
   if (navigator.clipboard && typeof ClipboardItem !== 'undefined') {
     try {
-      const htmlBlob = new Blob([html], { type: 'text/html' });
-      const textBlob = new Blob([plainText], { type: 'text/plain' });
+      const ready = Promise.resolve(copy);
       const clipboardItem = new ClipboardItem({
-        'text/html': htmlBlob,
-        'text/plain': textBlob,
+        'text/html': ready.then(({ html }) => new Blob([html], { type: 'text/html' })),
+        'text/plain': ready.then(({ text }) => new Blob([text], { type: 'text/plain' })),
       });
       await navigator.clipboard.write([clipboardItem]);
       return;
@@ -235,7 +245,7 @@ async function copyWithRichText(html: string, plainText: string): Promise<void> 
   }
 
   // Fallback to plain text only
-  await navigator.clipboard.writeText(plainText);
+  await navigator.clipboard.writeText((await copy).text);
 }
 
 /**

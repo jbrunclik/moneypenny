@@ -65,6 +65,7 @@
     background: var(--color-warning-900);
 }
 
+.artifact-card__copy,
 .artifact-card__source,
 .artifact-card__failed button {
     min-height: 28px;
@@ -78,6 +79,20 @@
     cursor: pointer;
 }
 
+.artifact-card__copy {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+    white-space: nowrap;
+}
+
+.artifact-card__copy svg {
+    width: 14px;
+    height: 14px;
+}
+
+.artifact-card__copy:hover,
 .artifact-card__source:hover,
 .artifact-card__failed button:hover {
     color: var(--text-primary);
@@ -114,6 +129,7 @@
 }
 
 @media (hover: none) {
+    .artifact-card__copy,
     .artifact-card__source,
     .artifact-card__newer,
     .artifact-card__failed button {

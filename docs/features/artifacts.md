@@ -161,8 +161,8 @@ sides; `isFromFrame()` / `isToFrame()` drop anything else):
 
 | Direction | Types |
 |---|---|
-| chat -> frame (`ToFrame`) | `mp:init {html, theme, state}`, `mp:theme {theme}` |
-| frame -> chat (`FromFrame`) | `mp:ready`, `mp:rendered`, `mp:height {height}`, `mp:send {text}`, `mp:state {state}`, `mp:link {href}`, `mp:error {message}` |
+| chat -> frame (`ToFrame`) | `mp:init {html, theme, state}`, `mp:theme {theme}`, `mp:read` |
+| frame -> chat (`FromFrame`) | `mp:ready`, `mp:rendered`, `mp:height {height}`, `mp:send {text}`, `mp:state {state}`, `mp:link {href}`, `mp:error {message}`, `mp:readable {html}` |
 
 A frame that is not ready within `ARTIFACT_READY_TIMEOUT_MS`, or whose version
 fetch fails, shows "Couldn't display" with Retry. "View source" opens the HTML as
@@ -358,8 +358,18 @@ artifact, so every version and every device starts from the latest saved state;
 two devices showing the same artifact at once do not sync live. When a later
 card in the DOM shows a higher version of the same artifact, the older card gets
 a "v{n} · newer below" badge that flashes the newer card (computed at click
-time, so a deleted turn never leaves a dead link). Copying a message appends
-`[Artifact: <title>]` per card (`artifactCopyText()`).
+time, so a deleted turn never leaves a dead link).
+
+**Copying what it says** (Dec 17 2026): **Copy text** on the card, and the
+message's own Copy, take the artifact's words as they stand now. The host asks
+the frame (`readFrame()`, `mp:read`), and
+[readable.ts](../../web/src/artifact/readable.ts) answers with plain HTML: ticks
+and typed values, every tab under its name, nothing hidden (a quiz's answers),
+no buttons or drawings. The host sanitizes it (the artifact's code could post
+anything) and puts both HTML and plain text without Markdown marks
+(`htmlToPlainText()`) on the clipboard - as promises, because Safari allows the
+write only inside the tap. A frame silent for `ARTIFACT_READ_TIMEOUT_MS` is named
+(`[Artifact: <title>]`) instead.
 
 Ownership: the tools accept only artifacts of the current conversation
 (`_own_artifact()`); the routes ([routes/artifacts.py](../../src/api/routes/artifacts.py))

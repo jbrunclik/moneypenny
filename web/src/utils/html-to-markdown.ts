@@ -139,3 +139,31 @@ export function htmlToMarkdown(html: string): string | null {
   const markdown = blocks(doc.body).join('\n\n').replace(/\n{3,}/g, '\n\n').trim();
   return markdown || null;
 }
+
+/** The same blocks without any marks, for text pasted into a message: headings and bold as plain words. */
+export function htmlToPlainText(html: string): string {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  doc.querySelectorAll([...SKIP].join(',')).forEach((el) => el.remove());
+  for (const table of doc.body.querySelectorAll('table')) {
+    const rows = [...table.querySelectorAll('tr')].map((row) =>
+      [...row.children].map((cell) => cell.textContent?.replace(/\s+/g, ' ').trim()).filter(Boolean).join(' | ')
+    );
+    const lines = paragraph(doc, '');
+    for (const row of rows.filter(Boolean)) lines.append(row, doc.createElement('br'));
+    table.replaceWith(lines);
+  }
+  for (const el of doc.body.querySelectorAll('h1,h2,h3,h4,h5,h6')) el.replaceWith(paragraph(doc, el.textContent ?? ''));
+  for (const el of doc.body.querySelectorAll<HTMLElement>('a[href]')) {
+    const href = el.getAttribute('href') ?? '';
+    const text = el.textContent?.trim() ?? '';
+    el.replaceWith(/^https?:/.test(href) && text !== href ? `${text} (${href})` : text);
+  }
+  for (const el of doc.body.querySelectorAll('strong,b,em,i,code')) el.replaceWith(...el.childNodes);
+  return blocks(doc.body).join('\n\n').trim();
+}
+
+function paragraph(doc: Document, text: string): HTMLElement {
+  const p = doc.createElement('p');
+  p.textContent = text.trim();
+  return p;
+}

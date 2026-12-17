@@ -6,9 +6,12 @@
  */
 import { fetchArtifactVersion } from '../../api/artifacts';
 import { ARTIFACT_PLACEHOLDER_HEIGHT_PX, ARTIFACT_SOURCE_URL_TTL_MS } from '../../config';
-import { applyFrameTheme, currentTheme, observeTheme, registerFrame } from './artifact-host';
+import DOMPurify from 'dompurify';
+import { applyFrameTheme, currentTheme, observeTheme, readFrame, registerFrame } from './artifact-host';
 import { getCachedHeight, heightCacheKey, setCachedHeight } from './artifact-height';
 import type { ArtifactRef } from '../../types/api';
+import { createElement } from '../../utils/dom';
+import { htmlToPlainText } from '../../utils/html-to-markdown';
 import { flashElement } from './action-row';
 
 const LIST_CLASS = 'artifact-list';
@@ -44,7 +47,10 @@ function header(ref: ArtifactRef): HTMLElement {
   source.className = 'artifact-card__source';
   source.textContent = 'View source';
   source.addEventListener('click', () => void viewSource(ref));
-  row.append(title, badges, source);
+  const copy = createElement('button', { type: 'button', class: 'artifact-card__copy' }, [
+    createElement('span', { class: 'inline-copy-label' }, ['Copy text']),
+  ]);
+  row.append(title, badges, copy, source);
   return row;
 }
 
@@ -213,9 +219,21 @@ export function refreshVersionBadges(container: ParentNode = document): void {
   }
 }
 
-/** Lines naming the message's artifacts, for the copied text. */
-export function artifactCopyText(messageEl: Element): string {
-  return Array.from(messageEl.querySelectorAll<HTMLElement>(CARD_SELECTOR))
-    .map((card) => `[Artifact: ${card.dataset.artifactTitle ?? ''}]`)
-    .join('\n');
+/**
+ * What each artifact in `root` says, for the clipboard; one that does not
+ * answer is named, so the copy never silently lacks it.
+ */
+export function readArtifacts(root: Element): Promise<{ html: string; text: string }[]> {
+  const cards = root.matches(CARD_SELECTOR) ? [root] : [...root.querySelectorAll(CARD_SELECTOR)];
+  return Promise.all(
+    cards.map(async (card) => {
+      const frame = card.querySelector<HTMLIFrameElement>('.artifact-frame');
+      // The artifact's own code wrote it (F1)
+      const html = DOMPurify.sanitize((frame && (await readFrame(frame))) ?? '', { ALLOWED_ATTR: ['href'] });
+      const text = htmlToPlainText(html);
+      if (text) return { html, text };
+      const name = `[Artifact: ${(card as HTMLElement).dataset.artifactTitle ?? ''}]`;
+      return { html: '', text: name };
+    })
+  );
 }

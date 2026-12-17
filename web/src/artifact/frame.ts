@@ -11,6 +11,7 @@ import './design-system.css';
 import { installBridgeClient } from './bridge-client';
 import { loadArtifact } from './loader';
 import { isToFrame, type FromFrame } from './protocol';
+import { readableHtml } from './readable';
 
 // allow-modals is granted for an artifact's own Print button; prompt() would
 // let artifact code ask for typed input (a password) in a browser dialog, so
@@ -31,6 +32,10 @@ window.addEventListener('message', (event: MessageEvent) => {
   const message = event.data;
   if (message.type === 'mp:theme') {
     client.applyTheme(message.theme);
+    return;
+  }
+  if (message.type === 'mp:read') {
+    post({ type: 'mp:readable', html: readableHtml(document) });
     return;
   }
   if (initialized) return;

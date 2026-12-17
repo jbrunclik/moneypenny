@@ -12,12 +12,14 @@ import {
   _registeredFrameCount,
   _resetArtifactHost,
   observeTheme,
+  readFrame,
   registerFrame,
   setArtifactSender,
 } from '@/components/messages/artifact-host';
 import {
   ARTIFACT_MAX_HEIGHT_VH,
   ARTIFACT_MIN_HEIGHT_PX,
+  ARTIFACT_READ_TIMEOUT_MS,
   ARTIFACT_READY_TIMEOUT_MS,
   ARTIFACT_STATE_SAVE_DEBOUNCE_MS,
 } from '@/config';
@@ -306,5 +308,26 @@ describe('observeTheme', () => {
     // The iframe's own colour scheme must match its page, or Chrome paints
     // an opaque backdrop behind the transparent artifact
     expect(a.frame.style.colorScheme).toBe('light');
+  });
+});
+
+describe('reading an artifact for a copy', () => {
+  it('asks the frame and hands over its answer', async () => {
+    const { frame, posted } = makeFrame();
+    registerFrame(frame, REF, {});
+    const read = readFrame(frame);
+    expect(posted).toContainEqual({ type: 'mp:read' });
+    fromFrame(frame, { type: 'mp:readable', html: '<p>hi</p>' });
+    expect(await read).toBe('<p>hi</p>');
+  });
+
+  it('gives up on a frame that stays silent or is not served', async () => {
+    vi.useFakeTimers();
+    const { frame } = makeFrame();
+    expect(await readFrame(frame)).toBeNull();
+    registerFrame(frame, REF, {});
+    const read = readFrame(frame);
+    vi.advanceTimersByTime(ARTIFACT_READ_TIMEOUT_MS);
+    expect(await read).toBeNull();
   });
 });

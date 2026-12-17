@@ -715,6 +715,8 @@ export const DEEP_RESEARCH_AUTOSTART_SECONDS = 8;
 export const ARTIFACT_MAX_HEIGHT_VH = 80;
 /** A frame that has not said "ready" by now shows the failed card (Retry, View source) */
 export const ARTIFACT_READY_TIMEOUT_MS = 5000;
+/** A copied artifact's frame that says nothing for this long is named, not quoted */
+export const ARTIFACT_READ_TIMEOUT_MS = 800;
 /** Quick mp.state.set calls (ticking several items) save once */
 export const ARTIFACT_STATE_SAVE_DEBOUNCE_MS = 400;
 /** Shortest a frame gets: one that reports no height stays visible and clickable */

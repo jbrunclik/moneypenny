@@ -63,6 +63,27 @@ test.describe('Artifacts', () => {
     await expect.poll(async () => (await card.locator('.artifact-frame').boundingBox())?.height ?? 0).toBeGreaterThan(400);
   });
 
+  test('its text can be copied, alone and with the reply', async ({ page, request, browserName }) => {
+    test.skip(browserName === 'webkit', 'Webkit does not support clipboard permissions');
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    const html =
+      '<h2>Practice</h2><ul class="mp-checklist"><li><label><input type="checkbox"> First</label></li></ul><button>Reset</button><p hidden>Answer: 42</p>';
+    await artifactTurn(page, request, { title: 'Practice', html });
+    await frameSettled(page);
+    await frameOf(page).locator('input').check();
+    const copied = (): Promise<string> => page.evaluate(() => navigator.clipboard.readText());
+
+    const copy = page.locator('.artifact-card__copy');
+    await copy.click();
+    await expect(copy).toHaveText('Copied');
+    expect(await copied()).toBe('Practice\n\n- ☑ First');
+
+    const message = page.locator('.message.assistant').last();
+    await message.hover();
+    await message.locator('.message-copy-btn').click();
+    await expect.poll(copied).toMatch(/\S[\s\S]*\n\nPractice\n\n- ☑ First$/);
+  });
+
   test('the frame cannot reach the network or navigate the app', async ({ page, request }) => {
     await artifactTurn(page, request, { title: 'Svíčková', html: KITCHEN_SINK });
     await expect(frameOf(page).locator('#net')).toHaveText('blocked', { timeout: 15000 });
