@@ -154,7 +154,7 @@ function composer(): HTMLElement {
           el('div', { id: 'file-preview', class: 'file-preview hidden' }),
           el('div', { id: 'composer-modes', class: 'composer-modes hidden' }),
         ]),
-        el('textarea', { id: 'message-input', placeholder: 'Message Moneypenny', 'aria-label': 'Message', rows: '1' }),
+        el('textarea', { id: 'message-input', 'aria-label': 'Message', rows: '1' }),
         composerToolbar(),
       ]),
     ]),

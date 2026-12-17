@@ -10,7 +10,7 @@ One glass box: what is attached or switched on, the text, then the controls.
 ```
 ┌────────────────────────────────────────────────────────────┐
 │ [photo.jpg ✕] [✓ Web · next message ✕]                     │
-│ Message Moneypenny                                         │
+│                                                            │
 │ [Attach] [Fast ⌄] [Options]                  [Voice] [ ↑ ] │
 └────────────────────────────────────────────────────────────┘
 ```
