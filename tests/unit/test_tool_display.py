@@ -39,7 +39,7 @@ class TestMetadataCoverage:
 
     def test_every_icon_key_is_mapped_in_the_frontend(self) -> None:
         """An unmapped icon key silently degrades to the generic brain icon."""
-        source = Path("web/src/components/ThinkingIndicator.ts").read_text()
+        source = Path("web/src/components/thinking-details.ts").read_text()
         # The value type (IconHtml, string) doesn't matter - only the keys do
         block = re.split(r"const ICON_MAP: Record<string, \w+> = \{", source)[1].split("};")[0]
         mapped = set(re.findall(r"^\s*'?([a-z-]+)'?:", block, re.M))
