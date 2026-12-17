@@ -219,8 +219,9 @@
         "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue",
         Arial, sans-serif;
     --font-family-display: "Bricolage Grotesque Variable", var(--font-family);
-    /* ui-monospace: the only name iOS gives its own mono font */
-    --font-family-mono: ui-monospace, "Consolas", monospace;
+    /* ui-monospace: the only name iOS gives its own mono font. Chrome on a Mac
+       does not know it and needs Menlo, or it falls to Courier */
+    --font-family-mono: ui-monospace, "SF Mono", "Menlo", "Consolas", monospace;
 
     /* Smallest readable steps (Oct 2026: were 11/12px with a ~11.2px badge
        size - metadata sat below comfortable reading size app-wide) */

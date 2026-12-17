@@ -367,6 +367,7 @@ test.describe('Visual: Wide content on a phone', () => {
     await openSidebar(page);
     await page.locator('.conversation-item-wrapper', { hasText: 'Trip' }).click();
     await page.waitForSelector('.table-column-btn:not([hidden])');
+    await page.mouse.move(0, 0); // left at the bubble's edge, it shows the hover buttons or not by chance
     await pageSettled(page);
     await expect(page).toHaveScreenshot('wide-content-phone.png');
   });
