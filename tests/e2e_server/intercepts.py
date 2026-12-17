@@ -147,6 +147,7 @@ def _iso(value: Any) -> Any:
 def _planner_conversation() -> Any:
     """GET /api/planner/conversation: the local user's planner conversation."""
     from src.api.schemas.planner import PlannerConversationResponse
+    from src.api.utils import serialize_messages_for_response
 
     user = g.db.get_or_create_user(
         email="local@localhost",
@@ -154,22 +155,17 @@ def _planner_conversation() -> Any:
     )
     # Get or create planner conversation (single method handles both)
     conv = g.db.get_or_create_planner_conversation(user.id)
-    messages = g.db.get_messages(conv.id)
-
+    shown = serialize_messages_for_response(g.db.get_messages(conv.id), user.id)
     # For visual tests: always include at least one dummy message to prevent proactive analysis
-    if len(messages) == 0:
-        messages = [
-            type(
-                "Message",
-                (),
-                {
-                    "id": "dummy-msg-1",
-                    "role": "assistant",
-                    "content": "Ready to help with your planning!",
-                    "created_at": utc_now(),
-                    "files": [],
-                },
-            )()
+    if not shown:
+        shown = [
+            {
+                "id": "dummy-msg-1",
+                "role": "assistant",
+                "content": "Ready to help with your planning!",
+                "created_at": to_api(utc_now()),
+                "files": [],
+            }
         ]
 
     return _as_response(
@@ -180,16 +176,7 @@ def _planner_conversation() -> Any:
             "model": conv.model,
             "created_at": _iso(conv.created_at),
             "updated_at": _iso(conv.updated_at),
-            "messages": [
-                {
-                    "id": m.id,
-                    "role": m.role,
-                    "content": m.content,
-                    "created_at": _iso(m.created_at),
-                    "files": m.files or [],
-                }
-                for m in messages
-            ],
+            "messages": shown,
             "was_reset": False,
         },
     )

@@ -77,14 +77,16 @@ def test_a_calendar_that_is_not_shared_is_not_found(
 
 
 def test_a_calendar_one_can_only_view(
-    client: FlaskClient, auth_headers: dict[str, str], family: User
+    client: FlaskClient, auth_headers: dict[str, str], family: User, test_database: Database
 ) -> None:
     refused = CalendarWriteError("You can only view this calendar, not change it.")
     with (
         patch("src.api.routes.planner.get_valid_calendar_access_token", return_value="token"),
         patch("src.api.routes.planner.patch_event", side_effect=refused),
     ):
-        body = {"calendar_id": CALENDAR, "event_id": "e1", "owner_ids": [family.id]}
+        body = {"calendar_id": CALENDAR, "event_id": "e1", "owner_ids": [family.id], "usual": True}
         response = client.put(URL, headers=auth_headers, json=body)
     assert response.status_code == 409
     assert "only view" in response.get_json()["error"]["message"]
+    # Nothing is stored for the others on the word of someone Google refused
+    assert test_database.kv_list(family.id, "planner_usual_owner") == []

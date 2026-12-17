@@ -27,11 +27,16 @@ USUAL_OWNER_NAMESPACE = "planner_usual_owner"
 
 def first_name(user: User) -> str:
     """The name a family uses."""
-    return user.name.split()[0] if user.name.strip() else user.email.split("@")[0]
+    return user.name.split()[0] if user.name.strip() else "Someone"
 
 
 def shared_calendar_members(users: Iterable[User]) -> dict[str, list[Member]]:
-    """Every calendar at least two people selected, with those people."""
+    """Every calendar at least two people selected, with those people.
+
+    Selecting proves nothing by itself (the ids are the client's). What shows
+    these names is an event Google gave this user for that calendar, and what
+    changes one is a write Google allowed them to make.
+    """
     members: dict[str, list[Member]] = {}
     for user in users:
         for calendar_id in user.google_calendar_selected_ids or []:

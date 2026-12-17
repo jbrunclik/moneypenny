@@ -249,6 +249,8 @@ def set_event_owner(user: User, data: SetEventOwnerRequest) -> tuple[str, int]:
         )
     except CalendarWriteError as e:
         raise_conflict_error(str(e))
+    # Only after Google took the write: that is the proof this user may speak
+    # for the calendar's other members
     for member_id in member_ids:
         if data.usual:
             db.kv_set(member_id, USUAL_OWNER_NAMESPACE, data.calendar_id, owners)

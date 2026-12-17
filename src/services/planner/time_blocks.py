@@ -13,7 +13,7 @@ from datetime import date, datetime, timedelta
 from itertools import pairwise
 from typing import TYPE_CHECKING
 
-from src.services.planner.dates import parse_date
+from src.services.planner.dates import due_day, parse_date
 from src.utils.clock import app_tz, local_date_start, local_today, to_local
 
 if TYPE_CHECKING:
@@ -86,11 +86,14 @@ def span(start: datetime, end: datetime) -> str:
     return f"{clock(start)}–{clock(end)}"
 
 
-def due_label(task: PlannerTask) -> str:
-    """The task's deadline in a few words."""
+def due_label(task: PlannerTask, on: datetime | None = None) -> str:
+    """The task's deadline in a few words; on that same day (``on``), just the time."""
+    day = due_day(task.due_date)
+    same_day = on is not None and day == to_local(on).date()
     if timed := moment(task.due_date):
-        return f"due {day_label(timed)} {clock(timed)}"
-    day = parse_date(task.due_date)
+        return f"due {clock(timed)}" if same_day else f"due {day_label(timed)} {clock(timed)}"
+    if same_day:
+        return "due that day"
     return f"due {day_label(day)}" if day else "no due date"
 
 

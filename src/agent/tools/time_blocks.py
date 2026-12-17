@@ -118,7 +118,7 @@ def plan_time_blocks(blocks: list[TimeBlockArg]) -> str:
 def _file(blocks: list[TimeBlock], dashboard: PlannerDashboard) -> Proposal:
     tasks = {task.id: task for task in all_tasks(dashboard)}
     details = {
-        f"{day_label(b.start)}, {span(b.start, b.end)}": f"{b.title} · {due_label(tasks[b.task_id])}"
+        f"{day_label(b.start)}, {span(b.start, b.end)}": f"{b.title} · {due_label(tasks[b.task_id], b.start)}"
         for b in blocks
     }
     payload: dict[str, object] = {
@@ -134,7 +134,7 @@ def _file(blocks: list[TimeBlock], dashboard: PlannerDashboard) -> Proposal:
             for b in blocks
         ]
     }
-    label = "Reserve time" if len(blocks) == 1 else f"Reserve {len(blocks)} times"
+    label = "Reserve time" if len(blocks) == 1 else f"Reserve {len(blocks)} time blocks"
     option: ProposalOption = {
         "label": label,
         "description": "Private events in your calendar",

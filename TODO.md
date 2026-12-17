@@ -154,7 +154,7 @@ Every item with a date, in date order (add a line here when an item gets one, ho
 
 ## Planner & programs
 
-- [ ] **Planner dashboard v2** - two-column layout (events left, tasks right; complete tasks via the Todoist API; open-in-Calendar links); AI daily summary strip, hour-marker timeline, quick-add task; one-click AI time-blocking ("schedule my P1/P2 tasks into today's free slots", composing Todoist + Calendar tools).
+- [ ] **Planner follow-ups** - complete and quick-add tasks in the planner (Todoist API), an open-in-Calendar link on events.
 - [ ] **Health/recovery coach program** - third program type on Garmin data; the shared program factory is in place.
 
 ## Code quality & tooling
@@ -164,7 +164,7 @@ Every item with a date, in date order (add a line here when an item gets one, ho
 - [ ] **Flaky tests** (check ~Jan 16 2027; details and what to capture in [e2e-reliability.md](docs/testing/e2e-reliability.md#open-flakes)) - read the flaky gate's lines in CI since Dec 16 (`quarantined:` ones too) and drop each entry after a quiet month:
   - **Quarantined**: WebKit's centred chevron (Nov 25), the two PDF chunk-reload specs on WebKit (~1 in 120 locally). Not quarantined: the WebKit pagination batch send with no reply (Dec 7, no trace).
   - **The visual job has no flaky gate**: the new-program modal and the wide table each retried in 4 of 103 runs. Read the modal's diff (kept on every run since Dec 16), fix both, then run `flaky-gate.ts` on that job too.
-  - **`test_consumed_steering_is_not_flagged`** (Dec 11 and Dec 16, both in full xdist runs, the second on a heavily loaded laptop; 24 reruns of the file green) - the interjection was saved after the reply. Likely the case `defer_unanswered_steering` describes: the steering commits before the stream-start placeholder, which then can't be moved after it, and nothing reorders steering that was read. Confirm, then fix.
+  - **`test_consumed_steering_is_not_flagged`** (Dec 11, 16 and 17, all in full xdist runs, the last two on a heavily loaded laptop; 24 reruns of the file green) - the interjection was saved after the reply. Likely the case `defer_unanswered_steering` describes: the steering commits before the stream-start placeholder, which then can't be moved after it, and nothing reorders steering that was read. Confirm, then fix.
   - **"a run whose reply was lost re-opens its offer on Retry"** (once, Dec 16, full local run; not in 152 reruns) - the Start row was still there after the offer re-opened. Suspect, not confirmed: a sync merge (`mergeOnce` in remote-merge.ts) that fetched the chat before the reopen deleted the row puts it back.
 - [ ] **Gap analysis, Oct 25 2026** (from the six audits; fixed the same day: `escapeHtml` left quotes unescaped in attributes, unescaped attachment attributes, a dead inline `onclick`, exception text returned by AI assist, untested AI-assist routes, 18 dead backend functions, 19 dead and drifted frontend settings, two dialogs without a focus trap). Open, most valuable first:
   - Ops: backups share the server's disk (see the off-site item).

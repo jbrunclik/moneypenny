@@ -153,7 +153,8 @@ def seed_whats_new() -> tuple[dict[str, Any], int]:
 @fixtures_bp.route("/test/seed-proposal", methods=["POST"])
 def seed_proposal() -> tuple[dict[str, Any], int]:
     """A chat whose last reply shows one pending reminder card (a real
-    schedule_item proposal: approving it stores the reminder)."""
+    schedule_item proposal: approving it stores the reminder). With
+    `time_blocks` ({details}) the card is the planner's, in the planner chat."""
     import uuid
 
     from src.agent.tools import scheduling  # noqa: F401 - registers the kind
@@ -174,6 +175,17 @@ def seed_proposal() -> tuple[dict[str, Any], int]:
         "when": "Fri 13 Nov 2099 08:00",
         "ends": "then done",
     }
+    kind, summary, label = "schedule_item", 'Reminder: "Call the plumber"', "Set it up"
+    details = {"When": "Fri 13 Nov 2099 08:00 (Europe/Prague)", "Ends": "then done"}
+    if blocks := (request.get_json(silent=True) or {}).get("time_blocks"):
+        conv = g.db.get_or_create_planner_conversation(user.id)
+        g.db.add_message(conv.id, MessageRole.USER, "Plan tomorrow")
+        reply = g.db.add_message(
+            conv.id, MessageRole.ASSISTANT, "Both fit before their deadlines. Shall I reserve it?"
+        )
+        kind, details = "time_blocks", blocks["details"]
+        summary = f"Reserve time for {len(details)} tasks"
+        label, payload = f"Reserve {len(details)} time blocks", {"blocks": []}
     g.db.create_proposal(
         Proposal(
             id=str(uuid.uuid4()),
@@ -181,10 +193,10 @@ def seed_proposal() -> tuple[dict[str, Any], int]:
             conversation_id=conv.id,
             message_id=reply.id,
             request_id="e2e-seed",
-            kind="schedule_item",
-            summary='Reminder: "Call the plumber"',
-            details={"When": "Fri 13 Nov 2099 08:00 (Europe/Prague)", "Ends": "then done"},
-            options=[{"label": "Set it up", "description": "", "payload": payload}],
+            kind=kind,
+            summary=summary,
+            details=details,
+            options=[{"label": label, "description": "", "payload": payload}],
             state="pending",
             chosen=None,
             result=None,
