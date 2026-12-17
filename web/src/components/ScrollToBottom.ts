@@ -6,10 +6,12 @@ import {
   noteUserScrollIntent,
   scrollToBottom,
   stopMomentumScroll,
+  userScrolledSince,
 } from '../utils/dom';
 import { CHEVRON_DOWN_ICON, setIcon } from '../utils/icons';
 import { beginProgrammaticScroll, endProgrammaticScroll } from '../utils/programmatic-scroll';
 import { SCROLL_BUTTON_SHOW_THRESHOLD_PX } from '../config';
+import { onVerticalScrollInput } from '../utils/scroll-gesture';
 import { onMessagesScroll } from '../utils/scroll-manager';
 import { createLogger } from '../utils/logger';
 
@@ -76,6 +78,7 @@ export function initScrollToBottom(): void {
   const jumpToBottom = async (): Promise<void> => {
     if (busy) return;
     busy = true;
+    const tappedAt = performance.now();
     try {
       // If there's a before-scroll callback (e.g., to load remaining messages), call it first
       if (onBeforeScrollToBottom) {
@@ -88,6 +91,8 @@ export function initScrollToBottom(): void {
     } finally {
       busy = false;
     }
+    // Scrolled away while the rest of the chat loaded: that is the newer wish
+    if (userScrolledSince(tappedAt)) return;
     // Let interested parties (streaming follow mode) re-arm synchronously
     // before the smooth scroll starts
     onJumpToBottom?.();
@@ -113,8 +118,7 @@ export function initScrollToBottom(): void {
     noteUserScrollIntent();
     cancelSmoothScroll();
   };
-  messagesContainer.addEventListener('touchmove', takeOver, { passive: true });
-  messagesContainer.addEventListener('wheel', takeOver, { passive: true });
+  onVerticalScrollInput(messagesContainer, takeOver);
   // A mouse press may be a scrollbar drag: an upward move after it is the
   // user's (smooth scrolls ignore upward drift with no input - momentum)
   messagesContainer.addEventListener('pointerdown', (event) => {

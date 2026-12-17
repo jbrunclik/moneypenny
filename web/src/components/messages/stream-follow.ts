@@ -5,6 +5,7 @@
  */
 import { getElementById, scrollToBottom, isScrolledToBottom, userScrolledRecently } from '../../utils/dom';
 import { onMessagesScroll, offMessagesScroll } from '../../utils/scroll-manager';
+import { onVerticalScrollInput } from '../../utils/scroll-gesture';
 import { isProgrammaticScrollActive } from '../../utils/programmatic-scroll';
 import {
   checkScrollButtonVisibility,
@@ -62,8 +63,7 @@ export function setupStreamingScrollListener(container: HTMLElement): void {
 
   // Listen for user scroll interactions (wheel/touchmove are interaction
   // events, not scroll - they stay direct)
-  container.addEventListener('wheel', handleUserScroll, { passive: true });
-  container.addEventListener('touchmove', handleUserScroll, { passive: true });
+  const stopInput = onVerticalScrollInput(container, handleUserScroll);
   // Also listen for scroll events to detect when user scrolls back to bottom
   onMessagesScroll('streaming-autoscroll-resume', scrollHandler);
 
@@ -77,17 +77,16 @@ export function setupStreamingScrollListener(container: HTMLElement): void {
 
   // Store cleanup function
   context.scrollListenerCleanup = () => {
-    removeFollowListeners(state, handleUserScroll);
+    removeFollowListeners(state, stopInput);
   };
 }
 
 /** Undo setupStreamingScrollListener: its timer and every listener it added. */
-function removeFollowListeners(state: FollowListenerState, handleUserScroll: () => void): void {
+function removeFollowListeners(state: FollowListenerState, stopInput: () => void): void {
   if (state.resumeDebounceTimeout) {
     clearTimeout(state.resumeDebounceTimeout);
   }
-  state.container.removeEventListener('wheel', handleUserScroll);
-  state.container.removeEventListener('touchmove', handleUserScroll);
+  stopInput();
   offMessagesScroll('streaming-autoscroll-resume');
   setOnJumpToBottom(null);
 }

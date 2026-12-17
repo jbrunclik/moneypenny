@@ -91,6 +91,8 @@ export function initComposerHeight(): void {
   // state - the var froze at a mid-transition value). Re-measure across the
   // settle window on every viewport resize (keyboard transitions).
   abort = new AbortController();
+  // This init's own: a late timer must not read the next init's controller
+  const { signal } = abort;
   const vv = window.visualViewport;
   if (vv) {
     vv.addEventListener(
@@ -98,11 +100,11 @@ export function initComposerHeight(): void {
       () => {
         for (const delay of [0, 150, 350, 600]) {
           setTimeout(() => {
-            if (!abort?.signal.aborted) publish();
+            if (!signal.aborted) publish();
           }, delay);
         }
       },
-      { signal: abort.signal }
+      { signal }
     );
   }
 }

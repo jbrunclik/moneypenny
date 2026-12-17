@@ -56,4 +56,17 @@ describe('scroll-to-bottom button', () => {
 
     expect(dom.userScrolledRecently()).toBe(true);
   });
+
+  it('a scroll away while the rest of the chat loads cancels the jump', async () => {
+    let loaded = (): void => {};
+    button.setBeforeScrollToBottomCallback(() => new Promise<void>((resolve) => (loaded = resolve)));
+    const jumped = vi.fn();
+    button.setOnJumpToBottom(jumped);
+    await tap();
+    now += 50;
+    document.getElementById('messages')!.dispatchEvent(new Event('wheel'));
+    loaded();
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    expect(jumped).not.toHaveBeenCalled();
+  });
 });

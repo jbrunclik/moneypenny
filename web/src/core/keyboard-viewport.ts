@@ -136,12 +136,13 @@ function settleWithKeyboardUp(
   // composer-height ResizeObserver both reflow the list AFTER the rAF
   // above, growing padding-bottom and un-pinning a bottom-scrolled list -
   // the newest message drifts up, leaving a gap above the composer with
-  // the keyboard open. Re-assert the bottom across the settle window (the
-  // user won't have scrolled away in the first moments after focusing).
+  // the keyboard open. Re-assert the bottom across the settle window, unless
+  // the user scrolled or sent meanwhile: the position is theirs then.
   if (keyboardJustOpened && container && wasAtBottom) {
+    const pinnedAt = performance.now();
     for (const delay of [150, 350, 600]) {
       setTimeout(() => {
-        if (signal.aborted) return;
+        if (signal.aborted || isTurnAnchored() || userScrolledSince(pinnedAt)) return;
         programmaticScrollToBottom(container);
         checkScrollButtonVisibility();
       }, delay);

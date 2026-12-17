@@ -124,6 +124,8 @@ During streaming responses, a separate scroll system manages auto-scrolling to k
 - **Threshold-based**: Uses 100px threshold to determine "at bottom" state for resume detection
 - **Event-based detection**: Uses `wheel` and `touchmove` events to detect user scroll interaction
 
+- **Only vertical input counts**: swiping a wide table, code block or formula sideways is not scrolling away ([scroll-gesture.ts](../../web/src/utils/scroll-gesture.ts), shared with the scroll button)
+
 ### Why Event-Based Detection
 
 The scroll listener must distinguish user scrolls from layout changes (like images loading). We use `wheel` and `touchmove` events instead of scroll direction detection because:
