@@ -107,7 +107,7 @@ describe('composer and keyboard', () => {
     composerBottom = 520;
     await vi.advanceTimersByTimeAsync(SETTLED_MS);
     expect(sent()).toEqual([
-      expect.objectContaining({ invariant: 'composer_gap', shape: 'overlap', build_marker: expect.stringMatching(/^kb\d+$/) }),
+      expect.objectContaining({ invariant: 'composer_gap', shape: 'overlap', build_marker: expect.stringMatching(/^kb\d+-session$/) }),
     ]);
     expect(sent()[0]?.measurements).toMatchObject({ vv_height: 450, keyboard_inset: 350, composer_bottom: 520, deviation: -70 });
   });

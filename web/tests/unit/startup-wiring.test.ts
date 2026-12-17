@@ -54,6 +54,7 @@ vi.mock('@/core/conversation-actions', () => ({ deleteMessage: vi.fn(async () =>
 vi.mock('@/core/tts', () => ({ speakMessageInternal: vi.fn() }));
 
 // message-scrolling
+vi.mock('@/components/scroll-session', () => ({ initScrollSession: vi.fn() }));
 vi.mock('@/components/ScrollToBottom', () => ({
   initScrollToBottom: vi.fn(),
   setBeforeScrollToBottomCallback: vi.fn((cb: () => Promise<void>) => {
@@ -109,6 +110,7 @@ vi.mock('@/state/store', () => ({
 import { initAppStatus } from '@/core/startup/app-status';
 import { initComposer } from '@/core/startup/composer';
 import { initMessageEvents } from '@/core/startup/message-events';
+import { initScrollSession } from '@/components/scroll-session';
 import { initMessageScrolling } from '@/core/startup/message-scrolling';
 import { initMessageUi } from '@/core/startup/message-ui';
 import { initSearch } from '@/core/startup/search';
@@ -189,6 +191,7 @@ describe('initMessageScrolling', () => {
     list.id = 'messages';
     document.body.appendChild(list);
     initMessageScrolling();
+    expect(initScrollSession).toHaveBeenCalledWith(list);
     expect(initTurnAnchorResizeHold).toHaveBeenCalledWith(list);
     expect(initHeaderHide).toHaveBeenCalledWith(list);
     list.remove();

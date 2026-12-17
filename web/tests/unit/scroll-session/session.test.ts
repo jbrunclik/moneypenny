@@ -137,6 +137,19 @@ describe('following', () => {
   });
 });
 
+describe('the planner', () => {
+  it('keeps the day in place when a section of it opens above the chat', () => {
+    const dashboard = message(300);
+    dashboard.className = 'planner-dashboard-message';
+    list.replaceChildren(dashboard, message(400));
+    session.reconcile();
+    expect(position()).toBe(0);
+    heights.set(dashboard, 900);
+    session.reconcile();
+    expect(position()).toBe(0);
+  });
+});
+
 describe('a sent message', () => {
   let question: HTMLElement;
   let reply: HTMLElement;

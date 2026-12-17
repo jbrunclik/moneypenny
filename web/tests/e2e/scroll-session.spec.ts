@@ -107,5 +107,44 @@ for (const [name, viewport] of [
       await nextFrames(page, 3);
       expect(Math.abs((await topOf(page, 'New question')) - held)).toBeLessThan(2);
     });
+
+    test("opening a section of the planner's day leaves it where it was tapped", async ({ page }) => {
+      await page.setViewportSize({ width: viewport.width, height: 667 });
+      await page.request.post('/test/set-planner-dashboard', {
+        data: {
+          dashboard: {
+            days: [
+              { date: '2024-12-25', day_name: 'Today', events: [], tasks: [] },
+              { date: '2024-12-26', day_name: 'Tomorrow', events: [], tasks: [] },
+            ],
+            overdue_tasks: [],
+            todoist_connected: true,
+            calendar_connected: true,
+            garmin_connected: true,
+            weather_connected: false,
+            health_summary: {
+              training_readiness: { score: 100, level: 'PRIME' },
+              sleep: { duration_hours: 7.9, quality: 'EXCELLENT' },
+              resting_hr: 49,
+              body_battery: 46,
+              stress_avg: 34,
+              steps_today: 3705,
+              recent_activities: [],
+            },
+            server_time: '2024-12-25T08:00:00',
+          },
+        },
+      });
+      await page.goto('/#/planner');
+      const health = page.locator('.dashboard-health > summary');
+      const top = (): Promise<number> => health.evaluate((el) => el.getBoundingClientRect().top);
+      await expect(health).toBeVisible();
+      await scrollSettled(page);
+      const before = await top();
+      await health.click();
+      await expect(page.locator('.dashboard-health')).toHaveAttribute('open', '');
+      await nextFrames(page, 3);
+      expect(Math.abs((await top()) - before)).toBeLessThan(2);
+    });
   });
 }

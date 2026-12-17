@@ -491,7 +491,7 @@ describe('keyboard viewport write trace', () => {
     await settle(50);
     window.dispatchEvent(new Event('scroll'));
     const overlay = [...document.body.children].find((el) => el instanceof HTMLDivElement && el.style.zIndex === '99999');
-    const text = (overlay?.textContent ?? '').replace(/\[kb\d+\]/, '[kbN]');
+    const text = (overlay?.textContent ?? '').replace(/\[kb\d+-session\]/, '[kbN]');
     localStorage.removeItem('kbdebug');
     expect(text).toMatchInlineSnapshot(`
       "inH=800 vvH=500 vvTop=0 scale=1 active=TEXTAREA

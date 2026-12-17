@@ -66,6 +66,8 @@ function firstEndingBelow(list: HTMLElement, elements: HTMLElement[], line: numb
 const htmlChildren = (el: Element): HTMLElement[] =>
   [...el.children].filter((child): child is HTMLElement => child instanceof HTMLElement && child.offsetParent !== null);
 
+// The messages, and the planner's day above its chat
+const READ_SELECTOR = '.message, .planner-dashboard-message';
 // Enough to reach a paragraph or a list item inside a message
 const MARK_DEPTH = 5;
 
@@ -73,9 +75,9 @@ const MARK_DEPTH = 5;
 export function captureMark(list: HTMLElement, topInset: number): Mark | null {
   const line = list.scrollTop + topInset;
   const chain: Mark['chain'] = [];
-  // Only messages: the older-page loader and the like come and go
-  const messages = htmlChildren(list).filter((el) => el.classList.contains('message'));
-  let next = firstEndingBelow(list, messages, line);
+  // Only what is read: the older-page loader and the like come and go
+  const content = htmlChildren(list).filter((el) => el.matches(READ_SELECTOR));
+  let next = firstEndingBelow(list, content, line);
   while (next && chain.length < MARK_DEPTH) {
     chain.unshift({ el: next, top: contentTop(list, next) });
     // Below the line already: what is inside it moves with it
