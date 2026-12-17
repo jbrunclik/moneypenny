@@ -44,7 +44,7 @@ import {
 import { sendAppMessage } from './messaging';
 import { renderChatHeader } from '../components/ChatHeader';
 import { createWelcomeMessage } from '../components/WelcomeMessage';
-import { askForTime, chooseOwner } from './planner-actions';
+import { askForTime, chooseOwner, planNextWeek } from './planner-actions';
 import { renderPlannerHeader } from './planner-header';
 import { updateConversationCost, updateAnonymousButtonState } from './toolbar';
 import { DEFAULT_CONVERSATION_TITLE } from '../types/api';
@@ -62,7 +62,12 @@ function cleanUpPreviousConversation(): void {
 
 /** Header title, model selector, cost and anonymous toggle for the planner. */
 function resetChatHeaderForPlanner(): void {
-  renderPlannerHeader({ onRefresh: () => void handlePlannerRefresh(), onClearChat: () => void handlePlannerReset() });
+  const { user } = useStore.getState();
+  renderPlannerHeader({
+    onPlanNextWeek: user?.todoist_connected && user.calendar_connected ? planNextWeek : null,
+    onRefresh: () => void handlePlannerRefresh(),
+    onClearChat: () => void handlePlannerReset(),
+  });
   renderModelDropdown(); // Update model selector to show planner's model
   void updateConversationCost(null); // Clear cost display (planner has no cost yet)
 
@@ -100,7 +105,7 @@ function plannerConversationOf(convResponse: PlannerConversation): Conversation 
 const dashboardActions: DashboardActions = {
   onRefresh: () => void handlePlannerRefresh(),
   onPlan: askForTime,
-  onOwner: (event, button) => chooseOwner(event, button, showDashboard),
+  onOwner: (event, button) => chooseOwner(event, button, showDashboard, () => void updateDashboard()),
 };
 
 /** Put a newer dashboard where the old one is; what is being read stays where it is. */
@@ -298,7 +303,7 @@ async function updateDashboard(): Promise<void> {
   try {
     showDashboard(await planner.getDashboard(true));
   } catch (error) {
-    log.warn('Failed to update the dashboard after an approval', { error });
+    log.warn('Failed to update the dashboard', { error });
   }
 }
 

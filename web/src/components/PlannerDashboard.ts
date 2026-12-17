@@ -6,6 +6,7 @@ import {
   HEART_ICON,
   USERS_ICON,
   USER_ICON,
+  WARNING_ICON,
   createIconButton,
   createIconElement,
   getWeatherIcon,
@@ -20,11 +21,13 @@ import type { PlannerDashboard, PlannerDay, PlannerEvent, PlannerTask, PlannerHe
 const log = createLogger('planner-dashboard');
 const el = createElement;
 
+export type PlanRequest = { task: string } | { day: string } | { fixDay: string } | { fix: PlannerEvent };
+
 export interface DashboardActions {
   /** Load again, offered next to a source that did not answer */
   onRefresh: () => void;
-  /** Find time for one task, or for a day's tasks */
-  onPlan: (what: { task: string } | { day: string }) => void;
+  /** Find time for one task or a day's tasks, or repair reserved time that no longer fits */
+  onPlan: (what: PlanRequest) => void;
   /** Choose who takes care of a shared event */
   onOwner: (event: PlannerEvent, button: Element) => void;
 }
@@ -33,7 +36,7 @@ export interface DashboardActions {
 interface Agenda {
   actions: DashboardActions;
   /** Time set aside in the calendar, by Todoist task id */
-  reserved: Map<string, string>;
+  reserved: Map<string, { when: string; fits: boolean }>;
   /** Both sources answered: free time and deadlines are known */
   canPlan: boolean;
 }
@@ -101,12 +104,12 @@ function agenda(dashboard: PlannerDashboard, now: Date, actions: DashboardAction
 }
 
 /** When each task has time set aside: "Thu 14:15–15:15" (its next block). */
-function reservedTimes(days: PlannerDay[], now: Date): Map<string, string> {
-  const times = new Map<string, string>();
+function reservedTimes(days: PlannerDay[], now: Date): Agenda['reserved'] {
+  const times: Agenda['reserved'] = new Map();
   for (const event of days.flatMap((day) => day.events)) {
     if (!event.task_id || !event.start || times.has(event.task_id) || isEventPast(event, now)) continue;
     const day = new Date(event.start).toLocaleDateString(undefined, { weekday: 'short' });
-    times.set(event.task_id, `${day} ${formatEventTime(event.start, event.end)}`);
+    times.set(event.task_id, { when: `${day} ${formatEventTime(event.start, event.end)}`, fits: !event.needs_change });
   }
   return times;
 }
@@ -138,7 +141,7 @@ function daySection(day: PlannerDay, nothing: string, shared: Agenda, today?: To
   const isNear = day.day_name === 'Today' || day.day_name === 'Tomorrow';
   const open = [...(today?.overdue ?? []), ...day.tasks].some((task) => !shared.reserved.has(task.id));
   return el('section', { class: 'dashboard-day' }, [
-    dayHeader(day, isNear && shared.canPlan && open ? planDayButton(day, shared.actions, !!today) : null),
+    dayHeader(day, isNear && shared.canPlan ? planDayButton(day, shared.actions, !!today, open) : null),
     ...(today
       ? todayEvents(day.events, today.now, shared.actions)
       : [day.events.length > 0 && eventList(day.events.map((e) => eventItem(e, shared.actions)))]),
@@ -188,12 +191,15 @@ function todayEvents(events: PlannerEvent[], now: Date, actions: DashboardAction
   ];
 }
 
-/** Asks for time for what the day still has open. */
-function planDayButton(day: PlannerDay, actions: DashboardActions, isPrimary: boolean): HTMLElement {
+/** Asks for time for what the day still has open, or for the repair of its plan. */
+function planDayButton(day: PlannerDay, actions: DashboardActions, isPrimary: boolean, hasOpenTasks: boolean): HTMLElement | null {
+  // A single one that no longer fits has its own Fix
+  const isBroken = day.events.filter((event) => event.needs_change).length > 1;
+  if (!isBroken && !hasOpenTasks) return null;
   const button = el('button', { type: 'button', class: `btn btn-${isPrimary ? 'primary' : 'secondary'} btn-sm dashboard-plan-day` }, [
-    `Plan ${day.day_name.toLowerCase()}`,
+    isBroken ? 'Fix plan' : `Plan ${day.day_name.toLowerCase()}`,
   ]);
-  button.addEventListener('click', () => actions.onPlan({ day: day.day_name }));
+  button.addEventListener('click', () => actions.onPlan(isBroken ? { fixDay: day.day_name } : { day: day.day_name }));
   return button;
 }
 
@@ -242,20 +248,37 @@ function eventItem(event: PlannerEvent, actions: DashboardActions, isCurrent = f
       class: 'planner-item planner-item-event',
       ...(isCurrent ? { 'data-current': 'true' } : {}),
       ...(event.task_id ? { 'data-reserved': 'true' } : {}),
+      ...(event.needs_change ? { 'data-misfit': 'true' } : {}),
       ...(event.takes_my_time === false ? { 'data-someone-else': 'true' } : {}),
       'data-copy-text': buildEventCopyText(event),
     },
     [
       el('span', { class: 'planner-item-time' }, [time]),
-      el('div', { class: 'planner-item-body' }, [el('span', { class: 'planner-item-title' }, [event.summary]), location]),
-      event.members?.length
-        ? ownerButton(event, actions)
-        : !isPrimaryCalendar &&
+      el('div', { class: 'planner-item-body' }, [el('span', { class: 'planner-item-title' }, [event.summary]), misfitNote(event), location]),
+      event.needs_change
+        ? fixButton(event, actions)
+        : event.members?.length
+          ? ownerButton(event, actions)
+          : !isPrimaryCalendar &&
           !!event.calendar_summary &&
           el('span', { class: 'planner-item-source' }, [event.calendar_summary]),
       copyButton(),
     ]
   );
+}
+
+/** Why reserved time no longer fits, under its title. */
+function misfitNote(event: PlannerEvent): HTMLElement | null {
+  if (!event.needs_change) return null;
+  return el('span', { class: 'planner-item-misfit' }, [createIconElement('planner-item-misfit-icon', WARNING_ICON), event.needs_change]);
+}
+
+/** Asks for another time for it, or to give it up. */
+function fixButton(event: PlannerEvent, actions: DashboardActions): HTMLElement {
+  const verb = event.task_done ? 'Release' : 'Fix';
+  const button = el('button', { type: 'button', class: 'planner-item-plan planner-item-fix', 'aria-label': `${verb} the time reserved for ${event.summary}` }, [verb]);
+  button.addEventListener('click', () => actions.onPlan({ fix: event }));
+  return button;
 }
 
 /** Who takes care of a shared event; tapping it changes that. */
@@ -291,6 +314,16 @@ function planTaskButton(task: PlannerTask, actions: DashboardActions): HTMLEleme
   return button;
 }
 
+/** "Reserved Thu 14:15–15:15", with a warning when that no longer fits. */
+function reservedNote({ when, fits }: { when: string; fits: boolean }): HTMLElement {
+  const text = `Reserved ${when}`;
+  if (fits) return el('span', { class: 'planner-item-reserved', title: 'Reserved in your calendar' }, [text]);
+  return el('span', { class: 'planner-item-reserved is-misfit', title: 'This time no longer fits' }, [
+    createIconElement('planner-item-misfit-icon', WARNING_ICON),
+    text,
+  ]);
+}
+
 /** A task: its ring (the colour is the Todoist priority), when it is due, and its time. */
 function taskItem(task: PlannerTask, due: string, { actions, reserved, canPlan }: Agenda, isOverdue = false): HTMLElement {
   const time = reserved.get(task.id);
@@ -308,7 +341,7 @@ function taskItem(task: PlannerTask, due: string, { actions, reserved, canPlan }
       el('span', { class: 'planner-item-source' }, [
         !!task.project_name && el('span', { class: 'planner-item-project' }, [task.project_name]),
         !!due && el('span', { class: 'planner-item-due' }, [due]),
-        !!time && el('span', { class: 'planner-item-reserved', title: 'Reserved in your calendar' }, [`Reserved ${time}`]),
+        !!time && reservedNote(time),
       ]),
       canPlan && !time && planTaskButton(task, actions),
       copyButton(),

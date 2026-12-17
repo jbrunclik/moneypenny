@@ -83,6 +83,10 @@ class PlannerEventResponse(ResponseModel):
     task_id: str | None = Field(
         default=None, description="The Todoist task this time is reserved for"
     )
+    needs_change: str | None = Field(
+        default=None, description="Why that reserved time no longer fits, in a few words"
+    )
+    task_done: bool = Field(default=False, description="That reason is that its task is done")
     members: list[PlannerMemberResponse] = Field(
         default_factory=list, description="Shared calendars only: who could take care of it"
     )

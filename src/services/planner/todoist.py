@@ -2,6 +2,7 @@
 
 import json
 from typing import Any
+from urllib.parse import quote
 
 import httpx
 
@@ -105,12 +106,11 @@ def _fetch_name_map(endpoint: str, headers: dict[str, str], failure: str) -> dic
     return {}
 
 
-# The filter that fills the dashboard, and how many 50-task pages of it are read
-_DASHBOARD_QUERY = "7 days | overdue"
+# How many 50-task pages of the dashboard's filter are read
 _MAX_TASK_PAGES = 10
 
 
-def _fetch_dashboard_tasks(headers: dict[str, str]) -> tuple[list[Any], str | None]:
+def _fetch_dashboard_tasks(headers: dict[str, str], days: int) -> tuple[list[Any], str | None]:
     """(every task the dashboard filter matches, error message or None).
 
     API v1 evaluates the filter only on /tasks/filter (on /tasks it is ignored
@@ -118,7 +118,8 @@ def _fetch_dashboard_tasks(headers: dict[str, str]) -> tuple[list[Any], str | No
     read the first page of /tasks, so a user with 51+ tasks got an arbitrary
     50 and overdue tasks past them never showed (Dec 9 2026).
     """
-    params: dict[str, str] = {"query": _DASHBOARD_QUERY}
+    query = f"{days} days | overdue"
+    params: dict[str, str] = {"query": query}
     tasks: list[Any] = []
     for _ in range(_MAX_TASK_PAGES):
         response = _get("tasks/filter", headers, params=params)
@@ -130,7 +131,7 @@ def _fetch_dashboard_tasks(headers: dict[str, str]) -> tuple[list[Any], str | No
         cursor = payload.get("next_cursor") if isinstance(payload, dict) else None
         if not cursor:
             return tasks, None
-        params = {"query": _DASHBOARD_QUERY, "cursor": cursor}
+        params = {"query": query, "cursor": cursor}
     logger.warning("Dashboard tasks cut at the page bound", extra={"tasks": len(tasks)})
     return tasks, None
 
@@ -167,24 +168,51 @@ def split_overdue(
     return upcoming, overdue
 
 
+def tasks_by_id(access_token: str, task_ids: list[str]) -> tuple[list[PlannerTask], set[str]]:
+    """(the open ones, the ids of those done or deleted). A task Todoist did not
+    answer for is in neither."""
+    headers = {"Authorization": f"Bearer {access_token}"}
+    still_open: list[PlannerTask] = []
+    done: set[str] = set()
+    for task_id in task_ids:
+        try:
+            response = _get(f"tasks/{quote(task_id, safe='')}", headers)
+            if response.status_code == 404:
+                done.add(task_id)
+                continue
+            task = response.json() if response.status_code == 200 else None
+        except (httpx.HTTPError, json.JSONDecodeError) as e:
+            logger.warning("Todoist task lookup failed", extra={"error": str(e)})
+            continue
+        if not isinstance(task, dict):
+            continue
+        if task.get("checked") or task.get("is_deleted"):
+            done.add(task_id)
+        else:
+            still_open.append(format_task(task))
+    return still_open, done
+
+
 def fetch_todoist_dashboard_data(
     access_token: str,
+    days: int = 7,
 ) -> tuple[list[PlannerTask], list[PlannerTask], str | None]:
-    """Fetch Todoist tasks for the next 7 days and overdue tasks.
+    """Fetch Todoist tasks for the next days and overdue tasks.
 
     Args:
         access_token: The user's Todoist access token
+        days: How many days, today first
 
     Returns:
         Tuple of (tasks_by_due_date, overdue_tasks, error_message)
-        tasks_by_due_date: Tasks due in the next 7 days
+        tasks_by_due_date: Tasks due in those days
         overdue_tasks: Tasks that are overdue
         error_message: Error message if any, None otherwise
     """
     logger.debug("Fetching Todoist dashboard data")
     try:
         headers = {"Authorization": f"Bearer {access_token}"}
-        tasks, error = _fetch_dashboard_tasks(headers)
+        tasks, error = _fetch_dashboard_tasks(headers, days)
         if error:
             return [], [], error
 
@@ -192,7 +220,7 @@ def fetch_todoist_dashboard_data(
         upcoming, overdue = split_overdue(tasks, section_map, project_map)
         logger.debug(
             "Todoist dashboard data fetched",
-            extra={"tasks_7_days": len(upcoming), "overdue": len(overdue)},
+            extra={"upcoming": len(upcoming), "overdue": len(overdue)},
         )
         return upcoming, overdue, None
 

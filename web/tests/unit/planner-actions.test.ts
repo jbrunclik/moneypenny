@@ -5,7 +5,7 @@ const { setEventOwner, sendAppMessage } = vi.hoisted(() => ({ setEventOwner: vi.
 vi.mock('@/api/planner', () => ({ planner: { setEventOwner } }));
 vi.mock('@/core/messaging', () => ({ sendAppMessage }));
 
-import { askForTime, chooseOwner, withOwners } from '@/core/planner-actions';
+import { askForTime, chooseOwner, planNextWeek, withOwners } from '@/core/planner-actions';
 import { useStore } from '@/state/store';
 
 const members = [
@@ -17,6 +17,8 @@ const event = (id: string, owner_ids: string[] = [], owner_is_usual = false): Pl
 const dashboard = (...events: PlannerEvent[]): PlannerDashboard =>
   ({ days: [{ date: '2026-12-17', day_name: 'Today', events, tasks: [] }], overdue_tasks: [] }) as unknown as PlannerDashboard;
 const owners = (d: PlannerDashboard): Array<string[] | undefined> => d.days[0]!.events.map((e) => e.owner_ids);
+
+const reload = vi.fn();
 
 beforeEach(() => {
   document.body.innerHTML = '';
@@ -31,13 +33,33 @@ describe('planner actions', () => {
   it('asks in the chat for time for a task or a day', () => {
     askForTime({ task: 'Taxes' });
     askForTime({ day: 'Tomorrow' });
-    expect(sendAppMessage.mock.calls).toEqual([['Find time for “Taxes”'], ['Plan tomorrow']]);
+    planNextWeek();
+    expect(sendAppMessage.mock.calls).toEqual([['Find time for “Taxes”'], ['Plan tomorrow'], ['Plan next week']]);
+  });
+
+  it('asks for the repair of one reserved time with its reason, or of a day', () => {
+    askForTime({ fix: { ...event('Taxes'), needs_change: 'Overlaps Dentist, 14:00–15:00' } });
+    askForTime({ fix: { ...event('Trip'), needs_change: 'Task is done', task_done: true } });
+    askForTime({ fixDay: 'Today' });
+    expect(sendAppMessage.mock.calls).toEqual([
+      ['Fix the time reserved for “Taxes”: Overlaps Dentist, 14:00–15:00'],
+      ['“Trip” is done: release the time reserved for it'],
+      ['Fix the plan for today'],
+    ]);
+  });
+
+  it('reads the day again when the answer can free or fill reserved time', async () => {
+    setEventOwner.mockResolvedValue(undefined);
+    useStore.getState().setPlannerDashboard(dashboard(event('play'), { ...event('Taxes'), task_id: 't1' }));
+    chooseOwner(event('play'), document.body, vi.fn(), reload);
+    pick('Petr');
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
   });
 
   it('shows the choice at once and saves it on the event', async () => {
     const show = vi.fn();
     setEventOwner.mockResolvedValue(undefined);
-    chooseOwner(event('play'), document.body, show);
+    chooseOwner(event('play'), document.body, show, reload);
     pick('Petr');
     await vi.waitFor(() =>
       expect(setEventOwner).toHaveBeenCalledWith({ calendar_id: 'family', event_id: 'play', owner_ids: ['u2'], usual: false })
@@ -48,7 +70,7 @@ describe('planner actions', () => {
   it('puts the old answer back when it could not be saved', async () => {
     const show = vi.fn();
     setEventOwner.mockRejectedValue(new Error('You can only view this calendar, not change it.'));
-    chooseOwner(event('play'), document.body, show);
+    chooseOwner(event('play'), document.body, show, reload);
     pick('Petr');
     await vi.waitFor(() => expect(show).toHaveBeenCalledTimes(2));
     expect(owners(show.mock.calls[1]![0] as PlannerDashboard)).toEqual([[], ['u1']]);

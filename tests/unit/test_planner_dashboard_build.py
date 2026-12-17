@@ -314,6 +314,8 @@ def _event(event_id: str, summary: str, **fields: Any) -> dict[str, Any]:
         "calendar_id": "primary",
         "calendar_summary": "Me",
         "task_id": None,
+        "needs_change": None,
+        "task_done": False,
         "members": [],
         "owner_ids": [],
         "owner_is_usual": False,
@@ -439,6 +441,7 @@ def _expected_dashboard() -> dict[str, Any]:
             }
             for i in range(7)
         ],
+        "later_tasks": [],
         "overdue_tasks": [
             _task(
                 "t-over",

@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterator
 from dataclasses import replace
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
@@ -14,7 +15,13 @@ from src.agent.proposals import resolve, turn_note
 from src.agent.tool_results import set_current_request_id
 from src.agent.tools import time_blocks as tool_module
 from src.agent.tools.context import set_conversation_context
-from src.agent.tools.time_blocks import BlockEditError, TimeBlockArg, edit_block, plan_time_blocks
+from src.agent.tools.time_blocks import (
+    BlockEditError,
+    TimeBlockArg,
+    edit_block,
+    plan_time_blocks,
+    read_next_week,
+)
 from src.api.utils import proposal_to_response
 from src.db.models import use_database
 from src.services.planner.dashboard import place_tasks
@@ -27,7 +34,15 @@ from src.services.planner.models import (
     PlannerTask,
 )
 from src.services.planner.responsibility import assign_owners, shared_calendar_members
-from src.services.planner.time_blocks import TimeBlock, block_problems, deadline, event_body
+from src.services.planner.time_blocks import (
+    TimeBlock,
+    block_problems,
+    days_through_next_week,
+    deadline,
+    event_body,
+    flag_misfits,
+    reserved_blocks,
+)
 from src.services.planner.todoist import split_overdue
 
 if TYPE_CHECKING:
@@ -66,6 +81,17 @@ def _block(task: PlannerTask, start: str, end: str, day: int = 17) -> TimeBlock:
     return TimeBlock(task.id, task.content, at(start), at(end))
 
 
+def _reserved(task: PlannerTask, start: str, end: str) -> PlannerEvent:
+    return PlannerEvent(
+        id=f"r-{task.id}",
+        summary=task.content,
+        start=f"2026-12-17T{start}:00+01:00",
+        end=f"2026-12-17T{end}:00+01:00",
+        calendar_id="primary",
+        task_id=task.id,
+    )
+
+
 class TestRules:
     def test_free_time_before_the_deadline_is_fine(self) -> None:
         blocks = [_block(NEWS, "15:00", "16:00"), _block(PHOTOS, "21:00", "23:30")]
@@ -95,6 +121,35 @@ class TestRules:
         reserved = replace(SCHOOL, id="b1", summary=PHOTOS.content, task_id="photos")
         (problem,) = block_problems(_dashboard(reserved), [_block(PHOTOS, "18:00", "19:00")], NOW)
         assert "already has Thu 17 Dec, 14:00–15:00 reserved" in problem
+        more = replace(_block(PHOTOS, "18:00", "19:00"), adds=True)
+        assert block_problems(_dashboard(reserved), [more], NOW) == []
+
+    def test_a_move_frees_the_time_it_leaves(self) -> None:
+        dashboard = _dashboard(_reserved(NEWS, "12:00", "13:00"))
+        here = reserved_blocks(dashboard)["r-news"]
+        half_hour_later = replace(here, start=here.start + timedelta(minutes=30))
+        photos = _block(PHOTOS, "11:30", "12:30")
+        assert block_problems(dashboard, [half_hour_later, photos], NOW) == []
+        assert block_problems(dashboard, [photos], NOW, [here]) == []
+        assert "overlaps" in block_problems(dashboard, [photos], NOW)[0]
+
+    @pytest.mark.parametrize(("start", "said"), [("12:30", "changed meanwhile"), (None, "changed")])
+    def test_time_moved_by_hand_meanwhile_is_left_alone(self, start: str | None, said: str) -> None:
+        planned = reserved_blocks(_dashboard(_reserved(NEWS, "12:00", "13:00")))["r-news"]
+        now_there = [_reserved(NEWS, start, "13:00")] if start else []
+        problems = block_problems(_dashboard(*now_there), [], NOW, [planned])
+        assert len(problems) == 1
+        assert said in problems[0]
+
+    def test_time_under_way_cannot_be_moved(self) -> None:
+        dashboard = _dashboard(_reserved(NEWS, "09:30", "11:00"))
+        (problem,) = block_problems(dashboard, [], NOW, [reserved_blocks(dashboard)["r-news"]])
+        assert "already begun" in problem
+
+    def test_the_plan_reaches_the_end_of_next_week(self) -> None:
+        # Monday sees two whole weeks, Sunday its own day and the next week
+        assert days_through_next_week(date(2026, 12, 14)) == 14
+        assert days_through_next_week(date(2026, 12, 20)) == 8
 
     @pytest.mark.parametrize(
         ("block", "said"),
@@ -119,6 +174,35 @@ class TestRules:
         setattr(dashboard, source, "timeout")
         (problem,) = block_problems(dashboard, [_block(PHOTOS, "12:00", "13:00")], NOW)
         assert "did not answer" in problem
+
+
+class TestMisfits:
+    """What a change around the plan broke (Dec 17 2026)."""
+
+    def _flag(self, *events: PlannerEvent, done: tuple[str, ...] = ()) -> str | None:
+        dashboard = _dashboard(_reserved(NEWS, "14:15", "15:15"), *events)
+        flag_misfits(dashboard, set(done), NOW)
+        return dashboard.days[0].events[0].needs_change
+
+    def test_time_that_still_fits_is_not_flagged(self) -> None:
+        assert self._flag() is None
+        assert self._flag(replace(SCHOOL, takes_my_time=False)) is None
+
+    def test_an_event_moved_over_it(self) -> None:
+        assert self._flag(SCHOOL) == "Overlaps School play, 14:00–15:00"
+
+    def test_its_task_is_done(self) -> None:
+        assert self._flag(SCHOOL, done=("news",)) == "Task is done"
+
+    def test_a_deadline_moved_before_it(self) -> None:
+        dashboard = _dashboard(_reserved(NEWS, "15:30", "16:30"))
+        flag_misfits(dashboard, set(), NOW)
+        assert dashboard.days[0].events[0].needs_change == "Ends after the deadline, due 16:00"
+
+    def test_what_is_over_is_not_flagged(self) -> None:
+        dashboard = _dashboard(_reserved(NEWS, "08:00", "09:00"))
+        flag_misfits(dashboard, {"news"}, NOW)
+        assert dashboard.days[0].events[0].needs_change is None
 
 
 class TestTimedTasks:
@@ -317,13 +401,128 @@ class TestCard:
         with patch.object(tool_module, "insert_own_event", side_effect=answers):
             done = resolve(self._card(test_database, test_conversation), 0, "button")
         assert done.state == "approved"
-        assert done.result and "Not reserved: Sort the photos" in done.result
+        assert done.result and "Not done: Sort the photos" in done.result
 
     def test_sending_it_twice_is_one_event(self) -> None:
         block = _block(NEWS, "12:00", "13:00")
-        assert event_body(block, "abc")["id"] == event_body(block, "abc")["id"] == "abc"
+        assert event_body(replace(block, event_id="abc"))["id"] == "abc"
 
     def test_every_parameter_has_a_type(self) -> None:
-        schema = plan_time_blocks.args["blocks"]
-        assert schema["type"] == "array"
-        assert block_problems(_dashboard(), [], NOW + timedelta(hours=1)) == []
+        assert "array" in json.dumps(plan_time_blocks.args["blocks"])
+
+
+class TestRepair:
+    """A card that moves and releases what is already reserved."""
+
+    @pytest.fixture
+    def writes(self, planner_chat: Any) -> Iterator[list[tuple[str, ...]]]:
+        writes: list[tuple[str, ...]] = []
+        day = _dashboard(
+            _reserved(NEWS, "14:15", "15:15"), SCHOOL, _reserved(PHOTOS, "16:30", "17:15")
+        )
+        with (
+            patch.object(tool_module, "_fresh_dashboard", side_effect=lambda _: day),
+            patch.object(
+                tool_module,
+                "patch_event",
+                side_effect=lambda _, calendar, event, body: writes.append(
+                    ("move", calendar, event, body["start"]["dateTime"], body["end"]["dateTime"])
+                ),
+            ),
+            patch.object(
+                tool_module,
+                "delete_own_event",
+                side_effect=lambda _, event: writes.append(("delete", event)),
+            ),
+        ):
+            yield writes
+
+    def _card(self, database: Database, conversation: Conversation) -> Any:
+        (card,) = database.kind_proposals(conversation.id, "time_blocks")
+        return card
+
+    def _move(self, start: str, end: str, **more: Any) -> str:
+        block = TimeBlockArg(
+            task_id="news",
+            start=f"2026-12-17T{start}",
+            end=f"2026-12-17T{end}",
+            event_id="r-news",
+        )
+        return str(plan_time_blocks.invoke({"blocks": [block], **more}))
+
+    def test_only_what_changes_is_on_the_card_and_written(
+        self, writes: Any, planner_chat: Any, test_database: Database, test_conversation: Any
+    ) -> None:
+        assert "PROPOSAL shown" in self._move("15:00", "15:30")
+        card = self._card(test_database, test_conversation)
+        assert card.summary == "Move reserved time"
+        assert list(card.details.items()) == [
+            ("Thu 17 Dec, 15:00–15:30", "Finish the newsletter · was 14:15–15:15 · due\u00a016:00")
+        ]
+        assert writes == []
+        done = resolve(card, 0, "button")
+        assert done.result == "Time moved: Finish the newsletter, Thu 17 Dec 15:00–15:30."
+        assert writes == [
+            (
+                "move",
+                "primary",
+                "r-news",
+                "2026-12-17T15:00:00+01:00",
+                "2026-12-17T15:30:00+01:00",
+            )
+        ]
+        assert planner_chat == []
+
+    def test_release_is_its_own_row(
+        self, writes: Any, test_database: Database, test_conversation: Any
+    ) -> None:
+        self._move("16:00", "16:00")  # refused: no length
+        self._move("15:00", "16:00", release=["r-photos"])
+        card = self._card(test_database, test_conversation)
+        assert list(card.details) == [
+            "Thu 17 Dec, 15:00–16:00",
+            "Release Thu 17 Dec, 16:30–17:15",
+        ]
+        assert card.options[0]["label"] == "Change the plan"
+        # The editor's times are the first rows; a released one has none
+        assert len(proposal_to_response(card)["blocks"]) == 1
+        edited = edit_block(card, "r-news", "2026-12-17T15:15", 45)
+        assert "was 14:15–15:15" in str(edited.details)
+        resolve(edited, 0, "button")
+        assert [write[:2] for write in writes] == [("delete", "r-photos"), ("move", "primary")]
+
+    def test_an_event_that_reserves_no_time_cannot_be_released(self, writes: Any) -> None:
+        answer = str(plan_time_blocks.invoke({"release": ["school"]}))
+        assert "not time reserved for a task: school" in answer
+
+    def test_another_tasks_time_is_not_moved(self, writes: Any) -> None:
+        block = TimeBlockArg(
+            task_id="photos", start="2026-12-17T18:00", end="2026-12-17T19:00", event_id="r-news"
+        )
+        assert "is not time reserved for task photos" in str(
+            plan_time_blocks.invoke({"blocks": [block]})
+        )
+
+
+class TestNextWeek:
+    def test_it_reads_monday_to_sunday_with_the_time_already_reserved(
+        self, planner_chat: Any
+    ) -> None:
+        first = date(2026, 12, 17)
+        days = [
+            PlannerDay(date=(first + timedelta(days=i)).isoformat(), day_name="x")
+            for i in range(days_through_next_week(first))
+        ]
+        days[0].events = [_reserved(LATE, "12:00", "13:30")]
+        for i in (3, 4, 10):  # Sun 20, Mon 21, Sun 27
+            days[i].tasks = [replace(LATE, due_date=days[i].date)]
+        week = PlannerDashboard(days=days, todoist_connected=True, calendar_connected=True)
+        with patch.object(tool_module, "_fresh_dashboard", return_value=week):
+            read = json.loads(read_next_week.invoke({}))
+        assert [day["date"] for day in read["days"]] == ["2026-12-21", "2026-12-27"]
+        assert read["days"][0]["tasks"][0]["reserved_minutes"] == 90
+
+    def test_a_silent_source_is_not_an_empty_week(self, planner_chat: Any) -> None:
+        week = replace(_dashboard(), calendar_error="timeout")
+        with patch.object(tool_module, "_fresh_dashboard", return_value=week):
+            assert "Google Calendar did not answer" in read_next_week.invoke({})

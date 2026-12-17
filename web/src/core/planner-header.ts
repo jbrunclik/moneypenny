@@ -6,10 +6,12 @@ import { showActionSheet } from '../components/ActionSheet';
 import { renderChatHeader } from '../components/ChatHeader';
 import { showConfirm } from '../components/Modal';
 import { createElement, getElementById } from '../utils/dom';
-import { CHAT_ICON, DELETE_ICON, MORE_ICON, REFRESH_ICON, createIconButton, createIconElement } from '../utils/icons';
+import { CALENDAR_ICON, CHAT_ICON, DELETE_ICON, MORE_ICON, REFRESH_ICON, createIconButton, createIconElement } from '../utils/icons';
 import { programmaticScrollToPosition } from '../utils/programmatic-scroll';
 
 interface PlannerHeaderActions {
+  /** Null without both Todoist and Calendar: there is nothing to plan */
+  onPlanNextWeek: (() => void) | null;
   onRefresh: () => void;
   onClearChat: () => void;
 }
@@ -33,7 +35,7 @@ async function clearChat(onClearChat: () => void): Promise<void> {
   if (confirmed) onClearChat();
 }
 
-export function renderPlannerHeader({ onRefresh, onClearChat }: PlannerHeaderActions): void {
+export function renderPlannerHeader({ onPlanNextWeek, onRefresh, onClearChat }: PlannerHeaderActions): void {
   const today = createElement('button', { type: 'button', class: 'btn chat-header-link' }, ['Today']);
   today.addEventListener('click', () => scrollTo(null));
 
@@ -51,6 +53,7 @@ export function renderPlannerHeader({ onRefresh, onClearChat }: PlannerHeaderAct
     showActionSheet(
       'Planner',
       [
+        ...(onPlanNextWeek ? [{ label: 'Plan next week', icon: CALENDAR_ICON, onSelect: onPlanNextWeek }] : []),
         { label: 'Refresh planner', icon: REFRESH_ICON, onSelect: onRefresh },
         { label: 'Clear planner chat', icon: DELETE_ICON, danger: true, startsGroup: true, onSelect: () => void clearChat(onClearChat) },
       ],

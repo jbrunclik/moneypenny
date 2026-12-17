@@ -70,6 +70,8 @@ def _event_to_dict(e: PlannerEvent) -> dict[str, Any]:
         "calendar_id": e.calendar_id,
         "calendar_summary": e.calendar_summary,
         "task_id": e.task_id,
+        "needs_change": e.needs_change,
+        "task_done": e.task_done,
         "members": e.members,
         "owner_ids": e.owner_ids,
         "owner_is_usual": e.owner_is_usual,

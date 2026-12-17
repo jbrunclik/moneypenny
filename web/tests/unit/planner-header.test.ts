@@ -7,6 +7,7 @@ import { showConfirm } from '@/components/Modal';
 
 vi.mock('@/components/Modal', () => ({ showConfirm: vi.fn() }));
 
+const onPlanNextWeek = vi.fn();
 const onRefresh = vi.fn();
 const onClearChat = vi.fn();
 
@@ -18,13 +19,20 @@ function pick(label: string): void {
 beforeEach(() => {
   vi.clearAllMocks();
   document.body.innerHTML = '<div id="chat-header"><div class="chat-header-content"></div></div><div id="messages"></div>';
-  renderPlannerHeader({ onRefresh, onClearChat });
+  renderPlannerHeader({ onPlanNextWeek, onRefresh, onClearChat });
 });
 
 describe('planner top bar', () => {
   it('shows the page title with its two places and the menu', () => {
     expect(document.querySelector('.chat-header-title')!.textContent).toBe('Planner');
     expect([...document.querySelectorAll('.chat-header-link')].map((b) => b.textContent!.trim())).toEqual(['Today', 'Planner chat']);
+  });
+
+  it('plans next week only where there is something to plan with', () => {
+    pick('Plan next week');
+    expect(onPlanNextWeek).toHaveBeenCalledOnce();
+    renderPlannerHeader({ onPlanNextWeek: null, onRefresh, onClearChat });
+    expect(() => pick('Plan next week')).toThrow();
   });
 
   it('refreshes at once', () => {

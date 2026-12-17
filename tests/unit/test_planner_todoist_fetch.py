@@ -13,7 +13,7 @@ from unittest.mock import MagicMock, patch
 import httpx
 import pytest
 
-from src.services.planner.todoist import fetch_todoist_dashboard_data
+from src.services.planner.todoist import fetch_todoist_dashboard_data, tasks_by_id
 
 TODAY = date.today()
 YESTERDAY = (TODAY - timedelta(days=1)).isoformat()
@@ -172,3 +172,17 @@ class TestEveryPageIsRead:
         assert len(upcoming) == 50
         assert [t.id for t in overdue] == ["late"]
         assert http.params[1] == {"query": "7 days | overdue", "cursor": "c2"}
+
+
+class TestTasksById:
+    """Reserved time whose task the week's filter did not return: done, or due later?"""
+
+    def test_tells_done_from_due_later_and_from_unknown(self, http: FakeHttp) -> None:
+        http.routes["/later"] = _response(body=_task("later", due={"date": "2027-03-01"}))
+        http.routes["/ticked"] = _response(body=_task("ticked", checked=True))
+        http.routes["/deleted"] = _response(404)
+        http.routes["/broken"] = _response(503)
+        http.routes["/timeout"] = httpx.ConnectTimeout("slow")
+        still_open, done = tasks_by_id("tok", ["later", "ticked", "deleted", "broken", "timeout"])
+        assert [task.id for task in still_open] == ["later"]
+        assert done == {"ticked", "deleted"}

@@ -10649,6 +10649,18 @@ export interface components {
              */
             task_id: string | null;
             /**
+             * Needs Change
+             * @description Why that reserved time no longer fits, in a few words
+             * @default null
+             */
+            needs_change: string | null;
+            /**
+             * Task Done
+             * @description That reason is that its task is done
+             * @default false
+             */
+            task_done: boolean;
+            /**
              * Members
              * @description Shared calendars only: who could take care of it
              */

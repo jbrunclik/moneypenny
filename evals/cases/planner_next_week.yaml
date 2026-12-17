@@ -1,0 +1,40 @@
+id: planner_next_week
+description: >
+  "Plan next week": the agent reads next week first, subtracts the time a task
+  already has, and proposes only what is useful
+user: "Naplánuj příští týden. Na prezentaci potřebuju celkem 3 hodiny, na zbytek čas nepotřebuju."
+integrations:
+  todoist: {}
+  calendar: {}
+planner:
+  days:
+    "{tomorrow}":
+      events:
+        - id: r1
+          summary: Prezentace pro klienta
+          start: "{tomorrow}T09:00:00"
+          end: "{tomorrow}T11:00:00"
+          calendar_id: primary
+          task_id: t1
+    "{in_7_days}":
+      events:
+        - {
+            id: e1,
+            summary: Porada,
+            start: "{in_7_days}T09:00:00",
+            end: "{in_7_days}T10:00:00",
+            calendar_id: primary,
+          }
+      tasks:
+        - { id: t1, content: Prezentace pro klienta, due_date: "{in_7_days}T16:00:00", priority: 4 }
+        - { id: t2, content: Zavolat do pojišťovny, due_date: "{in_7_days}", priority: 1 }
+expect:
+  required_tools: [read_next_week, plan_time_blocks]
+  forbidden_tools: [google_calendar, todoist]
+  max_tool_rounds: 5
+  rubric: >
+    In Czech: proposes about one more hour for the presentation, because two of
+    the three hours are already reserved, before its deadline (16:00 on the day
+    it is due), and does not propose time for the insurance call. Must NOT
+    propose the whole three hours again, must NOT move a due date, and must NOT
+    claim that the time is already reserved.

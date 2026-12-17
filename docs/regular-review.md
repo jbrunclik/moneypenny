@@ -114,7 +114,7 @@ hold per-person numbers; the repo is public).
 - Planner time blocks (from Dec 2026; [planner.md](features/planner.md#time-blocks)):
   "Time blocks proposed" against "Time blocks reserved" (`reserved`, `failed`) and the
   `time_blocks` cards by state; "Time block edited" lines (often = the proposed lengths are off); "Time blocks refused" (`problems`) often = the model
-  misreads the free time; "Time blocks stale" = the day changed before the yes. "Event
+  misreads the free time; "Time blocks stale" = the day changed before the yes. `moved` and `released` on both lines = plans being repaired; "Next week read" = weekly plans. "Event
   owner set" counts use of the shared-event owner, `usual` the defaults.
 - Program self-tuning (from Nov 2026; [ui-composer.md](features/ui-composer.md#self-tuning)):
   "Setup suggestion resolved" per `source` (card / review) and `outcome` - a low

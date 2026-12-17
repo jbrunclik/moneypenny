@@ -293,6 +293,42 @@
     border-left: 2px solid var(--accent);
 }
 
+/* Reserved time that no longer fits: what is in its way */
+.planner-item-fix {
+    color: var(--accent-text);
+}
+
+.planner-item-reserved.is-misfit {
+    color: var(--warning-text);
+}
+
+.is-misfit .planner-item-misfit-icon {
+    margin-right: var(--space-1);
+    vertical-align: -2px;
+}
+
+.planner-item[data-misfit] .planner-item-body {
+    border-left-color: var(--warning);
+}
+
+.planner-item-misfit {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    font-size: var(--font-size-sm);
+    color: var(--warning-text);
+}
+
+.planner-item-misfit-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+}
+
+.planner-item-misfit-icon svg {
+    width: 14px;
+    height: 14px;
+}
+
 /* Someone else has it: there to know about, not to plan around */
 .planner-item[data-someone-else] .planner-item-title {
     color: var(--text-secondary);

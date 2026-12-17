@@ -184,6 +184,14 @@ class TestGetPlannerDashboard:
             organizer={"email": "o@example.com"},
             calendar_id="primary",
             calendar_summary="Work",
+            # Nothing at its default: a field the route forgets would look right
+            task_id="t1",
+            needs_change="Task is done",
+            task_done=True,
+            members=[{"id": "u1", "name": "Eva"}],
+            owner_ids=["u1"],
+            owner_is_usual=True,
+            takes_my_time=False,
         )
         weather = PlannerWeather(
             temperature_high=12.5,
@@ -273,11 +281,13 @@ class TestGetPlannerDashboard:
                             },
                             "calendar_id": "primary",
                             "calendar_summary": "Work",
-                            "task_id": None,
-                            "members": [],
-                            "owner_ids": [],
-                            "owner_is_usual": False,
-                            "takes_my_time": True,
+                            "task_id": "t1",
+                            "needs_change": "Task is done",
+                            "task_done": True,
+                            "members": [{"id": "u1", "name": "Eva"}],
+                            "owner_ids": ["u1"],
+                            "owner_is_usual": True,
+                            "takes_my_time": False,
                         }
                     ],
                     "tasks": [task_dict],

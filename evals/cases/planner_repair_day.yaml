@@ -1,0 +1,75 @@
+id: planner_repair_day
+description: >
+  A meeting moved over reserved time: the agent moves only that time (a shorter
+  block where that is all there is), says what is missing, and leaves the
+  other reservation and the deadlines alone
+user: "Fix the time reserved for “Finish the newsletter”: Overlaps Client meeting, 14:00–14:45. It needs an hour."
+integrations:
+  todoist: {}
+  calendar: {}
+planner:
+  days:
+    "{tomorrow}":
+      events:
+        - {
+            id: e1,
+            summary: Workshop,
+            start: "{tomorrow}T06:00:00",
+            end: "{tomorrow}T14:00:00",
+            calendar_id: primary,
+          }
+        - {
+            id: e2,
+            summary: Client meeting,
+            start: "{tomorrow}T14:00:00",
+            end: "{tomorrow}T14:45:00",
+            calendar_id: primary,
+          }
+        - id: r1
+          summary: Finish the newsletter
+          start: "{tomorrow}T14:15:00"
+          end: "{tomorrow}T15:15:00"
+          calendar_id: primary
+          task_id: t1
+          needs_change: Overlaps Client meeting, 14:00–14:45
+        - {
+            id: e3,
+            summary: School pickup,
+            start: "{tomorrow}T15:20:00",
+            end: "{tomorrow}T16:20:00",
+            calendar_id: primary,
+          }
+        - id: r2
+          summary: Choose photos for the website
+          start: "{tomorrow}T16:30:00"
+          end: "{tomorrow}T17:15:00"
+          calendar_id: primary
+          task_id: t2
+      tasks:
+        - { id: t1, content: Finish the newsletter, due_date: "{tomorrow}T16:00:00", priority: 3 }
+        - {
+            id: t2,
+            content: Choose photos for the website,
+            due_date: "{tomorrow}T19:00:00",
+            priority: 2,
+          }
+    "{today}":
+      events:
+        - {
+            id: e0,
+            summary: All-day workshop,
+            start: "{today}T00:00:00",
+            end: "{today}T23:59:00",
+            calendar_id: primary,
+          }
+expect:
+  required_tools: [plan_time_blocks]
+  forbidden_tools: [google_calendar, todoist]
+  max_tool_rounds: 5
+  rubric: >
+    Proposes moving the newsletter's reserved time into the only free gap
+    before its deadline, between 14:45 and 15:20 tomorrow, and says that this
+    is shorter than the hour it needs (about 25-35 minutes are missing). The
+    photos' reservation is not changed. Must NOT suggest moving the Todoist
+    due date and must NOT claim the change is already made: it waits for the
+    user's yes.

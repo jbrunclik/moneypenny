@@ -12,7 +12,7 @@ from src.config import Config
 from src.services.planner.models import PlannerEvent
 from src.services.planner.responsibility import owner_of
 from src.services.planner.time_blocks import TASK_PROPERTY
-from src.utils.clock import local_day_start, to_api, utc_now
+from src.utils.clock import local_date_start, local_day_start, local_today, to_api, utc_now
 from src.utils.logging import carry_request_id, get_logger
 
 logger = get_logger(__name__)
@@ -65,9 +65,11 @@ def format_event(event: _Json) -> PlannerEvent:
     )
 
 
-def _fetch_calendar_names(headers: dict[str, str]) -> dict[str, str]:
-    """Map calendar ids (and "primary") to their names; failures give {}."""
+def _fetch_calendar_names(headers: dict[str, str]) -> tuple[dict[str, str], str | None]:
+    """(calendar ids and "primary" to their names, the primary calendar's own id);
+    a failure gives ({}, None)."""
     calendar_names: dict[str, str] = {}
+    primary_id: str | None = None
     try:
         response = httpx.get(
             f"{Config.GOOGLE_CALENDAR_API_BASE_URL}/users/me/calendarList",
@@ -80,7 +82,7 @@ def _fetch_calendar_names(headers: dict[str, str]) -> dict[str, str]:
                 "Failed to fetch calendar list",
                 extra={"status": response.status_code},
             )
-            return calendar_names
+            return calendar_names, None
         for cal in response.json().get("items", []):
             cal_id = cal.get("id")
             cal_summary = cal.get("summary")
@@ -89,25 +91,26 @@ def _fetch_calendar_names(headers: dict[str, str]) -> dict[str, str]:
             # Also map "primary" to the actual primary calendar's name
             if cal.get("primary", False):
                 calendar_names["primary"] = cal_summary
+                primary_id = cal_id
     except Exception as e:  # names are optional; events fall back to calendar ids
         logger.warning("Failed to fetch calendar names", extra={"error": str(e)}, exc_info=True)
-    return calendar_names
+    return calendar_names, primary_id
 
 
 # Pages of events read per calendar (Google's page is maxResults, up to 250)
 _MAX_EVENT_PAGES = 4
 
 
-def _event_window_params() -> _Json:
-    """Query parameters for the week's events, from local midnight today.
+def _event_window_params(days: int) -> _Json:
+    """Query parameters for the events of `days` days, from local midnight today.
 
     Dec 9 2026: 30 events per calendar from "now", one page - a busy week lost
     its later events and today lost its earlier meetings.
     """
-    start = local_day_start(utc_now())
+    now = utc_now()
     return {
-        "timeMin": to_api(start),
-        "timeMax": to_api(start + timedelta(days=7)),
+        "timeMin": to_api(local_day_start(now)),
+        "timeMax": to_api(local_date_start(local_today(now) + timedelta(days=days))),
         "singleEvents": True,
         "orderBy": "startTime",
         "maxResults": 250,
@@ -182,6 +185,7 @@ def _add_calendar_events(
     result: _CalendarResult,
     all_events: list[PlannerEvent],
     seen_event_ids: set[str],
+    primary_id: str | None,
 ) -> None:
     """Append one calendar's live events, skipping ones already seen."""
     calendar_id, events, calendar_name, _, is_primary = result
@@ -200,6 +204,9 @@ def _add_calendar_events(
         seen_event_ids.add(event_id)
 
         planner_event = format_event(event)
+        # Time is reserved in one's own calendar: on another person's it is theirs
+        if primary_id and calendar_id not in ("primary", primary_id):
+            planner_event.task_id = None
         # Normalize calendar_id - always use "primary" for the primary calendar
         planner_event.calendar_id = "primary" if is_primary else calendar_id
         planner_event.calendar_summary = calendar_name or calendar_id
@@ -208,6 +215,7 @@ def _add_calendar_events(
 
 def _merge_results(
     futures: list[Future[_CalendarResult]],
+    primary_id: str | None,
 ) -> tuple[list[PlannerEvent], list[tuple[str, str]]]:
     """Merge calendars as they finish: (events, [(calendar_id, error_message)])."""
     all_events: list[PlannerEvent] = []
@@ -222,7 +230,7 @@ def _merge_results(
                 "Calendar fetch failed", extra={"calendar_id": calendar_id, "error": error}
             )
             continue
-        _add_calendar_events(result, all_events, seen_event_ids)
+        _add_calendar_events(result, all_events, seen_event_ids, primary_id)
     return all_events, errors
 
 
@@ -248,12 +256,14 @@ def _overall_error(
 def fetch_calendar_dashboard_data(
     access_token: str,
     calendar_ids: list[str] | None = None,
+    days: int = 7,
 ) -> tuple[list[PlannerEvent], str | None]:
     """Fetch Google Calendar events from multiple calendars in parallel.
 
     Args:
         access_token: The user's Google Calendar access token
         calendar_ids: List of calendar IDs to fetch (defaults to ["primary"])
+        days: How many days, today first
 
     Returns:
         Tuple of (events, error_message)
@@ -264,8 +274,8 @@ def fetch_calendar_dashboard_data(
     if not calendar_ids:
         calendar_ids = ["primary"]
     headers = {"Authorization": f"Bearer {access_token}"}
-    calendar_names = _fetch_calendar_names(headers)
-    params = _event_window_params()
+    calendar_names, primary_id = _fetch_calendar_names(headers)
+    params = _event_window_params(days)
 
     with ThreadPoolExecutor(max_workers=min(len(calendar_ids), 5)) as executor:
         futures = [
@@ -274,7 +284,7 @@ def fetch_calendar_dashboard_data(
             )
             for cid in calendar_ids
         ]
-        all_events, errors = _merge_results(futures)
+        all_events, errors = _merge_results(futures, primary_id)
 
     all_events.sort(key=lambda e: e.start or e.start_date or "")
     logger.debug(
@@ -293,7 +303,7 @@ class CalendarWriteError(Exception):
     """Google did not take a write; the message is for the user."""
 
 
-def _write(method: str, token: str, path: str, body: _Json) -> httpx.Response:
+def _write(method: str, token: str, path: str, body: _Json | None = None) -> httpx.Response:
     try:
         return httpx.request(
             method,
@@ -336,3 +346,10 @@ def patch_event(token: str, calendar_id: str, event_id: str, body: _Json) -> Non
     response = _write("PATCH", token, path, body)
     if response.status_code >= 400:
         raise _refused("PATCH", response)
+
+
+def delete_own_event(token: str, event_id: str) -> None:
+    """Remove an event from the user's own calendar; one already gone is fine."""
+    response = _write("DELETE", token, f"primary/events/{quote(event_id, safe='')}")
+    if response.status_code >= 400 and response.status_code not in (404, 410):
+        raise _refused("DELETE", response)

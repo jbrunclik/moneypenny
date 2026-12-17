@@ -1,10 +1,10 @@
 """Planner dashboard assembly: fetch every source in parallel, lay the results
-out over the next 7 days, and cache the dashboard in SQLite.
+out over the next days (7 on screen), and cache the dashboard in SQLite.
 """
 
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 from src.config import Config
@@ -25,7 +25,8 @@ from src.services.planner.responsibility import (
     shared_calendar_members,
     split_ids,
 )
-from src.services.planner.todoist import fetch_todoist_dashboard_data
+from src.services.planner.time_blocks import all_tasks, flag_misfits, reserved_blocks
+from src.services.planner.todoist import fetch_todoist_dashboard_data, tasks_by_id
 from src.services.planner.weather import daily_weather, fetch_forecast
 from src.utils.clock import local_today, to_api, utc_now
 from src.utils.logging import carry_request_id, get_logger
@@ -35,6 +36,8 @@ if TYPE_CHECKING:
     from src.db.models import Database
 
 logger = get_logger(__name__)
+
+DASHBOARD_DAYS = 7
 
 
 @dataclass
@@ -66,9 +69,9 @@ def _close_thread_pool_connections(db: Any = None) -> None:
             logger.debug("Thread-local db connection close failed", exc_info=True)
 
 
-def _fetch_todoist(todoist_token: str | None) -> tuple[list[Any], list[Any], str | None]:
+def _fetch_todoist(todoist_token: str | None, days: int) -> tuple[list[Any], list[Any], str | None]:
     if todoist_token:
-        return fetch_todoist_dashboard_data(todoist_token)
+        return fetch_todoist_dashboard_data(todoist_token, days)
     return [], [], None
 
 
@@ -102,12 +105,12 @@ def _assign_owners(events: list[PlannerEvent], user_id: str | None, db: Database
 
 
 def _fetch_calendar(
-    calendar_token: str | None, user_id: str | None, db: Any
+    calendar_token: str | None, user_id: str | None, db: Any, days: int
 ) -> tuple[list[PlannerEvent], str | None]:
     try:
         if calendar_token:
             calendar_ids = _selected_calendar_ids(user_id, db)
-            events, error = fetch_calendar_dashboard_data(calendar_token, calendar_ids)
+            events, error = fetch_calendar_dashboard_data(calendar_token, calendar_ids, days)
             _assign_owners(events, user_id, db)
             return events, error
         return [], None
@@ -138,12 +141,13 @@ def _fetch_sources(
     user_id: str | None,
     force_refresh: bool,
     db: Any,
+    days: int,
 ) -> _SourceData:
     """Fetch Todoist, Calendar, Garmin and weather in parallel."""
     with ThreadPoolExecutor(max_workers=4) as executor:
-        todoist_future = executor.submit(carry_request_id(_fetch_todoist), todoist_token)
+        todoist_future = executor.submit(carry_request_id(_fetch_todoist), todoist_token, days)
         calendar_future = executor.submit(
-            carry_request_id(_fetch_calendar), calendar_token, user_id, db
+            carry_request_id(_fetch_calendar), calendar_token, user_id, db, days
         )
         garmin_future = executor.submit(carry_request_id(_fetch_garmin), garmin_token, user_id, db)
         weather_future = executor.submit(carry_request_id(_fetch_weather), db, force_refresh)
@@ -166,10 +170,10 @@ def _fetch_sources(
     )
 
 
-def _empty_days(today: date) -> list[PlannerDay]:
-    """Seven days starting today."""
+def _empty_days(today: date, count: int) -> list[PlannerDay]:
+    """``count`` days starting today."""
     days = []
-    for i in range(7):
+    for i in range(count):
         day_date = today + timedelta(days=i)
         days.append(PlannerDay(date=day_date.isoformat(), day_name=day_name(day_date, today)))
     return days
@@ -249,6 +253,24 @@ def _apply_sources(dashboard: PlannerDashboard, sources: _SourceData) -> None:
     )
 
 
+def _check_reserved_time(
+    dashboard: PlannerDashboard, todoist_token: str | None, now: datetime
+) -> None:
+    """Flag reserved time that no longer fits (a task due later has to be asked for)."""
+    if not todoist_token or dashboard.todoist_error or dashboard.calendar_error:
+        return
+    known = {task.id for task in all_tasks(dashboard)}
+    unknown = sorted(
+        {
+            block.task_id
+            for block in reserved_blocks(dashboard).values()
+            if block.start > now and block.task_id not in known
+        }
+    )
+    dashboard.later_tasks, done = tasks_by_id(todoist_token, unknown)
+    flag_misfits(dashboard, done, now)
+
+
 def _cache_dashboard(dashboard: PlannerDashboard, user_id: str | None, db: Database | None) -> None:
     if user_id and db:
         db.cache_dashboard(
@@ -274,14 +296,17 @@ def build_planner_dashboard(
     user_id: str | None = None,
     force_refresh: bool = False,
     db: Any = None,
+    days: int = DASHBOARD_DAYS,
 ) -> PlannerDashboard:
     """Build the 7-day planner dashboard, served from the SQLite cache when fresh.
 
     The cache (keyed by ``user_id``, needs ``db``) is shared by all workers;
     ``force_refresh`` bypasses it (the refresh button). A token of None means
     that integration isn't connected; weather needs Config.WEATHER_LOCATION.
+    Another number of ``days`` is read fresh and never cached.
     """
-    cached = None if force_refresh else _cached_dashboard(user_id, db)
+    on_screen = days == DASHBOARD_DAYS
+    cached = _cached_dashboard(user_id, db) if on_screen and not force_refresh else None
     if cached:
         return cached
 
@@ -297,7 +322,7 @@ def build_planner_dashboard(
     )
     now = utc_now()
     dashboard = PlannerDashboard(
-        days=_empty_days(local_today(now)),
+        days=_empty_days(local_today(now), days),
         todoist_connected=bool(todoist_token),
         calendar_connected=bool(calendar_token),
         garmin_connected=bool(garmin_token),
@@ -305,8 +330,10 @@ def build_planner_dashboard(
         server_time=to_api(now),
     )
     sources = _fetch_sources(
-        todoist_token, calendar_token, garmin_token, user_id, force_refresh, db
+        todoist_token, calendar_token, garmin_token, user_id, force_refresh, db, days
     )
     _apply_sources(dashboard, sources)
-    _cache_dashboard(dashboard, user_id, db)
+    _check_reserved_time(dashboard, todoist_token, now)
+    if on_screen:
+        _cache_dashboard(dashboard, user_id, db)
     return dashboard

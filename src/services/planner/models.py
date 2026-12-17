@@ -47,6 +47,8 @@ class PlannerEvent:
     calendar_id: str | None = None  # Source calendar ID
     calendar_summary: str | None = None  # Source calendar name
     task_id: str | None = None  # The Todoist task this time is reserved for (time_blocks.py)
+    needs_change: str | None = None  # Why that reserved time no longer fits
+    task_done: bool = False  # The reason is that nothing is left to do
     # A shared calendar's event (responsibility.py): who could have it, who has
     # it, whether only because they usually do, and if it fills this user's time
     members: list[Member] = field(default_factory=list)
@@ -98,6 +100,8 @@ class PlannerDashboard:
 
     days: list[PlannerDay]  # 7 days starting from today
     overdue_tasks: list[PlannerTask] = field(default_factory=list)
+    # Due after the last day, here because they have time reserved
+    later_tasks: list[PlannerTask] = field(default_factory=list)
     todoist_connected: bool = False
     calendar_connected: bool = False
     garmin_connected: bool = False
@@ -134,6 +138,7 @@ def dashboard_from_dict(data: dict[str, Any]) -> PlannerDashboard:
     return PlannerDashboard(
         days=[_day_from_dict(day_data) for day_data in data.get("days", [])],
         overdue_tasks=[PlannerTask(**task_data) for task_data in data.get("overdue_tasks", [])],
+        later_tasks=[PlannerTask(**task_data) for task_data in data.get("later_tasks", [])],
         todoist_connected=data.get("todoist_connected", False),
         calendar_connected=data.get("calendar_connected", False),
         garmin_connected=data.get("garmin_connected", False),

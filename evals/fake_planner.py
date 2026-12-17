@@ -14,17 +14,18 @@ from unittest.mock import patch
 
 from src.services.planner.dates import day_name
 from src.services.planner.models import PlannerDashboard, PlannerDay, PlannerEvent, PlannerTask
+from src.services.planner.time_blocks import days_through_next_week
 from src.utils.clock import local_today
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
 
-def planner_dashboard(fixture: dict[str, Any]) -> PlannerDashboard:
-    """The week a case describes, starting today."""
+def planner_dashboard(fixture: dict[str, Any], count: int = 7) -> PlannerDashboard:
+    """The ``count`` days a case describes, starting today."""
     today = local_today()
     days = []
-    for offset in range(7):
+    for offset in range(count):
         day = today + timedelta(days=offset)
         given = (fixture.get("days") or {}).get(day.isoformat()) or {}
         days.append(
@@ -50,6 +51,7 @@ def fake_planner(fixture: dict[str, Any]) -> Iterator[PlannerDashboard | None]:
         yield None
         return
     with patch(
-        "src.agent.tools.time_blocks._fresh_dashboard", lambda _: planner_dashboard(fixture)
+        "src.agent.tools.time_blocks._fresh_dashboard",
+        lambda _: planner_dashboard(fixture, days_through_next_week(local_today())),
     ):
         yield planner_dashboard(fixture)

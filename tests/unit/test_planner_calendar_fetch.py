@@ -8,13 +8,17 @@ ignored, so a busy week lost its later events; the week also started at
 from __future__ import annotations
 
 from collections.abc import Iterator
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
 
-from src.services.planner.google_calendar import fetch_calendar_dashboard_data
+from src.services.planner.google_calendar import (
+    CalendarWriteError,
+    delete_own_event,
+    fetch_calendar_dashboard_data,
+)
 from src.utils.clock import app_tz
 
 
@@ -68,3 +72,47 @@ def test_the_week_starts_at_local_midnight_today(calendar: FakeCalendar) -> None
     start = datetime.fromisoformat(calendar.params[0]["timeMin"].replace("Z", "+00:00"))
     local = start.astimezone(app_tz())
     assert (local.hour, local.minute, local.second) == (0, 0, 0)
+
+
+def test_a_longer_read_ends_at_local_midnight_too(calendar: FakeCalendar) -> None:
+    fetch_calendar_dashboard_data("tok", ["primary"], days=11)
+
+    start, end = (
+        datetime.fromisoformat(calendar.params[0][key].replace("Z", "+00:00")).astimezone(app_tz())
+        for key in ("timeMin", "timeMax")
+    )
+    assert end.hour == 0
+    assert end.date() - start.date() == timedelta(days=11)
+
+
+def test_reserved_time_is_ones_own() -> None:
+    """Another person's calendar can be among the selected ones: their reserved
+    time is an event like any other, their task is not this user's."""
+    reserved = {"extendedProperties": {"private": {"moneypenny_task": "t1"}}}
+    calendars = {"items": [{"id": "me@x", "summary": "Me", "primary": True}, {"id": "you@x"}]}
+
+    def get(url: str, **_: Any) -> MagicMock:
+        if url.endswith("/calendarList"):
+            return _response(calendars)
+        return _response({"items": [{**_event(1), **reserved, "id": url}]})
+
+    with patch("src.services.planner.google_calendar.httpx.get", get):
+        events, _ = fetch_calendar_dashboard_data("tok", ["me@x", "you@x"])
+    assert {e.calendar_id: e.task_id for e in events} == {"me@x": "t1", "you@x": None}
+
+
+@pytest.mark.parametrize("status", [204, 404, 410])
+def test_releasing_time_already_gone_is_fine(status: int) -> None:
+    with patch("httpx.request", return_value=MagicMock(status_code=status)) as request:
+        delete_own_event("tok", "r1")
+    assert request.call_args.args[0] == "DELETE"
+    assert request.call_args.args[1].endswith("/calendars/primary/events/r1")
+
+
+def test_a_refused_release_says_why() -> None:
+    answer = MagicMock(status_code=401, text="expired")
+    with (
+        patch("httpx.request", return_value=answer),
+        pytest.raises(CalendarWriteError, match="sign in again"),
+    ):
+        delete_own_event("tok", "r1")

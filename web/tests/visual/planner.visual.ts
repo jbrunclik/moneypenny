@@ -1332,6 +1332,45 @@ test.describe('Visual: Planner - time for tasks and shared events', () => {
     });
   }
 
+  for (const [name, size] of Object.entries({ desktop: { width: 1280, height: 800 }, mobile: { width: 390, height: 844 } })) {
+    test(`reserved time that no longer fits, ${name}`, async ({ page }) => {
+      const at = (id: string, summary: string, start: string, end: string, more: object = {}): object => ({
+        id, summary, start: `2024-12-25T${start}:00`, end: `2024-12-25T${end}:00`, is_all_day: false, calendar_id: 'primary', ...more,
+      });
+      await page.request.post('/test/set-planner-dashboard', {
+        data: {
+          dashboard: {
+            days: [
+              {
+                date: '2024-12-25',
+                day_name: 'Today',
+                events: [
+                  at('e1', 'Client meeting', '17:00', '18:00'),
+                  at('r1', 'Finish the newsletter', '17:30', '18:30', { task_id: 't1', needs_change: 'Overlaps Client meeting, 17:00–18:00' }),
+                  at('r2', 'Choose photos for the website', '19:00', '20:00', { task_id: 't2' }),
+                  at('r3', 'Pay the school trip', '20:30', '21:00', { task_id: 't3', needs_change: 'Task is done', task_done: true }),
+                ],
+                tasks: [
+                  { id: 't1', content: 'Finish the newsletter', priority: 4, due_date: '2024-12-25T22:00:00' },
+                  { id: 't2', content: 'Choose photos for the website', priority: 1, due_date: '2024-12-25' },
+                ],
+              },
+            ],
+            overdue_tasks: [],
+            todoist_connected: true,
+            calendar_connected: true,
+            server_time: '2024-12-25T16:00:00',
+          },
+        },
+      });
+      await page.setViewportSize(size);
+      await page.goto('/#/planner');
+      await page.waitForSelector('.planner-item-misfit');
+      await pageSettled(page);
+      await expect(page.locator('#planner-dashboard')).toHaveScreenshot(`planning-misfit-${name}.png`);
+    });
+  }
+
   test("a proposed time being changed, and why it does not fit", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const row = (id: string, title: string, start: string, end: string): Record<string, string> => ({

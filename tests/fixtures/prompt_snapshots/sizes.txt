@@ -3,14 +3,14 @@
 static prompt
   standard       27213
   anonymous      14785
-  planning       30762
+  planning       31085
   standing       27213
 
 dynamic context (example user, 5 memories)    2676
   + a solo project (2 memories)      3254
   + a shared project (2 memories)    3460
 
-tool declarations (46 tools, 67236 chars)
+tool declarations (47 tools, 68763 chars)
   ask_choice                     768
   browser                       2736
   create_artifact               2499
@@ -34,12 +34,13 @@ tool declarations (46 tools, 67236 chars)
   manage_memory                 1760
   manage_project                1987
   open_document                  553
-  plan_time_blocks              1518
+  plan_time_blocks              2291
   propose_deep_research         1298
   propose_instruction_change    1738
   propose_setup_change          1557
   read_artifact                  470
   read_conversation              913
+  read_next_week                 754
   record_conversation_facts     1137
   refresh_planner_dashboard     1019
   request_approval               932

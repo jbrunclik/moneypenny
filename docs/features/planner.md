@@ -46,7 +46,7 @@ planner chat only, with both Todoist and Calendar connected) files a `time_block
 
 - **The rules** are code ([services/planner/time_blocks.py](../../src/services/planner/time_blocks.py)),
   checked on a fresh dashboard when the card is made and again right before writing:
-  in the next 7 days, not in the past, not after the deadline (a date without a time
+  by the end of next week, not in the past, not after the deadline (a date without a time
   means the end of that day; an overdue task has no bound), not over an event that takes
   the user's time, one block per task. If a source did not answer, nothing is
   proposed. A schedule that changed meanwhile fails the card with the reason
@@ -54,6 +54,11 @@ planner chat only, with both Todoist and Calendar connected) files a `time_block
   or length (`PUT /api/proposals/<id>/blocks/<block>`, `edit_block`). The same rules run; a
   time that breaks one leaves the card as it was and says why. The agent is told the edited
   times with the answer (`EDITED_BY_USER`). "Time block edited" logs `minutes` and `problems`
+- **A change is the same card** (Dec 17 2026): a block with an `event_id` moves that
+  reserved time (its row says "was 14:15–15:15"), `release` gives some up, `adds` is more
+  time for a task that already has some. Only what changes is on it. The time a move
+  leaves is free for the card's other blocks. Reserved time that was moved by hand since,
+  or has begun, is never touched
 - **The night** (23:00-06:00) is left alone by instruction, not by code: the user may
   ask for it. Evenings and breaks are free unless the calendar says otherwise
 - **What is written**: a private event in the user's own calendar, with the task's id in
@@ -62,6 +67,25 @@ planner chat only, with both Todoist and Calendar connected) files a `time_block
   the card, so a retry cannot create it twice. A partial failure names what was not
   reserved
 - **Training sessions** move only in their program's chat
+
+### Repairing a day
+
+Each read of the dashboard checks the upcoming reserved time (`flag_misfits`): an event
+that takes the user's time now overlaps it, it ends after a deadline that moved, or its
+task is done (a task outside the week is asked for by id, so one merely due later is not
+"done"). `needs_change` carries the reason to the agenda and to the agent. The row says
+why and offers **Fix** (or **Release**), which asks the chat; two or more broken rows turn
+"Plan today" into **Fix plan**. Nothing changes without the card's yes.
+
+### Next week
+
+"Plan next week" in the top bar's More menu asks the chat. `read_next_week` gives the
+agent Monday to Sunday of next week with `reserved_minutes` per task, this week's blocks
+included, so it proposes only what is missing. The dashboard itself stays 7 days; the
+plan's rules read through next Sunday (`days_through_next_week`), fresh and uncached.
+
+**Is it used?** "Time blocks proposed" logs `blocks`, `moved`, `released`; "Time blocks
+reserved" logs `reserved`, `moved`, `released`, `failed`; "Next week read" counts the weekly plans.
 
 ## Who takes care of a shared event
 
@@ -172,7 +196,7 @@ Dashboard data is cached in SQLite (`dashboard_cache` table, one row per user) w
 **Backend:**
 - [services/planner/](../../src/services/planner/) - Dashboard building: [dashboard.py](../../src/services/planner/dashboard.py) (parallel fetch, 7-day layout, cache) with one module per source ([todoist.py](../../src/services/planner/todoist.py), [google_calendar.py](../../src/services/planner/google_calendar.py), [garmin.py](../../src/services/planner/garmin.py), [weather.py](../../src/services/planner/weather.py)) and the dataclasses in [models.py](../../src/services/planner/models.py)
 - [tools/planner.py](../../src/agent/tools/planner.py) - refresh_planner_dashboard tool
-- [tools/time_blocks.py](../../src/agent/tools/time_blocks.py) - plan_time_blocks tool and its card
+- [tools/time_blocks.py](../../src/agent/tools/time_blocks.py) - plan_time_blocks (and its card), read_next_week
 - [routes/planner.py](../../src/api/routes/planner.py) - Planner API endpoints
 - [prompt_texts/planner.py](../../src/agent/prompt_texts/planner.py) - `PLANNER_SYSTEM_PROMPT`; [prompt_dashboard.py](../../src/agent/prompt_dashboard.py) - dashboard context injection
 - [models/](../../src/db/models/) - Planner conversation management and caching

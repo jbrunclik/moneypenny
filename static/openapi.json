@@ -10627,6 +10627,25 @@
             "description": "The Todoist task this time is reserved for",
             "title": "Task Id"
           },
+          "needs_change": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Why that reserved time no longer fits, in a few words",
+            "title": "Needs Change"
+          },
+          "task_done": {
+            "default": false,
+            "description": "That reason is that its task is done",
+            "title": "Task Done",
+            "type": "boolean"
+          },
           "members": {
             "description": "Shared calendars only: who could take care of it",
             "items": {
@@ -10672,6 +10691,8 @@
           "calendar_id",
           "calendar_summary",
           "task_id",
+          "needs_change",
+          "task_done",
           "members",
           "owner_ids",
           "owner_is_usual",

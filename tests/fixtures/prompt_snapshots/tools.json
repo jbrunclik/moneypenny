@@ -760,7 +760,7 @@
     }
   },
   {
-    "description": "Propose time in the user's own calendar for working on their Todoist tasks.\n\nUse it whenever they ask you to plan a day, find time for a task, or agree to\nyour suggestion of focus time for a task. The user sees a card with each task,\nits time and its deadline, and only their yes reserves it. A changed plan is\nthis tool again with every block that should be on the card.\n\nThe rules it enforces: only free time (an event with \"takes_my_time\": false is\nsomeone else's and does not count), nothing in the past, and nothing after the\ntask's deadline. The night (23:00-06:00) is for sleep: never offer it unless the\nuser asks for it. Todoist dates are deadlines: never move one to make a plan fit -\nwhen the time is too short, say how much is missing.\n\nArgs:\n    blocks: 1-8 blocks, each {task_id, start, end}, times local. Split a long\n        task only when the user wants to. Estimate a length you don't know and\n        say that it is your estimate.",
+    "description": "Propose time in the user's own calendar for working on their Todoist tasks,\nor a change to time already reserved.\n\nUse it whenever they ask you to plan a day or a week, find time for a task, fix\na plan that no longer fits, or agree to your suggestion of focus time for a task.\nThe user sees a card with each task, its time and its deadline, and only their\nyes changes the calendar: say in your reply that it waits for that. A changed\nproposal is this tool again with everything that should be on the card.\n\nTo repair a plan, move only what no longer fits (`event_id`) and leave the rest\noff the card. Release time (its event id in `release`) when its task is done or\nthe user gives it up. When only a shorter time is free, offer that and say how\nmuch is missing.\n\nThe rules it enforces: only free time (an event with \"takes_my_time\": false is\nsomeone else's and does not count), nothing in the past or after next week, and\nnothing after the task's deadline. The night (23:00-06:00) is for sleep: never\noffer it unless the user asks for it. Todoist dates are deadlines: never move one\nto make a plan fit - when the time is too short, say how much is missing.\n\nArgs:\n    blocks: up to 8 blocks, each {task_id, start, end}, times local. Split a long\n        task only when the user wants to. Estimate a length you don't know and\n        say that it is your estimate.\n    release: event ids of reserved time to give up.",
     "name": "plan_time_blocks",
     "parameters": {
       "properties": {
@@ -779,6 +779,14 @@
               "end": {
                 "description": "Local end, YYYY-MM-DDTHH:MM",
                 "type": "STRING"
+              },
+              "event_id": {
+                "description": "Move this reserved time (its `event_id`) instead of adding one",
+                "type": "STRING"
+              },
+              "adds": {
+                "description": "More time for a task that already has some reserved",
+                "type": "BOOLEAN"
               }
             },
             "required": [
@@ -788,12 +796,18 @@
             ],
             "type": "OBJECT"
           },
+          "nullable": true,
+          "type": "ARRAY"
+        },
+        "release": {
+          "items": {
+            "type": "STRING"
+          },
+          "nullable": true,
           "type": "ARRAY"
         }
       },
-      "required": [
-        "blocks"
-      ],
+      "required": [],
       "title": "plan_time_blocks",
       "type": "OBJECT"
     }
@@ -921,6 +935,16 @@
         "conversation_id"
       ],
       "title": "read_conversation",
+      "type": "OBJECT"
+    }
+  },
+  {
+    "description": "Read next week (Monday to Sunday) in the planner: its events, the tasks due\nin it, and how much time each already has reserved (`reserved_minutes`, this week\nincluded).\n\nUse it before planning next week; the schedule you already have covers only the\nnext 7 days. It is complete: don't read the week again with todoist or\ngoogle_calendar. Then propose with plan_time_blocks, and only what is useful: subtract\n`reserved_minutes` from what a task needs, keep what is already reserved, and leave\nthe week alone when nothing needs time. When the work does not fit before its\ndeadlines, say how much is missing.",
+    "name": "read_next_week",
+    "parameters": {
+      "properties": {},
+      "required": [],
+      "title": "read_next_week",
       "type": "OBJECT"
     }
   },
