@@ -21,6 +21,7 @@ import {
   collapseThinkingIndicator,
   createThinkingState,
 } from '../ThinkingIndicator';
+import { watchWideBlocks } from './wide-blocks';
 import { createMessageActions } from './actions';
 import { anchorTurn } from './turn-anchor';
 import { renderMessageFiles } from './attachments';
@@ -430,6 +431,7 @@ function finishContent(messageEl: HTMLElement, messageId: string, files?: FileMe
   if (content) {
     highlightAllCodeBlocks(content as HTMLElement);
     void renderMermaidIn(content as HTMLElement); // diagrams once the text is final
+    watchWideBlocks(content as HTMLElement);
 
     // Add files (generated images) inside the content bubble
     if (files && files.length > 0) {

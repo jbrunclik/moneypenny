@@ -21,6 +21,8 @@ import { createWelcomeMessage } from '../WelcomeMessage';
 import { AI_AVATAR, CLOCK_ICON, PLAY_ICON, ROBOT_ICON, createIconElement, setIcon, type IconHtml } from '../../utils/icons';
 import { formatDayTime } from '../../utils/relative-time';
 import { createLogger } from '../../utils/logger';
+import { foldLongText } from './fold';
+import { watchWideBlocks } from './wide-blocks';
 import { createMessageActions } from './actions';
 import { appendStoppedEarlyNote } from './stopped-early';
 import { appendModelFallbackNote } from './model-fallback-note';
@@ -388,7 +390,10 @@ function renderContentWrapper(message: Message): HTMLDivElement {
   if (message.role === 'assistant' && message.delivery) {
     contentWrapper.appendChild(renderDeliveryLabel(message.delivery));
   }
-  contentWrapper.appendChild(renderMessageContent(message));
+  const content = renderMessageContent(message);
+  contentWrapper.appendChild(content);
+  const typed = message.role === 'user' && message.content ? content.querySelector('p') : null;
+  if (typed) contentWrapper.appendChild(foldLongText(typed, message.content));
   // What the background memory review saved after this reply
   if (message.role === 'assistant' && message.memory_note) {
     contentWrapper.appendChild(renderMemoryNote(message.memory_note));
@@ -407,6 +412,7 @@ function renderMessageContent(message: Message): HTMLDivElement {
     if (isReleasePost(message)) asReleaseCard(content, message.created_at, message.language);
     highlightAllCodeBlocks(content);
     void renderMermaidIn(content);
+    watchWideBlocks(content);
     if (hasFiles && message.files) {
       content.appendChild(renderMessageFiles(message.files, message.id));
     }

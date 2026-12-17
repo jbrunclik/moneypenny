@@ -14,6 +14,7 @@ import {
   CONTINUE_ICON,
   DELETE_ICON,
   EDIT_ICON,
+  LINK_ICON,
   PIN_ICON,
   REFRESH_ICON,
   SPEAKER_ICON,
@@ -91,6 +92,7 @@ function replyActions(button: HTMLElement, { generatedImages, language }: Messag
       onSelect: () => void openImageGenPopup(generatedImages, messageId),
     });
   }
+  actions.push({ label: 'Copy link', icon: LINK_ICON, onSelect: () => dispatchForMessage('message:copy-link', button) });
   actions.push({ label: 'Message cost', icon: COST_ICON, onSelect: () => void openMessageCostPopup(messageId) });
   return actions;
 }

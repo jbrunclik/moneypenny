@@ -90,8 +90,8 @@ export function parseHash(hash: string = window.location.hash): ParsedRoute {
     return { type: 'project', projectId };
   }
 
-  // Match /conversations/{id}
-  const conversationId = cleanHash.match(/^\/conversations\/([^/]+)$/)?.[1];
+  // Match /conversations/{id}, with ?message={id} for one message (core/reply-link.ts)
+  const conversationId = cleanHash.match(/^\/conversations\/([^/?]+)(?:\?.*)?$/)?.[1];
   if (conversationId !== undefined) {
     // Validate it's not a temp conversation in URL (should never happen, but defensive)
     if (!conversationId.startsWith('temp-')) {

@@ -311,6 +311,37 @@ test.describe('Visual: Answer feedback', () => {
   }
 });
 
+const LONG_READ = [
+  '## Lisbon',
+  '',
+  '| Day | Morning walk | Afternoon museum | Evening dinner |',
+  '|---|---|---|---|',
+  '| Saturday | Alfama and the castle | Gulbenkian collection | Cervejaria Ramiro |',
+  '| Sunday | Belém tower by tram | Tile museum | Time Out Market |',
+  '',
+  '```python',
+  'total = flights + hotel + dinners + museums + trams + coffee + cakes + taxis + souvenirs + tips + insurance',
+  '```',
+].join('\n');
+
+test.describe('Visual: Wide content on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('a folded message, a table with more columns, long code lines', async ({ page }) => {
+    const pasted = Array.from({ length: 9 }, (_, i) => `Pasted line ${i + 1} of the notes`).join('\n');
+    await page.request.post('/test/seed', {
+      data: { conversations: [{ title: 'Trip', messages: [{ role: 'user', content: pasted }, { role: 'assistant', content: LONG_READ }] }] },
+    });
+    await page.goto('/');
+    await appReady(page);
+    await page.click('#menu-btn');
+    await page.locator('.conversation-item-wrapper', { hasText: 'Trip' }).click();
+    await page.waitForSelector('.table-column-btn:not([hidden])');
+    await pageSettled(page);
+    await expect(page).toHaveScreenshot('wide-content-phone.png');
+  });
+});
+
 for (const [name, viewport] of [
   ['desktop', { width: 1280, height: 832 }],
   ['phone', { width: 390, height: 844 }],

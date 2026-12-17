@@ -73,6 +73,7 @@ export function findVoiceForLanguage(langCode: string): SpeechSynthesisVoice | n
 const SKIPPED_FOR_SPEECH = [
   '.thinking-indicator',
   '.inline-copy-btn',
+  '.inline-tool-btn',
   '.code-language',
   '.copyable-header',
   '.message-files',

@@ -18,6 +18,7 @@ import {
 import { focusMessageInput, shouldAutoFocusInput } from '../components/MessageInput';
 import {
   getSportsProgramFromHash,
+  setConversationHash,
   getLanguageProgramFromHash,
 } from '../router/deeplink';
 import type { ConversationDetailResponse } from '../types/api';
@@ -30,6 +31,8 @@ import {
   trackViewedAgentConversation,
 } from './conversation';
 import { switchToConversation } from './conversation-switch';
+import { linkedMessageId } from './reply-link';
+import { goToMessageAfterOpen, openAtMessage } from './search';
 import { showUnavailableChat } from './unavailable-chat';
 import { navigateToArchive, leaveArchiveView } from './archive';
 import { navigateToTrash, leaveTrashView } from './trash';
@@ -143,6 +146,8 @@ async function openUnlistedDeepLinked(conversationId: string): Promise<void> {
 export async function loadDeepLinkedConversation(conversationId: string): Promise<void> {
   log.info('Loading deep-linked conversation', { conversationId });
 
+  const messageId = takeLinkedMessage(conversationId);
+
   // Track that we're trying to load this conversation
   setPendingConversationId(conversationId);
 
@@ -153,6 +158,16 @@ export async function loadDeepLinkedConversation(conversationId: string): Promis
   } else {
     await openUnlistedDeepLinked(conversationId);
   }
+  if (messageId && useStore.getState().currentConversation?.id === conversationId) {
+    goToMessageAfterOpen(messageId);
+  }
+}
+
+/** The message the address names, if any; the address then names the chat, so the link works again. */
+function takeLinkedMessage(conversationId: string): string | null {
+  const messageId = linkedMessageId();
+  if (messageId) setConversationHash(conversationId, { replace: true });
+  return messageId;
 }
 
 /** handleDeepLinkNavigation's optional flags, passed through as they arrive */
@@ -275,6 +290,11 @@ export function handleDeepLinkNavigation(conversationId: string | null, isPlanne
   }
 
   // Navigate to the specified conversation
+  if (linkedMessageId() && store.conversations.some((c) => c.id === conversationId)) {
+    void openAtMessage(conversationId, takeLinkedMessage(conversationId));
+    return;
+  }
+
   // Skip if already viewing this conversation
   if (store.currentConversation?.id === conversationId) {
     return;

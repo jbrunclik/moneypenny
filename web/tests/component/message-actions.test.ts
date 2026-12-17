@@ -53,7 +53,7 @@ describe("a reply's menu", () => {
   it('names everything, with when it was sent on top and Delete last', () => {
     const images = [{ prompt: 'a cat' }] as unknown as GeneratedImage[];
     const menu = openMenu(message('m1', LATEST, '2026-09-04T10:00:00Z', null, images, 'assistant'));
-    expect(labels(menu)).toEqual(['Regenerate', 'Continue', 'Read aloud', 'Image details', 'Message cost', 'Delete']);
+    expect(labels(menu)).toEqual(['Regenerate', 'Continue', 'Read aloud', 'Image details', 'Copy link', 'Message cost', 'Delete']);
     expect(menu.querySelector('.action-sheet-caption')?.textContent).toMatch(/4/);
   });
 

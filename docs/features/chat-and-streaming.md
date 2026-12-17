@@ -503,6 +503,22 @@ The send path is split by responsibility in `web/src/core/`:
 | [rerun.ts](../../web/src/core/rerun.ts) | Actions on already-sent messages (below) |
 | [response-scroll.ts](../../web/src/core/response-scroll.ts), [thinking-state.ts](../../web/src/core/thinking-state.ts) | End-of-turn scroll (`settleTurnFor`: every turn end), per-stream thinking trace |
 
+**Reading aids** ([reading.spec.ts](../../web/tests/e2e/reading.spec.ts)):
+
+- A typed or pasted message over six lines is folded, with **Show full text** on the line of its
+  buttons ([fold.ts](../../web/src/components/messages/fold.ts)). A guess from the text's length
+  reserves the toggle's room; a `ResizeObserver` corrects it before the first paint.
+- A table or code block wider than the message gets a button naming its next hidden column, or
+  **Wrap lines** ([wide-blocks.ts](../../web/src/components/messages/wide-blocks.ts)). Both stand in
+  the room of Copy, so showing them never changes a height.
+- `#/conversations/<id>?message=<id>` opens a chat at one message (**Copy link** in the message's
+  menu, [reply-link.ts](../../web/src/core/reply-link.ts)), by the same path as a search result.
+- A chat that can't be opened says so in its place, with Retry or New chat
+  ([unavailable-chat.ts](../../web/src/core/unavailable-chat.ts)).
+
+Copy, feedback and sources are in the row under a message; everything else is named in the menu
+behind its ⋯ ([actions.ts](../../web/src/components/messages/actions.ts)).
+
 **Actions on sent messages** ([rerun.ts](../../web/src/core/rerun.ts)). Message components
 dispatch document events; `initOutboxHandlers()` (called once from init) handles them.
 All except retry/discard refuse to run while the conversation has an active request.

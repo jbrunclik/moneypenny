@@ -6,6 +6,7 @@
 import { initVersionBanner } from '../../components/VersionBanner';
 import { setPushControls } from '../../components/settings/notifications';
 import { initAttention } from '../attention';
+import { initReplyLinks } from '../reply-link';
 import { initShareLink } from '../share-link';
 import { initConnectivity } from '../connectivity';
 import { disablePush, enablePush, getPushState, registerServiceWorker, sendTestNotification } from '../push';
@@ -16,6 +17,7 @@ import { disablePush, enablePush, getPushState, registerServiceWorker, sendTestN
 export function initAppStatus(): void {
   initAttention();
   initShareLink();
+  initReplyLinks();
   initConnectivity();
   initVersionBanner();
   // The settings' Notifications section turns push on and off through these

@@ -508,6 +508,40 @@ a.welcome-date:hover,
     line-height: 25px;
 }
 
+/* A long message of the user's: six lines, then Show full text (fold.ts) */
+.message-fold {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 6;
+    line-clamp: 6;
+    overflow: hidden;
+}
+
+/* On the line of the message's buttons, at its other end: no row of its own */
+.message-fold-toggle {
+    align-self: flex-start;
+    min-height: 32px;
+    margin-left: calc(-1 * var(--space-2));
+}
+
+.message.user .message-fold-toggle:not([hidden]) + .message-actions {
+    margin-top: calc(-1 * (32px + var(--space-1)));
+}
+
+@media (hover: none) {
+    .message-fold-toggle {
+        min-height: 44px;
+    }
+
+    .message.user .message-fold-toggle:not([hidden]) + .message-actions {
+        margin-top: calc(-1 * (44px + var(--space-1)));
+    }
+}
+
+.message-content.hidden + .message-edit-area + .message-fold-toggle {
+    display: none;
+}
+
 /* Accent-on-accent selection is illegible inside the user bubble */
 .message.user .message-content::selection,
 .message.user .message-content *::selection {
@@ -1310,7 +1344,7 @@ a.document-name:hover {
 }
 
 .message-content :is(h1, h2, h3, h4):has(+ .table-wrapper) {
-    padding-right: 120px;
+    padding-right: 152px;
 }
 
 /* A table with six or more columns takes the width it needs, up to the chat's:
@@ -1342,8 +1376,9 @@ a.document-name:hover {
     margin: 0;
 }
 
-/* Copy table / Copy code */
-.inline-copy-btn {
+/* Copy table / Copy code, Wrap lines, a table's next hidden column */
+.inline-copy-btn,
+.inline-tool-btn {
     position: absolute;
     top: var(--space-1-5);
     right: var(--space-1-5);
@@ -1368,12 +1403,55 @@ a.document-name:hover {
     z-index: 2;
 }
 
-.table-wrapper > .inline-copy-btn {
+.inline-tool-btn[hidden] {
+    display: none;
+}
+
+.table-wrapper > :is(.inline-copy-btn, .inline-tool-btn) {
     top: auto;
     right: 0;
     bottom: calc(100% + var(--space-1-5));
 }
 
+/* Beside Copy, in the same room: Copy is its glyph while there are two */
+.code-wrap-btn {
+    right: calc(var(--space-1-5) + 100px);
+}
+
+.table-wrapper > .table-column-btn {
+    right: 36px;
+}
+
+.table-wrapper.is-wide > .inline-copy-btn .inline-copy-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+.table-column-name {
+    max-width: 88px;
+    padding-block: 2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.code-wrap-btn[aria-pressed="true"] {
+    color: var(--accent-text);
+}
+
+.code-block-wrapper.is-wrapped > pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.code-block-wrapper.is-wrapped code {
+    white-space: inherit;
+}
+
+.inline-tool-btn:hover,
 .inline-copy-btn:hover {
     color: var(--text-primary);
     background-color: var(--bg-control-hover);
@@ -1383,12 +1461,14 @@ a.document-name:hover {
     color: var(--success);
 }
 
+.inline-tool-btn svg,
 .inline-copy-btn svg {
     width: 14px;
     height: 14px;
 }
 
 @media (pointer: coarse) {
+    .inline-tool-btn,
     .inline-copy-btn {
         min-height: 36px;
     }

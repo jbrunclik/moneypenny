@@ -152,7 +152,7 @@ export async function copyMessageContent(button: HTMLButtonElement): Promise<voi
   const clone = contentEl.cloneNode(true) as HTMLElement;
   clone.querySelectorAll('.message-files').forEach((el) => el.remove());
   clone.querySelectorAll('.thinking-indicator').forEach((el) => el.remove());
-  clone.querySelectorAll('.inline-copy-btn').forEach((el) => el.remove());
+  clone.querySelectorAll('.inline-copy-btn, .inline-tool-btn').forEach((el) => el.remove());
   clone.querySelectorAll('.code-language').forEach((el) => el.remove());
 
   // textContent drops <br> (user bubbles render newlines that way); keep them

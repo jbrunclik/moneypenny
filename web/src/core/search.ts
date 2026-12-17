@@ -23,6 +23,8 @@ import { selectConversation } from './conversation';
 
 const log = createLogger('search');
 
+const AFTER_OPEN_MS = 100;
+
 // Track the most recently requested message ID for search navigation
 // This prevents stale API responses from rendering when user clicks multiple search results quickly
 // UI-local (F2): a request-race token for the latest result tap
@@ -42,13 +44,13 @@ export async function handleSearchResultClick(convId: string, messageId: string 
   closeSidebar();
 
   // Navigate to the conversation
-  await navigateToSearchResult(convId, messageId);
+  await openAtMessage(convId, messageId);
 }
 
 /**
- * Navigate to a conversation from search result and highlight the matching message.
+ * Open a chat at one message and highlight it (a search result, a message's link).
  */
-async function navigateToSearchResult(convId: string, messageId: string | null): Promise<void> {
+export async function openAtMessage(convId: string, messageId: string | null): Promise<void> {
   const store = useStore.getState();
   const { currentConversation, streamingConversationId } = store;
 
@@ -71,13 +73,12 @@ async function navigateToSearchResult(convId: string, messageId: string | null):
   // Load and switch to the conversation
   await selectConversation(convId);
 
-  // After loading, scroll to and highlight the message if provided
-  if (messageId) {
-    // Use setTimeout to ensure DOM has updated after conversation switch
-    setTimeout(async () => {
-      await scrollToAndHighlightMessage(messageId);
-    }, 100);
-  }
+  if (messageId) goToMessageAfterOpen(messageId);
+}
+
+/** Go to a message of the chat that just opened, once the opening's own scroll to the end is done. */
+export function goToMessageAfterOpen(messageId: string): void {
+  setTimeout(() => void scrollToAndHighlightMessage(messageId), AFTER_OPEN_MS);
 }
 
 /** Tell the user why loading the page around a search result failed. */
