@@ -85,6 +85,7 @@ In this order, unless a date above comes first.
 
 - [ ] **Scroll session engine** ([how it works](docs/ui/scroll-behavior.md#the-session-engine-the-default)) - on for everyone since Dec 17 2026, with a way back per device. The maintainer's iPhone passed all 8 device checks on Dec 17 2026. Around Dec 24 2026 compare `kbN-session` with `kbN` in the layout reports and ask the family; then make it the only engine and delete the old code. After that, steadier streaming: finished blocks of a reply stay in the DOM while it streams.
 - [ ] **What's new note** for the whole redesign, once the maintainer says it is finished.
+- [ ] **Copied checklists show a bullet and a box** (Dec 17 2026, pasted into Notes on an iPhone; the rest of Copy text came through right) - drop the list marker where an item starts with a checkbox (`web/src/artifact/readable.ts`).
 - [ ] **White strip beside an artifact in dark Safari on a Mac** (Dec 17 2026) - only with scrollbars always shown (a mouse): WebKit paints the frame's scrollbar room white.
 - [ ] **iPhone session** (last `device_check_runs` on builds from Oct 26 - Nov 10 2026, all passing) - on the current build, home-screen app; then after each iOS-facing change:
   1. **Before it**: record whether the list was moving at each scroll write (a scroll event within ~100 ms) and count mid-motion writes per step, a pass with none reading "not tested"; start the flick step a few screens further from the top, so the page usually lands mid-coast (the Nov 10 run proved only the at-rest case).
