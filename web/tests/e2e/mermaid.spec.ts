@@ -32,12 +32,20 @@ test.describe('Mermaid diagrams', () => {
     await expect(page.locator('.message.assistant .mermaid-diagram')).toHaveCount(0);
   });
 
-  test('a diagram fits the screen on mobile', async ({ page, request }) => {
+  test('on a phone a wide diagram keeps readable labels and scrolls in its own frame', async ({ page, request }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await reply(page, request, DIAGRAM);
-    const svg = page.locator('.message.assistant .mermaid-diagram svg');
-    await expect(svg).toBeVisible({ timeout: 15000 });
-    const box = (await svg.boundingBox())!;
-    expect(box.x + box.width).toBeLessThanOrEqual(390);
+    await reply(page, request, '```mermaid\nflowchart LR\n  A[Nightly job] --> B{Folder writable?}\n  B --> C[Copy files] --> D[Send a report]\n```');
+    const frame = page.locator('.message.assistant .mermaid-diagram');
+    await expect(frame.locator('svg')).toBeVisible({ timeout: 15000 });
+    const { label, frameRight, scrolls, pageScrolls } = await frame.evaluate((el) => ({
+      label: el.querySelector('.nodeLabel, .node text')!.getBoundingClientRect().height,
+      frameRight: el.getBoundingClientRect().right,
+      scrolls: el.scrollWidth > el.clientWidth,
+      pageScrolls: document.documentElement.scrollWidth > window.innerWidth,
+    }));
+    expect(label).toBeGreaterThanOrEqual(10);
+    expect(frameRight).toBeLessThanOrEqual(390);
+    expect(scrolls).toBe(true);
+    expect(pageScrolls).toBe(false);
   });
 });

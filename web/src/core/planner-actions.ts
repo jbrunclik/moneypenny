@@ -6,7 +6,7 @@ import { planner } from '../api/planner';
 import { showActionSheet, type SheetAction } from '../components/ActionSheet';
 import { toast } from '../components/Toast';
 import { useStore } from '../state/store';
-import { CHECK_ICON, USER_ICON } from '../utils/icons';
+import { CHECK_ICON, USERS_ICON, USER_ICON, type IconHtml } from '../utils/icons';
 import { createLogger } from '../utils/logger';
 import { sendAppMessage } from './messaging';
 import type { PlannerDashboard, PlannerEvent } from '../types/api';
@@ -53,10 +53,10 @@ export function chooseOwner(event: PlannerEvent, anchor: Element, show: (dashboa
   const everyone = members.map((member) => member.id);
   const set = (owners: string[], usual: boolean): void => void setOwner(event, owners, usual, show);
   const current = event.owner_ids?.length ? event.owner_ids : everyone;
-  const choices: SheetAction[] = [...members.map((m) => ({ name: m.name, ids: [m.id] })), { name: 'Everyone', ids: everyone }].map(
-    ({ name, ids }) => ({
+  const choices: SheetAction[] = [...members.map((m) => ({ name: m.name, ids: [m.id] })), { name: 'Everyone', ids: everyone, icon: USERS_ICON }].map(
+    ({ name, ids, icon = USER_ICON }: { name: string; ids: string[]; icon?: IconHtml }) => ({
       label: name,
-      icon: sameOwners(current, ids) ? CHECK_ICON : USER_ICON,
+      icon: sameOwners(current, ids) ? CHECK_ICON : icon,
       onSelect: () => set(ids, false),
     })
   );

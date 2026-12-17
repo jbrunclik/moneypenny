@@ -37,6 +37,12 @@
     -webkit-tap-highlight-color: var(--white-a10);
 }
 
+@media (pointer: coarse) {
+    .project-item {
+        min-height: 44px;
+    }
+}
+
 .project-item.active {
     background-color: var(--accent-muted);
     box-shadow: inset 3px 0 0 var(--accent);

@@ -27,8 +27,8 @@
     padding: 0 var(--space-1);
     font-size: var(--font-size-xs);
     font-weight: 600;
-    color: white;
-    background-color: var(--color-warning-500);
+    color: var(--on-warning);
+    background-color: var(--color-warning-400);
     border-radius: var(--radius-full);
     flex-shrink: 0;
     animation: waiting-pulse 2s ease-in-out infinite;

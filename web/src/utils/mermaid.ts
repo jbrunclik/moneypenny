@@ -9,6 +9,7 @@
  * the DOM (hidden) so the block's copy button still copies it.
  */
 import DOMPurify from 'dompurify';
+import { MERMAID_MIN_WIDTH_PX } from '../config';
 import { setSanitizedHtml, type SanitizedHtml } from './dom';
 import { createLogger } from './logger';
 
@@ -88,6 +89,10 @@ export async function renderMermaidIn(element: HTMLElement): Promise<void> {
       diagram.className = 'mermaid-diagram';
       // Diagram source is model output: sanitize again on top of mermaid's strict mode
       setSanitizedHtml(diagram, DOMPurify.sanitize(svg, { USE_PROFILES: { svg: true, svgFilters: true } }) as SanitizedHtml);
+      const drawing = diagram.querySelector('svg');
+      // A phone would shrink a wide drawing until its labels can't be read: it scrolls instead
+      const naturalPx = Number(drawing?.getAttribute('viewBox')?.split(/\s+/)[2]);
+      if (drawing && naturalPx > 0) drawing.style.minWidth = `${Math.round(Math.min(naturalPx, MERMAID_MIN_WIDTH_PX))}px`;
       wrapper.prepend(diagram);
       wrapper.classList.add('code-block-wrapper--diagram');
       wrapper.dataset.mermaid = 'drawn';

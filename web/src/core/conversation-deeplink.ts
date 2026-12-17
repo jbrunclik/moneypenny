@@ -50,6 +50,7 @@ const log = createLogger('conversation');
  */
 async function fetchDeepLinked(conversationId: string): Promise<ConversationDetailResponse | null> {
   showConversationLoader();
+  setActiveConversation(conversationId);
   renderChatHeader({ title: useStore.getState().conversations.find((c) => c.id === conversationId)?.title ?? '' });
   const response = await conversations.get(conversationId);
 
@@ -86,6 +87,7 @@ async function openKnownDeepLinked(conversationId: string): Promise<void> {
   } catch (error) {
     log.error('Failed to load deep-linked conversation', { error, conversationId });
     hideConversationLoader();
+    setActiveConversation('');
     // Clear the invalid hash and show error
     clearConversationHash();
     toast.error('Couldn’t open this chat.', {
@@ -128,6 +130,7 @@ async function openUnlistedDeepLinked(conversationId: string): Promise<void> {
   } catch (error) {
     log.error('Failed to load deep-linked conversation from API', { error, conversationId });
     hideConversationLoader();
+    setActiveConversation('');
     // Fall back to the welcome state - the boot path replaced it with
     // the loader, so it must be re-rendered explicitly
     renderMessages([]);

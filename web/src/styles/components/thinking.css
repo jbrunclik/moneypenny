@@ -321,10 +321,6 @@
     .thinking-toggle {
         min-height: 36px;
     }
-
-    .thinking-detail {
-        max-width: 180px;
-    }
 }
 
 /* Transient model error being retried (messages/stream-progress.ts) - sits next

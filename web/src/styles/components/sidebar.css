@@ -114,6 +114,10 @@
         width: 44px;
         height: 44px;
     }
+
+    .sidebar-section {
+        min-height: 44px;
+    }
 }
 
 /* ----------------------------------------
@@ -418,6 +422,13 @@
 .conversation-more {
     width: 32px;
     height: 32px;
+}
+
+/* Restore beside Delete forever: apart enough not to hit the other one */
+.conversation-unarchive,
+.conversation-delete {
+    width: 36px;
+    height: 36px;
 }
 
 .conversation-more:hover {

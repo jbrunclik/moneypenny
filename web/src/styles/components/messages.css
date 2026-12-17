@@ -580,7 +580,20 @@ a.welcome-date:hover,
     .input-wrapper {
         max-width: min(var(--message-max-width), 100% - 2 * var(--message-gutter));
     }
+}
 
+/* The list keeps room for its scrollbar on both sides; the bar and the message
+   box have none, so a narrow window needs the same taken off theirs */
+@media (pointer: fine) and (min-width: 769px) {
+    .input-wrapper {
+        max-width: min(
+            var(--message-max-width),
+            100% - 2 * var(--message-gutter) - 2 * var(--scrollbar-width)
+        );
+    }
+}
+
+@media (min-width: 769px) {
     .message,
     .message-loading {
         position: relative;
@@ -653,9 +666,9 @@ a.welcome-date:hover,
     /* Ambient, low-emphasis: just copy + overflow by default (timestamp and
        the rest live behind the overflow, revealed on tap). */
     .message-actions {
-        /* 0.45 dimmed the already-muted glyphs below the AA contrast floor;
-           0.7 keeps the row low-emphasis but legible. */
-        opacity: 0.7;
+        /* Muted ink is quiet enough: any fading took the glyphs and the source
+           count below the AA contrast floor */
+        opacity: 1;
         gap: var(--space-1);
     }
 
@@ -682,10 +695,6 @@ a.welcome-date:hover,
 
     .message-actions.expanded .message-actions-buttons {
         display: inline-flex;
-    }
-
-    .message-actions.expanded {
-        opacity: 1;
     }
 }
 

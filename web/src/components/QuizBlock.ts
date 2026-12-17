@@ -147,7 +147,7 @@ function renderTranslate(quiz: TranslateQuiz, insideBatch = false): string {
   return `
     <div class="quiz-block quiz-translate">
       <div class="quiz-question">${escapeHtml(quiz.question)}</div>
-      <input type="text" class="field-input quiz-text-input" aria-label="Your translation" autocomplete="off" autocapitalize="off" />
+      <input type="text" class="field-input quiz-text-input" aria-label="Your translation" placeholder="Your translation" autocomplete="off" autocapitalize="off" />
       ${buttonHtml}
     </div>
   `;

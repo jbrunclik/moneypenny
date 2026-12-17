@@ -122,9 +122,13 @@ function clock(ms: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
+/** What the bar shows, then the time: "2 of 3 questions · 0:08 of ~5 min". */
 function elapsedText(progress: ResearchProgress, now: number): string {
+  const total = progress.items.length;
+  const finished = progress.states.filter((state) => FINISHED.has(state)).length;
+  const questions = total > 0 && !progress.writing ? `${finished} of ${total} ${total === 1 ? 'question' : 'questions'} · ` : '';
   const of = progress.minutes ? ` of ~${progress.minutes} min` : '';
-  return `${clock(now - progress.startedAt)}${of}`;
+  return `${questions}${clock(now - progress.startedAt)}${of}`;
 }
 
 function panelContent(progress: ResearchProgress, messageId: string, now: number): HTMLElement[] {

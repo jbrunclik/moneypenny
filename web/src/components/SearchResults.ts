@@ -113,7 +113,7 @@ function searchResultItem(result: SearchResult, index: number, viewedResultIndex
       ...(result.message_id ? { 'data-message-id': result.message_id } : {}),
     },
     [
-      createElement('div', { class: 'search-result-title' }, [result.conversation_title]),
+      createElement('div', { class: 'search-result-title' }, markWords(result.conversation_title, useStore.getState().searchQuery)),
       result.project_name
         ? createElement('div', { class: 'conversation-project' }, [
             createIconElement('conversation-project-icon', FOLDER_ICON),
@@ -128,6 +128,31 @@ function searchResultItem(result: SearchResult, index: number, viewedResultIndex
       ]),
     ]
   );
+}
+
+/** A title with the searched words marked, whatever their case or accents. */
+function markWords(title: string, query: string): (string | HTMLElement)[] {
+  const fold = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  const words = fold(query).split(/\s+/).filter(Boolean);
+  // One folded letter per letter shown, so places in one are places in the other
+  const letters = [...title.normalize('NFC')];
+  const folded = letters.map((letter) => fold(letter).slice(0, 1) || ' ').join('');
+  const marked = new Set<number>();
+  for (const word of words) {
+    for (let at = folded.indexOf(word); at >= 0; at = folded.indexOf(word, at + word.length)) {
+      for (let i = at; i < at + word.length; i++) marked.add(i);
+    }
+  }
+  const parts: (string | HTMLElement)[] = [];
+  for (let i = 0; i < letters.length; ) {
+    const on = marked.has(i);
+    let end = i;
+    while (end < letters.length && marked.has(end) === on) end++;
+    const text = letters.slice(i, end).join('');
+    parts.push(on ? createElement('mark', {}, [text]) : text);
+    i = end;
+  }
+  return parts;
 }
 
 /** A loose (any-word fallback) hit says so: its words may not all be in it. */

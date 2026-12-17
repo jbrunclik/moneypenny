@@ -52,7 +52,7 @@ describe('research progress panel', () => {
     ]);
     renderResearchProgress(el, progress, { convId: 'c1', messageId: 'a1' }, START + 192_000);
     expect(lines()).toEqual(['✓ Ceny? 7 pages', '◷ Doba?', '⏱ Doklady? 1 page']);
-    expect(el.querySelector('.research-progress__elapsed')!.textContent).toBe('3:12 of ~5 min');
+    expect(el.querySelector('.research-progress__elapsed')!.textContent).toBe('2 of 3 questions · 3:12 of ~5 min');
     // One of three finished (done, failed, skipped and timed out all count)
     expect(el.querySelector<HTMLElement>('.research-progress__bar span')!.style.width).toBe('67%');
   });

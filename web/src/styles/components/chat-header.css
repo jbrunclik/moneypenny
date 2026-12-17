@@ -285,6 +285,15 @@
     }
 }
 
+@media (pointer: fine) and (min-width: 769px) {
+    .chat-header {
+        max-width: min(
+            var(--message-max-width),
+            100% - 2 * var(--space-6) - 2 * var(--message-gutter) - 2 * var(--scrollbar-width)
+        );
+    }
+}
+
 @media (min-width: 960px) {
     .chat-header--page,
     .chat-header #menu-btn,

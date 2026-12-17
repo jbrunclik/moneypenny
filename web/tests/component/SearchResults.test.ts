@@ -43,6 +43,19 @@ describe('renderSearchResults', () => {
     expect(document.querySelector('mark')?.textContent).toBe('<b>hit</b>');
   });
 
+  it('marks the searched words in a title, whatever their case or accents', () => {
+    const result: SearchResult = {
+      conversation_id: 'c1', conversation_title: 'Večeře na víkend', message_id: null, message_snippet: null,
+      match_type: 'conversation', created_at: null, match_mode: 'all', project_name: null,
+    };
+    useStore.setState({
+      isSearchActive: true, isSearching: false, searchQuery: 'vecere VÍK', searchResults: [result], searchTotal: 1, viewedSearchResultId: null,
+    });
+    renderSearchResults();
+    expect([...document.querySelectorAll('.search-result-title mark')].map((m) => m.textContent)).toEqual(['Večeře', 'vík']);
+    expect(document.querySelector('.search-result-title')?.textContent).toBe('Večeře na víkend');
+  });
+
   it('labels any-word fallback hits as partial matches', () => {
     const base: SearchResult = {
       conversation_id: 'c1',

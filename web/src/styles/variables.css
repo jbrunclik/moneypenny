@@ -72,6 +72,7 @@
     --color-warning-500: #f59e0b; /* Warning amber */
     --color-warning-600: #d97706; /* Warning dark */
     --color-warning-700: #874700; /* Warning darker (for text on light bg) */
+    --on-warning: #1d1b4f; /* Text on the light amber */
     --color-warning-900: rgba(245, 158, 11, 0.12); /* Warning badge bg (dark) */
 
     /* Warning text - theme-aware (dark uses light amber, light uses dark amber) */
@@ -99,7 +100,12 @@
     --bg-hover: var(--color-neutral-700);
     --bg-control: rgba(255, 255, 255, 0.065); /* quiet buttons, on any surface */
     --bg-control-hover: rgba(255, 255, 255, 0.105);
-    --bg-segment: #3a3e4c; /* the picked one of a few views */
+    --bg-segment: #3a3e4c;
+    --border-segment: color-mix(
+        in srgb,
+        var(--text-primary) 38%,
+        transparent
+    ); /* the picked one of a few views */
     --bg-field: rgba(8, 10, 17, 0.24);
     --bg-assistant: transparent;
     --bg-user: var(--color-brand-600);
@@ -438,6 +444,7 @@
     --bg-control: rgba(29, 36, 65, 0.055);
     --bg-control-hover: rgba(29, 36, 65, 0.09);
     --bg-segment: #ffffff;
+    --border-segment: transparent;
     --bg-field: rgba(255, 255, 255, 0.72);
     --focus: #4844bc;
     --border-light: #e9ecf2;

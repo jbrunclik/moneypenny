@@ -556,12 +556,6 @@
         min-width: 40px;
         min-height: 40px;
     }
-
-    .btn-send,
-    .btn-stop {
-        width: 40px;
-        height: 40px;
-    }
 }
 
 /* ----------------------------------------
@@ -573,6 +567,12 @@
    geometry. ::before, because .btn-send/.btn-stop use ::after for the
    upload ring. */
 @media (pointer: coarse) {
+    .btn-send,
+    .btn-stop {
+        width: 44px;
+        height: 44px;
+    }
+
     .btn-toolbar,
     .btn-send,
     .btn-stop,

@@ -763,3 +763,6 @@ export const PROJECT_LIMIT_SHOW_RATIO = 0.8;
 
 /** Project page: memories listed before "Show all" */
 export const PROJECT_MEMORY_PREVIEW_COUNT = 5;
+
+/** A mermaid drawing is not shrunk below this (or its own width, if less): it scrolls sideways */
+export const MERMAID_MIN_WIDTH_PX = 560;

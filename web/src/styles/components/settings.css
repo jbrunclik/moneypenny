@@ -20,7 +20,9 @@
 
 .settings-tabs .segment[aria-selected="true"] {
     background: var(--bg-segment);
-    box-shadow: var(--shadow-sm);
+    box-shadow:
+        var(--shadow-sm),
+        inset 0 0 0 1px var(--border-segment);
     color: var(--accent-text);
 }
 
