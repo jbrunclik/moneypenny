@@ -4,11 +4,12 @@
  * no longer chases the reply - it is read from its start, and the
  * "New messages" pill offers the rest. A reply shorter than the screen still
  * needs room below it for the message to reach the top, so the reply element
- * reserves it with a min-height until the next turn takes over.
+ * reserves it with a min-height until the next turn takes over - also once it
+ * has finished: the end of a reply moves nothing.
  */
 
-import { TURN_REPLY_MIN_VISIBLE_PX, TURN_SPACE_RELEASE_MS } from '../../config';
-import { isSmoothScrolling, prefersReducedMotion, scrollDebug, stopMomentumScroll } from '../../utils/dom';
+import { TURN_REPLY_MIN_VISIBLE_PX } from '../../config';
+import { isSmoothScrolling, scrollDebug, stopMomentumScroll } from '../../utils/dom';
 import { onMessagesScroll } from '../../utils/scroll-manager';
 import {
   beginProgrammaticScroll,
@@ -23,6 +24,9 @@ import { disableScrollOnImageLoad } from './image-load-scroll';
 // above it (an interject, an older page, a compaction divider) shifted a
 // stored coordinate and left the reservation the wrong size.
 let anchor: { el: HTMLElement; replyEl: HTMLElement; extra: number } | null = null;
+
+// UI-local (F2): watches a finished turn's space until something lands below it
+let finishedTurnWatch: MutationObserver | null = null;
 
 const RESERVED_ATTR = 'data-turn-space';
 // While a turn is anchored the list doesn't bottom-align a short chat
@@ -80,6 +84,11 @@ function anchorExtra(container: HTMLElement, turnEl: HTMLElement, replyEl: HTMLE
   return Math.max(0, Math.max(turnTop, replyStart) - turnTop);
 }
 
+function stopFinishedTurnWatch(): void {
+  finishedTurnWatch?.disconnect();
+  finishedTurnWatch = null;
+}
+
 /** Content-coordinate top of the visible area the turn is anchored to. */
 function anchorTopOf(container: HTMLElement): number | null {
   if (!anchor || !anchor.el.isConnected) return null;
@@ -88,6 +97,7 @@ function anchorTopOf(container: HTMLElement): number | null {
 
 /** Drop the previous turn's reserved space. */
 function releaseTurnSpace(container: HTMLElement): void {
+  stopFinishedTurnWatch();
   container.querySelectorAll<HTMLElement>(`[${RESERVED_ATTR}]`).forEach((el) => {
     el.style.minHeight = '';
     el.removeAttribute(RESERVED_ATTR);
@@ -206,7 +216,6 @@ export function holdTurnAnchor(container: HTMLElement, source: TurnAnchorHoldSou
  * itself for Continue) under the header, `replyEl` below it.
  */
 export function anchorTurn(container: HTMLElement, turnEl: HTMLElement, replyEl: HTMLElement): void {
-  releasing?.();
   releaseTurnSpace(container);
   // The open's "scroll to the bottom as images load" mode would chase the
   // anchored reply to its end once a thumbnail in it loads
@@ -236,56 +245,32 @@ function glideToAnchor(container: HTMLElement): void {
   });
 }
 
-/**
- * The reply finished: give the reserved space back. A short answer then
- * settles above the composer (the list's position clamps as the space
- * shrinks - animated, and marked programmatic so the
- * follow logic doesn't read it as the user); a long one is taller than its
- * reservation, so nothing moves.
- */
-export function settleTurnSpace(container: HTMLElement): void {
-  if (anchor === null) return;
-  anchor = null;
-  const reserved = [...container.querySelectorAll<HTMLElement>(`[${RESERVED_ATTR}]`)];
-  // Still at least screen-tall while the space is held, so the
-  // bottom-aligning margin comes back without a jump as it shrinks
-  container.classList.remove(ANCHORED_CLASS);
-  if (reserved.length === 0) return;
-
-  const clear = (el: HTMLElement): void => {
-    el.style.transition = '';
-    el.style.minHeight = '';
-  };
-  if (prefersReducedMotion()) {
-    reserved.forEach((el) => {
-      el.removeAttribute(RESERVED_ATTR);
-      clear(el);
-    });
-    return;
-  }
-
-  const token = beginProgrammaticScroll();
-  for (const el of reserved) {
-    el.removeAttribute(RESERVED_ATTR);
-    el.style.transition = `min-height ${TURN_SPACE_RELEASE_MS}ms ease-out`;
-    void el.offsetHeight; // start from the current height
-    el.style.minHeight = '0px';
-  }
-  const finish = (): void => {
-    window.clearTimeout(timer);
-    releasing = null;
-    // A new turn may have reserved one of them again meanwhile
-    reserved.filter((el) => !el.hasAttribute(RESERVED_ATTR)).forEach(clear);
-    endProgrammaticScroll(token);
-  };
-  const timer = window.setTimeout(finish, TURN_SPACE_RELEASE_MS + 50);
-  releasing = finish;
+/** The reply that still fills its reserved space, if the turn left one. */
+function unfilledReply(container: HTMLElement): HTMLElement | null {
+  const reply = container.querySelector<HTMLElement>(`[${RESERVED_ATTR}]`);
+  if (!reply || reply.nextElementSibling) return null;
+  return reply.offsetHeight <= Math.ceil(parseFloat(reply.style.minHeight) || 0) ? reply : null;
 }
 
-// The release animation in flight (settleTurnSpace), finished early when a
-// new turn anchors: measuring against a still-shrinking reply put the new
-// turn's glide target off by the remaining shrink
-let releasing: (() => void) | null = null;
+/**
+ * The turn ended: nothing on screen moves. A short reply keeps the space
+ * under it, so the question stays at the top where it was read; the space
+ * goes once something is added below it (the next message) or the reply is
+ * deleted, and a re-render drops it. A reply that outgrew its space needs
+ * none, and the list is an ordinary one again.
+ */
+export function finishTurn(container: HTMLElement): void {
+  if (anchor === null || finishedTurnWatch !== null) return;
+  const reply = unfilledReply(container);
+  if (!reply) {
+    releaseTurnSpace(container);
+    return;
+  }
+  finishedTurnWatch = new MutationObserver(() => {
+    if (!reply.isConnected || reply.nextElementSibling) releaseTurnSpace(container);
+  });
+  finishedTurnWatch.observe(container, { childList: true });
+}
 
 /**
  * Keep an anchored turn anchored whenever the list itself changes height -
@@ -334,6 +319,7 @@ export function initTurnAnchorResizeHold(container: HTMLElement): void {
 
 /** Forget the anchor (conversation switch re-renders the list). */
 export function resetTurnAnchor(container: HTMLElement): void {
+  stopFinishedTurnWatch();
   container.classList.remove(ANCHORED_CLASS);
   anchor = null;
 }

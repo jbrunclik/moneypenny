@@ -14,7 +14,6 @@ import {
   updateUserMessageId,
 } from '../components/messages';
 import { getElementById } from '../utils/dom';
-import { toast } from '../components/Toast';
 import type { Message, StreamDoneEvent } from '../types/api';
 import { decorateArtifacts } from '../components/messages/artifacts';
 import { decorateGrounding } from '../components/messages/grounding';
@@ -26,7 +25,7 @@ import { updateConversationCost } from './toolbar';
 import { clearPendingRecovery } from './stream-recovery';
 import type { StreamingState } from './stream-session';
 import { handleImageScrollAfterMessage, settleAnchoredReply } from './response-scroll';
-import { isTurnAnchored, settleTurnSpace } from '../components/messages/turn-anchor';
+import { isTurnAnchored, finishTurn } from '../components/messages/turn-anchor';
 
 const log = createLogger('messaging');
 
@@ -166,7 +165,7 @@ function scrollAfterDone(event: StreamDoneEvent, messageEl: HTMLElement, wasFoll
     settleAnchoredReply(messagesContainer, messageEl);
   } else {
     // Followed to the bottom (stays pinned), or the user scrolled away
-    settleTurnSpace(messagesContainer);
+    finishTurn(messagesContainer);
     handleImageScrollAfterMessage(messageEl, event.files);
   }
 }
@@ -191,9 +190,6 @@ export async function handleStreamDone(
 
   if (event.user_message_id) {
     updateUserMessageId(tempUserMessageId, event.user_message_id);
-  }
-  if (state.stopRequested) {
-    toast.info('Reply stopped.');
   }
 
   const isCurrentConversation = useStore.getState().currentConversation?.id === convId;

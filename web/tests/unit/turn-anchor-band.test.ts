@@ -23,6 +23,7 @@ vi.mock('@/utils/programmatic-scroll', async (importOriginal) => ({
 
 import {
   anchorTurn,
+  finishTurn,
   holdTurnAnchor,
   initTurnAnchorResizeHold,
   resetTurnAnchor,
@@ -141,5 +142,51 @@ describe('send-to-top with a short band (keyboard open)', () => {
     const band = 490 - SCROLL_PADDING_TOP_PX - COMPOSER_PX - LIST_GAP_PX;
     expect(turnOffsetFromAnchorLine(container)).toBe(-(span + TURN_REPLY_MIN_VISIBLE_PX - band));
     expect(turnAnchorExtra()).toBe(span + TURN_REPLY_MIN_VISIBLE_PX - band);
+  });
+});
+
+describe('a finished turn', () => {
+  const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve));
+
+  it('keeps the space under a short reply, and the position', () => {
+    const { container, turn, reply } = setup(60);
+    anchorTurn(container, turn, reply);
+    const minHeight = reply.style.minHeight;
+    const top = container.scrollTop;
+    layout(reply, container, { offsetHeight: parseFloat(minHeight) });
+    finishTurn(container);
+    expect(reply.style.minHeight).toBe(minHeight);
+    expect(container.scrollTop).toBe(top);
+    expect(turnAnchorDrift(container)).toBe(0);
+  });
+
+  it('gives the space back once a message lands below the reply', async () => {
+    const { container, turn, reply } = setup(60);
+    anchorTurn(container, turn, reply);
+    layout(reply, container, { offsetHeight: parseFloat(reply.style.minHeight) });
+    finishTurn(container);
+    container.append(document.createElement('div'));
+    await tick();
+    expect(reply.style.minHeight).toBe('');
+    expect(turnAnchorDrift(container)).toBeNull();
+  });
+
+  it('lets go of a reply that was deleted', async () => {
+    const { container, turn, reply } = setup(60);
+    anchorTurn(container, turn, reply);
+    layout(reply, container, { offsetHeight: parseFloat(reply.style.minHeight) });
+    finishTurn(container);
+    reply.remove();
+    await tick();
+    expect(container.classList.contains('turn-anchored')).toBe(false);
+  });
+
+  it('makes the list an ordinary one again when the reply outgrew its space', () => {
+    const { container, turn, reply } = setup(60);
+    anchorTurn(container, turn, reply);
+    layout(reply, container, { offsetHeight: 3000 });
+    finishTurn(container);
+    expect(reply.style.minHeight).toBe('');
+    expect(turnAnchorDrift(container)).toBeNull();
   });
 });

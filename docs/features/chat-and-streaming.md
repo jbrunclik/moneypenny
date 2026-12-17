@@ -501,7 +501,7 @@ The send path is split by responsibility in `web/src/core/`:
 | [send-delivery.ts](../../web/src/core/send-delivery.ts), [outbox.ts](../../web/src/core/outbox.ts) | Delivery state (`confirmDelivery`, `markSendFailed`, auto-retry claim) and the persisted outbox |
 | [active-requests.ts](../../web/src/core/active-requests.ts) | AbortControllers per in-flight request (stop button, logout) |
 | [rerun.ts](../../web/src/core/rerun.ts) | Actions on already-sent messages (below) |
-| [response-scroll.ts](../../web/src/core/response-scroll.ts), [thinking-state.ts](../../web/src/core/thinking-state.ts) | End-of-turn scroll (`settleTurnFor`: every turn end gives its reserved space back), per-stream thinking trace |
+| [response-scroll.ts](../../web/src/core/response-scroll.ts), [thinking-state.ts](../../web/src/core/thinking-state.ts) | End-of-turn scroll (`settleTurnFor`: every turn end), per-stream thinking trace |
 
 **Actions on sent messages** ([rerun.ts](../../web/src/core/rerun.ts)). Message components
 dispatch document events; `initOutboxHandlers()` (called once from init) handles them.

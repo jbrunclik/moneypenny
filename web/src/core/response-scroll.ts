@@ -7,7 +7,7 @@
 
 import { RESPONSE_JUMP_MIN_VIEWPORT_RATIO } from '../config';
 import { checkScrollButtonVisibility } from '../components/ScrollToBottom';
-import { settleTurnSpace } from '../components/messages/turn-anchor';
+import { finishTurn } from '../components/messages/turn-anchor';
 import { useStore } from '../state/store';
 import { getElementById, isScrolledToBottom } from '../utils/dom';
 import { enableScrollOnImageLoad } from '../components/messages/image-load-scroll';
@@ -119,7 +119,7 @@ function isShortResponse(messageEl: HTMLElement, container: HTMLElement): boolea
  * the images now in view and refresh the scroll button.
  */
 export function settleAnchoredReply(messagesContainer: HTMLElement, messageEl: HTMLElement): void {
-  settleTurnSpace(messagesContainer);
+  finishTurn(messagesContainer);
   requestAnimationFrame(() => {
     triggerVisibleImageObservation(messageEl, messagesContainer);
     checkScrollButtonVisibility();
@@ -177,9 +177,9 @@ export function scrollToBatchReply(
 
 /**
  * A turn of `convId` ended in any way (done, stop, error, recovery, a
- * resumed batch giving up): give back its reserved space if that
- * conversation is on screen. Only a normal done used to - a stopped or
- * failed turn left the empty area and the bottom-align switched off.
+ * resumed batch giving up): end it in the list too if that conversation is on
+ * screen. Only a normal done used to - a stopped or failed turn without a
+ * reply left the list switched to the anchored layout.
  */
 export function settleTurnFor(convId: string): void {
   if (useStore.getState().currentConversation?.id !== convId) return;
@@ -187,5 +187,5 @@ export function settleTurnFor(convId: string): void {
   // still ran): the anchor is its now
   if (hasTrackedRequestFor(convId)) return;
   const container = document.getElementById('messages');
-  if (container) settleTurnSpace(container);
+  if (container) finishTurn(container);
 }

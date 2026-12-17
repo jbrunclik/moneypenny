@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
   tracked: false,
   currentId: 'conv-1' as string | null,
   checkScrollButtonVisibility: vi.fn(),
-  settleTurnSpace: vi.fn(),
+  finishTurn: vi.fn(),
   enableScrollOnImageLoad: vi.fn(),
   observeThumbnail: vi.fn(),
   unobserve: vi.fn(),
@@ -22,7 +22,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/components/ScrollToBottom', () => ({
   checkScrollButtonVisibility: mocks.checkScrollButtonVisibility,
 }));
-vi.mock('@/components/messages/turn-anchor', () => ({ settleTurnSpace: mocks.settleTurnSpace }));
+vi.mock('@/components/messages/turn-anchor', () => ({ finishTurn: mocks.finishTurn }));
 vi.mock('@/components/messages/image-load-scroll', () => ({
   enableScrollOnImageLoad: mocks.enableScrollOnImageLoad,
 }));
@@ -161,11 +161,11 @@ describe('handleImageScrollAfterMessage', () => {
 });
 
 describe('settleAnchoredReply', () => {
-  it('gives back the turn space and starts the images in view, without scrolling', () => {
+  it('ends the turn in place and starts the images in view, without scrolling', () => {
     const reply = addReply('m1', 2000);
     addThumbnail(reply, true);
     settleAnchoredReply(container, reply);
-    expect(mocks.settleTurnSpace).toHaveBeenCalledWith(container);
+    expect(mocks.finishTurn).toHaveBeenCalledWith(container);
     flushFrames();
     expect(mocks.observeThumbnail).toHaveBeenCalledTimes(1);
     expect(mocks.programmaticScrollToBottom).not.toHaveBeenCalled();
@@ -239,19 +239,19 @@ describe('scrollToBatchReply', () => {
 });
 
 describe('settleTurnFor', () => {
-  it('gives back the turn space of the open conversation', () => {
+  it('ends the turn of the open conversation', () => {
     settleTurnFor('conv-1');
-    expect(mocks.settleTurnSpace).toHaveBeenCalledWith(container);
+    expect(mocks.finishTurn).toHaveBeenCalledWith(container);
   });
 
   it('leaves another conversation alone', () => {
     settleTurnFor('conv-2');
-    expect(mocks.settleTurnSpace).not.toHaveBeenCalled();
+    expect(mocks.finishTurn).not.toHaveBeenCalled();
   });
 
   it('leaves the space to a newer turn that started meanwhile', () => {
     mocks.tracked = true;
     settleTurnFor('conv-1');
-    expect(mocks.settleTurnSpace).not.toHaveBeenCalled();
+    expect(mocks.finishTurn).not.toHaveBeenCalled();
   });
 });

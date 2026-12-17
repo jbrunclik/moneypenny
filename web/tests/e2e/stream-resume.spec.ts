@@ -210,7 +210,7 @@ test.describe('Resumable streams', () => {
     await clickStop(page);
 
     await expect(page.locator('.message.assistant.streaming')).toHaveCount(0);
-    await expect(page.locator('.toast:has-text("Reply stopped")')).toBeVisible();
+    await expect(page.locator('.message.assistant').last()).toContainText('Stopped');
 
     // Terminal outcome: entry cleared, no recovery attempted
     await page.waitForFunction(() => localStorage.getItem('inflight-streams') === null);

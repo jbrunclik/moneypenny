@@ -12,9 +12,12 @@
 const NOTE_CLASS = 'message-stopped-early';
 
 const NOTE_TEXT: Record<'budget' | 'user', string> = {
-  budget: 'Stopped before finishing - this answer may be incomplete.',
+  budget: 'Stopped before finishing: it may be incomplete.',
   user: 'Stopped.',
 };
+
+/** What the server saves as the reply when nothing was written (cancellation.py). */
+const STOPPED_EMPTY_TEXT = 'Stopped before answering.';
 
 /** Insert the note before the message actions (idempotent). */
 export function appendStoppedEarlyNote(
@@ -35,7 +38,11 @@ export function appendStoppedEarlyNote(
   button.addEventListener('click', () => {
     document.dispatchEvent(new CustomEvent('message:continue', { detail: { messageId } }));
   });
-  note.append(text, button);
+  // The reply itself already says it
+  const says = contentWrapper.querySelector('.message-content')?.textContent.trim().endsWith(STOPPED_EMPTY_TEXT);
+  if (!says) note.append(text);
+  note.append(button);
+  note.classList.toggle('message-stopped-early--user', reason === 'user');
 
   const actions = contentWrapper.querySelector('.message-actions');
   if (actions) {

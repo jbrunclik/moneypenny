@@ -127,13 +127,13 @@ test.describe('Stream Recovery - Visibility Changes', () => {
 
     // During streaming the send button switches to stop mode - click to abort.
     // force: the stop button has an infinite pulse animation (transform: scale)
-    // so Playwright's stability check would never pass; the toast assertion
+    // so Playwright's stability check would never pass; the assertion
     // below verifies the abort actually took effect.
     await clickStop(page);
 
-    // Abort removes the streaming bubble and confirms via toast
+    // The reply stops and says so
     await expect(page.locator('.message.assistant.streaming')).toHaveCount(0);
-    await expect(page.locator('.toast:has-text("Reply stopped")')).toBeVisible();
+    await expect(page.locator('.message.assistant').last()).toContainText('Stopped');
 
     // Simulate visibility change
     await page.evaluate(() => {

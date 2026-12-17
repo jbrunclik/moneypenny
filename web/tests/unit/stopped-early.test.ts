@@ -26,7 +26,7 @@ describe('appendStoppedEarlyNote', () => {
 
     const note = el.querySelector('.message-stopped-early');
     expect(note).not.toBeNull();
-    expect(note?.textContent).toBe('Stopped before finishing - this answer may be incomplete.Continue');
+    expect(note?.textContent).toBe('Stopped before finishing: it may be incomplete.Continue');
     expect(note?.nextElementSibling?.classList.contains('message-actions')).toBe(true);
   });
 
@@ -64,5 +64,12 @@ describe('appendStoppedEarlyNote', () => {
     expect(note?.textContent).toContain('Stopped.');
     expect(note?.textContent).not.toContain('may be incomplete');
     expect(el.querySelector('.message-stopped-early-continue')).not.toBeNull();
+  });
+
+  it('does not repeat a reply that already says it stopped', () => {
+    const el = wrapper();
+    el.querySelector('.message-content')!.textContent = 'Stopped before answering.';
+    appendStoppedEarlyNote(el, 'm1', 'user');
+    expect(el.querySelector('.message-stopped-early')?.textContent).toBe('Continue');
   });
 });

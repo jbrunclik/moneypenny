@@ -624,7 +624,6 @@ test.describe('Chat - Stop Streaming', () => {
 
     await clickStop(page);
 
-    await expect(page.locator('.toast-info')).toContainText('Reply stopped');
     const note = assistant.locator('.message-stopped-early');
     await expect(note).toContainText('Stopped.', { timeout: 5000 });
     await expect(note.locator('.message-stopped-early-continue')).toBeVisible();
@@ -763,8 +762,8 @@ test.describe('Chat - Stop Streaming', () => {
 
     await clickStop(page);
 
-    await expect(page.locator('.toast-info')).toContainText('Reply stopped');
-    await expect(assistant.locator('.message-stopped-early')).toContainText('Stopped.', { timeout: 5000 });
+    await expect(assistant.locator('.message-stopped-early')).toBeVisible({ timeout: 5000 });
+    await expect(assistant).toContainText('Stopped');
     await expect(page.locator('#send-btn')).toHaveClass(/btn-send/);
 
     // Whatever was produced before the Stop landed (nothing, or the first
@@ -971,23 +970,6 @@ async function turnTopBelowHeader(
   }, headerSelector);
 }
 
-/** Empty space left under the last message (the reserved turn space). */
-async function blankBelowLastMessage(page: import('@playwright/test').Page): Promise<number> {
-  return page.evaluate(() => {
-    const c = document.getElementById('messages')!;
-    const last = [...c.querySelectorAll<HTMLElement>('.message')].pop()!;
-    // A reservation still held is blank by definition (the message's wrapper
-    // stretches to its min-height, so its bottom alone can't tell)
-    if (c.querySelector('[data-turn-space]')) return Number.POSITIVE_INFINITY;
-    const bottom = last.getBoundingClientRect().bottom - c.getBoundingClientRect().top + c.scrollTop;
-    // The composer clearance: the ::after spacer plus the list gap before it
-    const spacer = parseFloat(getComputedStyle(c, '::after').height) || 0;
-    const clearance = spacer + (spacer > 0 ? parseFloat(getComputedStyle(c).rowGap) || 0 : 0);
-    const listEnd = c.scrollHeight - parseFloat(getComputedStyle(c).paddingBottom) - clearance;
-    return Math.round(listEnd - bottom);
-  });
-}
-
 async function messagesScrollTop(page: import('@playwright/test').Page): Promise<number> {
   return page.evaluate(() => document.getElementById('messages')!.scrollTop);
 }
@@ -1162,7 +1144,7 @@ test.describe('Chat - Send-to-top', () => {
         expect(states).toEqual(['gone', 'message-loading awaiting-upload', 'message-loading', 'gone']);
       });
 
-      test('a short reply streams under the message at the top, then settles without empty space', async ({
+      test('a short reply streams under the message at the top, and its end moves nothing', async ({
         page,
       }) => {
         // A later turn in an existing chat (the first turn re-renders the list)
@@ -1172,7 +1154,7 @@ test.describe('Chat - Send-to-top', () => {
         await expect(page.locator('.message.assistant')).not.toHaveClass(/streaming/, { timeout: 10000 });
 
         // Still streaming when the "at the top" check runs, even on a slow CI
-        // runner (~5s of tokens) - a reply done before it settles to the bottom
+        // runner (~5s of tokens)
         await setStreamDelay(page, 250);
         await setMockResponse(page, Array.from({ length: 20 }, (_, i) => `w${i}`).join(' '));
         await page.fill('#message-input', 'Quick question');
@@ -1188,11 +1170,14 @@ test.describe('Chat - Send-to-top', () => {
           }, { timeout: 5000 })
           .toBe(true);
 
-        // Done: the reservation is released - no empty area left behind
+        // Done: the message and the reply stay exactly where they were read
+        await scrollSettled(page);
+        const before = await turnTopBelowHeader(page, layout.header);
         await expect(reply).not.toHaveClass(/streaming/, { timeout: 15000 });
-        await expect.poll(() => blankBelowLastMessage(page), { timeout: 3000 }).toBeLessThan(40);
+        await expect(reply.locator('.message-copy-btn')).toBeAttached();
+        await scrollSettled(page);
+        expect(Math.abs((await turnTopBelowHeader(page, layout.header)) - before)).toBeLessThanOrEqual(1);
         await expect(reply).toBeInViewport();
-        await expect(page.locator('.message.user').last()).toBeInViewport();
         await expect(page.locator('.scroll-to-bottom')).toBeHidden();
       });
 
@@ -1241,25 +1226,17 @@ test.describe('Chat - Send-to-top', () => {
           await expect(page.locator('.message.assistant').last()).toContainText(reply.last, { timeout: 20000 });
           await scrollSettled(page);
 
-          if (reply.name === 'long') {
-            const gap = await turnTopBelowHeader(page, layout.header);
-            expect(gap).toBeGreaterThanOrEqual(0);
-            expect(gap).toBeLessThan(40);
-          } else {
-            // A short reply releases the reserved space: no empty area, both visible
-            await expect.poll(() => blankBelowLastMessage(page), { timeout: 3000 }).toBeLessThan(40);
-            await expect(page.locator('.message.user').last()).toBeInViewport();
-          }
+          const gap = await turnTopBelowHeader(page, layout.header);
+          expect(gap).toBeGreaterThanOrEqual(0);
+          expect(gap).toBeLessThan(40);
         });
       }
     });
   }
 });
 
-// Every way a turn can end must give back its reserved space - not only a
-// normal done. A stop, an error or a dropped bubble left the "empty space"
-// (and the bottom-align switched off) until the next message.
-test.describe('Send-to-top - reserved space after an abnormal end', () => {
+// A stopped turn is a finished one: nothing on screen moves.
+test.describe('Send-to-top - a stopped turn', () => {
   test.use({ viewport: { width: 390, height: 664 } });
 
   test.afterEach(async ({ page }) => {
@@ -1268,7 +1245,7 @@ test.describe('Send-to-top - reserved space after an abnormal end', () => {
     await resetStreamDelay(page);
   });
 
-  test('stopping during the thinking phase leaves no empty space', async ({ page }) => {
+  test('stopping during the thinking phase leaves the question where it was', async ({ page }) => {
     await page.goto('/');
     await appReady(page);
     await page.click('#menu-btn');
@@ -1288,8 +1265,10 @@ test.describe('Send-to-top - reserved space after an abnormal end', () => {
     await clickStop(page);
     await expect(page.locator('.message.assistant.streaming')).toHaveCount(0, { timeout: 15000 });
 
-    await expect.poll(() => blankBelowLastMessage(page), { timeout: 3000 }).toBeLessThan(40);
-    expect(await page.evaluate(() => document.getElementById('messages')!.classList.contains('turn-anchored'))).toBe(false);
+    await scrollSettled(page);
+    const gap = await turnTopBelowHeader(page, '.chat-header');
+    expect(gap).toBeGreaterThanOrEqual(0);
+    expect(gap).toBeLessThan(40);
   });
 });
 
@@ -1607,21 +1586,25 @@ test.describe('Send-to-top - no pill while thinking', () => {
 
 // A program's auto-start turn (sports/language) answers a trigger chip, not
 // a user bubble, and its quick-actions bar grows the composer after the
-// reservation: the turn must end visible, without empty space.
+// reservation: the turn must stay where it was read, at the top.
 test.describe('Send-to-top - program auto-start on a phone', () => {
   test.use({ viewport: { width: 375, height: 667 } });
 
-  test('the session-start turn ends fully visible, without empty space', async ({ page }) => {
+  test('the session-start turn stays at the top once it ends', async ({ page }) => {
     await page.request.post('/test/set-sports-programs', {
       data: { programs: [{ id: 'pushups', name: 'Push-ups', emoji: '💪', created_at: '2026-01-01T00:00:00Z' }] },
     });
     await page.goto('/#/sports/pushups');
     await expect(page.locator('.message.assistant')).not.toHaveClass(/streaming/, { timeout: 15000 });
 
-    // The reply released its reserved space and settled like a normal chat:
-    // no empty area under it, the reply on screen
-    await expect.poll(() => blankBelowLastMessage(page), { timeout: 3000 }).toBeLessThan(40);
-    expect(await blankBelowLastMessage(page)).toBeGreaterThan(-40);
+    await scrollSettled(page);
+    const top = await page.evaluate(
+      () =>
+        document.querySelector('#messages > .message, #messages > .trigger-chip')!.getBoundingClientRect().top -
+        document.querySelector('#chat-header')!.getBoundingClientRect().bottom
+    );
+    expect(top).toBeGreaterThanOrEqual(0);
+    expect(top).toBeLessThan(60);
     await expect(page.locator('.message.assistant')).toBeInViewport();
   });
 
