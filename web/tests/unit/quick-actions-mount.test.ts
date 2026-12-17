@@ -65,6 +65,22 @@ describe('quick actions mount', () => {
     expect(getQuickActionsContext()?.actions.map((a) => a.id)).toEqual(['a', 'w']);
   });
 
+  it('an unchanged reload leaves the chips in place, so a tap under way is not lost', async () => {
+    const plan = { id: 'a', emoji: '📋', label: 'Plan', body: 'Plan.', fields: [] };
+    mountQuickActionsBar({
+      namespace: 'sports',
+      programId: 'pushups',
+      actions: [plan],
+      save: vi.fn(),
+      load: vi.fn(() => Promise.resolve([{ ...plan }])),
+    });
+    const chip = document.querySelector('.quick-action-chip');
+
+    await reloadQuickActions();
+
+    expect(document.querySelector('.quick-action-chip')).toBe(chip);
+  });
+
   it('the editor opens on the server copy, so an edit never resends a stale list', async () => {
     const plan = { id: 'a', emoji: '📋', label: 'Plan', body: 'Plan.', fields: [] };
     const week = { id: 'w', emoji: '📅', label: 'Plan week', body: 'Week.', fields: [] };

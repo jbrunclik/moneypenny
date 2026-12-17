@@ -290,10 +290,11 @@ export async function reloadQuickActions(): Promise<void> {
   if (!ctx?.load) return;
   try {
     const fresh = await ctx.load();
-    if (current && current.programId === ctx.programId) {
-      current.actions = fresh;
-      renderCurrent();
-    }
+    if (current?.programId !== ctx.programId) return;
+    // Runs as a reply ends: chips rebuilt between press and release lose the tap
+    if (JSON.stringify(fresh) === JSON.stringify(current.actions)) return;
+    current.actions = fresh;
+    renderCurrent();
   } catch (error) {
     log.warn('Quick actions reload failed', { error });
   }
