@@ -343,7 +343,8 @@ Everything above describes the old engine. Its replacement, `components/scroll-s
 - **READ marks the innermost block at the top of the readable area** and moves by as much as the block moved. While the user is scrolling only that shift is added. Marks are always in messages, never the older-page loader, which goes away.
 - **The room a sent message needs below it** is one CSS variable (`--turn-reserve`), not heights on messages.
 - **The rest of the app asks through `utils/scroll-owner.ts`**: `scrollOwner(list)` is null with the old engine. The old corrections return early when there is an owner. One tells it instead: folding the thinking details from their end moves the list by what the answer moved (`shiftBy`).
-- A scroll nobody announced (the scrollbar, the clock tapped, a screen reader) counts as the user's, unless the geometry changed since the last look: then the browser clamped the list.
+- A scroll nobody announced (the scrollbar, the clock tapped, a screen reader) counts as the user's, unless the browser did it: the list is where it was, or at the end of a size it no longer fits (until Dec 17 2026 any change of geometry counted as the browser's, so a scroll up in the frame a reply grew in was undone).
+- **The list is at rest only where it was last seen**: a busy page can deliver the scroll event after the rest timer, and settling then put the reader back where the scroll began (4 of 4 runs on Linux WebKit, Dec 17 2026). `rest()` takes an unreported move as the user's and waits again.
 
 **Tests**: `tests/unit/scroll-session/`, `tests/e2e/scroll-session.spec.ts`, and the whole E2E suite (`SCROLL_ENGINE=old` runs any spec on the old engine).
 
