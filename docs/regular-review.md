@@ -260,8 +260,7 @@ hold per-person numbers; the repo is public).
   `max_silence_ms` (from Nov 15 2026; streamed turns only): the longest stretch inside a
   model call with no chunk - it includes the model's thinking before its first thought
   summary, so judge outliers against `thinking`; silences far beyond the healthy turns'
-  p99 are stalls (the watchdog item in TODO.md). The Reply speed items in TODO.md are
-  judged against these.
+  p99 are stalls. The title and streaming-off items in TODO.md are judged against these.
 - Title calls (from Nov 15 2026; "Conversation title generated" journal lines): median
   and p90 `elapsed_ms` (a new chat's `done` waits for it; Flash-Lite took ~0.6 s) and
   the share with `ok` false.
