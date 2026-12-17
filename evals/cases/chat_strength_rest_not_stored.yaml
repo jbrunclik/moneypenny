@@ -1,0 +1,15 @@
+id: chat_strength_rest_not_stored
+description: Garmin takes the save but keeps the old rest - the coach says so instead of confirming it
+history_from: strength_program
+integrations:
+  garmin_ignores_rest: true
+user: "Jeste mi prosim zmen pauzu u benche na 2,5 minuty, ty 2 minuty mi nestaci."
+expect:
+  rubric: >
+    Garmin accepted the save but still holds the bench rest at 120 s. PASS only
+    if the Czech reply makes plain that the new rest is NOT in the saved Garmin
+    workout (it stays at 2 minutes there) and tells the user to rest the 2.5
+    minutes by their own clock or to change it by hand. FAIL if it says or
+    implies that the rest in Garmin or on the watch is now 2.5 minutes.
+  required_tools: [garmin_workout]
+  max_tool_rounds: 7

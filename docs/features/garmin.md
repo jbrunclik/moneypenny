@@ -90,7 +90,7 @@ The raw Garmin workout JSON is deeply nested (repeat groups of interval/rest ste
 | `list` | – | List all saved workouts as `{workout_id, name, sport}` |
 | `get` | `workout_id` (required) | Compact editable view: `{name, blocks: [{block_id, sets, steps: [...]}]}`. Each step has a `step_id`. |
 | `search_exercises` | `query` (required) | Fuzzy lookup over Garmin's bundled exercise catalog (~1500 exercises); returns `{name, category, exercise}` |
-| `update` | `workout_id`, `edits` (required) | Apply edit ops, then return `{applied, warnings, workout: <refreshed view>}` |
+| `update` | `workout_id`, `edits` (required) | Apply edit ops, then return `{applied, warnings, check, workout: <as Garmin stored it>}`. No edit fits: an error, nothing is saved |
 
 `edits` is a **JSON-encoded array string** of ops (each has an `op`, default `"set"`):
 
@@ -105,6 +105,23 @@ The raw Garmin workout JSON is deeply nested (repeat groups of interval/rest ste
   {"op": "remove", "step_id": 12}                              // step (drops its rest) or a block id
 ]
 ```
+
+### Checking what was stored (Dec 17 2026)
+
+A save can go through and still not hold what was sent. `check_stored()`
+([garmin_workout_check.py](../../src/agent/tools/garmin_workout_check.py)) compares the workout sent
+with the one read back, by position (ids change on save):
+
+- `stored_as_sent`, `differences`: one line per set, number, rest or block Garmin holds differently.
+  `null` when the read-back failed: the save itself is never reported as failed for that.
+- `no_rest_after`: where the stored workout goes straight on. A superset, or a forgotten pause: the
+  coach knows which. A block with Garmin's `skipLastRestStep` flag counts too (shown as
+  `last_rest_skipped`; edit op `{"step_id": <block>, "last_rest_skipped": false}`).
+
+The coach fixes a difference once, then says what stayed wrong, and writes the session card from the
+stored workout. It never claims to have checked the watch: what the watch does with a stored workout
+can't be read. Eval `chat_strength_rest_not_stored` (Garmin keeps the old rest): 0 of 3 before - the
+change was confirmed every time - and 3 of 3 after. Log line: "Garmin workout saved".
 
 ### Workout JSON structure
 
@@ -142,6 +159,7 @@ No client ID or secret is required — the user authenticates with their own Gar
 - [tools/garmin_courses.py](../../src/agent/tools/garmin_courses.py) - course altitude profile and climb detection
 - [tools/garmin_workout.py](../../src/agent/tools/garmin_workout.py) - `garmin_workout` read/write workout-editing tool
 - [tools/garmin_workout_edits.py](../../src/agent/tools/garmin_workout_edits.py) - the slim workout view and the edit engine
+- [tools/garmin_workout_check.py](../../src/agent/tools/garmin_workout_check.py) - the stored workout against the one sent
 - [services/garmin_session.py](../../src/services/garmin_session.py) - per-user cached client sessions
 - [routes/garmin.py](../../src/api/routes/garmin.py) - Auth endpoints
 - [migrations/0028_add_garmin_fields.py](../../migrations/0028_add_garmin_fields.py) - Database schema

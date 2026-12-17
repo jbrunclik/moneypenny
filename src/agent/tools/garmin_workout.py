@@ -33,6 +33,7 @@ from src.agent.tools.garmin import (
 )
 
 # Reuse the client/token plumbing that already backs the read-only tool.
+from src.agent.tools.garmin_workout_check import check_stored
 from src.agent.tools.garmin_workout_edits import (
     apply_edits,
     parse_edits,
@@ -50,7 +51,7 @@ _MAX_SEARCH_RESULTS = 15
 # The edit-ops manual: on the get result (which always precedes an update) and
 # on an invalid-edits error, not in the declaration re-sent on every model call
 EDIT_GUIDE = """edits = a JSON-encoded array string of ops, applied in order against the step_ids of THIS get (they change on every save - get again before the next update). Each op has an "op" (default "set"):
-- set numbers on a step: {"step_id": 12, "reps": 6, "weight_kg": 26}; rest: {"step_id": 13, "rest_s": 120}; sets: {"step_id": 10, "sets": 5} (a block_id)
+- set numbers on a step: {"step_id": 12, "reps": 6, "weight_kg": 26}; rest: {"step_id": 13, "rest_s": 120}; sets: {"step_id": 10, "sets": 5} (a block_id); a block with last_rest_skipped goes from its last set straight to the next block: {"step_id": 10, "last_rest_skipped": false} gives that rest back
 - {"op": "swap", "step_id": 12, "exercise": "Goblet Squat"} (may also set reps/weight_kg)
 - {"op": "remove", "step_id": 12} (an exercise also drops its rest; a block_id removes the whole block)
 - {"op": "add_exercise", "block_id": 10, "exercise": "Bulgarian Split Squat", "reps": 10, "weight_kg": 12, "rest_s": 75}
@@ -106,17 +107,36 @@ def _update_workout(garmin: Any, workout_id: str | None, edits: str | None) -> s
 
     raw = safe_api_call(garmin, "get_workout_by_id", workout_id)
     raw, applied, warnings = apply_edits(raw, parsed)
+    if not applied:
+        return tool_error(
+            "none of the edits fits this workout; nothing was saved",
+            warnings=warnings,
+            how_to_edit=EDIT_GUIDE,
+        )
+    sent = slim_workout(raw)
     safe_api_call(garmin, "update_workout", workout_id, raw)
-    # Re-fetch so the returned view is Garmin's persisted ground truth.
-    refreshed = safe_api_call(garmin, "get_workout_by_id", workout_id)
-    return json.dumps(
-        {
-            "action": "update",
-            "applied": applied,
-            "warnings": warnings,
-            "workout": slim_workout(refreshed),
-        }
+    result = {"action": "update", "applied": applied, "warnings": warnings}
+    return json.dumps(result | _read_back(garmin, workout_id, sent))
+
+
+def _read_back(garmin: Any, workout_id: str, sent: dict[str, Any]) -> dict[str, Any]:
+    """Garmin's stored workout and how it differs from the one sent."""
+    try:
+        stored = slim_workout(safe_api_call(garmin, "get_workout_by_id", workout_id))
+    except Exception:  # the save itself went through: never report it as failed
+        logger.warning("Garmin workout saved but not read back", exc_info=True)
+        note = "Saved, but Garmin did not return it: say it is saved and not checked."
+        return {"check": {"stored_as_sent": None, "note": note}}
+    check = check_stored(sent, stored)
+    logger.info(
+        "Garmin workout saved",
+        extra={
+            "stored_as_sent": check["stored_as_sent"],
+            "differences": len(check["differences"]),
+            "no_rest_after": len(check["no_rest_after"]),
+        },
     )
+    return {"check": check, "workout": stored}
 
 
 @tool
@@ -138,8 +158,9 @@ def garmin_workout(
       step keyed by step_id, plus how to write edits. ALWAYS get right before an
       update: step_ids are reassigned on every save.
     - search_exercises (query): valid Garmin exercise names for swap/add.
-    - update (workout_id, edits): apply edits; returns what was applied and the
-      refreshed workout. Weights are in kilograms.
+    - update (workout_id, edits): apply edits; returns what was applied, the workout
+      as Garmin stored it, and "check": what it stored differently and where there is
+      no rest. Weights are in kilograms.
 
     Args:
         action: "list", "get", "search_exercises", or "update".

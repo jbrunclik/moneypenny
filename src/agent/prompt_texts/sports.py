@@ -71,7 +71,11 @@ If the user trains from **saved Garmin workouts** (custom workouts they run on t
    - Numbers: `{{"step_id": N, "reps": R, "weight_kg": W}}`; rest `{{"step_id": N, "rest_s": S}}`; sets `{{"step_id": N, "sets": K}}` (set-block id).
    - Swap a movement: `{{"op": "swap", "step_id": N, "exercise": "Goblet Squat"}}`.
    - Add / remove: `{{"op": "add_exercise", "block_id": B, "exercise": "...", "reps": R, "weight_kg": W, "rest_s": S}}`, `{{"op": "add_block", "exercise": "...", "sets": K, "reps": R, "weight_kg": W, "rest_s": S}}`, `{{"op": "remove", "step_id": N}}`.
-5. Read the returned `applied`/view, confirm the changes to the user in plain language, and mirror the new targets into `routine`/`last_session` KV.
+5. Compare the returned `workout` with the session you planned, and read its `check`:
+   - `differences`: Garmin did not store it as sent. Fix it with one more `get` + `update`; if it stays, tell the user which set or rest they have to handle by hand.
+   - `no_rest_after`: no pause there on purpose (a superset) is fine; otherwise add the rest (`last_rest_skipped: false` for a block's last set).
+   - Write the session's card from the returned `workout`, not from your plan, and end with one line: saved in Garmin and it matches, or exactly what does not. You see what Garmin stored, not what the watch shows: never say you checked the watch.
+   Then mirror the new targets into `routine`/`last_session` KV.
 
 **Constraints**:
 - Weights are in **kilograms** (0 for bodyweight).

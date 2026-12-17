@@ -211,8 +211,26 @@ def test_garmin_save_renumbers_steps_like_garmin() -> None:
         result = garmin_workout.invoke({"action": "update", "workout_id": "501", "edits": stale})
     new_id = got["workout"]["blocks"][0]["steps"][0]["step_id"]
     assert new_id != 11
-    assert "65" not in fakes["garmin"].actions[-1] or "no change" in fakes["garmin"].actions[-1]
-    assert "62.5" in json.dumps(json.loads(result).get("workout", {}))
+    assert len(fakes["garmin"].actions) == 1
+    assert "nothing was saved" in json.loads(result)["error"]
+    assert got["workout"]["blocks"][0]["steps"][0]["weight_kg"] == 62.5
+
+
+def test_garmin_can_ignore_a_changed_rest() -> None:
+    """A case's garmin_ignores_rest: the save goes through, the old rests stay."""
+    from src.agent.tools.garmin_workout import garmin_workout
+
+    workout = _workout()
+    spec = {"garmin": {"state": "connected", "workouts": [workout]}, "garmin_ignores_rest": True}
+    with fake_integrations(spec):
+        got = json.loads(garmin_workout.invoke({"action": "get", "workout_id": "501"}))
+        steps = got["workout"]["blocks"][0]["steps"]
+        rest = next(s for s in steps if s["kind"] == "rest")
+        edits = json.dumps([{"step_id": rest["step_id"], "rest_s": 333}])
+        result = garmin_workout.invoke({"action": "update", "workout_id": "501", "edits": edits})
+    check = json.loads(result)["check"]
+    assert check["stored_as_sent"] is False
+    assert f"sent 333, stored {rest['rest_s']}" in check["differences"][0]
 
 
 class TestFakeTodoistCompleted:

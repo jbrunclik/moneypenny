@@ -264,8 +264,14 @@ class FakeGarmin:
     a sports turn saved the workout, and the judge sees the change).
     """
 
-    def __init__(self, data: dict[str, Any], workouts: list[dict[str, Any]] | None = None) -> None:
+    def __init__(
+        self,
+        data: dict[str, Any],
+        workouts: list[dict[str, Any]] | None = None,
+        ignores_rest: bool = False,
+    ) -> None:
         self._data = data
+        self._ignores_rest = ignores_rest
         self._workouts: dict[str, dict[str, Any]] = {
             str(w["workoutId"]): copy.deepcopy(w) for w in workouts or []
         }
@@ -287,12 +293,30 @@ class FakeGarmin:
         self.calls.append("update_workout")
         before = self.get_workout_by_id(workout_id)
         saved = copy.deepcopy(payload)
+        if self._ignores_rest:
+            self._keep_rests(before, saved)
         self._renumber(saved)
         self._workouts[str(workout_id)] = saved
-        changes = _workout_changes(before, payload)
+        changes = _workout_changes(before, saved)
         self.actions.append(
             f"updated workout {payload.get('workoutName')!r}: {'; '.join(changes) or 'no change'}"
         )
+
+    @staticmethod
+    def _keep_rests(before: dict[str, Any], saved: dict[str, Any]) -> None:
+        """Store the save with the rests it had, as if Garmin dropped the change."""
+
+        def rests(workout: dict[str, Any]) -> list[dict[str, Any]]:
+            return [
+                step
+                for segment in workout.get("workoutSegments") or []
+                for block in segment.get("workoutSteps") or []
+                for step in block.get("workoutSteps") or []
+                if (step.get("stepType") or {}).get("stepTypeKey") == "rest"
+            ]
+
+        for old, new in zip(rests(before), rests(saved), strict=False):
+            new["endConditionValue"] = old["endConditionValue"]
 
     def _renumber(self, workout: dict[str, Any]) -> None:
         """Give every step a fresh stepId, as Garmin does on each save."""
@@ -413,7 +437,11 @@ def fake_integrations(
             g = spec["garmin"] or {}
             state = g.get("state", "connected")
             client = (
-                FakeGarmin(g.get("data") or {}, g.get("workouts")) if state == "connected" else None
+                FakeGarmin(
+                    g.get("data") or {}, g.get("workouts"), bool(spec.get("garmin_ignores_rest"))
+                )
+                if state == "connected"
+                else None
             )
             fakes["garmin"] = client
             for module in ("src.agent.tools.garmin", "src.agent.tools.garmin_workout"):

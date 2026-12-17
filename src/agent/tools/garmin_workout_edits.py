@@ -53,13 +53,16 @@ def _slim_exec_step(step: dict[str, Any]) -> dict[str, Any]:
 
 def _slim_block(repeat: dict[str, Any]) -> dict[str, Any]:
     """Project a RepeatGroupDTO to a block: sets + its child steps."""
-    return {
+    block = {
         "block_id": repeat.get("stepId"),
         "sets": _to_int(repeat.get("numberOfIterations")),
         "steps": [
             _slim_exec_step(s) for s in (repeat.get("workoutSteps") or []) if isinstance(s, dict)
         ],
     }
+    if repeat.get("skipLastRestStep"):
+        block["last_rest_skipped"] = True
+    return block
 
 
 def slim_workout(raw: dict[str, Any]) -> dict[str, Any]:
@@ -251,6 +254,14 @@ def _edit_sets(step: dict[str, Any], value: Any, shape: _StepShape) -> _FieldEdi
     return {"field": "sets", "old": old, "new": int(value)}, None
 
 
+def _edit_last_rest(step: dict[str, Any], value: Any, shape: _StepShape) -> _FieldEdit:
+    if not shape.is_repeat:
+        return None, f"step {shape.sid}: 'last_rest_skipped' only applies to a set-block"
+    old = bool(step.get("skipLastRestStep"))
+    step["skipLastRestStep"] = bool(value)
+    return {"field": "last_rest_skipped", "old": old, "new": bool(value)}, None
+
+
 def _edit_reps(step: dict[str, Any], value: Any, shape: _StepShape) -> _FieldEdit:
     if shape.is_repeat or shape.end_key != "reps":
         return None, f"step {shape.sid}: reps not editable (end_condition={shape.end_key or 'n/a'})"
@@ -281,6 +292,7 @@ def _edit_rest(step: dict[str, Any], value: Any, shape: _StepShape) -> _FieldEdi
 _FIELD_EDITORS = (
     ("exercise", _edit_exercise),
     ("sets", _edit_sets),
+    ("last_rest_skipped", _edit_last_rest),
     ("reps", _edit_reps),
     ("weight_kg", _edit_weight),
     ("rest_s", _edit_rest),

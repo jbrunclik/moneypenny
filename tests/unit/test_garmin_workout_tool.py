@@ -12,6 +12,7 @@ import json
 from unittest.mock import MagicMock, patch
 
 from src.agent.tools.garmin_workout import garmin_workout
+from src.agent.tools.garmin_workout_check import check_stored
 from src.agent.tools.garmin_workout_edits import apply_edits, slim_workout
 
 
@@ -107,6 +108,29 @@ class TestSlimWorkout:
         assert carry["end_condition"] == "lap.button"
         assert carry["reps"] is None  # device-driven, not a rep count
         assert carry["weight_kg"] == 24.0
+
+
+class TestCheckStored:
+    def test_a_skipped_last_rest_is_shown(self):
+        raw = _fixture()
+        for block in raw["workoutSegments"][0]["workoutSteps"]:
+            block["skipLastRestStep"] = True
+        slim = slim_workout(raw)
+        assert slim["blocks"][0]["last_rest_skipped"] is True
+        # The last block ends the workout: nothing to rest for
+        assert check_stored(slim, slim)["no_rest_after"] == ["block 1, the last set"]
+
+    def test_bodyweight_zero_and_none_are_the_same(self):
+        sent, stored = _fixture(), _fixture()
+        sent["workoutSegments"][0]["workoutSteps"][0]["workoutSteps"][0]["weightValue"] = 0.0
+        assert check_stored(slim_workout(sent), slim_workout(stored))["stored_as_sent"] is True
+
+    def test_a_lost_block_is_named(self):
+        sent, stored = _fixture(), _fixture()
+        stored["workoutSegments"][0]["workoutSteps"].pop()
+        assert check_stored(slim_workout(sent), slim_workout(stored))["differences"] == [
+            "block 2 (FARMERS_CARRY) is missing"
+        ]
 
 
 class TestApplyEdits:
@@ -478,6 +502,70 @@ class TestToolDispatch:
         ]
         # Persisted store reflects the change, and the returned view echoes it.
         assert result["workout"]["blocks"][0]["steps"][2]["weight_kg"] == 26.0
+
+    def _update(self, side_effect, edits):
+        with (
+            patch("src.agent.tools.garmin_workout.get_garmin_client", return_value=MagicMock()),
+            patch("src.agent.tools.garmin_workout.safe_api_call", side_effect=side_effect),
+        ):
+            return json.loads(
+                garmin_workout.invoke(
+                    {"action": "update", "workout_id": "1647614440", "edits": json.dumps(edits)}
+                )
+            )
+
+    def test_update_says_the_stored_workout_matches(self):
+        side_effect, _ = _mock_client_calls(_fixture())
+        result = self._update(side_effect, [{"step_id": 103, "weight_kg": 26}])
+        assert result["check"] == {"stored_as_sent": True, "differences": [], "no_rest_after": []}
+
+    def test_update_names_what_garmin_stored_differently(self):
+        side_effect, store = _mock_client_calls(_fixture())
+
+        def lossy(garmin, method_name, *args, **kwargs):
+            result = side_effect(garmin, method_name, *args, **kwargs)
+            if method_name == "update_workout":
+                block = store["raw"]["workoutSegments"][0]["workoutSteps"][0]
+                block["workoutSteps"][2]["weightValue"] = 24.0
+                block["workoutSteps"].pop()  # the rest after the deadlift
+            return result
+
+        result = self._update(lossy, [{"step_id": 103, "weight_kg": 26}])
+        assert result["check"] == {
+            "stored_as_sent": False,
+            "differences": [
+                "block 1, KETTLEBELL_DEADLIFT: weight_kg sent 26.0, stored 24.0",
+                "block 1: rest 90 s is missing",
+            ],
+            "no_rest_after": ["block 1, KETTLEBELL_DEADLIFT"],
+        }
+
+    def test_a_saved_workout_that_cannot_be_read_back_is_not_a_failed_save(self):
+        side_effect, _ = _mock_client_calls(_fixture())
+        reads = []
+
+        def flaky(garmin, method_name, *args, **kwargs):
+            if method_name == "get_workout_by_id":
+                reads.append(1)
+                if len(reads) > 1:
+                    raise Exception("timeout")
+            return side_effect(garmin, method_name, *args, **kwargs)
+
+        result = self._update(flaky, [{"step_id": 103, "weight_kg": 26}])
+        assert "error" not in result
+        assert result["applied"]
+        assert result["check"]["stored_as_sent"] is None
+
+    def test_nothing_is_saved_when_no_edit_fits(self):
+        side_effect, _ = _mock_client_calls(_fixture())
+
+        def no_write(garmin, method_name, *args, **kwargs):
+            assert method_name != "update_workout"
+            return side_effect(garmin, method_name, *args, **kwargs)
+
+        result = self._update(no_write, [{"step_id": 999, "reps": 5}])
+        assert result["error"]
+        assert result["warnings"]
 
     def test_update_accepts_json_string_edits(self):
         side_effect, _ = _mock_client_calls(_fixture())
