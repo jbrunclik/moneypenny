@@ -384,6 +384,9 @@
 /* Same breakpoint as the drawer in layout.css and SIDEBAR_DRAWER_BELOW_PX */
 @media (min-width: 960px) {
     :root {
+        /* Wider on large screens: long titles truncate less (Astra, Dec 18
+           2026). The drawer below this breakpoint stays 280px (gestures.ts) */
+        --sidebar-width: clamp(280px, 24vw, 336px);
         --page-left: calc(var(--sidebar-width) + var(--header-inset));
     }
 }

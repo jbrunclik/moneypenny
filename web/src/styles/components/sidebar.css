@@ -376,6 +376,47 @@
     margin-top: 1px;
 }
 
+/* Desktop: the same 50px per chat, spent differently (Astra, Dec 18 2026 -
+   "too compressed"). A medium title over a smaller preview gives two reading
+   layers instead of two near-equal lines; the time sits on the title's line
+   instead of between them; rows get 4px apart and group labels an even 8px.
+   Phones keep the rules above. */
+@media (min-width: 769px) and (pointer: fine) {
+    .conversation-item-wrapper {
+        margin-bottom: var(--space-1);
+    }
+
+    .conversation-group-label,
+    .conversation-group-label:first-child {
+        padding: var(--space-2) var(--space-3);
+    }
+
+    .conversation-item {
+        min-height: 46px;
+    }
+
+    .conversation-title {
+        font-weight: 500;
+        line-height: 20px;
+    }
+
+    .conversation-preview {
+        font-size: var(--font-size-xs);
+        line-height: 16px;
+        margin-top: var(--space-0-5);
+    }
+
+    .conversation-item:has(.conversation-preview) :is(.conversation-time, .conversation-jobs) {
+        align-self: flex-start;
+        line-height: 20px;
+    }
+
+    .conversation-item:has(.conversation-preview) .unread-badge {
+        align-self: flex-start;
+        margin-top: 1px; /* centred on the 20px title line */
+    }
+}
+
 /* ----------------------------------------
    Conversation Actions (Desktop)
    ---------------------------------------- */
