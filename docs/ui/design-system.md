@@ -16,7 +16,7 @@ web/src/styles/
     ├── chat-header.css    buttons.css    messages.css   sidebar.css
     ├── input.css          thinking.css   planner.css    disclosure.css
     ├── lightbox.css  info-popup.css  details.css  money.css
-    ├── compaction-popup.css  toasts.css  modal.css  version-banner.css  settings.css
+    ├── compaction-popup.css  toasts.css  modal.css  settings.css
     ├── login.css  action-sheet.css  mobile-sheets.css   # one per overlay (was popups.css)
     ├── agents.css         knowledge.css  programs.css   page.css   form.css
     ├── quick-actions.css  quiz.css       pdf-viewer.css   grounding.css  research.css

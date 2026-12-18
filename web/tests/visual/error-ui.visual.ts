@@ -6,24 +6,10 @@ import type { Page } from '@playwright/test';
 import { appReady, pageSettled } from '../e2e/waits';
 import { rowAction } from '../e2e/row-menu';
 
-/**
- * Helper to dismiss any overlays that might interfere with tests
- */
-async function dismissOverlays(page: Page): Promise<void> {
-  // Hide version banner via JavaScript (clicking can fail if outside viewport)
-  await page.evaluate(() => {
-    const banner = document.querySelector('.version-banner');
-    if (banner) {
-      (banner as HTMLElement).style.display = 'none';
-    }
-  });
-}
-
 test.describe('Visual: Toast Notifications', () => {
   test('success toast', async ({ page }) => {
     await page.goto('/');
     await appReady(page);
-    await dismissOverlays(page);
 
     // Inject a success toast directly (clipboard may not work in headless browser)
     await page.evaluate(() => {
@@ -50,7 +36,6 @@ test.describe('Visual: Toast Notifications', () => {
   test('error toast', async ({ page }) => {
     await page.goto('/');
     await appReady(page);
-    await dismissOverlays(page);
 
     // Inject the error toast directly
     await page.evaluate(() => {
@@ -78,7 +63,6 @@ test.describe('Visual: Toast Notifications', () => {
   test('warning toast', async ({ page }) => {
     await page.goto('/');
     await appReady(page);
-    await dismissOverlays(page);
 
     // Inject a warning toast directly
     await page.evaluate(() => {
@@ -105,7 +89,6 @@ test.describe('Visual: Toast Notifications', () => {
   test('info toast', async ({ page }) => {
     await page.goto('/');
     await appReady(page);
-    await dismissOverlays(page);
 
     // Inject an info toast directly
     await page.evaluate(() => {
@@ -132,7 +115,6 @@ test.describe('Visual: Toast Notifications', () => {
   test('multiple toasts stacked', async ({ page }) => {
     await page.goto('/');
     await appReady(page);
-    await dismissOverlays(page);
 
     // Inject multiple toasts
     await page.evaluate(() => {
@@ -171,7 +153,6 @@ test.describe('Visual: Modal Dialogs', () => {
   test('alert modal', async ({ page }) => {
     await page.goto('/');
     await appReady(page);
-    await dismissOverlays(page);
 
     // Inject an alert modal directly
     await page.evaluate(() => {
@@ -207,7 +188,6 @@ test.describe('Visual: Modal Dialogs', () => {
   test('confirm modal', async ({ page }) => {
     await page.goto('/');
     await appReady(page);
-    await dismissOverlays(page);
 
     // Inject a confirm modal directly
     await page.evaluate(() => {
@@ -240,7 +220,6 @@ test.describe('Visual: Modal Dialogs', () => {
   test('danger confirm modal', async ({ page }) => {
     await page.goto('/');
     await appReady(page);
-    await dismissOverlays(page);
 
     // Inject a danger confirm modal directly
     await page.evaluate(() => {
@@ -273,7 +252,6 @@ test.describe('Visual: Modal Dialogs', () => {
   test('prompt modal', async ({ page }) => {
     await page.goto('/');
     await appReady(page);
-    await dismissOverlays(page);
 
     // Inject a prompt modal directly
     await page.evaluate(() => {
@@ -307,7 +285,6 @@ test.describe('Visual: Modal Dialogs', () => {
   test('delete confirmation modal', async ({ page }) => {
     await page.goto('/');
     await appReady(page);
-    await dismissOverlays(page);
 
     // Create a conversation with a message
     await page.click('#new-chat-btn');
@@ -338,7 +315,6 @@ test.describe('Visual: Modal Dialogs', () => {
   test('modal with page overlay', async ({ page }) => {
     await page.goto('/');
     await appReady(page);
-    await dismissOverlays(page);
 
     // Create a conversation with a message
     await page.click('#new-chat-btn');
@@ -372,7 +348,6 @@ test.describe('Visual: Mobile Modal Dialogs', () => {
   test('mobile alert modal', async ({ page }) => {
     await page.goto('/');
     await appReady(page);
-    await dismissOverlays(page);
 
     // Inject an alert modal directly
     await page.evaluate(() => {
@@ -404,7 +379,6 @@ test.describe('Visual: Mobile Modal Dialogs', () => {
   test('mobile danger confirm modal', async ({ page }) => {
     await page.goto('/');
     await appReady(page);
-    await dismissOverlays(page);
 
     // Inject a danger confirm modal directly
     await page.evaluate(() => {
@@ -437,7 +411,6 @@ test.describe('Visual: Mobile Modal Dialogs', () => {
   test('mobile prompt modal', async ({ page }) => {
     await page.goto('/');
     await appReady(page);
-    await dismissOverlays(page);
 
     // Inject a prompt modal directly
     await page.evaluate(() => {
@@ -471,7 +444,6 @@ test.describe('Visual: Mobile Modal Dialogs', () => {
   test('mobile toast notifications', async ({ page }) => {
     await page.goto('/');
     await appReady(page);
-    await dismissOverlays(page);
 
     // Inject multiple toasts
     await page.evaluate(() => {
@@ -497,74 +469,28 @@ test.describe('Visual: Mobile Modal Dialogs', () => {
   });
 });
 
-test.describe('Visual: Version Banner', () => {
-  test('version banner', async ({ page }) => {
-    await page.goto('/');
-    await appReady(page);
+/** The update notice: the version endpoint reports a newer build than the
+ *  page's, and the app pins its toast above the composer */
+async function showUpdateNotice(page: Page): Promise<void> {
+  await page.route('**/api/version', (route) => route.fulfill({ json: { version: 'next-build' } }));
+  await page.goto('/');
+  await appReady(page);
+  await expect(page.locator('.toast-pinned')).toBeVisible();
+  await pageSettled(page);
+}
 
-    // Inject version banner directly (visible state)
-    await page.evaluate(() => {
-      const banner = document.createElement('div');
-      banner.className = 'version-banner visible';
-      banner.innerHTML = `
-        <span class="version-banner-message">
-          A new version is available
-        </span>
-        <div class="version-banner-actions">
-          <button class="version-banner-reload">
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
-            Reload
-          </button>
-          <button class="version-banner-dismiss">
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-            Dismiss
-          </button>
-        </div>
-      `;
-      const existing = document.querySelector('.version-banner');
-      if (existing) existing.remove();
-      document.body.appendChild(banner);
-    });
-
-    await pageSettled(page);
-
-    await expect(page.locator('.version-banner')).toHaveScreenshot('version-banner.png');
+test.describe('Visual: Update notice', () => {
+  test('update notice', async ({ page }) => {
+    await showUpdateNotice(page);
+    await expect(page).toHaveScreenshot('update-notice.png');
   });
-});
 
-test.describe('Visual: Mobile Version Banner', () => {
-  test.use({ viewport: { width: 375, height: 812 } }); // iPhone X
+  test.describe('phone', () => {
+    test.use({ viewport: { width: 375, height: 812 } }); // iPhone X
 
-  test('mobile version banner', async ({ page }) => {
-    await page.goto('/');
-    await appReady(page);
-
-    // Inject version banner directly (visible state)
-    await page.evaluate(() => {
-      const banner = document.createElement('div');
-      banner.className = 'version-banner visible';
-      banner.innerHTML = `
-        <span class="version-banner-message">
-          A new version is available
-        </span>
-        <div class="version-banner-actions">
-          <button class="version-banner-reload">
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
-            Reload
-          </button>
-          <button class="version-banner-dismiss">
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-            Dismiss
-          </button>
-        </div>
-      `;
-      const existing = document.querySelector('.version-banner');
-      if (existing) existing.remove();
-      document.body.appendChild(banner);
+    test('mobile update notice', async ({ page }) => {
+      await showUpdateNotice(page);
+      await expect(page).toHaveScreenshot('mobile-update-notice.png');
     });
-
-    await pageSettled(page);
-
-    await expect(page).toHaveScreenshot('mobile-version-banner.png');
   });
 });

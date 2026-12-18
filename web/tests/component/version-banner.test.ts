@@ -1,13 +1,15 @@
 /**
- * Version banner: the running version comes from the page (#app's
+ * Version update notice: the running version comes from the page (#app's
  * data-version); the app polls /api/version right away and then on an
  * interval, and shows "A new version is available" when the server reports
- * a different one. Dismissing hides it for that version only - the same
+ * a different one - as a toast that stays until it is acted on, pinned
+ * nearest the composer (Astra, Dec 18 2026: the old full-width strip covered
+ * the header and sidebar). Dismissing hides it for that version only - the same
  * version stays quiet on later polls, a newer one shows again. Polling
  * pauses while the tab is hidden and checks at once on return when the
  * last check is older than the interval. A failed check is silent.
  *
- * The module keeps its banner and timers in module state, so every test
+ * The module keeps its toast and timers in module state, so every test
  * loads a fresh copy (vi.resetModules) and removes the document listeners
  * the previous copy added.
  */
@@ -26,13 +28,15 @@ let docListenerSpy: ReturnType<typeof vi.spyOn>;
 async function boot(pageVersion: string | null): Promise<void> {
   document.body.innerHTML = pageVersion === null ? '<div id="app"></div>' : `<div id="app" data-version="${pageVersion}"></div>`;
   ({ useStore } = await import('@/state/store'));
+  const { initToast } = await import('@/components/Toast');
+  initToast();
   const { initVersionBanner } = await import('@/components/VersionBanner');
   initVersionBanner();
   await vi.advanceTimersByTimeAsync(0);
 }
 
-const banner = (): HTMLElement => document.querySelector('.version-banner') as HTMLElement;
-const bannerVisible = (): boolean => banner().classList.contains('visible');
+const notice = (): HTMLElement | null => document.querySelector('.toast-pinned');
+const bannerVisible = (): boolean => notice() !== null && !notice()!.classList.contains('toast-exit');
 
 async function poll(): Promise<void> {
   await vi.advanceTimersByTimeAsync(VERSION_CHECK_INTERVAL_MS);
@@ -69,7 +73,6 @@ describe('VersionBanner', () => {
     expect(useStore.getState().appVersion).toBe('1.0');
     expect(api.get).toHaveBeenCalledTimes(1);
     expect(bannerVisible()).toBe(false);
-    expect(document.body.firstElementChild).toBe(banner());
   });
 
   it('adopts the server version when the page carried none, without a banner', async () => {
@@ -84,7 +87,33 @@ describe('VersionBanner', () => {
     await boot('1.0');
     expect(bannerVisible()).toBe(true);
     expect(useStore.getState().newVersionAvailable).toBe(true);
-    expect(banner().textContent).toContain('A new version is available');
+    expect(notice()!.textContent).toContain('New version available');
+    // A status, not an alert: it must not interrupt
+    expect(notice()!.getAttribute('role')).toBe('status');
+    expect(notice()!.querySelector('.toast-dismiss')!.getAttribute('aria-label')).toBe('Dismiss update');
+  });
+
+  it('stays until acted on, nearest the composer, outside the toast cap', async () => {
+    api.get.mockResolvedValue({ version: '1.1' });
+    await boot('1.0');
+    const { toast } = await import('@/components/Toast');
+    for (const n of [1, 2, 3, 4]) toast.info(`Note ${n}`);
+    await vi.advanceTimersByTimeAsync(0);
+
+    const container = document.querySelector('.toast-container')!;
+    expect(container.lastElementChild).toBe(notice());
+    expect(container.textContent).toContain('+1 more notification');
+
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(bannerVisible()).toBe(true);
+  });
+
+  it('shows once however often the server is polled', async () => {
+    api.get.mockResolvedValue({ version: '1.1' });
+    await boot('1.0');
+    await poll();
+    await poll();
+    expect(document.querySelectorAll('.toast-pinned')).toHaveLength(1);
   });
 
   it('notices a deploy on a later poll', async () => {
@@ -100,7 +129,8 @@ describe('VersionBanner', () => {
   it('stays dismissed for the dismissed version, and shows again for a newer one', async () => {
     api.get.mockResolvedValue({ version: '1.1' });
     await boot('1.0');
-    (banner().querySelector('.version-banner-dismiss') as HTMLElement).click();
+    (notice()!.querySelector('.toast-dismiss') as HTMLElement).click();
+    await vi.advanceTimersByTimeAsync(300); // its exit animation
     expect(bannerVisible()).toBe(false);
     expect(useStore.getState().versionBannerDismissed).toBe(true);
     expect(localStorage.getItem(STORAGE_KEY_VERSION_DISMISSED)).toBe('1.1');

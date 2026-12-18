@@ -10,10 +10,6 @@ import { appReady, pageSettled } from '../e2e/waits';
 
 const PHONE = { width: 375, height: 812 };
 
-async function dismissOverlays(page: Page): Promise<void> {
-  await page.evaluate(() => document.querySelector('.version-banner')?.remove());
-}
-
 async function answer(page: Page, url: string, json: unknown): Promise<void> {
   await page.route(url, (route) => (route.request().method() === 'GET' ? route.fulfill({ json }) : route.continue()));
 }
@@ -30,7 +26,6 @@ async function panel(page: Page, id: string): Promise<Locator> {
 async function openUserMenu(page: Page): Promise<void> {
   await page.goto('/');
   await appReady(page);
-  await dismissOverlays(page);
   const menu = page.locator('#menu-btn');
   if (await menu.isVisible()) await menu.click();
   await page.click('#user-menu-btn');
@@ -84,7 +79,6 @@ async function openReply(page: Page, images: string[]): Promise<void> {
   });
   await page.goto(`/#/conversations/${id}`);
   await appReady(page);
-  await dismissOverlays(page);
   await expect(page.locator('.message.assistant')).toBeVisible();
 }
 
@@ -163,7 +157,6 @@ test.describe('Visual: Lightbox', () => {
   test('lightbox with image', async ({ page }) => {
     await page.goto('/');
     await appReady(page);
-    await dismissOverlays(page);
 
     // Inject a visible lightbox with a test image
     await page.evaluate(() => {
@@ -199,7 +192,6 @@ test.describe('Visual: Lightbox', () => {
   test('lightbox loading state', async ({ page }) => {
     await page.goto('/');
     await appReady(page);
-    await dismissOverlays(page);
 
     // Show lightbox in loading state
     await page.evaluate(() => {
@@ -301,7 +293,6 @@ test.describe('Visual: Mobile dialogs', () => {
   test('mobile lightbox with image', async ({ page }) => {
     await page.goto('/');
     await appReady(page);
-    await dismissOverlays(page);
 
     // Inject a visible lightbox with a test image
     await page.evaluate(() => {
@@ -358,7 +349,6 @@ test.describe('Visual: Conversation Facts', () => {
     const body = (await response.json()) as { conversation_ids: string[] };
     await page.goto(`/#/conversations/${body.conversation_ids[0]}`);
     await appReady(page);
-    await dismissOverlays(page);
   }
 
   test('facts chip in the desktop header', async ({ page }) => {

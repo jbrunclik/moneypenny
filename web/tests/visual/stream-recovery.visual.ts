@@ -24,10 +24,6 @@ const WARNING_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24
  */
 async function setupStreamingMessage(page: Page): Promise<void> {
   // Dismiss version banner
-  await page.evaluate(() => {
-    const banner = document.querySelector('.version-banner');
-    if (banner) (banner as HTMLElement).style.display = 'none';
-  });
 
   // Add a streaming message
   await page.evaluate(() => {
@@ -57,10 +53,6 @@ async function setupStreamingMessage(page: Page): Promise<void> {
  * Set up an incomplete message (recovery failed)
  */
 async function setupIncompleteMessage(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const banner = document.querySelector('.version-banner');
-    if (banner) (banner as HTMLElement).style.display = 'none';
-  });
 
   await page.evaluate(() => {
     const messagesContainer = document.getElementById('messages');

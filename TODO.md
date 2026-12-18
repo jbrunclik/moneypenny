@@ -99,6 +99,7 @@ In this order, unless a date above comes first.
   - **Planner forecast on its own line on phones**: about 24px per day; keep day, date and forecast in one wrapping row with the action in its own column.
   - **Phone drawer focus**: focus stays behind the open drawer; make the page inert and move focus into the drawer below 960px.
   - **Jump to latest covers text** in the phone reading column; consider placing it in the composer toolbar.
+  - **Screens the first pass missed** (reviewed the same evening): the message-cost sheet's header shifts during the flow, its close icon sits below the title's centre, its phone controls fall short of 44px, thread text ghosts through the floating header there, and the phone PDF viewer has no visible zoom control. The reply's more menu, editing a sent message and text selection are still unreviewed (their capture scripts broke in the redesign).
 - [ ] **Copied checklists show a bullet and a box** (Dec 17 2026, pasted into Notes on an iPhone; the rest of Copy text came through right) - drop the list marker where an item starts with a checkbox (`web/src/artifact/readable.ts`).
 - [ ] **White strip beside an artifact in dark Safari on a Mac** (Dec 17 2026) - only with scrollbars always shown (a mouse): WebKit paints the frame's scrollbar room white.
 - [ ] **iPhone session** (last `device_check_runs` on builds from Oct 26 - Nov 10 2026, all passing) - on the current build, home-screen app; then after each iOS-facing change:

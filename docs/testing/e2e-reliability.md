@@ -152,7 +152,7 @@ by guessing):
   event from a cleared input), and CI retries retain traces including
   console. Pull the trace from the failed run's artifacts BEFORE
   theorizing - the earlier "stray version banner" lead was a red herring
-  (see the version-banner note under E2E Stability Pitfalls).
+  (the banner was always in the DOM, hidden; it is a toast since Dec 18 2026).
 
 - **Per-test context creation ran yoyo** - `Database()` on a template copy
   re-read and hashed every migration file: 6ms locally, 5-6.5s on a CI
@@ -396,10 +396,6 @@ by guessing):
   ~1/600 tests. Workers are therefore PINNED to 4 in
   `playwright.config.ts` - don't raise without 5x consecutive clean
   full-suite runs at the higher value.
-- **Version banner in accessibility snapshots**: `.version-banner` is
-  always in the DOM (hidden via transform), so it appears in every
-  Playwright error-context snapshot - it is NOT evidence the banner was
-  shown.
 
 ## Key Files
 

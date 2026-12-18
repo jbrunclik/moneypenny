@@ -102,6 +102,10 @@ export function showToast(options: {
   message: string;
   action?: { label: string; onClick: () => void };
   duration?: number;
+  pinned?: boolean;
+  icon?: IconHtml;
+  onDismiss?: () => void;
+  dismissLabel?: string;
 }): string {
   const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
   const duration = options.duration ?? defaultDuration(options.type, options.action !== undefined);
@@ -115,6 +119,10 @@ export function showToast(options: {
     message: options.message,
     ...(options.action && { action: options.action }),
     duration,
+    ...(options.pinned && { pinned: true }),
+    ...(options.icon && { icon: options.icon }),
+    ...(options.onDismiss && { onDismiss: options.onDismiss }),
+    ...(options.dismissLabel && { dismissLabel: options.dismissLabel }),
   });
 
   // Auto-dismiss after duration (if not persistent)
@@ -173,6 +181,7 @@ function handleToastClick(e: MouseEvent): void {
     const toastEl = dismissBtn.closest('[data-toast-id]');
     const id = toastEl?.getAttribute('data-toast-id');
     if (id) {
+      useStore.getState().notifications.find((n) => n.id === id)?.onDismiss?.();
       dismissToast(id);
     }
     return;
@@ -205,8 +214,12 @@ function handleToastClick(e: MouseEvent): void {
 function renderToasts(notifications: Notification[]): void {
   if (!toastContainer) return;
 
-  const visible = notifications.slice(-MAX_VISIBLE_TOASTS);
-  const hiddenCount = notifications.length - visible.length;
+  // A pinned toast (the update notice) sits nearest the composer and
+  // never counts against the cap
+  const pinned = notifications.filter((n) => n.pinned);
+  const ordinary = notifications.filter((n) => !n.pinned);
+  const visible = ordinary.slice(-MAX_VISIBLE_TOASTS);
+  const hiddenCount = ordinary.length - visible.length;
   const overflow =
     hiddenCount > 0 &&
     createElement('div', { class: 'toast toast-overflow' }, [
@@ -214,11 +227,12 @@ function renderToasts(notifications: Notification[]): void {
     ]);
 
   // Build the visible toasts
-  const toasts = visible.map((n) => {
-    const dismiss = createElement('button', { class: 'toast-dismiss', 'aria-label': 'Dismiss' });
+  const toasts = [...visible, ...pinned].map((n) => {
+    const dismiss = createElement('button', { class: 'toast-dismiss', 'aria-label': n.dismissLabel ?? 'Dismiss' });
     setIcon(dismiss, CLOSE_ICON);
-    return createElement('div', { class: `toast toast-${n.type}`, 'data-toast-id': n.id, role: 'alert' }, [
-      createIconElement('toast-icon', TYPE_ICONS[n.type] || INFO_ICON),
+    const attrs = { class: `toast toast-${n.type}${n.pinned ? ' toast-pinned' : ''}`, 'data-toast-id': n.id };
+    return createElement('div', { ...attrs, role: n.pinned ? 'status' : 'alert' }, [
+      createIconElement('toast-icon', n.icon ?? TYPE_ICONS[n.type] ?? INFO_ICON),
       createElement('span', { class: 'toast-message' }, [n.message]),
       n.action && createElement('button', { class: 'toast-action' }, [n.action.label]),
       dismiss,

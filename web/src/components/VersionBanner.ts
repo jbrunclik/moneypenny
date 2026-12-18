@@ -1,8 +1,10 @@
 /**
- * Version Update Banner Component
+ * Version update notice
  *
- * Shows a banner when a new version of the app is available,
- * prompting users to reload the page.
+ * When a new version of the app is available, a toast that stays until it
+ * is acted on - pinned nearest the composer - offers Reload. It was a
+ * full-width strip across the top until Dec 18 2026, which covered the
+ * floating header and sidebar (Astra design QA).
  *
  * The initial version is injected into the HTML template by Flask
  * (data-version attribute on #app), avoiding an initial API call.
@@ -11,8 +13,8 @@
 
 import { version } from '../api/app';
 import { useStore } from '../state/store';
-import { createElement } from '../utils/dom';
-import { CLOSE_ICON, REFRESH_ICON, setIcon, type IconHtml } from '../utils/icons';
+import { REFRESH_ICON } from '../utils/icons';
+import { showToast } from './Toast';
 import { createLogger } from '../utils/logger';
 import { STORAGE_KEY_VERSION_DISMISSED, VERSION_CHECK_INTERVAL_MS } from '../config';
 
@@ -22,8 +24,8 @@ const log = createLogger('version');
 const VERSION_CHECK_INTERVAL = VERSION_CHECK_INTERVAL_MS;
 const DISMISSED_VERSION_KEY = STORAGE_KEY_VERSION_DISMISSED;
 
-// Module state
-let bannerElement: HTMLDivElement | null = null;
+// UI-local (F2): the notice's toast while it shows
+let noticeId: string | null = null;
 // UI-local (F2): the update check's timer and throttle
 let checkInterval: number | null = null;
 let lastCheckTime = 0;
@@ -45,60 +47,18 @@ export function initVersionBanner(): void {
     }
   }
 
-  createBannerElement();
   startVersionChecking();
   setupVisibilityListener();
 }
 
-/**
- * Create the banner DOM element
- */
-function createBannerElement(): void {
-  bannerElement = document.createElement('div');
-  bannerElement.className = 'version-banner';
-  const button = (className: string, icon: IconHtml, label: string): HTMLButtonElement => {
-    const btn = createElement('button', { class: className });
-    setIcon(btn, icon);
-    btn.append(` ${label}`);
-    return btn;
-  };
-  bannerElement.append(
-    createElement('span', { class: 'version-banner-message' }, ['A new version is available']),
-    createElement('div', { class: 'version-banner-actions' }, [
-      button('version-banner-reload', REFRESH_ICON, 'Reload'),
-      button('version-banner-dismiss', CLOSE_ICON, 'Dismiss'),
-    ])
-  );
-
-  // Event listeners using delegation
-  bannerElement.addEventListener('click', handleBannerClick);
-
-  // Insert at start of body
-  document.body.insertBefore(bannerElement, document.body.firstChild);
-}
-
-/**
- * Handle clicks on banner buttons
- */
-function handleBannerClick(e: Event): void {
-  const target = e.target as HTMLElement;
-
-  if (target.closest('.version-banner-reload')) {
-    window.location.reload();
-  } else if (target.closest('.version-banner-dismiss')) {
-    hideVersionBanner();
-    useStore.getState().dismissVersionBanner();
-
-    // Store the dismissed version so we don't show again for this version
-    const store = useStore.getState();
-    if (store.appVersion) {
-      // Store the NEW version that was dismissed (not the old one)
-      const serverVersion = localStorage.getItem(DISMISSED_VERSION_KEY + '-pending');
-      if (serverVersion) {
-        localStorage.setItem(DISMISSED_VERSION_KEY, serverVersion);
-        localStorage.removeItem(DISMISSED_VERSION_KEY + '-pending');
-      }
-    }
+/** × on the notice: quiet for this version (a newer one shows again) */
+function dismissNotice(): void {
+  noticeId = null;
+  useStore.getState().dismissVersionBanner();
+  const serverVersion = localStorage.getItem(DISMISSED_VERSION_KEY + '-pending');
+  if (serverVersion) {
+    localStorage.setItem(DISMISSED_VERSION_KEY, serverVersion);
+    localStorage.removeItem(DISMISSED_VERSION_KEY + '-pending');
   }
 }
 
@@ -174,22 +134,19 @@ async function checkForNewVersion(): Promise<void> {
   }
 }
 
-/**
- * Show the version banner with animation
- */
+/** Show the notice, once however often the server is polled. */
 function showVersionBanner(): void {
-  if (bannerElement) {
-    bannerElement.classList.add('visible');
-  }
-}
-
-/**
- * Hide the version banner
- */
-function hideVersionBanner(): void {
-  if (bannerElement) {
-    bannerElement.classList.remove('visible');
-  }
+  if (noticeId) return;
+  noticeId = showToast({
+    type: 'info',
+    message: 'New version available',
+    icon: REFRESH_ICON,
+    action: { label: 'Reload', onClick: () => window.location.reload() },
+    duration: 0,
+    pinned: true,
+    dismissLabel: 'Dismiss update',
+    onDismiss: dismissNotice,
+  });
 }
 
 /**

@@ -30,10 +30,6 @@ async function sendOffer(page: Page, request: APIRequestContext, stepMs = 50, of
   await request.post('/test/set-deep-research', { data: { offer, step_ms: stepMs } });
   await page.goto('/');
   await appReady(page);
-  await page.evaluate(() => {
-    const banner = document.querySelector('.version-banner');
-    if (banner) (banner as HTMLElement).style.display = 'none';
-  });
   // On mobile, New chat lives in the sidebar
   if (await page.locator('#menu-btn').isVisible()) await page.click('#menu-btn');
   await page.click('#new-chat-btn');

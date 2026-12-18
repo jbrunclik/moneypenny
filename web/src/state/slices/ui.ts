@@ -1,5 +1,6 @@
 import type { ArtifactRef, FileUpload, Model, ThinkingState, UploadConfig } from '../../types/api';
 import type { AppSlice } from '../store';
+import type { IconHtml } from '../../utils/icons';
 import {
   UPLOAD_DEFAULT_MAX_FILE_SIZE_BYTES,
   UPLOAD_DEFAULT_MAX_FILES,
@@ -15,6 +16,14 @@ export interface Notification {
   message: string;
   action?: { label: string; onClick: () => void };
   duration?: number; // 0 for persistent
+  /** Stays nearest the composer, outside the visible cap, and is announced
+   *  politely (the update notice) */
+  pinned?: boolean;
+  /** Replaces the type's icon */
+  icon?: IconHtml;
+  /** Runs when the user closes it with × (not on its action) */
+  onDismiss?: () => void;
+  dismissLabel?: string;
 }
 
 /**

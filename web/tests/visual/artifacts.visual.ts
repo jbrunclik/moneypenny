@@ -14,10 +14,6 @@ async function showKitchenSink(page: Page, request: APIRequestContext): Promise<
   await request.post('/test/set-artifact', { data: { title: 'Svíčková', html: KITCHEN_SINK } });
   await page.goto('/');
   await appReady(page);
-  await page.evaluate(() => {
-    const banner = document.querySelector('.version-banner');
-    if (banner) (banner as HTMLElement).style.display = 'none';
-  });
   if (await page.locator('#menu-btn').isVisible()) await page.click('#menu-btn');
   await page.click('#new-chat-btn');
   await page.fill('#message-input', 'Svíčková recipe please');

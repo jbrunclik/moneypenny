@@ -98,9 +98,14 @@ list sits in the closed drawer, so the gain is a full drawer when it opens.
 
 ---
 
-## Version Update Banner
+## Version update notice
 
-The app detects when a new version is deployed and shows a banner prompting users to reload.
+The app detects when a new version is deployed and offers a reload: a toast
+("New version available · Reload ×") that stays until acted on, pinned
+nearest the composer and outside the three-toast cap, announced as a status
+(`showToast({ pinned: true })`). Until Dec 18 2026 it was a full-width brand
+strip across the top, which covered the floating header and sidebar (Astra
+design QA).
 
 ### How It Works
 
@@ -108,18 +113,20 @@ The app detects when a new version is deployed and shows a banner prompting user
 2. **Initial load**: Flask extracts the version from the Vite manifest and injects it into the HTML via `data-version` attribute on `#app`
 3. **Periodic polling**: Frontend polls `GET /api/version` every 5 minutes (no auth required)
 4. **PWA awareness**: Polling pauses when tab is hidden (`document.visibilitychange`), checks immediately on refocus if >5 min since last check
-5. **Dismiss persistence**: Dismissed versions are stored in localStorage to avoid re-showing the same banner
+5. **Dismiss persistence**: × stores the dismissed version in localStorage; a newer version shows again
 
 ### Key Files
 
 - [app.py](../../src/app.py) - Extracts version hash from manifest, stores in `app.config["APP_VERSION"]`
 - [routes/system.py](../../src/api/routes/system.py) - `GET /api/version` endpoint
-- [VersionBanner.ts](../../web/src/components/VersionBanner.ts) - Banner component and polling logic
+- [VersionBanner.ts](../../web/src/components/VersionBanner.ts) - Polling and the notice
+- [Toast.ts](../../web/src/components/Toast.ts) - The toast it uses (`pinned`, `icon`, `onDismiss`)
 - [store.ts](../../web/src/state/store.ts) - Version state management
 
 ### Testing Locally
 
-In development mode, the version will be `null` (no manifest). Use the test helper in browser console:
+In development mode, the version will be `null` (no manifest). Use the test helper in browser console
+(tests route `/api/version` to a newer value instead):
 ```javascript
 window.__testVersionBanner()
 ```
