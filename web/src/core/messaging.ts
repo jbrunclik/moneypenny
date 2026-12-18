@@ -212,9 +212,8 @@ async function ensureFullHistoryLoaded(store: StoreState, convId: string): Promi
  * and load any unloaded newer history. Returns null when the send must not
  * proceed.
  */
-async function prepareConversationForSend(store: StoreState): Promise<Conversation | null> {
-  let conv = store.currentConversation;
-  if (!conv) return null;
+async function prepareConversationForSend(store: StoreState, target: Conversation): Promise<Conversation | null> {
+  let conv: Conversation | null = target;
 
   conv = await unarchiveForSend(store, conv);
   conv = await persistTempConversation(store, conv);
@@ -340,20 +339,27 @@ let sendPreparing = false;
 
 /**
  * Send a message the UI composed for the user (not the composer) into the
- * current conversation - Look it up, Continue, a deep-research start. False
- * when it can't go now. The composer's draft is left alone.
+ * current conversation - Look it up, Continue, a deep-research start - or
+ * into `target`, the chat it belongs to even if the user has left it (an
+ * edit saved while they switched). False when it can't go now. The
+ * composer's draft is left alone.
  */
-export async function sendUiMessage(text: string, extras: SendExtras = {}): Promise<boolean> {
+export async function sendUiMessage(
+  text: string,
+  extras: SendExtras = {},
+  target?: Conversation
+): Promise<boolean> {
   const store = useStore.getState();
-  if (sendPreparing || !store.currentConversation || isSendBlocked(store)) return false;
-  if (store.getActiveRequest(store.currentConversation.id)) {
+  const into = target ?? store.currentConversation;
+  if (sendPreparing || !into || isSendBlocked(store)) return false;
+  if (store.getActiveRequest(into.id)) {
     toast.info('Wait for the reply to finish first.');
     return false;
   }
   sendPreparing = true;
   let conv: Conversation | null;
   try {
-    conv = await prepareConversationForSend(store);
+    conv = await prepareConversationForSend(store, into);
   } finally {
     sendPreparing = false;
   }
@@ -425,7 +431,8 @@ async function sendMessageGuarded(releaseComposer: () => void): Promise<void> {
   }
   const forceTools = [...store.forceTools];
 
-  const conv = await prepareConversationForSend(store);
+  const current = store.currentConversation;
+  const conv = current ? await prepareConversationForSend(store, current) : null;
   if (!conv) return;
 
   // Sending while THIS conversation streams = mid-run steering: the text is

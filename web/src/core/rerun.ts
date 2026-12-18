@@ -91,7 +91,9 @@ function idleCurrentConversationId(): string | null {
  */
 async function dispatchRerun(
   convId: string,
-  extras: SendExtras = {}
+  extras: SendExtras = {},
+  // False when the caller reports the failure itself
+  report = true
 ): Promise<boolean> {
   // Anchor id keeps the send pipeline's bookkeeping happy - no optimistic
   // user bubble or outbox entry exists for reruns, so all the send-state
@@ -110,7 +112,7 @@ async function dispatchRerun(
   } catch (error) {
     log.error('Rerun failed', { error, conversationId: convId });
     hideLoadingIndicator();
-    if (!extras.replacesMessageId) {
+    if (report && !extras.replacesMessageId) {
       toast.error(error instanceof ApiError ? error.message : 'Couldn’t write the reply again.');
     }
     return false;
@@ -205,12 +207,26 @@ async function submitAttachmentEdit(convId: string, messageId: string, newText: 
     store.appendMessage(convId, updated);
     addMessageToUI(updated);
   }
-  await dispatchRerun(convId);
+  // The server already dropped the old reply with the edit: a re-run that
+  // never started left the chat ending on the question with nothing to
+  // retry it (codebase review, Dec 18 2026)
+  if (!(await dispatchRerun(convId, {}, false))) {
+    toast.error('Couldn’t write the reply. Your edit is saved.', {
+      action: {
+        label: 'Retry',
+        onClick: () => document.dispatchEvent(new CustomEvent('message:retry-reply', { detail: { convId } })),
+      },
+    });
+  }
 }
 
 async function submitMessageEdit(convId: string, messageId: string, newText: string): Promise<void> {
   const trimmed = newText.trim();
   if (!trimmed) return;
+  // The edit belongs to this chat even if the user opens another one while
+  // it is saved: the resend used to go to whichever chat was open then
+  const conv = useStore.getState().currentConversation;
+  if (conv?.id !== convId) return;
   log.info('Edit-and-resend', { conversationId: convId, messageId });
   try {
     // Server first: the edited message and everything after it disappear
@@ -229,10 +245,12 @@ async function submitMessageEdit(convId: string, messageId: string, newText: str
   // Re-send through the normal pipeline (outbox, retry, streaming) - not
   // through the composer: that overwrote the user's draft there and sent
   // the files attached to it along with the edit
-  if (await sendUiMessage(trimmed)) return;
-  // Couldn't go now (blocked): keep the text where the user can send it
+  if (await sendUiMessage(trimmed, {}, conv)) return;
+  // Couldn't go now (blocked): keep the text where the user can send it,
+  // in this chat's composer only
   const input = getElementById<HTMLTextAreaElement>('message-input');
-  if (input && !input.value.trim()) {
+  const stillHere = useStore.getState().currentConversation?.id === convId;
+  if (input && stillHere && !input.value.trim()) {
     input.value = trimmed;
     input.dispatchEvent(new Event('input', { bubbles: true }));
     toast.info('The edit couldn’t be sent now. It is in the message box.');

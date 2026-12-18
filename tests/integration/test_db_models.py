@@ -1,5 +1,6 @@
 """Integration tests for src/db/models.py Database class."""
 
+import sqlite3
 from datetime import datetime
 from typing import TYPE_CHECKING
 
@@ -847,6 +848,55 @@ class TestGetUserByEmail:
 
     def test_returns_none_for_unknown_email(self, test_database) -> None:
         assert test_database.get_user_by_email("nobody@example.com") is None
+
+
+class TestEditUserMessage:
+    """Editing a sent message deletes its replies and changes its text together:
+    a failure between the two once left the replies gone and the old text
+    (codebase review, Dec 18 2026)."""
+
+    def _seed(self, test_database, test_conversation):
+        return [
+            test_database.add_message(test_conversation.id, role, text).id
+            for role, text in [
+                ("user", "q1"),
+                ("assistant", "a1"),
+                ("user", "q2"),
+                ("assistant", "a2"),
+            ]
+        ]
+
+    def test_edit_replaces_the_text_and_drops_the_tail(
+        self, test_database, test_conversation, test_user
+    ) -> None:
+        ids = self._seed(test_database, test_conversation)
+
+        deleted = test_database.edit_user_message(test_conversation.id, test_user.id, ids[2], "q2!")
+
+        assert deleted == 1
+        kept = test_database.get_messages(test_conversation.id)
+        assert [m.id for m in kept] == ids[:3]
+        assert kept[2].content == "q2!"
+
+    def test_a_failed_text_update_keeps_the_replies(
+        self, test_database, test_conversation, test_user, monkeypatch
+    ) -> None:
+        ids = self._seed(test_database, test_conversation)
+        real = test_database._execute_with_timing
+
+        def failing(conn, sql, *args, **kwargs):
+            if sql.lstrip().startswith("UPDATE messages SET content"):
+                raise sqlite3.OperationalError("disk I/O error")
+            return real(conn, sql, *args, **kwargs)
+
+        monkeypatch.setattr(test_database, "_execute_with_timing", failing)
+
+        with pytest.raises(sqlite3.OperationalError):
+            test_database.edit_user_message(test_conversation.id, test_user.id, ids[0], "q1!")
+
+        kept = test_database.get_messages(test_conversation.id)
+        assert [m.id for m in kept] == ids
+        assert kept[0].content == "q1"
 
 
 class TestDeleteMessagesAfter:

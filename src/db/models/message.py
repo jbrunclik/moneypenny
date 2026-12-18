@@ -144,45 +144,61 @@ class MessageMixin:
         in this conversation or the user doesn't own it.
         """
         with self._pool.get_connection() as conn:
-            target = self._execute_with_timing(
-                conn,
-                """
-                SELECT m.rowid AS row_id, m.created_at FROM messages m
-                JOIN conversations c ON m.conversation_id = c.id
-                WHERE m.id = ? AND m.conversation_id = ? AND c.user_id = ?
-                """,
-                (message_id, conversation_id, user_id),
-            ).fetchone()
-            if not target:
-                return 0
-
-            comparison = ">=" if inclusive else ">"
-            doomed = self._execute_with_timing(
-                conn,
-                f"""
-                SELECT id FROM messages
-                WHERE conversation_id = ?
-                  AND (created_at > ? OR (created_at = ? AND rowid {comparison} ?))
-                """,
-                (conversation_id, target["created_at"], target["created_at"], target["row_id"]),
-            ).fetchall()
-            doomed_ids = [row["id"] for row in doomed]
+            doomed_ids = self._delete_tail(conn, conversation_id, user_id, message_id, inclusive)
             if not doomed_ids:
                 return 0
+            conn.commit()
+        self._after_tail_deleted(conversation_id, message_id, inclusive, doomed_ids)
+        return len(doomed_ids)
 
+    def _delete_tail(
+        self,
+        conn: sqlite3.Connection,
+        conversation_id: str,
+        user_id: str,
+        message_id: str,
+        inclusive: bool,
+    ) -> list[str]:
+        """Delete the tail on `conn` without committing; the deleted ids."""
+        target = self._execute_with_timing(
+            conn,
+            """
+            SELECT m.rowid AS row_id, m.created_at FROM messages m
+            JOIN conversations c ON m.conversation_id = c.id
+            WHERE m.id = ? AND m.conversation_id = ? AND c.user_id = ?
+            """,
+            (message_id, conversation_id, user_id),
+        ).fetchone()
+        if not target:
+            return []
+        comparison = ">=" if inclusive else ">"
+        doomed = self._execute_with_timing(
+            conn,
+            f"""
+            SELECT id FROM messages
+            WHERE conversation_id = ?
+              AND (created_at > ? OR (created_at = ? AND rowid {comparison} ?))
+            """,
+            (conversation_id, target["created_at"], target["created_at"], target["row_id"]),
+        ).fetchall()
+        doomed_ids = [row["id"] for row in doomed]
+        if doomed_ids:
             placeholders = ",".join("?" * len(doomed_ids))
             self._execute_with_timing(
                 conn,
                 f"DELETE FROM messages WHERE id IN ({placeholders})",
                 tuple(doomed_ids),
             )
-            conn.commit()
+        return doomed_ids
 
+    def _after_tail_deleted(
+        self, conversation_id: str, message_id: str, inclusive: bool, doomed_ids: list[str]
+    ) -> None:
+        """Blobs and the log line, once the deletion committed."""
         # Blobs go second: a crash between the deletes leaves harmless
         # orphaned blobs, never live rows pointing at deleted data
         for doomed_id in doomed_ids:
             delete_message_blobs(doomed_id)
-
         logger.info(
             "Truncated conversation tail",
             extra={
@@ -192,7 +208,6 @@ class MessageMixin:
                 "deleted": len(doomed_ids),
             },
         )
-        return len(doomed_ids)
 
     def edit_user_message(
         self, conversation_id: str, user_id: str, message_id: str, content: str
@@ -214,14 +229,19 @@ class MessageMixin:
             ).fetchone()
         if not row or row["role"] != MessageRole.USER:
             return None
-        deleted = self.delete_messages_after(conversation_id, user_id, message_id, False)
+        # One commit: a failed text update must not leave the replies deleted
+        # under the old text (codebase review, Dec 18 2026)
         with self._pool.get_connection() as conn:
+            doomed_ids = self._delete_tail(conn, conversation_id, user_id, message_id, False)
             self._execute_with_timing(
                 conn,
                 "UPDATE messages SET content = ? WHERE id = ? AND conversation_id = ?",
                 (content, message_id, conversation_id),
             )
             conn.commit()
+        if doomed_ids:
+            self._after_tail_deleted(conversation_id, message_id, False, doomed_ids)
+        deleted = len(doomed_ids)
         logger.info(
             "User message edited",
             extra={

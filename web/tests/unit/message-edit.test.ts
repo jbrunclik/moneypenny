@@ -71,7 +71,9 @@ describe('edit and resend', () => {
   it("resends the edit without touching the composer's draft", async () => {
     editMessage('u1');
     edit.save('Edited');
-    await vi.waitFor(() => expect(sendUiMessage).toHaveBeenCalledWith('Edited'));
+    await vi.waitFor(() =>
+      expect(sendUiMessage).toHaveBeenCalledWith('Edited', {}, expect.objectContaining({ id: 'c1' }))
+    );
     expect(sendMessage).not.toHaveBeenCalled();
     expect((document.getElementById('message-input') as HTMLTextAreaElement).value).toBe('my unsent draft');
   });
@@ -96,5 +98,41 @@ describe('edit and resend', () => {
     expect(kept?.content).toBe('What breed?');
     expect(kept?.files).toHaveLength(1);
     expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('sends the edit into the chat it was made in, even after a switch', async () => {
+    let finishTruncate = (): void => {};
+    vi.mocked(conversations.truncate).mockImplementationOnce(
+      () => new Promise<void>((resolve) => { finishTruncate = resolve; }) as never
+    );
+    editMessage('u1');
+    edit.save('Edited');
+    // The user opens another chat while the edit is being saved
+    useStore.setState({ currentConversation: { id: 'c2', title: 'Other', model: 'm', created_at: '', updated_at: '' } as never });
+    finishTruncate();
+
+    await vi.waitFor(() => expect(sendUiMessage).toHaveBeenCalled());
+    const [text, , target] = vi.mocked(sendUiMessage).mock.calls[0] ?? [];
+    expect(text).toBe('Edited');
+    expect((target as { id: string } | undefined)?.id).toBe('c1');
+  });
+
+  it('an attachment edit whose reply never started offers a Retry for the reply', async () => {
+    vi.mocked(sendStreamingMessage).mockRejectedValueOnce(new Error('offline'));
+    vi.mocked(sendBatchMessage).mockRejectedValueOnce(new Error('offline'));
+    const retried = vi.fn();
+    document.addEventListener('message:retry-reply', retried);
+    editMessage('u2');
+    edit.save('What breed?');
+
+    await vi.waitFor(() => expect(toast.error).toHaveBeenCalled());
+    const options = vi.mocked(toast.error).mock.calls.at(-1)?.[1] as
+      | { action?: { label: string; onClick: () => void } }
+      | undefined;
+    expect(options?.action?.label).toBe('Retry');
+    options?.action?.onClick();
+    expect(retried).toHaveBeenCalledTimes(1);
+    expect((retried.mock.calls[0]?.[0] as CustomEvent).detail).toEqual({ convId: 'c1' });
+    document.removeEventListener('message:retry-reply', retried);
   });
 });
