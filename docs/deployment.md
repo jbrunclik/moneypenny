@@ -88,7 +88,12 @@ restart. Verify what the live process actually sees with:
 1. Takes a lock (`flock .deploy.lock`): a second deploy while one runs fails
    at once. A quick double deploy once stranded a half-applied migration and
    crash-looped the app (Aug 22 2026).
-2. Records the current commit in `.deploy/previous-sha` and fetches `main`.
+2. Records the rollback target and fetches `main`. `.deploy/healthy-sha` is
+   the commit that last passed the health gate (after a deploy or a
+   rollback); `.deploy/previous-sha`, the commit `make rollback` returns to,
+   moves to the running commit only when that is the healthy one. A deploy
+   that failed its gate - even twice in a row - never becomes the rollback
+   target (Dec 18 2026; before, every attempt overwrote it).
 3. Backs up both databases (`scripts/backup_databases.py`) when the fetched
    commit brings new migrations - **before** any new code reaches the checkout.
    Timers run from the same checkout, and migrations can't be undone by a
@@ -114,7 +119,8 @@ The first new worker migrates while the others wait for yoyo's lock for up to
 boot on a long migration). The health gate waits 120 s, so a migration that
 takes longer needs a larger `--timeout` too.
 
-`make rollback` returns the code to the commit in `.deploy/previous-sha`
+`make rollback` returns the code to the commit in `.deploy/previous-sha` (the
+last healthy release before the current one)
 (detached HEAD; the next `make update` goes back to `main`), rebuilds and
 reloads under the same lock. It does not touch the databases. When the bad
 deploy ran migrations, stop the service, restore both databases from the

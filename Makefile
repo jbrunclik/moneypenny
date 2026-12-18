@@ -408,10 +408,9 @@ update:
 # that brings migrations can't be undone by `make rollback`. Merging the fetched
 # commit (not a second pull) means nothing newer slips in without a backup.
 _update:
-	@mkdir -p .deploy
-	git rev-parse HEAD > .deploy/previous-sha
+	@$(MAKE) --no-print-directory _mark_attempt
 	git fetch -q
-	@if ! git diff --quiet "$$(cat .deploy/previous-sha)" main@{u} -- migrations/; then echo "New migrations - backing up the databases first"; $(PYTHON) scripts/backup_databases.py || { echo "Backup failed - not deploying"; exit 1; }; fi
+	@if ! git diff --quiet HEAD main@{u} -- migrations/; then echo "New migrations - backing up the databases first"; $(PYTHON) scripts/backup_databases.py || { echo "Backup failed - not deploying"; exit 1; }; fi
 	git checkout -q main  # a rollback leaves HEAD detached
 	git checkout -- web/package-lock.json 2>/dev/null || true
 	git merge -q --ff-only main@{u}
@@ -431,7 +430,21 @@ _update:
 	fi
 	$(MAKE) --no-print-directory _build_and_reload
 
-# Code-only rollback to the commit before the last deploy (S11). A deploy that
+# The rollback target (.deploy/previous-sha) is the last release that passed
+# the health gate before this deploy: it moves only when the running code is
+# that healthy one, so a deploy that failed - even twice - never becomes it
+# (codebase review, Dec 18 2026). The first deploy records what is running.
+_mark_attempt:
+	@mkdir -p .deploy
+	@if [ ! -s .deploy/healthy-sha ] || [ "$$(git rev-parse HEAD)" = "$$(cat .deploy/healthy-sha)" ]; then \
+		git rev-parse HEAD > .deploy/previous-sha; \
+	else echo "The running code failed its last deploy - keeping the rollback target"; fi
+
+_mark_healthy:
+	@mkdir -p .deploy
+	@git rev-parse HEAD > .deploy/healthy-sha
+
+# Code-only rollback to the last healthy release before the current one (S11). A deploy that
 # ran migrations also needs the databases restored (docs/deployment.md).
 rollback:
 	@test -s .deploy/previous-sha || { echo "No previous deploy recorded"; exit 1; }
@@ -456,6 +469,7 @@ _build_and_reload:
 	cd static/assets.new && find . -type f | sort > ../assets.keep
 	cd static/assets && find . -type f | sort | comm -23 - ../assets.keep | xargs -r rm -f
 	rm -rf static/assets.new static/assets.keep
+	@$(MAKE) --no-print-directory _mark_healthy
 
 vacuum:
 	$(PYTHON) scripts/vacuum_databases.py
