@@ -37,10 +37,19 @@
 
 .dashboard-day-header {
     display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-bottom: var(--space-3);
+}
+
+/* Day, date and weather: one baseline row that wraps within its column */
+.dashboard-day-title {
+    flex: 1;
+    min-width: 0;
+    display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     gap: var(--space-1) var(--space-3);
-    margin-bottom: var(--space-3);
 }
 
 .dashboard-day-name {
@@ -63,16 +72,7 @@
 }
 
 .dashboard-plan-day {
-    align-self: center;
-    margin-left: auto;
-}
-
-/* Phones: the weather under the day, so the button keeps its place beside it */
-@media (max-width: 768px) {
-    .dashboard-day-header .weather-badge {
-        order: 1;
-        flex-basis: 100%;
-    }
+    flex-shrink: 0;
 }
 
 .dashboard-day-empty {

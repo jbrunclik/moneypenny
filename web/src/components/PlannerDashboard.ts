@@ -206,10 +206,14 @@ function planDayButton(day: PlannerDay, actions: DashboardActions, isPrimary: bo
 /** "Today · Wed 16 Dec", the weather beside it, planning at the end. */
 function dayHeader(day: PlannerDay, planButton: HTMLElement | null): HTMLElement {
   const named = day.day_name === 'Today' || day.day_name === 'Tomorrow';
+  // Day, date and weather wrap within their own column: the button never
+  // pushes the weather onto a line of its own (Astra design QA, Dec 18 2026)
   return el('header', { class: 'dashboard-day-header' }, [
-    el('h2', { class: 'dashboard-day-name' }, [day.day_name]),
-    el('span', { class: 'dashboard-day-meta' }, [named ? shortDay(day.date) : shortDate(day.date)]),
-    weatherBadge(day),
+    el('div', { class: 'dashboard-day-title' }, [
+      el('h2', { class: 'dashboard-day-name' }, [day.day_name]),
+      el('span', { class: 'dashboard-day-meta' }, [named ? shortDay(day.date) : shortDate(day.date)]),
+      weatherBadge(day),
+    ]),
     planButton,
   ]);
 }
