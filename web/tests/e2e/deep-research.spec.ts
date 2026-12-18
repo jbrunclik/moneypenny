@@ -1,7 +1,7 @@
 import { messageAction } from './message-menu';
 import type { APIRequestContext, Page } from '@playwright/test';
 import { test, expect } from '../global-setup';
-import { appReady } from './waits';
+import { appReady, pageSettled } from './waits';
 
 const OFFER = {
   question: 'Transfer a car registration',
@@ -22,6 +22,9 @@ async function offerTurn(
   await page.click('#new-chat-btn');
   await page.fill('#message-input', options.message ?? 'Help me transfer a car registration');
   await page.click('#send-btn');
+  // The composer slides down from mid-screen over where the card appears:
+  // a press there mid-slide is released on the composer (Dec 18 2026)
+  await pageSettled(page);
 }
 
 const card = (page: Page) => page.locator('.message.assistant .research-offer').last();

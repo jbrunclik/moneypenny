@@ -247,12 +247,16 @@ export function decorateProposals(
   const onScreen = new Map(
     [...list.querySelectorAll<HTMLElement>(`:scope > [data-proposal-id]`)].map((card) => [card.dataset.proposalId, card])
   );
-  list.replaceChildren(
-    ...shown.map((proposal) => {
-      const kept = onScreen.get(proposal.id);
-      return kept && showsProposal(kept, proposal) ? kept : renderProposalCard(proposal, options);
-    })
-  );
+  const cards = shown.map((proposal) => {
+    const kept = onScreen.get(proposal.id);
+    return kept && showsProposal(kept, proposal) ? kept : renderProposalCard(proposal, options);
+  });
+  // Nothing changed: leave the list alone. replaceChildren takes even a kept
+  // card out and back, which loses a click pressed across it (Start did
+  // nothing, Dec 18 2026) and the focus of a box being typed in
+  const current = [...list.children];
+  const unchanged = cards.length === current.length && cards.every((card, i) => card === current[i]);
+  if (!unchanged) list.replaceChildren(...cards);
   refreshReportLinks(list);
 }
 

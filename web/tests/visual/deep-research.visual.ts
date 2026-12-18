@@ -4,7 +4,7 @@
  */
 import { test, expect } from '../global-setup';
 import type { APIRequestContext, Locator, Page } from '@playwright/test';
-import { appReady, scrollSettled } from '../e2e/waits';
+import { appReady, pageSettled, scrollSettled } from '../e2e/waits';
 
 const OFFER = {
   question: 'Transfer a car registration',
@@ -40,6 +40,10 @@ async function sendOffer(page: Page, request: APIRequestContext, stepMs = 50, of
   await page.fill('#message-input', 'Help me transfer a car registration');
   await page.click('#send-btn');
   await expect(page.locator('.research-offer__start')).toBeVisible({ timeout: 15000 });
+  // The composer slides down from mid-screen as the first message replaces
+  // the greeting (240ms). The canned reply can beat it under load: a press on
+  // Start then released on the passing composer, no click (Dec 18 2026)
+  await pageSettled(page);
 }
 
 test.describe('Visual: Deep research', () => {

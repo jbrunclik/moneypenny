@@ -224,6 +224,24 @@ describe('deep-research card', () => {
     expect(at(items(), 0).value).toBe('Ceny pražských agentur?');
   });
 
+  it('a sync that re-decorates the reply leaves an unchanged card in the page', async () => {
+    // Taking the card out and back between a press and its release loses the
+    // click (Start did nothing, E2E Dec 18 2026) and a typing box's focus
+    const p = proposal();
+    const el = render(p);
+    const removed: Node[] = [];
+    const observer = new MutationObserver((records) => records.forEach((r) => removed.push(...r.removedNodes)));
+    observer.observe(el, { childList: true, subtree: true });
+    at(items(), 0).focus();
+
+    decorateProposals(el, { id: 'm1', proposals: [{ ...p }] }); // same card, same state
+    await Promise.resolve();
+    observer.disconnect();
+
+    expect(removed).toEqual([]);
+    expect(document.activeElement).toBe(at(items(), 0));
+  });
+
   it('editing the plan pauses the countdown', () => {
     vi.useFakeTimers();
     render(proposal({ autostart: true }), { live: true });
