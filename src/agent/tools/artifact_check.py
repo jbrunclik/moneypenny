@@ -17,7 +17,11 @@ import re
 from typing import cast
 
 from src.agent.tools.browser import is_browser_available
-from src.agent.tools.browser_artifact_check import RENDER_TIMEOUT_MS, ArtifactFindings
+from src.agent.tools.browser_artifact_check import (
+    PROBE_TIMEOUT_MS,
+    RENDER_TIMEOUT_MS,
+    ArtifactFindings,
+)
 from src.agent.tools.browser_worker import get_worker
 from src.agent.tools.web_content import wrap_untrusted_content
 from src.config import Config
@@ -36,6 +40,12 @@ def _problems(found: ArtifactFindings) -> list[str]:
     if not found["rendered"]:
         seconds = RENDER_TIMEOUT_MS // 1000
         problems.insert(0, f"The page did not finish loading within {seconds} s.")
+    elif not found["probe_finished"]:
+        seconds = PROBE_TIMEOUT_MS // 1000
+        problems.insert(
+            0,
+            f"Testing its buttons did not finish within {seconds} s: a click may freeze the page.",
+        )
     return problems
 
 
@@ -54,6 +64,7 @@ def check_artifact(html: str) -> str | None:
         "Artifact check",
         extra={
             "rendered": found["rendered"],
+            "probe_finished": found["probe_finished"],
             "errors": len(found["errors"]),
             "tabs": found["tabs"],
             "dead_tabs": len(found["dead"]),

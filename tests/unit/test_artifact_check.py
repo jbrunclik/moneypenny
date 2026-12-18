@@ -27,6 +27,7 @@ def worker(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
 def _found(**over: Any) -> dict[str, Any]:
     return {
         "rendered": True,
+        "probe_finished": True,
         "errors": [],
         "tabs": 0,
         "dead": [],
@@ -77,6 +78,15 @@ def test_a_page_that_never_finishes_loading_is_reported(worker: MagicMock) -> No
 
     assert note is not None
     assert "did not finish loading within 5 s" in note
+
+
+def test_a_probe_that_never_finishes_is_reported(worker: MagicMock) -> None:
+    worker.execute.return_value = _found(probe_finished=False)
+
+    note = check_artifact(_SCRIPTED)
+
+    assert note is not None
+    assert "did not finish within 5 s: a click may freeze the page" in note
 
 
 def test_a_check_that_cannot_run_says_nothing(

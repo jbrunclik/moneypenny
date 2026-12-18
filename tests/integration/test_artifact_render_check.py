@@ -4,6 +4,7 @@ Skips where Playwright/Chromium is not installed or the frontend is not built
 (the check runs the built frame, as the chat does).
 """
 
+import time
 from collections.abc import Iterator
 from typing import Any
 
@@ -159,3 +160,36 @@ def test_quiz_answers_are_not_tabs(browser: Any) -> None:
     found = run_artifact_check(browser, html, STATIC_DIR)
 
     assert found["tabs"] == 0
+
+
+def test_a_page_that_hangs_while_loading_is_cut_off(browser: Any) -> None:
+    started = time.monotonic()
+
+    found = run_artifact_check(browser, "<p>x</p><script>while (true) {}</script>", STATIC_DIR)
+
+    assert found["rendered"] is False
+    assert time.monotonic() - started < 10
+
+
+def test_a_tab_that_hangs_the_page_is_cut_off(browser: Any) -> None:
+    html = (_TABS % _SWITCH).replace(
+        "document.querySelectorAll('.tab').forEach((t)", "while (true) {} ; [].forEach((t)"
+    )
+    started = time.monotonic()
+
+    found = run_artifact_check(browser, html, STATIC_DIR)
+
+    assert found["rendered"] is True
+    assert found["probe_finished"] is False
+    assert time.monotonic() - started < 12
+
+
+def test_a_page_with_thousands_of_buttons_stays_within_budget(browser: Any) -> None:
+    buttons = "".join(f'<button class="b{i % 7} x">{i}</button>' for i in range(5000))
+    html = f'<div class="row">{buttons}</div><script>window.ok = 1;</script>'
+    started = time.monotonic()
+
+    found = run_artifact_check(browser, html, STATIC_DIR)
+
+    assert found["rendered"] is True
+    assert time.monotonic() - started < 12

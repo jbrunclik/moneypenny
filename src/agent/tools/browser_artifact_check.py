@@ -15,13 +15,13 @@ import json
 import time
 from collections.abc import Callable
 from pathlib import Path
-from typing import TYPE_CHECKING, TypedDict, cast
+from typing import TYPE_CHECKING, TypedDict
 from urllib.parse import urlparse
 
 from src.utils.assets import collect_entry_css
 
 if TYPE_CHECKING:
-    from playwright.sync_api import Browser, Route
+    from playwright.sync_api import Browser, Page, Route
 
 STATIC_DIR = Path(__file__).resolve().parents[3] / "static"
 _FRAME_ENTRY = "src/artifact/frame.ts"
@@ -34,28 +34,21 @@ SETTLE_MS = 300
 TAB_SETTLE_MS = 120
 MAX_TABS = 12
 MAX_ERRORS = 5
+# Clicking up to 12 tabs, each up to three times, at TAB_SETTLE_MS apiece
+PROBE_TIMEOUT_MS = 5000
+MAX_CANDIDATES = 400
+_POLL_MS = 50
 # About a wide chat column
 VIEWPORT_WIDTH_PX = 900
 VIEWPORT_HEIGHT_PX = 1000
 
-_LOAD_JS = """
-([html, timeoutMs]) => new Promise((resolve) => {
-  window.__checkErrors = [];
-  addEventListener('message', (event) => {
-    const data = event.data;
-    if (data && data.type === 'mp:error') window.__checkErrors.push(String(data.message));
-    if (data && data.type === 'mp:rendered') resolve(true);
-  });
-  window.postMessage({ type: 'mp:init', html, theme: 'light', state: null }, '*');
-  setTimeout(() => resolve(false), timeoutMs);
-})
-"""
 
 # Tabs: role=tab, or buttons/links/list items marked as tabs by class or data.
 # A tab works when, after its click, the page's text or anything outside its
 # own tab strip (panels shown, hidden, restyled) is different.
 _PROBE_JS = """
-async ([maxTabs, settleMs]) => {
+async (maxTabs, settleMs) => {
+  const MAX_CANDIDATES = __MAX_CANDIDATES__, MAX_SIBLINGS = 200, MAX_STATE_ELEMENTS = 3000;
   const shown = (el) => el.getClientRects().length > 0;
   // A strip of like buttons (filter pills, view switches): three or more
   // sibling buttons sharing a class, one of them already marked as the
@@ -65,13 +58,22 @@ async ([maxTabs, settleMs]) => {
     [...el.classList].some((c) => STATE.test(c)) ||
     el.getAttribute('aria-pressed') === 'true' ||
     el.getAttribute('aria-selected') === 'true';
+  // Worked out once per parent, over its first siblings only
+  const groups = new Map();
   const grouped = (el) => {
-    if (!el.matches('button') || !el.parentElement) return false;
-    const own = [...el.classList].filter((c) => !STATE.test(c));
-    const like = [...el.parentElement.children].filter(
-      (sib) => sib.matches('button') && own.some((c) => sib.classList.contains(c))
-    );
-    return like.length >= 3 && like.some(chosen);
+    const parent = el.parentElement;
+    if (!el.matches('button') || !parent) return false;
+    if (!groups.has(parent)) {
+      const buttons = [...parent.children].slice(0, MAX_SIBLINGS).filter((sib) => sib.matches('button'));
+      const counts = new Map();
+      for (const button of buttons) {
+        for (const c of button.classList) if (!STATE.test(c)) counts.set(c, (counts.get(c) || 0) + 1);
+      }
+      const anyChosen = buttons.some(chosen);
+      groups.set(parent, new Set([...counts].filter(([, n]) => n >= 3 && anyChosen).map(([c]) => c)));
+    }
+    const shared = groups.get(parent);
+    return [...el.classList].some((c) => shared.has(c));
   };
   const tabLike = (el) =>
     el.matches('[role=tab], [data-tab]') ||
@@ -89,7 +91,7 @@ async ([maxTabs, settleMs]) => {
     el.getAttribute('aria-selected') === 'true' || /(^|[-_ ])(active|selected|current)($|[-_ ])/i.test(el.className);
   const state = (strip) => {
     const parts = [document.body.innerText];
-    for (const el of document.body.querySelectorAll('*')) {
+    for (const el of [...document.body.querySelectorAll('*')].slice(0, MAX_STATE_ELEMENTS)) {
       if (strip.contains(el) || el.contains(strip)) continue;
       parts.push(`${el.className}|${el.hidden}|${el.getAttribute('style')}|${el.getAttribute('aria-hidden')}`);
     }
@@ -97,6 +99,7 @@ async ([maxTabs, settleMs]) => {
   };
   const label = (el) => (el.innerText || el.getAttribute('aria-label') || '').trim().slice(0, 40);
   const tabs = [...document.body.querySelectorAll('button, a, li, [role=tab], [data-tab]')]
+    .slice(0, MAX_CANDIDATES)
     .filter((el) => tabLike(el) && clickable(el) && shown(el))
     .slice(0, maxTabs);
   const settle = () => new Promise((resolve) => setTimeout(resolve, settleMs));
@@ -123,6 +126,28 @@ async ([maxTabs, settleMs]) => {
 }
 """
 
+# Runs with nothing awaited from Python: a page that hangs (a script looping
+# forever) cannot block the worker thread, which only waits on its own clock
+# for the reports the page sends through __checkReport.
+_LOAD_JS = """
+([html, settleMs, maxTabs, tabSettleMs]) => {
+  const report = window.__checkReport;
+  const probe = __PROBE__;
+  addEventListener('message', (event) => {
+    const data = event.data;
+    if (data && data.type === 'mp:error') report('error', String(data.message).slice(0, 300));
+    if (data && data.type === 'mp:rendered') {
+      report('rendered', null);
+      setTimeout(() => probe(maxTabs, tabSettleMs).then(
+        (found) => report('probe', found),
+        (error) => report('error', String(error).slice(0, 300)),
+      ), settleMs);
+    }
+  });
+  window.postMessage({ type: 'mp:init', html, theme: 'light', state: null }, '*');
+}
+"""
+
 
 class _Probe(TypedDict):
     tabs: int
@@ -133,6 +158,7 @@ class ArtifactFindings(TypedDict):
     """What loading an artifact showed."""
 
     rendered: bool
+    probe_finished: bool
     errors: list[str]
     tabs: int
     dead: list[str]
@@ -183,6 +209,22 @@ def _serve(static_dir: Path, page_html: str, counts: dict[str, int]) -> Callable
     return handle
 
 
+def _load_script() -> str:
+    probe = _PROBE_JS.replace("__MAX_CANDIDATES__", str(MAX_CANDIDATES))
+    return _LOAD_JS.replace("__PROBE__", probe.strip())
+
+
+def _wait(page: Page, done: Callable[[], bool], timeout_ms: int) -> bool:
+    """Wait for `done` on the worker's clock (the page may be hung)."""
+    deadline = time.monotonic() + timeout_ms / 1000
+    while not done():
+        if time.monotonic() >= deadline:
+            return False
+        # Served by Playwright, not the page; the page's reports arrive meanwhile
+        page.wait_for_timeout(_POLL_MS)
+    return True
+
+
 def run_artifact_check(
     browser: Browser, html: str, static_dir: Path = STATIC_DIR
 ) -> ArtifactFindings:
@@ -192,6 +234,25 @@ def run_artifact_check(
         raise FileNotFoundError("The artifact frame is not built")
     started = time.monotonic()
     counts = {"blocked": 0}
+    errors: list[str] = []
+    rendered: list[bool] = []
+    probes: list[_Probe] = []
+
+    def receive(kind: str, payload: object) -> None:
+        if kind == "error" and len(errors) < MAX_ERRORS * 4:
+            errors.append(str(payload)[:300])
+        elif kind == "rendered":
+            rendered.append(True)
+        elif kind == "probe" and isinstance(payload, dict) and not probes:
+            dead = payload.get("dead")
+            tabs = payload.get("tabs")
+            probes.append(
+                _Probe(
+                    tabs=tabs if isinstance(tabs, int) else 0,
+                    dead=[str(d)[:40] for d in dead[:MAX_TABS]] if isinstance(dead, list) else [],
+                )
+            )
+
     context = browser.new_context(
         viewport={"width": VIEWPORT_WIDTH_PX, "height": VIEWPORT_HEIGHT_PX}, service_workers="block"
     )
@@ -199,24 +260,32 @@ def run_artifact_check(
         context.route("**/*", _serve(static_dir, page_html, counts))
         page = context.new_page()
         page.set_default_timeout(RENDER_TIMEOUT_MS)
-        crashes: list[str] = []
-        page.on("pageerror", lambda error: crashes.append(str(error)))
+        page.on("pageerror", lambda error: errors.append(str(error)[:300]))
+        page.expose_function("__checkReport", receive)
         page.goto(f"{_ORIGIN}/")
-        rendered = bool(page.evaluate(_LOAD_JS, [html, RENDER_TIMEOUT_MS]))
-        page.wait_for_timeout(SETTLE_MS)
-        probe = _Probe(tabs=0, dead=[])
-        if rendered:
-            probe = cast("_Probe", page.evaluate(_PROBE_JS, [MAX_TABS, TAB_SETTLE_MS]))
-        reported = cast("list[str]", page.evaluate("window.__checkErrors"))
+        # Returns at once: the frame takes the HTML in on its next task
+        page.evaluate(_load_script(), [html, SETTLE_MS, MAX_TABS, TAB_SETTLE_MS])
+        if _wait(page, lambda: bool(rendered), RENDER_TIMEOUT_MS):
+            _wait(page, lambda: bool(probes), SETTLE_MS + PROBE_TIMEOUT_MS)
     finally:
         context.close()
-    # The frame reports uncaught errors itself; a crash it missed still counts
-    errors = list(dict.fromkeys([*reported, *(c for c in crashes if c not in str(reported))]))
+    probe = probes[0] if probes else _Probe(tabs=0, dead=[])
     return {
-        "rendered": rendered,
-        "errors": errors[:MAX_ERRORS],
+        "rendered": bool(rendered),
+        "probe_finished": bool(probes),
+        # The frame's report and the page crash of one error both arrive
+        "errors": _distinct(errors)[:MAX_ERRORS],
         "tabs": probe["tabs"],
         "dead": probe["dead"],
         "requests_blocked": counts["blocked"],
         "ms": round((time.monotonic() - started) * 1000),
     }
+
+
+def _distinct(errors: list[str]) -> list[str]:
+    """Each error once: a crash the frame also reported is dropped."""
+    kept: list[str] = []
+    for error in errors:
+        if not any(error in seen or seen in error for seen in kept):
+            kept.append(error)
+    return kept

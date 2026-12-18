@@ -236,6 +236,13 @@ has the browser worker load it ([browser_artifact_check.py](../../src/agent/tool
   "Fix it with update_artifact and read the new check before telling the user
   it is done" outside the frame. Pages without scripts, a disabled or missing
   browser, a missing build or a timeout add nothing.
+- **A page that hangs cannot stall the worker.** Nothing in the page is
+  awaited: the frame and the probe report through an exposed `__checkReport`
+  while the worker waits on its own clock (`RENDER_TIMEOUT_MS` 5 s, then
+  `PROBE_TIMEOUT_MS` 5 s), and the context is closed either way. A script that
+  loops forever on load or on a click is reported as such ("did not finish").
+  The probe looks at the first 400 candidates, 200 siblings per group and 3,000
+  elements per comparison (commit security review, Dec 18).
 - **Cost**: ~0.4 s plus ~0.12 s per tab (six tabs: 1.1 s, Dec 18) on the worker thread (shared with the
   browser tool), one short-lived context on the browser that is already running.
   Logged as "Artifact check" (`rendered`, `errors`, `tabs`, `dead_tabs`,
