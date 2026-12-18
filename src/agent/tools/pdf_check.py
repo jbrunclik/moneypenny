@@ -17,6 +17,7 @@ import json
 from typing import Protocol, TypedDict, cast
 
 from src.agent.tools.docker_sandbox import ExecResult
+from src.agent.tools.web_content import wrap_untrusted_content
 from src.utils.logging import get_logger
 
 logger = get_logger(__name__)
@@ -189,4 +190,8 @@ def check_pdfs(session: _Runner, filenames: list[str]) -> str | None:
     if not lines:
         return None
     note = "\n".join(lines)
-    return f"{note}\n{FIX_FIRST}" if problems else note
+    if not problems:
+        return note
+    # The quoted lines are the PDF's own text, which can come from a fetched
+    # page or an attachment: framed as data, the instruction stays outside
+    return f"{wrap_untrusted_content(note, kind='text quoted from the PDF')}\n{FIX_FIRST}"
