@@ -16,6 +16,7 @@ from typing import Any
 from urllib.parse import urlparse
 
 from src.agent.tools.browser_actions import download_file, press_key, select_option
+from src.agent.tools.browser_artifact_check import ArtifactFindings, run_artifact_check
 from src.agent.tools.browser_steps import PAGE_STATE_JS
 from src.agent.tools.url_safety import check_host
 from src.agent.tools.web_content import page_text
@@ -426,6 +427,10 @@ class BrowserWorker:
             "size": len(data),
             "data": base64.b64encode(data).decode("ascii"),
         }
+
+    def _do_artifact_check(self, html: str) -> ArtifactFindings:
+        """Load an artifact in its own offline context and probe it (no session)."""
+        return run_artifact_check(self._browser, html)
 
     def _do_screenshot(self, conversation_id: str) -> dict[str, Any]:
         session = self._get_or_create_session(conversation_id)

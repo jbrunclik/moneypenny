@@ -148,6 +148,8 @@ NEWER
 
 # --- Serialized dataclass fields and TypedDict keys (asdict / JSON caches /
 # dict access) ---------------------------------------------------------------
+dead  # src/agent/tools/browser_artifact_check.py _Probe/ArtifactFindings key, filled by the in-page probe's JSON
+requests_blocked  # src/agent/tools/browser_artifact_check.py ArtifactFindings key, read by subscript in artifact_check.py
 edge  # src/agent/tools/pdf_check.py _OffPage key, read by subscript in _file_lines
 off_page  # src/agent/tools/pdf_check.py _Found key, filled by the sandbox script's JSON
 overlaps  # src/agent/tools/pdf_check.py _Found key, filled by the sandbox script's JSON
@@ -199,6 +201,7 @@ _.handle_endtag
 _.handle_data
 # src/agent/tools/browser_worker.py: dispatched as getattr(self, f"_do_{name}")
 _._do_navigate
+_._do_artifact_check
 _._do_click
 _._do_type
 _._do_screenshot

@@ -209,6 +209,35 @@ description and the skill must match the CSS**:
 fails on a class or token the guide names that the CSS lacks, on an `--mp-*`
 token that is not an app token, and on a hex colour.
 
+## The check after a save (Dec 2026)
+
+Finished chats showed artifacts whose tabs did nothing or whose script threw
+while the reply called them ready. After `create_artifact` or
+`update_artifact` saves a page that has scripts (`<script>` or an inline
+`on...=` handler), [artifact_check.py](../../src/agent/tools/artifact_check.py)
+has the browser worker load it ([browser_artifact_check.py](../../src/agent/tools/browser_artifact_check.py)):
+
+- **The page is the real frame.** The built frame bundle (`src/artifact/frame.ts`
+  from `static/assets`) is served at a made-up origin in a throwaway context;
+  every other request is aborted, so the artifact reaches neither the network
+  nor the app. The HTML goes in through the frame's own `mp:init`, and its
+  `mp:error` reports (uncaught errors, rejections, `console.error`: the chat's
+  error badge) are collected with any page crash.
+- **Tabs are clicked.** Visible `[role=tab]`, `[data-tab]`, and buttons, links
+  or list items with a `tab` class (or in a `tabs` strip), up to 12. A tab
+  works when the page's text, or anything outside its own strip, changed. One
+  that changes nothing gets a second try after another tab (its view may be
+  the one already showing); links that scroll to a shown section are not tabs.
+- **The result** rides in the tool result's `check`: "Loaded in a browser: no
+  script errors..." or the errors and dead tabs, framed as untrusted text, with
+  "Fix it with update_artifact and read the new check before telling the user
+  it is done" outside the frame. Pages without scripts, a disabled or missing
+  browser, a missing build or a timeout add nothing.
+- **Cost**: ~0.4 s plus ~0.12 s per tab (six tabs: 1.1 s, Dec 18) on the worker thread (shared with the
+  browser tool), one short-lived context on the browser that is already running.
+  Logged as "Artifact check" (`rendered`, `errors`, `tabs`, `dead_tabs`,
+  `requests_blocked`, `ms`).
+
 ## When the agent builds one
 
 Decided Oct 26 2026 after a usage audit of the first two weeks: about 15

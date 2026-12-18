@@ -14,6 +14,7 @@ from langchain_core.tools import tool
 from pydantic import BaseModel, Field
 
 from src.agent.prompt_texts.artifacts import CREATE_ARTIFACT_DESCRIPTION
+from src.agent.tools.artifact_check import check_artifact
 from src.agent.tools.artifact_checklist import checklist_status
 from src.agent.tools.context import get_conversation_context
 from src.agent.tools.errors import tool_error
@@ -68,9 +69,13 @@ def _fail(error: str) -> str:
     return tool_error(error, success=False)
 
 
-def _ok(art_id: str, version: int, title: str, message: str) -> str:
+def _ok(art_id: str, version: int, title: str, message: str, check: str | None) -> str:
     ref = {"id": art_id, "version": version, "title": title}
-    return json.dumps({"success": True, "artifact": ref, "message": message})
+    result: dict[str, object] = {"success": True, "artifact": ref, "message": message}
+    # What loading the page showed (artifact_check.py): tells the model to fix it first
+    if check:
+        result["check"] = check
+    return json.dumps(result)
 
 
 def _too_big(html: str) -> str | None:
@@ -120,6 +125,7 @@ def create_artifact(title: str, html: str) -> str:
         art.title,
         "Shown to the user below your reply. Don't repeat its contents in text; "
         "say in one sentence what it is.",
+        check_artifact(html),
     )
 
 
@@ -172,6 +178,7 @@ def update_artifact(
         version.version,
         new_title or art.title,
         f"Version {version.version} shown below your reply.",
+        check_artifact(version.html),
     )
 
 

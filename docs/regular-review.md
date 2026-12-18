@@ -98,6 +98,12 @@ hold per-person numbers; the repo is public).
   after one with problems) or the reply went out anyway. "PDF check could not
   run" in numbers means the script itself needs a look. Baseline: 58 PDFs made
   Nov 18 - Dec 18, unchecked.
+- **Artifact check** (from Dec 18 2026; [artifacts.md](features/artifacts.md#the-check-after-a-save-dec-2026)) -
+  "Artifact check" lines: share with `errors` or `dead_tabs`, whether the next
+  save in that turn came back clean, and `ms` (p50/p95; above ~3 s it slows
+  replies). Read a few flagged pages: a dead tab that works by hand is a false
+  alarm to fix in the probe. Baseline: 15 of 64 artifacts had scripts
+  Nov 18 - Dec 18, unchecked.
 - Model-call retries (from Nov 15 2026; [agent-graph.md](architecture/agent-graph.md#chat-node-and-transient-error-retries)):
   "Transient error, retrying" by error head (500/504/timeouts now retry) and "Model call
   failed after streaming text, not retried" - the latter are turns the user saw fail

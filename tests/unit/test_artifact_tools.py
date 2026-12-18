@@ -206,3 +206,27 @@ def _agent_run_names(tool_permissions: list[str] | None) -> set[str]:
 
     grants = ["*"] if tool_permissions is None else tool_permissions
     return {t.name for t in tools_for_grants(grants, "u1")}
+
+
+def test_create_and_update_carry_the_check(ctx: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    checked: list[str] = []
+
+    def check(html: str) -> str:
+        checked.append(html)
+        return "Loaded in a browser: no script errors."
+
+    monkeypatch.setattr(artifact_tools, "check_artifact", check)
+    made = _call(create_artifact, title="T", html="<p>one</p>")
+    changed = _call(
+        update_artifact,
+        artifact_id=made["artifact"]["id"],
+        edits=[{"find": "one", "replace": "two"}],
+    )
+
+    assert made["check"] == changed["check"] == "Loaded in a browser: no script errors."
+    assert checked == ["<p>one</p>", "<p>two</p>"]
+
+
+def test_no_check_no_key(ctx: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(artifact_tools, "check_artifact", lambda html: None)
+    assert "check" not in _call(create_artifact, title="T", html="<p>one</p>")
