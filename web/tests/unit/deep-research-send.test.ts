@@ -88,16 +88,9 @@ describe('deep research send', () => {
     expect(vi.mocked(sendStreamingMessage).mock.calls[0]?.[8]?.action).toEqual(userMsg?.action);
   });
 
-  it('startDeepResearch waits while a reply is still running', async () => {
+  it('Start waits for the running reply to end, then sends (the card shows before its reply is done)', async () => {
     useStore.getState().setActiveRequest('c1', { requestId: 'r', messageId: 'a1' } as never);
-    await startDeepResearch(TARGET, ['A?'], '');
-    expect(sendStreamingMessage).not.toHaveBeenCalled();
-    expect(toast.info).toHaveBeenCalled();
-  });
-
-  it('an autostart waits for the running reply to end, then sends', async () => {
-    useStore.getState().setActiveRequest('c1', { requestId: 'r', messageId: 'a1' } as never);
-    const started = startDeepResearch(TARGET, ['A?'], '', { whenIdle: true });
+    const started = startDeepResearch(TARGET, ['A?'], '');
     await Promise.resolve();
     expect(sendStreamingMessage).not.toHaveBeenCalled();
     useStore.getState().removeActiveRequest('c1');
@@ -117,10 +110,11 @@ describe('deep research send', () => {
     await startDeepResearch(TARGET, ['A?'], '');
     expect(at(useStore.getState().getMessages('c1'), 0).proposals?.[0]?.state).toBe('approved');
 
-    useStore.getState().setActiveRequest('c1', { requestId: 'r', messageId: 'a1' } as never);
+    // It cannot go (here: the chat was left meanwhile): the card is open again
     useStore.getState().setMessages('c1', [
       { id: 'm1', role: 'assistant', content: 'x', created_at: '2026-10-03T08:00:00', proposals: [card] },
     ], PAGE);
+    useStore.setState({ currentConversation: null });
     await startDeepResearch(TARGET, ['A?'], '');
     expect(at(useStore.getState().getMessages('c1'), 0).proposals?.[0]?.state).toBe('pending');
   });

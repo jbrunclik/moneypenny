@@ -92,9 +92,12 @@ This page covers what the user sees. The rest of the feature:
   reply that just arrived (stream `done` or batch reply, `live: true`) and
   once per page, never from history, so a second device opening the chat does
   not start a second run; a re-render of the same card (it synced when its
-  reply linked it) carries on from the seconds left. The countdown's start waits
-  (`whenIdle`) until the offer turn is no longer the conversation's active
-  request; a refused send brings the editor back.
+  reply linked it) carries on from the seconds left. Every Start (the
+  countdown's or a click) waits (`whenIdle`) until the offer turn is no longer
+  the conversation's active request - the card shows while its reply's done is
+  still being handled; a refused send brings the editor back. Edits survive a
+  re-render of the card (the stream ends, a sync redraws the reply) while the
+  saved plan is the one they edited.
 - **Rounds.** A finished report carries a follow-up offer (2-4 open questions,
   `kind: "followup"`, round + 1), filed as the report's card with the same
   editor. Its subagents and writer get the previous report (the card's

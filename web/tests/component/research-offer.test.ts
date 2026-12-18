@@ -125,6 +125,28 @@ describe('deep-research card', () => {
     expect(card().textContent).toContain('Deep research started');
   });
 
+  it('keeps the edits when the reply is drawn again (stream end, sync)', () => {
+    render(proposal());
+    card().querySelector<HTMLButtonElement>('.research-offer__remove')!.click();
+    addBtn().click();
+    type(at(items(), 2), 'Online?');
+    card().querySelector<HTMLButtonElement>('.research-offer__context-edit')!.click();
+    type(card().querySelector<HTMLTextAreaElement>('.research-offer__context textarea')!, 'jen Praha');
+
+    render(proposal());
+    expect(items().map((i) => i.value)).toEqual(['Kolik to trvá?', 'Co je potřeba?', 'Online?']);
+    expect(card().querySelector<HTMLTextAreaElement>('.research-offer__context textarea')!.value).toBe('jen Praha');
+    expect(card().querySelector('.research-offer__context-text')!.textContent).toBe('jen Praha');
+    expect(meta()).toBe('~5 min · ~9 Kč');
+  });
+
+  it('a changed plan from the server replaces the edits', () => {
+    render(proposal());
+    type(at(items(), 0), 'Moje otázka');
+    render(proposal({ sub_questions: ['Nová'] }));
+    expect(items().map((i) => i.value)).toEqual(['Nová']);
+  });
+
   it('Start is disabled with no questions; Add is disabled at the limit', () => {
     render(proposal({ sub_questions: ['A'] }));
     type(at(items(), 0), '  ');
@@ -164,7 +186,6 @@ describe('deep-research card', () => {
     vi.advanceTimersByTime(5000);
     expect(startDeepResearch).toHaveBeenCalledTimes(1);
     expect(startDeepResearch).toHaveBeenCalledWith(TARGET, o.research!.sub_questions, o.research!.context, {
-      whenIdle: true,
       minutes: 5,
     });
     vi.useRealTimers();

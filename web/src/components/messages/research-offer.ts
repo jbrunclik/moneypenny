@@ -39,6 +39,11 @@ const countdowns = new WeakMap<HTMLElement, ReturnType<typeof setInterval>>();
  *  synced, the reply re-decorated) picks it up where it was */
 const secondsLeft = new Map<string, number>();
 const wired = new WeakSet<HTMLElement>();
+/** The user's edits, by proposal: a re-render (the stream ends, a sync
+ *  redraws the reply) rebuilds the card from the saved plan and would put
+ *  back removed questions and wipe typed ones. Kept only while the saved
+ *  plan is the one they edited (`base`). */
+const drafts = new Map<string, { base: string; items: string[]; context: string }>();
 
 /** Which card Start was pressed on: its proposal and the reply showing it. */
 export interface ResearchStartTarget {
@@ -52,7 +57,7 @@ export interface ResearchOfferActions {
     target: ResearchStartTarget,
     subQuestions: string[],
     context: string,
-    options: { whenIdle?: boolean; minutes?: number }
+    options: { minutes?: number }
   ) => Promise<boolean>;
 }
 // UI-local (F2): injected by startup (F1)
@@ -62,6 +67,24 @@ let actions: ResearchOfferActions | null = null;
 export function _resetResearchOffers(): void {
   autostarted.clear();
   secondsLeft.clear();
+  drafts.clear();
+}
+
+const planKey = (plan: ResearchPlan): string => JSON.stringify([plan.sub_questions, plan.context]);
+
+/** Remember the card's plan as the user left it. */
+function saveDraft(card: HTMLElement): void {
+  const proposal = proposalsByCard.get(card);
+  if (!proposal?.research) return;
+  const fields = [...card.querySelectorAll<HTMLTextAreaElement>('.research-offer__item textarea')];
+  drafts.set(proposal.id, { base: planKey(proposal.research), items: fields.map((t) => t.value), context: context(card) });
+}
+
+/** The plan to show: the user's edits of this saved plan, else the saved plan. */
+function shownPlan(proposal: Proposal & { research: ResearchPlan }): ResearchPlan {
+  const draft = drafts.get(proposal.id);
+  if (!draft || draft.base !== planKey(proposal.research)) return proposal.research;
+  return { ...proposal.research, sub_questions: draft.items, context: draft.context };
 }
 
 export function estimateFrom(rates: ResearchRates, n: number): { minutes: number; cost: number } {
@@ -193,21 +216,22 @@ function fillEditor(card: HTMLElement, proposal: Proposal): void {
   if (!proposal.research) return;
   card.className = `proposal-card proposal-card--deep-research ${CARD_CLASS}`;
   delete card.dataset.started;
-  card.replaceChildren(...editor(proposal.research));
+  card.replaceChildren(...editor(shownPlan({ ...proposal, research: proposal.research })));
   refresh(card);
 }
 
-function start(card: HTMLElement, plan: string[], ctx: string, whenIdle = false): void {
+function start(card: HTMLElement, plan: string[], ctx: string): void {
   const proposal = proposalsByCard.get(card);
   const messageId = messageIdOf(card);
   if (!proposal?.research || !messageId) return;
   showStarted(card);
-  const options = { ...(whenIdle && { whenIdle }), minutes: estimateFrom(proposal.research.rates, plan.length).minutes };
+  const options = { minutes: estimateFrom(proposal.research.rates, plan.length).minutes };
   void actions?.start({ proposalId: proposal.id, messageId }, plan, ctx, options).then((sent) => {
     // The card may have been re-rendered meanwhile: update the current one
     const current =
       document.querySelector<HTMLElement>(`.${CARD_CLASS}[data-proposal-id="${proposal.id}"]`) ?? card;
-    // Not sent (a reply is still running): the editor comes back
+    if (sent !== false) drafts.delete(proposal.id);
+    // Not sent (a reply is still running): the editor comes back, edits kept
     if (sent === false) {
       autostarted.delete(proposal.id);
       fillEditor(current, proposal);
@@ -266,7 +290,7 @@ function startCountdown(card: HTMLElement, from: number): void {
         label.textContent = `Starting in ${left} s`;
         return;
       }
-      start(card, items(card), context(card), true);
+      start(card, items(card), context(card));
     }, 1000)
   );
 }
@@ -314,6 +338,7 @@ function onClick(e: Event): void {
     return;
   }
   editPlan(card, target);
+  saveDraft(card);
   refresh(card);
 }
 
@@ -321,6 +346,7 @@ function onInput(e: Event): void {
   const card = (e.target as Element).closest<HTMLElement>(`.${CARD_CLASS}`);
   if (!card) return;
   stopCountdown(card); // the user is changing the plan
+  saveDraft(card);
   refresh(card);
 }
 

@@ -48,20 +48,21 @@ function whenIdle(convId: string): Promise<void> {
 
 /**
  * Start a card's run with the edited plan; false when it could not be sent now.
- * `whenIdle` (autostart) waits for the reply carrying the card to finish -
- * it is still the conversation's running request while its done is handled.
+ * Waits for the reply carrying the card to finish: the card shows while that
+ * reply is still the conversation's running request (its done is handled),
+ * and a Start pressed then was refused with a toast (Dec 2026).
  */
 export async function startDeepResearch(
   target: ResearchStartTarget,
   subQuestions: string[],
   context: string,
-  options: { whenIdle?: boolean; minutes?: number } = {}
+  options: { minutes?: number } = {}
 ): Promise<boolean> {
   log.info('Starting deep research', { proposalId: target.proposalId, items: subQuestions.length });
   const plan = { proposal_id: target.proposalId, sub_questions: subQuestions, context };
   setCardState(target, 'approved');
   const convId = useStore.getState().currentConversation?.id;
-  if (options.whenIdle && convId) await whenIdle(convId);
+  if (convId) await whenIdle(convId);
   const action = {
     type: 'deep_research' as const,
     offer_message_id: target.messageId,
