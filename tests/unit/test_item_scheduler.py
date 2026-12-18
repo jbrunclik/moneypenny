@@ -798,3 +798,31 @@ def test_a_reminder_that_keeps_failing_is_dropped_in_the_end(
         item_scheduler.run_due_items(_NOW + timedelta(minutes=minute))
 
     assert db.get_item(item.id, test_user.id) is None
+
+
+def test_a_posted_reminder_is_not_posted_again_when_its_delete_fails(
+    db: Database,
+    test_user: User,
+    test_conversation: Conversation,
+    push: MagicMock,
+    runs: MagicMock,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    item = _add(db, test_user, test_conversation, kind="reminder", text="Call the plumber")
+    real_delete = type(db).delete_item
+    fails = {"left": 1}
+
+    def flaky_delete(self: Database, item_id: str, user_id: str | None = None) -> bool:
+        if fails["left"]:
+            fails["left"] -= 1
+            raise RuntimeError("database is locked")
+        return real_delete(self, item_id, user_id)
+
+    monkeypatch.setattr(type(db), "delete_item", flaky_delete)
+
+    item_scheduler.run_due_items(_NOW)
+    item_scheduler.run_due_items(_NOW + timedelta(minutes=1))
+
+    posted = [m for m in db.get_messages(test_conversation.id) if m.content == "Call the plumber"]
+    assert len(posted) == 1
+    assert db.get_item(item.id, test_user.id) is None

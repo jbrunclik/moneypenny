@@ -319,7 +319,14 @@ def _job_held(item: ScheduledItem, now: datetime) -> bool:
     return True
 
 
+# last_result of a one-off already posted whose delete failed
+_DELIVERED = "[delivered]"
+
+
 def _fire_one_off(item: ScheduledItem, now: datetime, result: ItemsResult) -> None:
+    if item.last_result == _DELIVERED:
+        db.delete_item(item.id)
+        return
     tz = Config.APP_TIMEZONE
     if now - item.next_run_at > timedelta(hours=Config.SCHEDULE_MISSED_GRACE_HOURS):
         text = f"Missed (was due {describe_instant(item.next_run_at, tz)}): {item.text}"
@@ -330,7 +337,24 @@ def _fire_one_off(item: ScheduledItem, now: datetime, result: ItemsResult) -> No
         # iOS subscription Apple still accepts) must not lose it
         deliver(item, item.text, delivery_label(item.kind, item.next_run_at, tz))
         result.fired += 1
-    db.delete_item(item.id)
+    _drop_delivered(item)
+
+
+def _drop_delivered(item: ScheduledItem) -> None:
+    """Delete a one-off that was posted. A failure here must not count as a
+    failed delivery: the retry would post it twice."""
+    try:
+        db.delete_item(item.id)
+    except Exception:  # posted; the next pass drops it unfired
+        logger.exception("Delivered one-off not deleted", extra={"item_id": item.id})
+        db.finish_item_run(
+            item.id,
+            item.next_run_at,
+            _DELIVERED,
+            item.quiet_runs,
+            item.failures,
+            claimed_at=item.claimed_at,
+        )
 
 
 def _apply_outcome(item: ScheduledItem, now: datetime, outcome: RunOutcome) -> None:

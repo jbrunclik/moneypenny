@@ -55,7 +55,8 @@ message, each belonging to the chat that set it
   push nothing, so that push is the item's one alert. A one-off (reminder, check-in) whose
   delivery raises is kept at its own time and tried next pass, up to the same limit, then
   dropped with "One-off dropped after failed deliveries" - until Dec 18 2026 it was deleted
-  at the first error and the reminder lost. The run line logs `items_fired`, `items_run`,
+  at the first error and the reminder lost. A one-off posted but not deleted ("Delivered one-off not deleted")
+  is marked `[delivered]` and dropped unfired next pass, so a retry never posts it twice. The run line logs `items_fired`, `items_run`,
   `items_missed`, `items_expired`.
 - **Runs** (`src/agent/item_runner.py`): ChatAgent in autonomous mode with a `JobContext`
   for the item (no grants) and only `web_search`, `fetch_url`, `research`; the user's
