@@ -3,6 +3,10 @@
 from langchain_core.tools import tool
 
 from src.agent.skills import get_skill, list_skills
+from src.agent.tools.errors import tool_error
+from src.utils.logging import get_logger
+
+logger = get_logger(__name__)
 
 
 @tool
@@ -17,5 +21,6 @@ def load_skill(name: str) -> str:
     skill = get_skill(name.strip())
     if skill is None:
         valid = ", ".join(s.name for s in list_skills())
-        return f"Unknown skill '{name}'. Valid skills: {valid}."
+        logger.info("Unknown skill", extra={"skill": name[:60]})
+        return tool_error(f"Unknown skill '{name}'. Valid skills: {valid}.")
     return f"Skill: {skill.name}\nFollow these instructions for the current task.\n\n{skill.body}"

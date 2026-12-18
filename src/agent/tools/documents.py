@@ -318,7 +318,10 @@ def _scoped_live(user_id: str, project_id: str | None) -> tuple[list[Document], 
     return personal, [d for d in db.list_project_documents(project_id) if not d.expired(today)]
 
 
-def _run_batch(user_id: str, conversation_id: str | None, ops: list[DocumentOp]) -> list[str]:
+def _run_batch(
+    user_id: str, conversation_id: str | None, ops: list[DocumentOp]
+) -> tuple[list[str], bool]:
+    """The result lines, and whether the batch was applied (all or nothing)."""
     project_id = chat_project_id(conversation_id, user_id)
     personal, project_docs = _scoped_live(user_id, project_id)
     count, total_bytes = db.document_usage(user_id, local_today())
@@ -333,8 +336,11 @@ def _run_batch(user_id: str, conversation_id: str | None, ops: list[DocumentOp])
     plan = [_PLANNERS[op.action](op, state) for op in ops]
     if any(isinstance(p, str) for p in plan):
         lines = [p for p in plan if isinstance(p, str)]
-        return [*lines, "Nothing was applied: fix the rejected operation(s), resubmit the batch."]
-    return [_apply(p, user_id, conversation_id) for p in plan if isinstance(p, _Planned)]
+        return [
+            *lines,
+            "Nothing was applied: fix the rejected operation(s), resubmit the batch.",
+        ], False
+    return [_apply(p, user_id, conversation_id) for p in plan if isinstance(p, _Planned)], True
 
 
 @tool
@@ -375,10 +381,14 @@ def manage_documents(operations: list[DocumentOp]) -> str:
         return "No operations submitted."
     limit = Config.DOCUMENTS_MAX_OPS_PER_CALL
     if len(operations) > limit:
-        return _reject(
-            "batch", f"{len(operations)} operations, the limit is {limit}. Nothing was applied."
+        return tool_error(
+            _reject(
+                "batch", f"{len(operations)} operations, the limit is {limit}. Nothing was applied."
+            )
         )
-    return "\n".join(_run_batch(user_id, conversation_id, operations))
+    lines, applied = _run_batch(user_id, conversation_id, operations)
+    # Nothing applied is a failed step, as in manage_memory
+    return "\n".join(lines) if applied else tool_error("\n".join(lines))
 
 
 def _find_live(user_id: str, ref: str) -> Document | str:

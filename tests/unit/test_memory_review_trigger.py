@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 import pytest
-from langchain_core.messages import AIMessage
+from langchain_core.messages import AIMessage, ToolMessage
 
 from src.agent import open_loops
 from src.agent.memory_review import ReviewResult
@@ -49,12 +49,20 @@ def reviewer(monkeypatch: pytest.MonkeyPatch, test_database: Database) -> _Revie
     return fake
 
 
-def _turn(db: Database, conv: Conversation, i: int, tools: list[str] | None = None) -> str:
+def _turn(
+    db: Database,
+    conv: Conversation,
+    i: int,
+    tools: list[str] | None = None,
+    result: str = "added id=1",
+) -> str:
     """Save one user turn and its reply, then tell the trigger."""
     db.add_message(conv.id, MessageRole.USER, f"question {i}")
     reply = db.add_message(conv.id, MessageRole.ASSISTANT, f"answer {i}")
-    calls = [{"name": name, "args": {}, "id": f"c{i}"} for name in tools or []]
-    trigger.note_turn(conv.id, conv.user_id, reply.id, [AIMessage(content="", tool_calls=calls)])
+    calls = [{"name": name, "args": {}, "id": f"c{i}-{n}"} for n, name in enumerate(tools or [])]
+    results = [ToolMessage(content=result, tool_call_id=c["id"], name=c["name"]) for c in calls]
+    messages = [AIMessage(content="", tool_calls=calls), *results]
+    trigger.note_turn(conv.id, conv.user_id, reply.id, messages)
     return reply.id
 
 
@@ -101,6 +109,20 @@ def test_manage_memory_turn_resets_counter_keeps_cursor(
         _turn(test_database, test_conversation, i)
     # The pass still reads the turns before the agent's own memory call
     assert reviewer.calls[0][0].content == "question 0"
+
+
+def test_a_refused_memory_edit_does_not_reset_the_counter(
+    reviewer: _Reviewer, test_database: Database, test_conversation: Conversation
+) -> None:
+    for i in range(4):
+        _turn(test_database, test_conversation, i)
+    refused = json.dumps({"error": "REJECTED (patch): old_text not found"})
+    _turn(test_database, test_conversation, 4, tools=["manage_memory"], result=refused)
+
+    # Nothing was saved: the turn counts, and the review still comes on time
+    assert _turns(test_database, test_conversation) == 5
+    _turn(test_database, test_conversation, 5)
+    assert len(reviewer.calls) == 1
 
 
 def test_review_reads_from_cursor_capped_at_max_turns(

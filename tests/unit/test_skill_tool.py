@@ -1,5 +1,7 @@
 """The load_skill tool and its wiring into binding, permissions and the prompt."""
 
+import json
+
 from src.agent import skills
 from src.agent.permissions import ALWAYS_SAFE_TOOLS
 from src.agent.tools.artifacts import create_artifact
@@ -13,11 +15,12 @@ def test_returns_the_body_with_a_header() -> None:
     assert skills.get_skill("office-documents").body in result  # type: ignore[union-attr]
 
 
-def test_unknown_skill_lists_valid_names() -> None:
+def test_unknown_skill_is_a_failed_step_listing_valid_names() -> None:
     result = load_skill.invoke({"name": "excel-magic"})
-    assert "Unknown skill" in result
+    error = json.loads(result)["error"]
+    assert "Unknown skill" in error
     for skill in skills.list_skills():
-        assert skill.name in result
+        assert skill.name in error
 
 
 def test_load_skill_passes_the_permission_gate() -> None:

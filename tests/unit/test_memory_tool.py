@@ -156,6 +156,28 @@ class TestPatchOperation:
         assert "Has a golden retriever named Max" in result
         assert database.list_memories(user.id)[0].content == "Has a golden retriever named Max"
 
+    def test_a_batch_with_nothing_applied_is_a_failed_step(
+        self, memory_context: tuple[Database, User]
+    ) -> None:
+        """Self-correction, the repeat blocker and the error counts see it."""
+        database, user = memory_context
+        memory = database.add_memory(user.id, "Has a golden retriever named Max", "fact")
+
+        result = _invoke(
+            [
+                {"action": "add", "content": "Likes tea", "category": "preference"},
+                {"action": "patch", "id": memory.id, "old_text": "a labrador", "new_text": "x"},
+            ]
+        )
+
+        error = json.loads(result)["error"]
+        assert "Nothing was applied" in error
+        assert "REJECTED (patch)" in error
+
+    def test_an_applied_batch_is_plain_text(self, memory_context: tuple[Database, User]) -> None:
+        result = _invoke([{"action": "add", "content": "Likes tea", "category": "preference"}])
+        assert result.startswith("added")
+
     def test_ambiguous_span_asks_for_more_context(
         self, memory_context: tuple[Database, User]
     ) -> None:
@@ -421,7 +443,7 @@ class TestBatchBehaviour:
             ]
         )
 
-        lines = result.splitlines()
+        lines = json.loads(result)["error"].splitlines()
         assert len(lines) == 4
         assert lines[0].startswith("Nothing was applied")
         assert lines[1].startswith("not applied (add)")

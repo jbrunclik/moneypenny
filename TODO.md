@@ -16,6 +16,7 @@ Every item with a date, in date order (add a line here when an item gets one):
 | Jan 1 2027 | Gemini model comparison: go without Helix? |
 | ~Jan 5 | Garmin `weight` trend; browser press / select / download |
 | ~Jan 7 | Cost limit and research rounds; texts from the user's material; saved workouts, schoolwork and ready-made first |
+| ~Jan 8 | Failed steps: retries after a failed code run, refused memory edits |
 | ~Jan 9 | Review prompt; answer feedback use |
 | **before Jan 12** | **Gemini cache writes**: size, price, opt out (re-measure ~Jan 19) |
 | ~Jan 13 | App-sent messages: use of Continue and quick actions |
@@ -30,7 +31,6 @@ In this order, unless a date above comes first.
 
 ### 1. Reliability
 
-- [ ] **Failed steps that count as successes**: a nonzero `execute_code` exit, a refused memory edit and an unknown skill carry no `error`, so `tool_round_check.py` gives no retry guidance and the logs count them as fine. One typed outcome (success / partial / rejected / failed); extend the repeat blocker in `tool_loops.py` rather than add a second one. The memory-review counter should reset on an applied edit, not a requested one.
 - [ ] **Check the file, not just that it was made** (from the finished chats) - before "done": a changed artifact really has the new version, its tabs work, a PDF's text fits its page. Deterministic checks only; take it together with failed steps that count as successes.
 - [ ] **Say when the fact check did not run**: an answer whose check failed looks like one with no problems (67 of 221 in Dec 3-17). Re-measure first, after the Dec 17 move to Gemini; then store checked / failed / not applicable and show a quiet line.
 - [ ] **Batch and streaming can save different text**: batch looks back through the whole history for the last non-empty reply (`content.py`), streaming skips text that arrives with a tool call (`stream_events.py`). Derive both from this turn's messages.
@@ -97,6 +97,7 @@ In this order, unless a date above comes first.
 
 Measure, act on the result, then remove the line. Dates are in **Next up**.
 
+- [ ] **Re-measure failed steps** (~Jan 8 2027; shipped Dec 18 2026, check in [regular-review.md](docs/regular-review.md) "Failed turns") - failed code runs, refused memory/document batches and unknown skills now count as failed steps. Count "Code execution failed" and how often the same turn then has a "Code execution succeeded" (the retry worked) against Nov 18 - Dec 18 (13 of 138 runs failed, 5 patches refused, no record of retries); "Unknown skill" lines; and whether `tool_errors` per turn rose only by these. Few retries that work: read some failed runs.
 - [ ] **Re-measure overloaded-provider cut-offs** (Dec 22 2026, with the OpenAI trial; shipped Dec 16 2026) - Azure cut two GPT-6.3 Astra answers off mid-text with "high demand ... exceeds the maximum usage size allowed during peak load" (both turns ~120k input tokens). Count "Turn cut off mid-answer" by `marker` and "Model unavailable, falling back" for Astra, per Advanced turn, with the turns' input size. Happening weekly counts against Astra on Global Standard in the trial decision; then also weigh restarting a cut-off answer on Fast instead of ending it.
 - [ ] **Re-measure projects** (~Dec 22 2026, shipped Nov 25 2026; [projects.md](docs/features/projects.md), check in [docs/regular-review.md](docs/regular-review.md)) - are projects created and kept used, does project memory fill or stay empty, does re-explaining drop in Jana's client chats (first-message length before/after), what does the `# Project` section cost per turn ("Project context" `chars`), and any personal fact in a shared project's memory (the privacy anti-goal).
 - [ ] **Re-measure open loops** (Dec 23 2026; shipped Dec 9 2026, [memory-and-context.md](docs/features/memory-and-context.md#open-loops-dec-9-2026)) - the check in [regular-review.md](docs/regular-review.md) ("Open loops"): the memory review's reminder cards (`proposals.request_id = 'memory-review'`) by state, and `Open loop dropped` lines by `reason`. Mostly expired: the card comes too late or goes unseen - revisit setting it with an undo (option C in [the design](docs/superpowers/specs/2026-12-09-open-loops-design.md)); mostly declined: tighten the prompt; few at all: read some reviewed chats for missed promises.

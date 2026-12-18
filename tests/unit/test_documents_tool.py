@@ -7,6 +7,7 @@ so these tests assert on what the model is told as well as on the stored state.
 from __future__ import annotations
 
 import base64
+import json
 import logging
 from collections.abc import Generator
 from datetime import timedelta
@@ -117,6 +118,8 @@ class TestSave:
         result = _ops(_save(file_id))
 
         assert "REJECTED (save)" in result
+        # Nothing applied is a failed step, not a success to report as saved
+        assert "Nothing was applied" in json.loads(result)["error"]
         assert db.list_documents(user.id) == []
 
     def test_save_expired_attachment_says_send_again(

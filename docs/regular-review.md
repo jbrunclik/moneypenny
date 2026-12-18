@@ -85,6 +85,13 @@ hold per-person numbers; the repo is public).
   normal finish, and turns with `tool_errors > 0` in `message_costs` (the
   admin page shows the rate). A rising rate or one tool dominating is a
   finding.
+  From Dec 18 2026 the rate also counts failed code runs (nonzero exit),
+  memory and document batches with nothing applied and unknown skills, so
+  expect a step up then. What to check: after a failed `execute_code`, did
+  the next round change the code ("Code execution failed" followed by
+  "Code execution succeeded" in the same turn), or did the reply carry on as
+  if it worked? Baseline Nov 18 - Dec 18: 13 of 138 runs failed, 5 memory
+  patches refused.
 - Model-call retries (from Nov 15 2026; [agent-graph.md](architecture/agent-graph.md#chat-node-and-transient-error-retries)):
   "Transient error, retrying" by error head (500/504/timeouts now retry) and "Model call
   failed after streaming text, not retried" - the latter are turns the user saw fail

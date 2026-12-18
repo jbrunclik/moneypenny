@@ -97,6 +97,18 @@ def _cut_note(stream: str, shown: int, total: int) -> str:
     )
 
 
+# The end of stderr says what went wrong (the traceback's last line)
+_EXIT_ERROR_STDERR_CHARS = 160
+
+
+def _exit_error(exit_code: int, stderr: str) -> str:
+    """A failed run's error: its exit code and the end of its stderr."""
+    tail = stderr.strip()
+    if len(tail) > _EXIT_ERROR_STDERR_CHARS:
+        tail = "…" + tail[-_EXIT_ERROR_STDERR_CHARS:]
+    return f"Exit code {exit_code}: {tail}" if tail else f"Exit code {exit_code}"
+
+
 def build_execution_response(
     result: Any,
     clean_stdout: str,
@@ -139,6 +151,10 @@ def build_execution_response(
         "stdout": clean_stdout,
         "stderr": stderr,
     }
+    if result.exit_code != 0:
+        # The error envelope: a failed run counts as a failed step (retry
+        # guidance, the repeat blocker, the error counts), not as a success
+        response["error"] = _exit_error(result.exit_code, result.stderr or "")
 
     # Add file metadata for LLM
     if file_metadata:

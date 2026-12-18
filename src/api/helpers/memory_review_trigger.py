@@ -7,8 +7,8 @@ two workers write them: a turn only touches the counter, a pass only the
 cursor. Every MEMORY_REVIEW_EVERY_TURNS turns a daemon thread reviews the
 messages after the cursor, up to the triggering reply
 (agent/memory_review.py), labels that reply with what it saved, adds the
-pass's cost to it and moves the cursor. A turn that called manage_memory
-resets the counter but not the cursor: the next pass still reads the turns
+pass's cost to it and moves the cursor. A turn whose manage_memory call was
+applied resets the counter but not the cursor: the next pass still reads the turns
 before it. A failed pass leaves the cursor, so the next retries. Agent runs
 never come through here (the executor saves its own turns).
 """
@@ -20,10 +20,11 @@ import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from langchain_core.messages import AIMessage, BaseMessage
+from langchain_core.messages import BaseMessage, ToolMessage
 
 from src.agent.memory_review import ReviewResult, review_messages, review_note
 from src.agent.open_loops import already_offered, file_reminder_card
+from src.agent.tool_round_check import tool_message_error
 from src.config import Config
 from src.db.models import db
 from src.db.models.dataclasses import Message
@@ -82,12 +83,14 @@ def _start(fn: Callable[[], None]) -> None:
     threading.Thread(target=carry_request_id(fn), name="memory-review", daemon=True).start()
 
 
-def _called_manage_memory(result_messages: list[BaseMessage]) -> bool:
+def _saved_memory(result_messages: list[BaseMessage]) -> bool:
+    """The turn changed memory itself: a manage_memory call that was applied
+    (a refused one saved nothing, so the turns still count toward a review)."""
     return any(
-        call.get("name") == "manage_memory"
+        isinstance(message, ToolMessage)
+        and message.name == "manage_memory"
+        and tool_message_error(message) is None
         for message in result_messages
-        if isinstance(message, AIMessage)
-        for call in message.tool_calls
     )
 
 
@@ -121,7 +124,7 @@ def _note_turn(
 ) -> None:
     if not _eligible(conv_id, user_id):
         return
-    if _called_manage_memory(result_messages):
+    if _saved_memory(result_messages):
         # The agent just curated memory itself
         db.kv_set(user_id, KV_NAMESPACE, _turns_key(conv_id), "0")
         return

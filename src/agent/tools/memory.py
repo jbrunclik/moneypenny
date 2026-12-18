@@ -538,25 +538,28 @@ def _applied_line(user_id: str, planned: _Planned, new_id: str | None, count: in
     )
 
 
-def _run_batch(user_id: str, conversation_id: str | None, operations: list[MemoryOp]) -> list[str]:
-    """Plan the batch, then write all of it in one transaction or none of it."""
+def _run_batch(
+    user_id: str, conversation_id: str | None, operations: list[MemoryOp]
+) -> tuple[list[str], bool]:
+    """Plan the batch, then write all of it in one transaction or none of it:
+    the result lines, and whether it was applied."""
     try:
         project_id = chat_project_id(conversation_id, user_id)
         plan, count = _plan_batch(user_id, operations, project_id)
         planned = [p for p in plan if isinstance(p, _Planned)]
         if len(planned) < len(plan):
-            return _rejected_batch(plan)
+            return _rejected_batch(plan), False
         new_ids = db.apply_memory_batch(
             user_id, conversation_id, [p.write for p in planned], project_id=project_id
         )
     except (MemoryLimitError, MemoryScopeError) as e:
-        return [_reject("batch", f"{e}. Nothing was applied.")]
+        return [_reject("batch", f"{e}. Nothing was applied.")], False
     except MemoryWriteConflictError as e:
         logger.info("Memory write rejected", extra={"action": "batch", "reason": "conflict"})
         return [
             f"Nothing was applied: memory id={e.memory_id} changed or was deleted while this "
             "batch ran. Look it up again with search_memory and resubmit the whole batch."
-        ]
+        ], False
     except Exception as e:
         # A failed write must be visible to the model, not just the log. Only
         # planning and the transaction are in here: past the commit, the
@@ -564,7 +567,7 @@ def _run_batch(user_id: str, conversation_id: str | None, operations: list[Memor
         logger.exception(
             "Error processing memory operations", extra={"user_id": user_id, "error": str(e)}
         )
-        return [_reject("batch", f"storage error: {e}. Nothing was applied.")]
+        return [_reject("batch", f"storage error: {e}. Nothing was applied.")], False
     lines = [
         _applied_line(user_id, p, new_id, count) for p, new_id in zip(planned, new_ids, strict=True)
     ]
@@ -575,7 +578,7 @@ def _run_batch(user_id: str, conversation_id: str | None, operations: list[Memor
     ]
     if written and conversation_id:
         _best_effort(note_project_writes, user_id, conversation_id, *written)
-    return lines
+    return lines, True
 
 
 def save_project_facts(
@@ -735,16 +738,21 @@ def manage_memory(operations: list[dict[str, Any]]) -> str:
             "Memory operation batch refused",
             extra={"user_id": user_id, "submitted": len(operations), "limit": limit},
         )
-        return _reject(
-            "batch",
-            f"{len(operations)} operations submitted, the per-call limit is {limit}. "
-            "Nothing was applied: submit only the important ones, at most "
-            f"{limit} per call.",
+        return tool_error(
+            _reject(
+                "batch",
+                f"{len(operations)} operations submitted, the per-call limit is {limit}. "
+                "Nothing was applied: submit only the important ones, at most "
+                f"{limit} per call.",
+            )
         )
 
     # Entries are guaranteed to be objects: the tool schema is validated by
     # Gemini and again by Pydantic before this function is entered.
-    return "\n".join(_run_batch(user_id, conversation_id, cast(list[MemoryOp], operations)))
+    lines, applied = _run_batch(user_id, conversation_id, cast(list[MemoryOp], operations))
+    # Nothing applied is a failed step (retry guidance, the repeat blocker,
+    # the error counts), not a success the model may report as saved
+    return "\n".join(lines) if applied else tool_error("\n".join(lines))
 
 
 @tool

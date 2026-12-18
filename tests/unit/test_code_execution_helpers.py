@@ -115,6 +115,33 @@ class TestBuildExecutionResponse:
         assert response["success"] is False
         assert response["exit_code"] == 1
         assert response["stderr"] == "Error: something went wrong"
+        # The error envelope makes the failed run count as a failed step:
+        # retry guidance, the repeat blocker and the error counts see it
+        assert response["error"] == "Exit code 1: Error: something went wrong"
+
+    def test_failure_error_ends_with_the_last_of_a_long_stderr(self) -> None:
+        mock_result = MagicMock()
+        mock_result.exit_code = 2
+        mock_result.stderr = "x" * 1000 + "\nKeyError: 'price'"
+
+        response = build_execution_response(
+            result=mock_result, clean_stdout="", file_metadata=[], full_result_files=[]
+        )
+
+        assert response["error"].startswith("Exit code 2: …")
+        assert response["error"].endswith("KeyError: 'price'")
+        assert len(response["error"]) < 200
+
+    def test_success_has_no_error(self) -> None:
+        mock_result = MagicMock()
+        mock_result.exit_code = 0
+        mock_result.stderr = "a warning"
+
+        response = build_execution_response(
+            result=mock_result, clean_stdout="ok", file_metadata=[], full_result_files=[]
+        )
+
+        assert "error" not in response
 
     def test_includes_file_metadata(self) -> None:
         """Should include file metadata in response."""
