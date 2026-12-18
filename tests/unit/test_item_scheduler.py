@@ -751,3 +751,50 @@ def test_each_item_logs_under_its_own_id(
     assert len(seen) == 2
     assert None not in seen
     assert seen[0] != seen[1]
+
+
+def test_a_reminder_whose_delivery_failed_is_tried_again(
+    db: Database,
+    test_user: User,
+    test_conversation: Conversation,
+    push: MagicMock,
+    runs: MagicMock,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A one-off was deleted when its delivery raised before the chat message
+    was posted: the reminder was simply gone (codebase review, Dec 18 2026)."""
+    item = _add(db, test_user, test_conversation, kind="reminder", text="Call the plumber")
+    real = item_scheduler.deliver
+    calls = {"n": 0}
+
+    def flaky(*args: Any, **kwargs: Any) -> Any:
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise RuntimeError("database is locked")
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(item_scheduler, "deliver", flaky)
+
+    item_scheduler.run_due_items(_NOW)
+    kept = db.get_item(item.id, test_user.id)
+    assert kept is not None and kept.failures == 1
+
+    assert item_scheduler.run_due_items(_NOW + timedelta(minutes=1)).fired == 1
+    assert db.get_item(item.id, test_user.id) is None
+
+
+def test_a_reminder_that_keeps_failing_is_dropped_in_the_end(
+    db: Database,
+    test_user: User,
+    test_conversation: Conversation,
+    push: MagicMock,
+    runs: MagicMock,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    item = _add(db, test_user, test_conversation, kind="check_in", text="How was the run?")
+    monkeypatch.setattr(item_scheduler, "deliver", MagicMock(side_effect=RuntimeError("boom")))
+
+    for minute in range(Config.SCHEDULE_ITEM_MAX_FAILURES):
+        item_scheduler.run_due_items(_NOW + timedelta(minutes=minute))
+
+    assert db.get_item(item.id, test_user.id) is None

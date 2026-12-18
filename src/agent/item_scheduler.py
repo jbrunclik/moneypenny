@@ -404,8 +404,28 @@ def _finish(item: ScheduledItem, now: datetime, last_result: str | None, quiet_r
 
 
 def _give_back(item: ScheduledItem, now: datetime, failed: bool) -> None:
-    """Back to the scheduler on its normal interval (a one-off is dropped)."""
+    """Back to the scheduler on its normal interval. A one-off is done -
+    unless it failed: then it is tried again next pass, at its own time (its
+    label and missed-grace count from there), until SCHEDULE_ITEM_MAX_FAILURES.
+    It used to be deleted, so a delivery that raised before posting lost the
+    reminder (codebase review, Dec 18 2026)."""
     if item.kind in {"reminder", "check_in"}:
+        failures = item.failures + 1
+        if failed and failures < Config.SCHEDULE_ITEM_MAX_FAILURES:
+            db.finish_item_run(
+                item.id,
+                item.next_run_at,
+                item.last_result,
+                item.quiet_runs,
+                failures,
+                claimed_at=item.claimed_at,
+            )
+            return
+        if failed:
+            logger.error(
+                "One-off dropped after failed deliveries",
+                extra={"item_id": item.id, "kind": item.kind, "failures": failures},
+            )
         db.delete_item(item.id)
         return
     failures = item.failures + 1 if failed else item.failures
