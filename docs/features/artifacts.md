@@ -224,7 +224,10 @@ has the browser worker load it ([browser_artifact_check.py](../../src/agent/tool
   `mp:error` reports (uncaught errors, rejections, `console.error`: the chat's
   error badge) are collected with any page crash.
 - **Tabs are clicked.** Visible `[role=tab]`, `[data-tab]`, and buttons, links
-  or list items with a `tab` class (or in a `tabs` strip), up to 12. A tab
+  or list items with a `tab` class (or in a `tabs` strip), and groups of three
+  or more like buttons with one already chosen (`active`, `aria-pressed`):
+  filter pills, view switches. Quiz answers start unchosen and are left out.
+  Up to 12. A tab
   works when the page's text, or anything outside its own strip, changed. One
   that changes nothing gets a second try after another tab (its view may be
   the one already showing); links that scroll to a shown section are not tabs.
@@ -237,6 +240,10 @@ has the browser worker load it ([browser_artifact_check.py](../../src/agent/tool
   browser tool), one short-lived context on the browser that is already running.
   Logged as "Artifact check" (`rendered`, `errors`, `tabs`, `dead_tabs`,
   `requests_blocked`, `ms`).
+- **On production (Dec 18)**: 17 of 64 artifacts had scripts; all loaded with
+  no errors (median 0.47 s). Real pages are mostly radio-button quizzes with
+  single action buttons; the one tab-like control was a strip of 8 filter
+  pills (all working, 1.4 s), found once like-button groups counted.
 
 ## When the agent builds one
 

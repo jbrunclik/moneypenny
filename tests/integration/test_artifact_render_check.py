@@ -113,3 +113,49 @@ def test_a_first_tab_not_marked_active_is_not_dead(browser: Any) -> None:
     found = run_artifact_check(browser, html, STATIC_DIR)
 
     assert found["dead"] == []
+
+
+_PILLS = """
+<div class="filters">
+  <button class="pill active" data-topic="all">All</button>
+  <button class="pill" data-topic="sleep">Sleep</button>
+  <button class="pill" data-topic="food">Food</button>
+</div>
+<button class="secondary" id="reset">Reset</button>
+<ul><li data-t="sleep">Lights out at ten</li><li data-t="food">More fibre</li></ul>
+<script>
+  document.querySelectorAll('.pill').forEach((pill) => pill.addEventListener('click', () => {
+    %s
+  }));
+</script>
+"""
+_FILTER = (
+    "document.querySelectorAll('li').forEach((li) => {"
+    " li.hidden = pill.dataset.topic !== 'all' && li.dataset.t !== pill.dataset.topic; });"
+)
+
+
+def test_a_group_of_like_buttons_counts_as_tabs(browser: Any) -> None:
+    found = run_artifact_check(browser, _PILLS % _FILTER, STATIC_DIR)
+
+    assert found["tabs"] == 3
+    assert found["dead"] == []
+
+
+def test_filter_pills_that_filter_nothing_are_named(browser: Any) -> None:
+    found = run_artifact_check(browser, _PILLS % "", STATIC_DIR)
+
+    assert sorted(found["dead"]) == ["Food", "Sleep"]
+
+
+def test_quiz_answers_are_not_tabs(browser: Any) -> None:
+    # Like buttons, none chosen yet; a click only marks the answer itself
+    html = (
+        '<div class="q"><button class="opt">A</button><button class="opt">B</button>'
+        '<button class="opt">C</button></div>'
+        "<script>document.querySelectorAll('.opt').forEach((b) => b.onclick = () => b.classList.add('picked'));</script>"
+    )
+
+    found = run_artifact_check(browser, html, STATIC_DIR)
+
+    assert found["tabs"] == 0

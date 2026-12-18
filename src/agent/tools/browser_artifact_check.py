@@ -57,10 +57,27 @@ _LOAD_JS = """
 _PROBE_JS = """
 async ([maxTabs, settleMs]) => {
   const shown = (el) => el.getClientRects().length > 0;
+  // A strip of like buttons (filter pills, view switches): three or more
+  // sibling buttons sharing a class, one of them already marked as the
+  // chosen one (quiz answers, which start unmarked, are not tabs)
+  const STATE = /^(active|selected|current|is-active|on)$/i;
+  const chosen = (el) =>
+    [...el.classList].some((c) => STATE.test(c)) ||
+    el.getAttribute('aria-pressed') === 'true' ||
+    el.getAttribute('aria-selected') === 'true';
+  const grouped = (el) => {
+    if (!el.matches('button') || !el.parentElement) return false;
+    const own = [...el.classList].filter((c) => !STATE.test(c));
+    const like = [...el.parentElement.children].filter(
+      (sib) => sib.matches('button') && own.some((c) => sib.classList.contains(c))
+    );
+    return like.length >= 3 && like.some(chosen);
+  };
   const tabLike = (el) =>
     el.matches('[role=tab], [data-tab]') ||
     /(^|[-_ ])tab/i.test(el.className) ||
-    (/(^|[-_ ])tabs?($|[-_ ])/i.test(el.parentElement?.className || '') && el.matches('button, a, li'));
+    (/(^|[-_ ])tabs?($|[-_ ])/i.test(el.parentElement?.className || '') && el.matches('button, a, li')) ||
+    grouped(el);
   // A link to a section that is already shown scrolls; it is not a tab
   const scrolls = (href) => href.length > 1 && document.getElementById(href.slice(1))?.getClientRects().length > 0;
   const clickable = (el) => {
