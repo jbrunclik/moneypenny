@@ -94,6 +94,7 @@ In this order, unless a date above comes first.
 
 ### 5. Redesign and UI
 
+- [ ] **Unshipped: the planner forecast fix** (`d3a159b3`, on `feat/redesign-next`) - its gate on Dec 18 2026 late evening failed in `tests/unit/test_web_fallback.py` (the Exa fallback: pages read as HTTP 403/429 errors instead of through Exa), which passed two hours earlier with no `.env` change, and the Linux baselines job failed with 40 screenshots rewritten. Find the cause, then gate and ship.
 - [ ] **Scroll session engine** ([how it works](docs/ui/scroll-behavior.md#the-session-engine-the-default)) - on for everyone since Dec 17 2026, with a way back per device. The maintainer's iPhone passed all 8 device checks on Dec 17 2026. Around Dec 24 2026 compare `kbN-session` with `kbN` in the layout reports and ask the family; then make it the only engine and delete the old code. After that, steadier streaming: finished blocks of a reply stay in the DOM while it streams.
 - [ ] **Design QA (Astra, Dec 18 2026)** - a polish pass over 205 screens of the live build: 4 real high findings, 50 medium and 8 low (the full list is in the Astra harness output, `qa-*.json`). The high ones:
   - **Ask first: open a chat at the start of a tall last reply** - reopening a chat whose last reply (a quiz) is just taller than the space shows its end, so the first line sits under the floating header. A live turn is fine (the question stays on top). Astra suggests anchoring the reply's start instead; it changes where every such chat opens, in the scroll engine.
