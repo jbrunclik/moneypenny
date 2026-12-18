@@ -120,6 +120,7 @@ jobs:
           FORBIDDEN_PATTERNS: ${{ secrets.FORBIDDEN_PATTERNS }}
           NO_SECRETS: ${{ github.actor == 'dependabot[bot]' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) }}
         run: |
+          set -o pipefail
           if [ -z "$FORBIDDEN_PATTERNS" ]; then
             if [ "$NO_SECRETS" = "true" ]; then
               echo "::warning::No secrets for this run (Dependabot or fork); infrastructure scan skipped"
@@ -200,6 +201,8 @@ jobs:
 
       - name: Run Docker and browser tests (no skips allowed)
         run: |
+          # The pipe must not hide a failing test (bash -e has no pipefail)
+          set -o pipefail
           python -m pytest -rs -v \
             tests/integration/test_browser_page_state.py \
             tests/integration/test_browser_request_guard.py \
