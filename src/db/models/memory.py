@@ -11,13 +11,13 @@ from __future__ import annotations
 import sqlite3
 import uuid
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date
 from typing import TYPE_CHECKING, Any, Literal
 
 from src.config import Config
 from src.db.models.dataclasses import Memory, User
 from src.db.models.helpers import is_live_project_member
-from src.db.models.timestamps import from_db, from_db_or_none, to_db
+from src.db.models.timestamps import from_db, from_db_or_none, purge_cutoff, to_db
 from src.utils.clock import local_today, utc_now
 from src.utils.logging import get_logger
 
@@ -480,7 +480,7 @@ class MemoryMixin:
             Number of rows purged
         """
         with self._pool.get_connection() as conn:
-            cutoff = to_db(utc_now() - timedelta(days=retention_days))
+            cutoff = purge_cutoff(retention_days)
             cursor = self._execute_with_timing(
                 conn,
                 # A deleted project's memories wait for the project's own purge

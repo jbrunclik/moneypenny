@@ -9,13 +9,13 @@ ConversationMixin.delete_conversation.
 from __future__ import annotations
 
 import sqlite3
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
 from src.db.models.conversation_rows import page_rows, row_to_conversation_summary
 from src.db.models.dataclasses import Conversation
 from src.db.models.helpers import delete_messages_blobs, parse_cursor
-from src.db.models.timestamps import normalize_cursor, to_db
+from src.db.models.timestamps import normalize_cursor, purge_cutoff, to_db
 from src.utils.clock import utc_now
 from src.utils.logging import get_logger
 
@@ -258,7 +258,7 @@ class ConversationTrashMixin:
     def purge_trashed_conversations(self, retention_days: int) -> int:
         """Permanently delete conversations trashed over retention_days ago (all users)."""
         with self._pool.get_connection() as conn:
-            cutoff = to_db(utc_now() - timedelta(days=retention_days))
+            cutoff = purge_cutoff(retention_days)
             rows = self._execute_with_timing(
                 conn,
                 """SELECT id, user_id FROM conversations

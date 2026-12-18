@@ -66,6 +66,9 @@ def cleanup_expired_files() -> dict[str, int]:
     Thumbnails are intentionally kept so old conversations still render a
     placeholder. Idempotent: deleting an already-deleted blob is a no-op.
     """
+    # Checked again here: the cleanup also runs from timers, without the app's startup
+    if errors := Config.retention_errors():
+        raise ValueError("; ".join(errors))
     counts = {"videos_deleted": 0, "images_deleted": 0, "files_deleted": 0}
     blob_store = get_blob_store()
     now = utc_now()

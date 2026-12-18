@@ -15,12 +15,12 @@ from __future__ import annotations
 
 import sqlite3
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import TYPE_CHECKING
 
 from src.config import Config
 from src.db.models.dataclasses import Person, Project, ProjectSummary
-from src.db.models.timestamps import from_db, from_db_or_none, to_db
+from src.db.models.timestamps import from_db, from_db_or_none, purge_cutoff, to_db
 from src.utils.clock import utc_now
 from src.utils.logging import get_logger
 
@@ -377,7 +377,7 @@ class ProjectMixin:
         their members and memories. Run after the document purge, which
         removes the project's documents and their blobs (they share the
         project's deleted_at, and the same retention)."""
-        cutoff = to_db(utc_now() - timedelta(days=retention_days))
+        cutoff = purge_cutoff(retention_days)
         with self._pool.get_connection() as conn:
             ids = [
                 row["id"]

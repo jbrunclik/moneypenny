@@ -14,9 +14,9 @@ the two older naive formats (host wall-clock time and UTC-naive).
 """
 
 import sqlite3
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
-from src.utils.clock import app_tz, to_api
+from src.utils.clock import app_tz, to_api, utc_now
 
 
 def from_db(value: str) -> datetime:
@@ -41,6 +41,17 @@ def to_db(dt: datetime) -> str:
     if dt.tzinfo is None or dt.utcoffset() is None:
         raise ValueError(f"naive datetime {dt.isoformat()} - pass an aware one")
     return to_api(dt)
+
+
+def purge_cutoff(retention_days: int) -> str:
+    """The stored-format moment before which a purge deletes for good.
+
+    Below one day every deleted row would count as expired at once: refused
+    whoever calls (codebase review, Dec 18 2026).
+    """
+    if retention_days < 1:
+        raise ValueError(f"A purge keeps rows at least 1 day, got {retention_days}")
+    return to_db(utc_now() - timedelta(days=retention_days))
 
 
 def to_db_or_none(dt: datetime | None) -> str | None:

@@ -1454,6 +1454,24 @@ class Config:
         return []
 
     @classmethod
+    def retention_errors(cls) -> list[str]:
+        """Retention windows below one day: every attachment, trashed chat or
+        deleted memory would count as expired at once (codebase review, Dec 18 2026)."""
+        names = (
+            "VIDEO_RETENTION_DAYS",
+            "IMAGE_RETENTION_DAYS",
+            "FILE_RETENTION_DAYS",
+            "TRASH_RETENTION_DAYS",
+            "MEMORY_SOFT_DELETE_RETENTION_DAYS",
+            "DOCUMENTS_SOFT_DELETE_RETENTION_DAYS",
+        )
+        return [
+            f"{name} must be at least 1 day, got {getattr(cls, name)}"
+            for name in names
+            if getattr(cls, name) < 1
+        ]
+
+    @classmethod
     def _upload_limit_errors(cls) -> list[str]:
         errors: list[str] = []
         if cls.MAX_FILE_SIZE_BYTES < 1:
@@ -1541,6 +1559,7 @@ class Config:
             errors.append(f"PORT must be between 1 and 65535, got {cls.PORT}")
 
         errors.extend(cls._upload_limit_errors())
+        errors.extend(cls.retention_errors())
         errors.extend(cls._enum_setting_errors())
         errors.extend(cls._timezone_errors())
         return errors

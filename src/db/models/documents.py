@@ -11,14 +11,14 @@ from __future__ import annotations
 import sqlite3
 import uuid
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from typing import TYPE_CHECKING, Final
 
 from src.config import Config
 from src.db.blob_store import get_blob_store
 from src.db.models.dataclasses import Document
 from src.db.models.helpers import is_live_project_member, make_document_blob_key
-from src.db.models.timestamps import from_db, from_db_or_none, to_db
+from src.db.models.timestamps import from_db, from_db_or_none, purge_cutoff, to_db
 from src.utils.clock import utc_now
 from src.utils.logging import get_logger
 
@@ -401,7 +401,7 @@ class DocumentMixin:
     def purge_deleted_documents(self, retention_days: int) -> int:
         """Hard-delete documents deleted more than ``retention_days`` ago,
         with their blobs. Returns the number purged."""
-        cutoff = to_db(utc_now() - timedelta(days=retention_days))
+        cutoff = purge_cutoff(retention_days)
         with self._pool.get_connection() as conn:
             ids = [
                 row["id"]

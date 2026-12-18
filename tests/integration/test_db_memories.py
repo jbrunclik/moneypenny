@@ -5,11 +5,14 @@ from __future__ import annotations
 import os
 import time
 from collections.abc import Generator
+from datetime import timedelta
 from typing import TYPE_CHECKING
 
 import pytest
 
 from src.db.models.memory import MemoryWrite, MemoryWriteConflictError
+from src.db.models.timestamps import to_db
+from src.utils.clock import utc_now
 
 if TYPE_CHECKING:
     from src.db.models import Database, User
@@ -161,8 +164,14 @@ class TestSoftDelete:
         assert test_database.purge_deleted_memories(retention_days=7) == 0
         assert len(test_database.list_deleted_memories(test_user.id)) == 1
 
-        # retention_days=0 puts the cutoff at "now", expiring the row
-        assert test_database.purge_deleted_memories(retention_days=0) == 1
+        # Deleted 8 days ago: past a 7-day window
+        with test_database._pool.get_connection() as conn:
+            conn.execute(
+                "UPDATE user_memories SET deleted_at = ? WHERE id = ?",
+                (to_db(utc_now() - timedelta(days=8)), fresh.id),
+            )
+            conn.commit()
+        assert test_database.purge_deleted_memories(retention_days=7) == 1
         assert test_database.list_deleted_memories(test_user.id) == []
 
     def test_purge_leaves_live_memories_alone(
@@ -171,7 +180,7 @@ class TestSoftDelete:
         """Should never touch memories that were not deleted."""
         test_database.add_memory(test_user.id, "Live memory", "fact")
 
-        assert test_database.purge_deleted_memories(retention_days=0) == 0
+        assert test_database.purge_deleted_memories(retention_days=1) == 0
         assert len(test_database.list_memories(test_user.id)) == 1
 
 
