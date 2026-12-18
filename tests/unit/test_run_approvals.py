@@ -59,7 +59,10 @@ def test_a_parked_run_shows_its_card_under_the_waiting_message(
 
     [message] = test_database.get_messages(agent.conversation_id)
     assert card.message_id == message.id and card.execution_id is not None
-    assert message.content.startswith("**Waiting for your approval**")
+    # The card shows whether it waits or was decided: the message says no
+    # state, which went stale once answered (design QA, Dec 18 2026)
+    assert "Waiting for your approval" not in message.content
+    assert message.content.startswith("Todoist: add task")
     assert "[approval-request:" not in message.content
 
 

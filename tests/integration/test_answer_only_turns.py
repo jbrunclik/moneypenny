@@ -16,9 +16,7 @@ if TYPE_CHECKING:
 
 def _waiting_agent(db: Database, user: User, make_run_card: Any) -> tuple[Any, Any]:
     agent = db.create_standing_chat(user.id, "Coach", schedule="0 20 * * *")
-    waiting = db.add_message(
-        agent.conversation_id or "", "assistant", "**Waiting for your approval**"
-    )
+    waiting = db.add_message(agent.conversation_id or "", "assistant", "Add task: Buy milk")
     return agent, make_run_card(agent, message_id=waiting.id)
 
 

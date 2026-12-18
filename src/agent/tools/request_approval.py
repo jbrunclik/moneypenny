@@ -20,6 +20,9 @@ def build_approval_message(
     description: str, tool_name: str = "", sibling_results: list[tuple[str, str]] | None = None
 ) -> str:
     """The run's waiting message; its card (the proposal) shows under it.
+    It says no state: the card shows waiting, approved or declined. A
+    "Waiting for your approval" heading stayed after the answer (design QA,
+    Dec 18 2026).
 
     sibling_results: (tool_name, result) pairs for tool calls from the same
     batch that already ran before the pause (R3) - recorded so the resumed
@@ -30,7 +33,7 @@ def build_approval_message(
     if sibling_results:
         lines = "\n".join(f"- `{name}`: {result}" for name, result in sibling_results)
         siblings_section = f"\n\nCompleted before pausing:\n{lines}"
-    return f"**Waiting for your approval**\n\n{description}{tool_line}{siblings_section}"
+    return f"{description}{tool_line}{siblings_section}"
 
 
 class ApprovalRequestedException(Exception):  # noqa: N818 - control flow (pause for approval), not an error

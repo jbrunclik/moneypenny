@@ -476,7 +476,7 @@ def test_standing_job_approval_request_is_recorded_and_pushed(
 
     assert outcome.status == "approval"
     assert any(
-        m.content.startswith("**Waiting for your approval**")
+        m.content.startswith("Delete the Todoist task")
         for m in db.get_messages(test_conversation.id)
     )
     assert approval_push.call_args.kwargs["tag"] == "approval-ap-1"

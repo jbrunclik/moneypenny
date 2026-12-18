@@ -295,7 +295,7 @@ def seed_agent_with_approval() -> tuple[dict[str, Any], int]:
     waiting = g.db.add_message(
         conversation_id=agent.conversation_id,
         role="assistant",
-        content=f"**Waiting for your approval**\n\n{approval_description}",
+        content=approval_description,
     )
     card = g.db.create_proposal(
         Proposal(

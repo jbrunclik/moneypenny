@@ -187,8 +187,10 @@ proposal, [proposals](proposals.md); `src/agent/run_approvals.py`):
    `ApprovalRequestedException`).
    `request_approval` files an unbound card for actions no gate covers;
    `edit_standing_chat` in a run files an `edit_agent` card.
-2. `record_approval_request` posts the waiting message ("Waiting for your
-   approval") with the round's cards under it and marks the run `waiting_approval`;
+2. `record_approval_request` posts the waiting message (the action, no state
+   heading: the cards show waiting or decided - a "Waiting for your approval"
+   heading stayed after the answer until Dec 18 2026) with the round's cards
+   under it and marks the run `waiting_approval`;
    the job waits (the scheduler skips it) and a push goes out.
 3. The user answers on the card - in the agent's chat or the Agents page's
    "Needs you" - or types yes/no in the agent's chat (only the latest
