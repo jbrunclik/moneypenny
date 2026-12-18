@@ -37,6 +37,11 @@ os.environ["CONVERSATION_FACTS_ENABLED"] = "true"  # The facts chip and popup
 for _key in ("BRAVE_SEARCH_API_KEY", "TAVILY_API_KEY", "EXA_API_KEY", "LINKUP_API_KEY"):
     os.environ[_key] = ""
 os.environ["EMBEDDINGS_ENABLED"] = "false"  # No live embedding calls from E2E
+# No headless browser: the check after an artifact save (artifact_check.py)
+# loaded every artifact in Chromium, queued behind one browser worker, and
+# under parallel tests replies missed their 15 s waits. Its own integration
+# tests run it (tests/integration/test_artifact_render_check.py)
+os.environ["BROWSER_ENABLED"] = "false"
 os.environ["RATE_LIMITING_ENABLED"] = "false"  # Disable rate limiting for parallel tests
 
 # E2E_PORT lets two servers run side by side (e.g. two worktrees or sessions):
