@@ -293,7 +293,8 @@ const plainCell = (cell: Tokens.TableCell): string => cell.text.replace(/[*_`~]/
 
 /**
  * The list form of a table of steps: one item per row, titled by its name
- * cell, the short values under their labels and the sentences full width.
+ * cell (when one names the rows), the short values under their labels and
+ * the sentences full width.
  * CSS shows it instead of the table when the table has too little room.
  */
 function stepsHtml(plan: TablePlan, labels: string[], rows: string[][]): string {
@@ -302,7 +303,8 @@ function stepsHtml(plan: TablePlan, labels: string[], rows: string[][]): string 
   const items = rows.map((cells) => {
     const facts = plan.facts.length ? `<dl class="table-step-facts">${plan.facts.map((col) => field(cells, col)).join('')}</dl>` : '';
     const notes = plan.notes.map((col) => `<dl class="table-step-note">${field(cells, col)}</dl>`).join('');
-    return `<li class="table-step"><div class="table-step-title">${cells[plan.title] ?? ''}</div>${facts}${notes}</li>`;
+    const title = plan.title >= 0 ? `<div class="table-step-title">${cells[plan.title] ?? ''}</div>` : '';
+    return `<li class="table-step">${title}${facts}${notes}</li>`;
   });
   return `<ul class="table-steps">${items.join('')}</ul>`;
 }

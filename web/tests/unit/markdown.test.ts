@@ -281,6 +281,12 @@ describe('a table of steps with instructions also renders as a list', () => {
     expect(el.querySelector('.table-steps')).toBeNull();
   });
 
+  it('leaves out the title when no column names the rows', () => {
+    const el = render(plan.replace('**Shyby**', 'Kliky').replace('| B | Kliky |', '| A | Kliky |').replace('Kruhy `01`', 'Vlastní').replace('4, 4, 3 op.', '3× 16 op.'));
+    expect(el.querySelectorAll('.table-steps > li')).toHaveLength(2);
+    expect(el.querySelector('.table-step-title')).toBeNull();
+  });
+
   it('escapes the labels it repeats', () => {
     const el = render(plan.replace('| Blok |', '| <b>Blok</b> |'));
     expect(el.querySelector('.table-step-facts dt b')).toBeNull();

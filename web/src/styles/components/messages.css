@@ -1378,7 +1378,7 @@ a.document-name:hover {
    each row titled by its name, its short values under their labels and its
    sentences full width. The list stands in while the table lacks the room to
    keep its sentences readable: the room it needs grows with its columns, and
-   sentences count twice (steps-compact/regular/large). Measured on the table's
+   sentences count twice (steps-compact/regular/large/xlarge). Measured on the table's
    own width, so the sidebar and a widened message count too. */
 .table-wrapper.has-steps {
     container: table-steps / inline-size;
@@ -1425,6 +1425,16 @@ a.document-name:hover {
     }
 
     .message-content .steps-large .table-steps {
+        display: block;
+    }
+}
+
+@container table-steps (width < 1280px) {
+    .steps-xlarge table {
+        display: none;
+    }
+
+    .message-content .steps-xlarge .table-steps {
         display: block;
     }
 }

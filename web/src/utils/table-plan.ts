@@ -7,7 +7,7 @@
  */
 
 export interface TablePlan {
-  /** Column that names each row */
+  /** Column that names each row; -1 when none does (the items go untitled) */
   title: number;
   /** Short values shown with their labels */
   facts: number[];
@@ -15,10 +15,10 @@ export interface TablePlan {
   notes: number[];
 }
 
-export type PlanTier = 'compact' | 'regular' | 'large';
+export type PlanTier = 'compact' | 'regular' | 'large' | 'xlarge';
 
 const MIN_COLUMNS = 4;
-const MAX_COLUMNS = 8;
+const MAX_COLUMNS = 10;
 const PROSE_MEDIAN_CHARS = 40;
 const SENTENCE_WORDS = 5;
 
@@ -49,18 +49,20 @@ function isProse(values: readonly string[]): boolean {
  */
 function nameScore(values: readonly string[], rowCount: number): [score: number, length: number] | null {
   const distinct = new Set(values).size;
-  if (values.length < rowCount || distinct < 2) return null;
+  // One row (also the first while a reply streams) has nothing to tell apart
+  if (values.length < rowCount || (rowCount > 1 && distinct < 2)) return null;
   return [distinct * (1 - digitShare(values)), median(values.map((v) => v.length))];
 }
 
 /**
  * The list form of a table, from its cells' plain text, or null when it should
- * stay a table: too few or too many columns, mostly numbers, no column of
- * sentences, or no column that tells the rows apart.
+ * stay a table: too few or too many columns, mostly numbers, or no column of
+ * sentences. A list from the first row on: no switch once a streamed reply's
+ * second row arrives.
  */
 export function planFromTable(header: readonly string[], rows: readonly (readonly string[])[], numeric: ReadonlySet<number>): TablePlan | null {
   const n = header.length;
-  if (n < MIN_COLUMNS || n > MAX_COLUMNS || rows.length < 2 || numeric.size * 2 >= n) return null;
+  if (n < MIN_COLUMNS || n > MAX_COLUMNS || !rows.length || numeric.size * 2 >= n) return null;
   const notes: number[] = [];
   let title = -1;
   let best: [number, number] = [-1, -1];
@@ -77,7 +79,7 @@ export function planFromTable(header: readonly string[], rows: readonly (readonl
       best = score;
     }
   });
-  if (title < 0 || !notes.length) return null;
+  if (!notes.length) return null;
   const facts = header.map((_, col) => col).filter((col) => col !== title && !notes.includes(col));
   return { title, facts, notes };
 }
@@ -85,5 +87,7 @@ export function planFromTable(header: readonly string[], rows: readonly (readonl
 /** How much room the table form needs: every column, and sentences count twice. */
 export function planTier(columns: number, notes: number): PlanTier {
   const weight = columns + notes;
-  return weight <= 6 ? 'compact' : weight <= 8 ? 'regular' : 'large';
+  if (weight <= 6) return 'compact';
+  if (weight <= 8) return 'regular';
+  return weight <= 10 ? 'large' : 'xlarge';
 }

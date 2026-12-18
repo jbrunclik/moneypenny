@@ -28,13 +28,25 @@ describe('planFromTable', () => {
     expect(planFromTable(header, rows, new Set([1, 2, 3]))).toBeNull();
   });
 
-  it('keeps tables with no sentences, too few columns, one row or no name column', () => {
+  it('keeps tables with no sentences, too few or too many columns', () => {
     const short = ROWS.map((row) => row.slice(0, 6));
     expect(planFromTable(HEADER.slice(0, 6), short, new Set())).toBeNull();
     expect(planFromTable(['Cvik', 'Objem', 'Pokyny'], ROWS.map((r) => [r[2], r[4], r[6]]), new Set())).toBeNull();
-    expect(planFromTable(HEADER, ROWS.slice(0, 1), new Set())).toBeNull();
+    const eleven = [...HEADER, 'a', 'b', 'c', 'd'];
+    expect(planFromTable(eleven, ROWS.map((r) => [...r, 'a', 'b', 'c', 'd']), new Set())).toBeNull();
+  });
+
+  it('is a list from the first row, so a streamed reply does not switch at its second', () => {
+    expect(planFromTable(HEADER, ROWS.slice(0, 1), new Set())).toEqual({ title: 2, facts: [0, 1, 3, 4, 5], notes: [6] });
+  });
+
+  it('leaves the items untitled when no column names the rows', () => {
     const repeats = ROWS.map((r) => ['A', 'stejné', 'stejné', 'x', r[6]]);
-    expect(planFromTable(['Blok', 'Cvik', 'Náčiní', 'Typ', 'Pokyny'], repeats, new Set())).toBeNull();
+    expect(planFromTable(['Blok', 'Cvik', 'Náčiní', 'Typ', 'Pokyny'], repeats, new Set())).toEqual({
+      title: -1,
+      facts: [0, 1, 2, 3],
+      notes: [4],
+    });
   });
 
   it('names the step after the exercise, not after its varied amounts or a repeated block letter', () => {
@@ -63,5 +75,6 @@ describe('planTier', () => {
     expect(planTier(5, 1)).toBe('compact');
     expect(planTier(7, 1)).toBe('regular');
     expect(planTier(7, 2)).toBe('large');
+    expect(planTier(10, 2)).toBe('xlarge');
   });
 });
