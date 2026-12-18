@@ -39,7 +39,7 @@ for a few people who trust it with their data.
 ## Features
 
 **Chat and research**
-- Three tiers per conversation: "Fast" (the default), "Balanced" and "Advanced", served by the active provider - Gemini (`gemini-4-hydrogen`, `gemini-4-neon`, `gemini-4-carbon`) or OpenAI on Azure AI Foundry (`gpt-6.1-terra`, `gpt-6.2-sol`, `gpt-6.3-astra`); the admin switches providers for everyone from the admin page
+- Three tiers per conversation: "Fast" (the default), "Balanced" and "Advanced", served by the active provider - Gemini (`gemini-4-helium`, `gemini-4-neon`, `gemini-4-carbon`) or OpenAI on Azure AI Foundry (`gpt-6.1-terra`, `gpt-6.2-sol`, `gpt-6.3-astra`); the admin switches providers for everyone from the admin page
 - Streaming with a live thinking trace; stop, regenerate, continue, edit and resend; **steer a reply while it is still being written**
 - **Deep research**: for questions that need several options compared, it offers a plan you can edit; parallel sub-agents research it and a stronger model writes a report whose claims are checked against the pages behind them
 - **Current facts**: looks things up before answering when the question is about now, with quota-aware web search across several providers and a free fallback

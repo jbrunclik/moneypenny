@@ -586,12 +586,12 @@ class TestThinkingLevel:
         assert "thinking_level" not in call_kwargs
 
     @patch("src.agent.chat_model.ChatGoogleGenerativeAI")
-    def test_hydrogen_thinks_at_medium_by_default(self, mock_llm_class: MagicMock) -> None:
-        """Its API default is high (Nov 2026: ~3x 3.8 Flash's cost per turn);
+    def test_fast_thinks_at_medium_by_default(self, mock_llm_class: MagicMock) -> None:
+        """Helium (Fast from Dec 18 2026), as Hydrogen before it: its API default is high;
         the freshness gate raises the hardest chat turns to high."""
         from src.agent.chat_model import create_chat_model
 
-        create_chat_model("gemini-4-hydrogen", with_tools=False)
+        create_chat_model("gemini-4-helium", with_tools=False)
 
         assert mock_llm_class.call_args[1]["thinking_level"] == "medium"
 

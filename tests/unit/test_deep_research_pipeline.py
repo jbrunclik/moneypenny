@@ -245,7 +245,7 @@ def test_the_followup_extraction_is_priced(fakes: dict[str, MagicMock]) -> None:
     usage = _events()[-1]["usage_info"]["deep_research_usage"]
 
     assert {
-        "model": "gemini-4-hydrogen",
+        "model": "gemini-4-helium",
         "input_tokens": 300,
         "output_tokens": 20,
         "cached_input_tokens": 0,

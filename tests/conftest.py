@@ -396,7 +396,7 @@ def test_conversation(test_database: Database, test_user: User) -> Conversation:
     return test_database.create_conversation(
         user_id=test_user.id,
         title="Test Conversation",
-        model="gemini-4-hydrogen",
+        model="gemini-4-helium",
     )
 
 

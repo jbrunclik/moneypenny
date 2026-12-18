@@ -103,7 +103,7 @@ class TestRunSideText:
             )
 
         call = client.return_value.models.generate_content.call_args
-        assert call.kwargs["model"] == "gemini-4-hydrogen"
+        assert call.kwargs["model"] == "gemini-4-helium"
         assert call.kwargs["config"].service_tier is None
         assert (result.text, result.input_tokens, result.output_tokens) == ("ok", 10, 3)
 

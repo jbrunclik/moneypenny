@@ -219,9 +219,9 @@ class TestFallbackBySlot:
     @pytest.mark.parametrize(
         ("model", "fallback"),
         [
-            ("gemini-4-hydrogen", "gemini-4-neon"),
-            ("gemini-4-neon", "gemini-4-hydrogen"),
-            ("gemini-4-carbon", "gemini-4-hydrogen"),
+            ("gemini-4-helium", "gemini-4-neon"),
+            ("gemini-4-neon", "gemini-4-helium"),
+            ("gemini-4-carbon", "gemini-4-helium"),
             ("gpt-6.1-terra", "gpt-6.2-sol"),
             ("gpt-6.2-sol", "gpt-6.1-terra"),
             ("gpt-6.3-astra", "gpt-6.1-terra"),
@@ -279,12 +279,12 @@ class TestChatNodeFallback:
         monkeypatch.setattr("src.agent.retry.time.sleep", lambda _s: None)
         primary = MagicMock(model_name="gemini-4-carbon")
         primary.invoke.side_effect = error
-        backup = MagicMock(model_name="gemini-4-hydrogen")
+        backup = MagicMock(model_name="gemini-4-helium")
         backup.invoke.return_value = AIMessage(content="answer")
 
-        out = chat_node(_state(), primary, fallback=lambda: ("gemini-4-hydrogen", backup))
+        out = chat_node(_state(), primary, fallback=lambda: ("gemini-4-helium", backup))
 
-        assert out["model_fallback"] == "gemini-4-hydrogen"
+        assert out["model_fallback"] == "gemini-4-helium"
         assert primary.invoke.call_count == 1
 
     def test_the_fallback_itself_is_still_retried(self, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -292,10 +292,10 @@ class TestChatNodeFallback:
         monkeypatch.setattr("src.agent.retry.time.sleep", lambda _s: None)
         primary = MagicMock(model_name="gemini-4-carbon")
         primary.invoke.side_effect = RuntimeError(_PROD_504)
-        backup = MagicMock(model_name="gemini-4-hydrogen")
+        backup = MagicMock(model_name="gemini-4-helium")
         backup.invoke.side_effect = [_sdk_504(), AIMessage(content="answer")]
 
-        out = chat_node(_state(), primary, fallback=lambda: ("gemini-4-hydrogen", backup))
+        out = chat_node(_state(), primary, fallback=lambda: ("gemini-4-helium", backup))
 
         assert out["messages"][0].content == "answer"
         assert backup.invoke.call_count == 2
@@ -377,7 +377,7 @@ def test_cost_is_priced_at_the_model_that_answered(monkeypatch: pytest.MonkeyPat
 def test_fallback_model_is_built_once_with_the_same_tools(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    fast, balanced = "gemini-4-hydrogen", "gemini-4-neon"
+    fast, balanced = "gemini-4-helium", "gemini-4-neon"
     built = MagicMock(return_value="backup-model")
     monkeypatch.setattr(chat_model, "create_chat_model", built)
     tools = [MagicMock(name="tool")]

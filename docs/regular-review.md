@@ -264,6 +264,12 @@ hold per-person numbers; the repo is public).
   Neon against Hydrogen and Carbon. Turns that cost about as much as Carbon's
   mean the thinking level needs another look; a clear saving on equal answers
   makes the case for opening it to the family.
+- Gemini 4 Helium as Fast (from Dec 18 2026; [model-providers.md](features/model-providers.md#fast-on-gemini-4-helium-dec-18-2026)):
+  cost per turn, output tokens and p50 / p90 `duration_ms` in `message_costs`
+  per model and gate level (`json_extract(turn_timing, '$.thinking')`),
+  Helium against Hydrogen's last four weeks. Smoke evals had Helium ~12%
+  dearer, all of it on `high` turns: if production agrees, cap those turns
+  at `medium` on Helium. Fallbacks, stops and thumbs down should not rise.
 - Implicit cache hit rate (from Nov 2026, Gemini 4 has no explicit cache):
   `SUM(cached_input_tokens) / SUM(input_tokens)` in `message_costs` per model.
   Chats send the static prompt + tools as a stable prefix

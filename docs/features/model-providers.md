@@ -14,11 +14,11 @@ maps it ([src/config.py](../../src/config.py)):
 
 | Role | Used by | Gemini | OpenAI |
 |---|---|---|---|
-| `fast` | the Fast slot, jobs, `delegate_task`, deep-research subagents | gemini-4-hydrogen | gpt-6.1-terra |
+| `fast` | the Fast slot, jobs, `delegate_task`, deep-research subagents | gemini-4-helium | gpt-6.1-terra |
 | `balanced` | the Balanced slot (admin-only) | gemini-4-neon | gpt-6.2-sol |
 | `advanced` | the Advanced slot (admin-only) | gemini-4-carbon | gpt-6.3-astra |
 | `light` | freshness gate and grounding check (Gemini on both), titles, memory summaries | gemini-3.5-flash-lite | gpt-6-luna |
-| `standard` | compaction, memory review, program and instructions reviews, AI assist, deep-research follow-up extraction | gemini-4-hydrogen | gpt-6.1-terra |
+| `standard` | compaction, memory review, program and instructions reviews, AI assist, deep-research follow-up extraction | gemini-4-helium | gpt-6.1-terra |
 | `writer` | deep-research report, memory defrag | gemini-4-carbon | gpt-6.2-sol |
 | `embedding` | semantic recall | gemini-embedding-001 | text-embedding-3-small |
 | `image` | `generate_image` | gemini-nano-banana-3 | gemini-nano-banana-3 (Gemini on both) |
@@ -32,6 +32,17 @@ maps it ([src/config.py](../../src/config.py)):
   `GROUNDING_CHECK_MODEL`, `EMBEDDING_MODEL`, `IMAGE_GENERATION_MODEL`,
   `DEEP_RESEARCH_WRITER_MODEL`, ...) are gone: the role table decides.
 
+### Fast on Gemini 4 Helium (Dec 18 2026)
+
+Helium replaced Hydrogen in `fast` and `standard` on its release day, at the
+same $1.50/$7.50 per 1M tokens. The smoke evals (27 cases, one run each) had
+the same pass rate (Helium 26/27, its one failure the live-web case that also
+fails on Hydrogen) but cost ~12% more ($1.01 against $0.90 without that case)
+and took ~10% longer: Helium writes a little less on `low`/`medium` turns and
+thinks far longer on `high` ones (`ask_choice_real_fork` 7.0k output tokens
+against 2.7k). Hydrogen keeps its price entry for past costs and maps to Fast
+in `LEGACY_MODEL_SLOTS`. TODO.md holds the re-measure from production.
+
 ## Slots, not model ids
 
 Conversations and jobs store a **slot** (`fast` / `balanced` / `advanced`,
@@ -42,7 +53,7 @@ answers"), so the UI stays the same whichever provider serves the slot.
 ran, so the cost views and the per-provider review stay exact.
 
 Outage fallback goes **by slot** on the same provider: Fast -> Balanced,
-Balanced -> Fast, Advanced -> Fast (Gemini: Hydrogen -> Neon). The note on the
+Balanced -> Fast, Advanced -> Fast (Gemini: Helium -> Neon). The note on the
 reply names the slot ("Advanced wasn't responding, so Fast answered
 instead."), never a model id.
 

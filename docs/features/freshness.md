@@ -133,9 +133,9 @@ upper bound.
 `low` turns run on `ChatAgent.light_graph` at
 `FRESHNESS_GATE_LIGHT_THINKING_LEVEL`, `high` ones on `ChatAgent.deep_graph`
 at `FRESHNESS_GATE_DEEP_THINKING_LEVEL` when it is set, and `medium` ones on the model's own
-(`"thinking_level": "medium"` on Hydrogen's `MODELS` entry; `_turn_graph()`).
+(`"thinking_level": "medium"` on the Fast model's `MODELS` entry, Helium since Dec 18 2026; `_turn_graph()`).
 Since Nov 26 2026 the deep level is empty, so `high` turns also run at the
-model's own: `medium` on Hydrogen, the API default on Carbon (no
+model's own: `medium` on Fast (Hydrogen, now Helium), the API default on Carbon (no
 `thinking_level` on its entry), which is where complex research goes by
 choice. Two weeks on Hydrogen (Nov 12-25, 821 turns) had `high` on 12% of
 chat turns at $0.194 a turn and a median 56 s - a third of the chat spend -
@@ -335,7 +335,7 @@ older than 12 months stay out of scope (the Oct 3 noise lesson).
 | `FRESHNESS_GATE_OPENAI_TIMEOUT_SECONDS` | `5` | The cap when OpenAI serves the gate: only without a Gemini key |
 | `FRESHNESS_GATE_MAX_QUERIES` | `3` | Queries the prefetched research runs |
 | `FRESHNESS_GATE_LIGHT_THINKING_LEVEL` | `low` | Thinking level for turns the gate judges low; empty = those at the model's own |
-| `FRESHNESS_GATE_DEEP_THINKING_LEVEL` | empty | Thinking level for turns the gate judges high; empty = those at the model's own (medium on Hydrogen, Nov 26 2026) |
+| `FRESHNESS_GATE_DEEP_THINKING_LEVEL` | empty | Thinking level for turns the gate judges high; empty = those at the model's own (medium on Fast, Nov 26 2026) |
 | `WEB_SEARCH_RECENT_DAYS` | `365` | No dated result newer than this: the `_recency` note |
 
 ## Testing

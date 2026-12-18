@@ -1154,7 +1154,7 @@ class TestModelAndGate:
 
         monkeypatch.delenv("EVAL_CHAT_MODEL", raising=False)
         monkeypatch.delenv("EVAL_PROVIDER", raising=False)
-        assert chat_model() == "gemini-4-hydrogen"  # the default slot on Gemini
+        assert chat_model() == "gemini-4-helium"  # the default slot on Gemini
         monkeypatch.setenv("EVAL_CHAT_MODEL", "gemini-4-carbon")
         assert chat_model() == "gemini-4-carbon"  # a model id, as given
         monkeypatch.setenv("EVAL_CHAT_MODEL", "balanced")
@@ -1219,9 +1219,9 @@ class TestModelAndGate:
     def test_unpriced_model_is_rejected(self) -> None:
         from evals.run import check_model
 
-        assert check_model("gemini-4-hydrogen") is None
+        assert check_model("gemini-4-helium") is None
         error = check_model("gemini-9-nope")
-        assert error and "gemini-9-nope" in error and "gemini-4-hydrogen" in error
+        assert error and "gemini-9-nope" in error and "gemini-4-helium" in error
 
     def test_gate_verdict_and_model_recorded(
         self, monkeypatch: pytest.MonkeyPatch, test_database: Any, test_user: Any

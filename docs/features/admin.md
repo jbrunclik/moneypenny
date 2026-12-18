@@ -12,8 +12,8 @@ banner for anyone whose spend passes a daily threshold (rule S12 in
 - **Admin-only slots** (`Config.ADMIN_ONLY_SLOTS`: Balanced and Advanced; slots,
   not models, since Dec 2026 - [model-providers.md](model-providers.md)) are
   offered to admins only, for cost. On Gemini, Advanced (Gemini 4 Carbon) bills
-  $4/$20 per 1M tokens from Dec 1 2026, Balanced (Neon) $3/$15, Fast (Hydrogen)
-  $1.50/$7.50. Balanced stays admin-only (decided Dec 5 2026): over Nov 26 -
+  $4/$20 per 1M tokens from Dec 1 2026, Balanced (Neon) $3/$15, Fast (Helium; Hydrogen
+  until Dec 18) $1.50/$7.50. Balanced stays admin-only (decided Dec 5 2026): over Nov 26 -
   Dec 5 (88 turns) Neon cost 2.3-2.5x Hydrogen per turn at every gate level
   (`medium` $0.199 vs $0.085, `high` $0.291 vs $0.117) and took about twice as
   long (median `medium` 42 s vs 19 s, p90 148 s vs 45 s); for the family that

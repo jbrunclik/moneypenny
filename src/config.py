@@ -30,12 +30,13 @@ class Config:
     # Optional per-model key "thinking_level" (e.g. "low"/"high") sets Gemini 3+
     # native reasoning depth; omit it to use the API default (create_chat_model).
     MODELS: ClassVar[dict[str, dict[str, str]]] = {
-        "gemini-4-hydrogen": {
-            "name": "Gemini 4 Hydrogen",
+        "gemini-4-helium": {
+            "name": "Gemini 4 Helium",
             "short_name": "Fast",
-            # The API default is high (Nov 2026: tripled thinking output against
-            # 3.8 Flash); hard turns run here too since Nov 26 2026
-            # (FRESHNESS_GATE_DEEP_THINKING_LEVEL)
+            # As on Hydrogen before it (Fast until Dec 18 2026): the API default
+            # is high; hard turns run here too since Nov 26 2026
+            # (FRESHNESS_GATE_DEEP_THINKING_LEVEL). Smoke evals Dec 18: same
+            # pass rate as Hydrogen, ~12% dearer (longer thinking on high turns)
             "thinking_level": "medium",
         },
         "gemini-4-neon": {
@@ -59,11 +60,11 @@ class Config:
     # column. Chats and jobs store a slot (fast/balanced/advanced), never a model.
     MODEL_ROLES: ClassVar[dict[str, dict[str, str]]] = {
         "gemini": {
-            "fast": "gemini-4-hydrogen",
+            "fast": "gemini-4-helium",
             "balanced": "gemini-4-neon",
             "advanced": "gemini-4-carbon",
             "light": "gemini-3.5-flash-lite",
-            "standard": "gemini-4-hydrogen",
+            "standard": "gemini-4-helium",
             "writer": "gemini-4-carbon",
             "embedding": "gemini-embedding-001",
             "image": "gemini-nano-banana-3",
@@ -97,7 +98,7 @@ class Config:
     # Slots only ADMIN_EMAILS accounts may pick for chats and jobs; everyone
     # else runs them on DEFAULT_SLOT (src/utils/model_access.py). On Gemini,
     # Carbon costs $4/$20 per 1M tokens from Dec 1 2026 and Neon $3/$15,
-    # against Hydrogen's $1.50/$7.50. Balanced is admin-only until its cost is
+    # against Helium's $1.50/$7.50. Balanced is admin-only until its cost is
     # measured (TODO.md).
     ADMIN_ONLY_SLOTS: frozenset[str] = frozenset({"balanced", "advanced"})
     # Model ids stored before slots (migration 0108 and stale clients), and
@@ -282,9 +283,16 @@ class Config:
             "cached_input": 0.15,
             "output": 0.0,
         },
+        # Past costs: Fast until Dec 18 2026
         "gemini-4-hydrogen": {
             # No dated change announced; cached_input is the implicit-cache
             # rate (Gemini 4 has no explicit caching)
+            "input": 1.50,  # $1.50 per million input tokens
+            "cached_input": 0.075,
+            "output": 7.50,  # $7.50 per million output tokens
+        },
+        "gemini-4-helium": {
+            # Released Dec 18 2026 at Hydrogen's rates (implicit cache)
             "input": 1.50,  # $1.50 per million input tokens
             "cached_input": 0.075,
             "output": 7.50,  # $7.50 per million output tokens
