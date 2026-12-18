@@ -92,7 +92,12 @@ In this order, unless a date above comes first.
 ### 5. Redesign and UI
 
 - [ ] **Scroll session engine** ([how it works](docs/ui/scroll-behavior.md#the-session-engine-the-default)) - on for everyone since Dec 17 2026, with a way back per device. The maintainer's iPhone passed all 8 device checks on Dec 17 2026. Around Dec 24 2026 compare `kbN-session` with `kbN` in the layout reports and ask the family; then make it the only engine and delete the old code. After that, steadier streaming: finished blocks of a reply stay in the DOM while it streams.
-- [ ] **What's new note** for the whole redesign, once the maintainer says it is finished.
+- [ ] **Design QA (Astra, Dec 18 2026)** - a polish pass over 205 screens of the live build: 4 real high findings, 50 medium and 8 low (the full list is in the Astra harness output, `qa-*.json`). The high ones:
+  - **Quiz intro under the header**: a tall quiz message is scrolled so its first line sits under the floating header; anchor its start (`scroll-padding-block-start: var(--thread-top)`, `block: 'start'`).
+  - **Planner forecast on its own line on phones**: about 24px per day; keep day, date and forecast in one wrapping row with the action in its own column.
+  - **Phone drawer focus**: focus stays behind the open drawer; make the page inert and move focus into the drawer below 960px.
+  - **Jump to latest covers text** in the phone reading column; consider placing it in the composer toolbar.
+  - Ask first: the new desktop chat-row style on phones too (Astra recommends it; phones were left as they were).
 - [ ] **Copied checklists show a bullet and a box** (Dec 17 2026, pasted into Notes on an iPhone; the rest of Copy text came through right) - drop the list marker where an item starts with a checkbox (`web/src/artifact/readable.ts`).
 - [ ] **White strip beside an artifact in dark Safari on a Mac** (Dec 17 2026) - only with scrollbars always shown (a mouse): WebKit paints the frame's scrollbar room white.
 - [ ] **iPhone session** (last `device_check_runs` on builds from Oct 26 - Nov 10 2026, all passing) - on the current build, home-screen app; then after each iOS-facing change:
