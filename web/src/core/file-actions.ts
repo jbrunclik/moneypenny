@@ -154,6 +154,8 @@ export async function copyMessageContent(button: HTMLButtonElement): Promise<voi
   clone.querySelectorAll('.thinking-indicator').forEach((el) => el.remove());
   clone.querySelectorAll('.inline-copy-btn, .inline-tool-btn, .draft-label').forEach((el) => el.remove());
   clone.querySelectorAll('.code-language').forEach((el) => el.remove());
+  // A table's list form repeats the table (table-plan.ts)
+  clone.querySelectorAll('.table-steps').forEach((el) => el.remove());
 
   // textContent drops <br> (user bubbles render newlines that way); keep them
   // as \n in the plain text, leaving the HTML copy untouched

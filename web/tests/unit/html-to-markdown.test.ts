@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { htmlToMarkdown } from '@/utils/html-to-markdown';
+import { htmlToMarkdown, htmlToPlainText } from '@/utils/html-to-markdown';
+import { renderMarkdown } from '@/utils/markdown';
 
 describe('htmlToMarkdown', () => {
   it('keeps headings, emphasis, links and paragraphs from a web page', () => {
@@ -51,5 +52,20 @@ describe('htmlToMarkdown', () => {
 
   it('ignores scripts and styles', () => {
     expect(htmlToMarkdown('<style>p{}</style><script>alert(1)</script><p><b>ok</b></p>')).toBe('**ok**');
+  });
+});
+
+describe('a table that also renders as a list', () => {
+  const html = String(
+    renderMarkdown(`| Blok | Cvik | Náčiní | Pokyny |
+|---|---|---|---|
+| A | Shyby | Kruhy | Lopatky dolů před každým opakováním, pomalý spoušť dolů |
+| B | Kliky | Vlastní | Pevný střed, lokty 45°, poslední série do RPE 8 |`)
+  );
+  const count = (text: string | null, word: string): number => (text ?? '').split(word).length - 1;
+
+  it('is copied once, as the table', () => {
+    expect(count(htmlToMarkdown(html), 'Kliky')).toBe(1);
+    expect(count(htmlToPlainText(html), 'Kliky')).toBe(1);
   });
 });

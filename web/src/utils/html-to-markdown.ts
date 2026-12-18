@@ -10,6 +10,8 @@
 
 const SKIP = new Set(['SCRIPT', 'STYLE', 'META', 'TITLE', 'HEAD', 'NOSCRIPT', 'TEMPLATE', 'IMG']);
 const BLOCKS = new Set(['P', 'DIV', 'SECTION', 'ARTICLE', 'HEADER', 'FOOTER', 'MAIN', 'ASIDE', 'NAV']);
+// The list form of a table repeats it (table-plan.ts): copy the table alone
+const DUPLICATES = '.table-steps';
 const FORMATTING = 'h1,h2,h3,h4,h5,h6,strong,b,em,i,ul,ol,a[href],table,blockquote,pre,code,[style*="font-weight"],[style*="font-style"]';
 
 function isBold(el: HTMLElement): boolean {
@@ -131,7 +133,7 @@ function hasBlockChild(el: HTMLElement): boolean {
 /** Markdown for clipboard HTML, or null when it has no formatting worth keeping. */
 export function htmlToMarkdown(html: string): string | null {
   const doc = new DOMParser().parseFromString(html, 'text/html');
-  doc.querySelectorAll([...SKIP].join(',')).forEach((el) => el.remove());
+  doc.querySelectorAll([...SKIP, DUPLICATES].join(',')).forEach((el) => el.remove());
   const formatted = [...doc.body.querySelectorAll<HTMLElement>(FORMATTING)].some(
     (el) => !el.matches('[style*="font-weight"],[style*="font-style"]') || isBold(el) || isItalic(el)
   );
@@ -143,7 +145,7 @@ export function htmlToMarkdown(html: string): string | null {
 /** The same blocks without any marks, for text pasted into a message: headings and bold as plain words. */
 export function htmlToPlainText(html: string): string {
   const doc = new DOMParser().parseFromString(html, 'text/html');
-  doc.querySelectorAll([...SKIP].join(',')).forEach((el) => el.remove());
+  doc.querySelectorAll([...SKIP, DUPLICATES].join(',')).forEach((el) => el.remove());
   for (const table of doc.body.querySelectorAll('table')) {
     const rows = [...table.querySelectorAll('tr')].map((row) =>
       [...row.children].map((cell) => cell.textContent?.replace(/\s+/g, ' ').trim()).filter(Boolean).join(' | ')

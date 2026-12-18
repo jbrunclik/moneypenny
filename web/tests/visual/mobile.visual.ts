@@ -259,6 +259,44 @@ test.describe('Visual: Mobile Interactions', () => {
     );
   });
 
+  test('a table of steps with instructions reads as a list on mobile', async ({ page }) => {
+    await page.goto('/');
+    await createNewConversationMobile(page);
+    const streamBtn = page.locator('#stream-btn');
+    if ((await streamBtn.getAttribute('aria-pressed')) === 'true') {
+      await streamBtn.dispatchEvent('click');
+    }
+
+    // Squeezed into a phone, the instructions were a one-word strip (Dec 2026)
+    const plan = `| Blok | Cvik | Náčiní | Objem | Pauza | Pokyny |
+|---|---|---|---|---|---|
+| A | **Shyby** | Kruhy \`01\` | 4, 4, 3 op. | 45 s | Lopatky dolů před každým opakováním, pomalý spoušť dolů |
+| B | **Kettlebell swing** | KB 20 kg | 5× 10 op. | 60 s | Hinge, ne dřep; výdech nahoře, dráha volná |`;
+    const setResponse = await page.request.post('/test/set-mock-response', { data: { response: plan } });
+    if (!setResponse.ok()) {
+      throw new Error(`Failed to set mock response: ${setResponse.status()}`);
+    }
+    await page.fill('#message-input', 'Show me the session');
+    await page.click('#send-btn');
+    await page.waitForSelector('.message.assistant .table-steps', { timeout: 10000 });
+    await page.request.post('/test/clear-mock-response');
+
+    // The list stands in for the table, and nothing scrolls sideways
+    await expect(page.locator('.message.assistant table')).toBeHidden();
+    await expect(page.locator('.message.assistant .table-column-btn')).toBeHidden();
+    const sideways = await page
+      .locator('.message.assistant .message-content-scroll-wrapper')
+      .evaluate((el) => el.scrollWidth > el.clientWidth + 1);
+    expect(sideways).toBe(false);
+
+    await page.addStyleTag({
+      content:
+        '.input-area { visibility: hidden !important; } .messages > .message:first-child { margin-top: 0 !important; }',
+    });
+    await pageSettled(page);
+    await expect(page.locator('.message.assistant').first()).toHaveScreenshot('mobile-table-steps.png');
+  });
+
   test('streaming message on mobile', async ({ page }) => {
     // Test streaming response on mobile viewport
     await page.goto('/');

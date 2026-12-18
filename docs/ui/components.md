@@ -332,6 +332,17 @@ instead of overflowing it. Truly huge tables still scroll inside their
 own wrapper, and the page never scrolls horizontally. Covered by the
 `desktop-wide-table` visual baseline.
 
+A table of steps with instructions (a training session, an itinerary: 4-8
+columns, at least one of sentences, mostly not numbers, and a column that
+names the rows) also renders as a list (`.table-steps`, rule in
+[table-plan.ts](../../web/src/utils/table-plan.ts)): each row titled by its
+name, short values under their labels, sentences full width. A container
+query on the table's own width shows the list instead of the table below
+800 / 944 / 1120px, by how many columns it has and how many hold sentences
+(`steps-compact/regular/large`), so a small window with the sidebar open
+counts like a phone. Copy table, message Copy and read-aloud use the table
+only. Covered by `desktop-table-steps` and `mobile-table-steps`.
+
 ## UI Capture Utility
 
 `node web/scripts/ui-capture.cjs` (dev server running) screenshots the app

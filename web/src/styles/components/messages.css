@@ -1374,6 +1374,107 @@ a.document-name:hover {
     margin: 0;
 }
 
+/* A table of steps with instructions (utils/table-plan.ts) is also a list:
+   each row titled by its name, its short values under their labels and its
+   sentences full width. The list stands in while the table lacks the room to
+   keep its sentences readable: the room it needs grows with its columns, and
+   sentences count twice (steps-compact/regular/large). Measured on the table's
+   own width, so the sidebar and a widened message count too. */
+.table-wrapper.has-steps {
+    container: table-steps / inline-size;
+}
+
+/* Containment ends the message's fit-content widening: take the chat's width */
+@media (min-width: 1200px) {
+    .message.assistant:has(.table-wrapper.has-steps th:nth-child(6)) {
+        width: 100%;
+    }
+}
+
+.message-content .table-steps {
+    display: none;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    overflow-wrap: anywhere;
+}
+
+@container table-steps (width < 800px) {
+    .steps-compact table {
+        display: none;
+    }
+
+    .message-content .steps-compact .table-steps {
+        display: block;
+    }
+}
+
+@container table-steps (width < 944px) {
+    .steps-regular table {
+        display: none;
+    }
+
+    .message-content .steps-regular .table-steps {
+        display: block;
+    }
+}
+
+@container table-steps (width < 1120px) {
+    .steps-large table {
+        display: none;
+    }
+
+    .message-content .steps-large .table-steps {
+        display: block;
+    }
+}
+
+.message-content .table-step {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+    padding: var(--space-4);
+}
+
+.table-step + .table-step {
+    border-top: 1px solid var(--border-light);
+}
+
+.table-step-title {
+    font-weight: 600;
+}
+
+.table-step dl,
+.table-step dd {
+    margin: 0;
+}
+
+.table-step dt {
+    margin-bottom: var(--space-0-5);
+    line-height: var(--line-height);
+    color: var(--text-secondary);
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+}
+
+.table-step-facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+    font-variant-numeric: tabular-nums;
+}
+
+@container table-steps (width >= 560px) {
+    .table-step-facts {
+        grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+    }
+}
+
+.table-step-facts > div,
+.table-step > * {
+    min-width: 0;
+}
+
 /* A text to send or post elsewhere (```draft): its own block, a line at its
    side. The latest reply's is the current version; earlier ones are quieter */
 .draft {

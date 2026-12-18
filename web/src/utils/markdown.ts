@@ -7,6 +7,7 @@ import { COPY_ICON } from './icons';
 import { escapeHtml, setSanitizedHtml, type SanitizedHtml } from './dom';
 import { createLogger } from './logger';
 import { markOptionalChunkLoad } from './optional-chunks';
+import { planFromTable, planTier, type TablePlan } from './table-plan';
 
 // Import only the languages we need
 import javascript from 'highlight.js/lib/languages/javascript';
@@ -287,6 +288,25 @@ function numericColumns(header: Tokens.TableCell[], rows: Tokens.TableCell[][]):
   return numeric;
 }
 
+/** A cell's words without markdown marks, for measuring and labels. */
+const plainCell = (cell: Tokens.TableCell): string => cell.text.replace(/[*_`~]/g, '').trim();
+
+/**
+ * The list form of a table of steps: one item per row, titled by its name
+ * cell, the short values under their labels and the sentences full width.
+ * CSS shows it instead of the table when the table has too little room.
+ */
+function stepsHtml(plan: TablePlan, labels: string[], rows: string[][]): string {
+  const field = (cells: string[], col: number): string =>
+    `<div><dt>${escapeHtml(labels[col] ?? '')}</dt><dd>${cells[col] ?? ''}</dd></div>`;
+  const items = rows.map((cells) => {
+    const facts = plan.facts.length ? `<dl class="table-step-facts">${plan.facts.map((col) => field(cells, col)).join('')}</dl>` : '';
+    const notes = plan.notes.map((col) => `<dl class="table-step-note">${field(cells, col)}</dl>`).join('');
+    return `<li class="table-step"><div class="table-step-title">${cells[plan.title] ?? ''}</div>${facts}${notes}</li>`;
+  });
+  return `<ul class="table-steps">${items.join('')}</ul>`;
+}
+
 // Configure marked with custom renderer for tables, code blocks, and links
 marked.use({
   breaks: true,
@@ -319,19 +339,26 @@ marked.use({
       });
       headerHtml += '</tr></thead>';
 
-      // Build table body
+      // Build table body, keeping each cell's HTML for the list form
+      const cells = token.rows.map((row) => row.map((cell) => this.parser.parseInline(cell.tokens)));
       let bodyHtml = '<tbody>';
-      for (const row of token.rows) {
+      token.rows.forEach((row, r) => {
         bodyHtml += '<tr>';
         row.forEach((cell, col) => {
           const align = cell.align ? ` style="text-align:${cell.align}"` : '';
-          bodyHtml += `<td${align}${numClass(col)}>${this.parser.parseInline(cell.tokens)}</td>`;
+          bodyHtml += `<td${align}${numClass(col)}>${cells[r]?.[col] ?? ''}</td>`;
         });
         bodyHtml += '</tr>';
-      }
+      });
       bodyHtml += '</tbody>';
 
-      return `<div class="copyable-content table-wrapper">${copyButtonHtml('table')}<div class="message-content-scroll-wrapper"><table>${headerHtml}${bodyHtml}</table></div></div>`;
+      // A table of steps with instructions also renders as a list (table-plan.ts)
+      const labels = token.header.map(plainCell);
+      const plan = planFromTable(labels, token.rows.map((row) => row.map(plainCell)), numeric);
+      const steps = plan ? stepsHtml(plan, labels, cells) : '';
+      const wrapperClass = plan ? ` has-steps steps-${planTier(labels.length, plan.notes.length)}` : '';
+
+      return `<div class="copyable-content table-wrapper${wrapperClass}">${copyButtonHtml('table')}<div class="message-content-scroll-wrapper"><table>${headerHtml}${bodyHtml}</table>${steps}</div></div>`;
     },
 
     // Wrap code blocks in container with copy button and language label

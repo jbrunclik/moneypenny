@@ -517,6 +517,10 @@ The send path is split by responsibility in `web/src/core/`:
 - A table or code block wider than the message gets a button naming its next hidden column, or
   **Wrap lines** ([wide-blocks.ts](../../web/src/components/messages/wide-blocks.ts)). Both stand in
   the room of Copy, so showing them never changes a height.
+- A table of steps with sentences in it (a session plan) becomes a list of titled rows where the
+  table would squeeze its sentences into a strip
+  ([table-plan.ts](../../web/src/utils/table-plan.ts); see Wide Tables in
+  [components.md](../ui/components.md)).
 - A text to send or post elsewhere comes in a ```` ```draft ```` block (the rule is in
   [core.py](../../src/agent/prompt_texts/core.py)): plain text with **Copy draft**, shown exactly as
   it is copied (no markdown is rendered in it, so nothing hidden can be pasted). The latest reply's has the accent line, earlier versions a quiet one.

@@ -233,6 +233,44 @@ test.describe('Visual: Long Content Wrapping', () => {
     await expect(page.locator('#messages')).toHaveScreenshot('desktop-wide-table.png');
   });
 
+  test('a table of steps keeps its table where there is room, and is a list where not', async ({ page }) => {
+    await page.goto('/');
+    await appReady(page);
+    await page.click('#new-chat-btn');
+    const streamBtn = page.locator('#stream-btn');
+    if ((await streamBtn.getAttribute('aria-pressed')) === 'true') {
+      await streamBtn.dispatchEvent('click');
+    }
+
+    const plan = `| Blok | Pořadí | Cvik | Náčiní | Objem | Pauza | Technika / Pokyny |
+|---|---|---|---|---|---|---|
+| A | 1A–3A | **Shyby – klastry** | Kruhy \`01\` | 4, 4, 3 op. | 45 s | První série 4 op., druhá 4, třetí 3; lopatky dolů před každým opakováním |
+| A | 1B–3B | **Kliky na zemi** | Vlastní | 3× 16 op. | 60 s | Pevný střed, lokty 45°, celkem 48 op.; poslední série do RPE 8 |
+| B | 1–5 | **Kettlebell swing** | KB 20 kg | 5× 10 op. | 60 s | Hinge, ne dřep; výdech nahoře, dráha 3,5 m volná |`;
+    const setResponse = await page.request.post('/test/set-mock-response', { data: { response: plan } });
+    if (!setResponse.ok()) {
+      throw new Error(`Failed to set mock response: ${setResponse.status()}`);
+    }
+    await page.fill('#message-input', 'Show me the session');
+    await page.click('#send-btn');
+    await page.waitForSelector('.message.assistant .table-steps', { state: 'attached', timeout: 10000 });
+    await page.request.post('/test/clear-mock-response');
+    const table = page.locator('.message.assistant table');
+    const steps = page.locator('.message.assistant .table-steps');
+
+    // A wide window widens the reply: the table, sentences on a line or two
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await expect(table).toBeVisible();
+    await expect(steps).toBeHidden();
+
+    // A narrow reading column (a small window with the sidebar open): the list
+    await page.setViewportSize({ width: 1050, height: 900 });
+    await expect(steps).toBeVisible();
+    await expect(table).toBeHidden();
+    await pageSettled(page);
+    await expect(page.locator('.message.assistant').first()).toHaveScreenshot('desktop-table-steps.png');
+  });
+
   test('short message displays correctly', async ({ page }) => {
     await page.goto('/');
     await appReady(page);
