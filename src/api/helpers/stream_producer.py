@@ -333,6 +333,11 @@ def stream_events(
         _close_thread_db_connections()
 
 
+# The producer stops at its turn's deadline, then wraps up (a research
+# writer's cut grace, the save): the cleanup waits that long past it
+CLEANUP_GRACE_SECONDS = 120
+
+
 def cleanup_and_save(
     stream_thread: threading.Thread,
     final_results: dict[str, Any],
@@ -342,6 +347,7 @@ def cleanup_and_save(
     user_id: str,
     save_func: Callable[[], SaveResult | None],
     discard_func: Callable[[], None] | None = None,
+    turn_timeout_s: float = 0,
 ) -> None:
     """Wait for stream thread to complete, then save message if generator stopped early.
 
@@ -365,7 +371,15 @@ def cleanup_and_save(
     """
     try:
         # Wait for stream thread to complete (with timeout to prevent hanging forever)
-        stream_thread.join(timeout=Config.STREAM_CLEANUP_THREAD_TIMEOUT_SECONDS)
+        # At least the turn's own deadline: a 900 s deep-research run was
+        # abandoned at 600 s and its report lost when the client had gone
+        # (codebase review, Dec 18 2026)
+        stream_thread.join(
+            timeout=max(
+                Config.STREAM_CLEANUP_THREAD_TIMEOUT_SECONDS,
+                turn_timeout_s + CLEANUP_GRACE_SECONDS if turn_timeout_s else 0,
+            )
+        )
         if stream_thread.is_alive():
             logger.error(
                 "Stream thread did not complete within timeout",

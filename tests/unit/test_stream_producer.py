@@ -237,3 +237,64 @@ class TestCleanupSavePassesStopReason:
             )
         notify.assert_not_called()
         assert final_results["saved"] is False
+
+
+class TestCleanupWaitsForTheTurn:
+    """A deep-research turn may run 900 s; the cleanup gave up on it at 600 s,
+    so a run whose client had gone lost its report (codebase review, Dec 18 2026)."""
+
+    def _cleanup(self, **kwargs: object) -> float:
+        import threading
+        from unittest.mock import MagicMock
+
+        from src.api.helpers.stream_producer import cleanup_and_save
+
+        stream_thread = MagicMock(spec=threading.Thread)
+        stream_thread.is_alive.return_value = False
+        cleanup_and_save(
+            stream_thread=stream_thread,
+            final_results={"ready": True, "saved": True},
+            save_lock=threading.Lock(),
+            generator_done_event=threading.Event(),
+            conv_id="conv-1",
+            user_id="user-1",
+            save_func=MagicMock(),
+            **kwargs,  # type: ignore[arg-type]
+        )
+        return float(stream_thread.join.call_args.kwargs["timeout"])
+
+    def test_it_outlasts_a_long_turn(self) -> None:
+        from src.api.helpers.stream_producer import CLEANUP_GRACE_SECONDS
+
+        assert self._cleanup(turn_timeout_s=900) == 900 + CLEANUP_GRACE_SECONDS
+
+    def test_a_chat_turn_keeps_the_configured_wait(self) -> None:
+        from src.config import Config
+
+        assert self._cleanup(turn_timeout_s=300) == Config.STREAM_CLEANUP_THREAD_TIMEOUT_SECONDS
+        assert self._cleanup() == Config.STREAM_CLEANUP_THREAD_TIMEOUT_SECONDS
+
+
+def test_the_stream_gives_the_cleanup_its_turns_deadline(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from unittest.mock import MagicMock
+
+    from src.api.helpers import chat_streaming
+
+    started: dict[str, dict[str, object]] = {}
+
+    class FakeThread:
+        def __init__(
+            self, *, name: str, kwargs: dict[str, object] | None = None, **_: object
+        ) -> None:
+            started[name] = kwargs or {}
+
+        def start(self) -> None:
+            pass
+
+    monkeypatch.setattr(chat_streaming.threading, "Thread", FakeThread)
+    turn = MagicMock(timeout_seconds=900)
+    context = chat_streaming.StreamContext(MagicMock(), MagicMock(), MagicMock(), turn)
+
+    context.start_threads()
+
+    assert started["chat-save"]["turn_timeout_s"] == 900

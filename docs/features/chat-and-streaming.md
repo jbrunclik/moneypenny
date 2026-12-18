@@ -262,7 +262,7 @@ This belt-and-suspenders approach ensures the message content is always availabl
 - [conversation_messages.py](../../src/api/routes/conversation_messages.py) - `GET /api/messages/<message_id>` endpoint, placeholder filtering
 
 **Other uses for pre-generated IDs:**
-- **Idempotent saves**: The cleanup thread and main generator both use the same ID, preventing duplicates
+- **Idempotent saves**: The cleanup thread and main generator both use the same ID, preventing duplicates. The cleanup thread waits for the producer at least `STREAM_CLEANUP_THREAD_TIMEOUT_SECONDS` (600) or the turn's own deadline plus `CLEANUP_GRACE_SECONDS` (120), whichever is longer: a fixed 600 s abandoned a deep-research run (900 s) - or a chat turn near its own 600 s - and its reply was lost when the client had gone (Dec 18 2026, codebase review)
 - **Reliable done event**: `finalize_stream` fetches by known ID instead of "last message"
 - **Audit trails**: Message lifecycle can be tracked from stream start to completion
 

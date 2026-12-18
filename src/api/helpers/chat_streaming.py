@@ -194,6 +194,7 @@ class StreamContext:
                 ),
                 self.discard_placeholder,
             ),
+            kwargs={"turn_timeout_s": self.turn.timeout_seconds},
             daemon=True,
             name="chat-save",
         )
