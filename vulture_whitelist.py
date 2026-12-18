@@ -148,6 +148,9 @@ NEWER
 
 # --- Serialized dataclass fields and TypedDict keys (asdict / JSON caches /
 # dict access) ---------------------------------------------------------------
+edge  # src/agent/tools/pdf_check.py _OffPage key, read by subscript in _file_lines
+off_page  # src/agent/tools/pdf_check.py _Found key, filled by the sandbox script's JSON
+overlaps  # src/agent/tools/pdf_check.py _Found key, filled by the sandbox script's JSON
 # src/agent/graph_state.py: the turn's budget (LangGraph state keys)
 turn_started_at
 turn_time_budget_s

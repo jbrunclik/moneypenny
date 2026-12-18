@@ -92,6 +92,12 @@ hold per-person numbers; the repo is public).
   "Code execution succeeded" in the same turn), or did the reply carry on as
   if it worked? Baseline Nov 18 - Dec 18: 13 of 138 runs failed, 5 memory
   patches refused.
+- **PDF check** (from Dec 18 2026; [code-execution.md](features/code-execution.md)) -
+  "PDF check" lines: how many PDFs had problems (`with_problems`), and in
+  those turns whether a later run fixed them ("PDF check" with 0 problems
+  after one with problems) or the reply went out anyway. "PDF check could not
+  run" in numbers means the script itself needs a look. Baseline: 58 PDFs made
+  Nov 18 - Dec 18, unchecked.
 - Model-call retries (from Nov 15 2026; [agent-graph.md](architecture/agent-graph.md#chat-node-and-transient-error-retries)):
   "Transient error, retrying" by error head (500/504/timeouts now retry) and "Model call
   failed after streaming text, not retried" - the latter are turns the user saw fail

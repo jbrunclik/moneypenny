@@ -232,6 +232,28 @@ class TestExecuteCode:
     @patch("src.agent.tools.code_execution.Config.CODE_SANDBOX_ENABLED", True)
     @patch("src.agent.tools.code_execution._check_docker_available", return_value=True)
     @patch("src.agent.tools.code_execution.get_sandbox_pool")
+    def test_a_pdf_it_made_is_checked_before_it_is_called_done(
+        self, mock_session_class: MagicMock, mock_check: MagicMock
+    ) -> None:
+        run = MagicMock(exit_code=0, stdout='__OUTPUT_FILES__:["plan.pdf"]\n', stderr="")
+        report = {
+            "plan.pdf": {"pages": 2, "off_page": [], "overlaps": [{"page": 2, "a": "A", "b": "B"}]}
+        }
+        check = MagicMock(exit_code=0, stdout=json.dumps(report), stderr="")
+        mock_session = MagicMock()
+        mock_session.run.side_effect = [run, check]
+        mock_session.read_file = lambda path: b"%PDF-1.4"
+        mock_session_class.return_value = pool_of(mock_session)
+
+        parsed = json.loads(execute_code.invoke({"code": "make_pdf()"}))
+
+        assert parsed["success"] is True
+        assert "plan.pdf page 2: 'A' is printed over 'B'" in parsed["pdf_check"]
+        assert "/output/" in mock_session.run.call_args_list[1].args[0]
+
+    @patch("src.agent.tools.code_execution.Config.CODE_SANDBOX_ENABLED", True)
+    @patch("src.agent.tools.code_execution._check_docker_available", return_value=True)
+    @patch("src.agent.tools.code_execution.get_sandbox_pool")
     def test_unreadable_output_file_is_skipped(
         self, mock_session_class: MagicMock, mock_check: MagicMock
     ) -> None:

@@ -26,6 +26,7 @@ from src.agent.tools.conversation_files import (
 )
 from src.agent.tools.documents import DOCUMENT_ID_PREFIX, load_saved_document
 from src.agent.tools.errors import tool_error
+from src.agent.tools.pdf_check import check_pdfs
 from src.agent.tools.permission_check import check_autonomous_permission
 from src.agent.tools.sandbox_rpc import STUB, ToolBridge
 from src.agent.tools.sandbox_sessions import get_sandbox_pool, make_sandbox_session
@@ -274,7 +275,11 @@ def _collect_execution_response(session: Any, result: Any) -> dict[str, Any]:
                 },
             )
 
-    return build_execution_response(result, clean_stdout, file_metadata, full_result_files)
+    response = build_execution_response(result, clean_stdout, file_metadata, full_result_files)
+    # A PDF it made is measured before the model calls it done (pdf_check.py)
+    if note := check_pdfs(session, [str(f["name"]) for f in file_metadata]):
+        response["pdf_check"] = note
+    return response
 
 
 # The tools a script can call - in the description only while the bridge is

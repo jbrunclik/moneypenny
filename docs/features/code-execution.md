@@ -8,6 +8,8 @@ The app can execute Python code in a Docker sandbox: one container per conversat
 2. **Docker sandbox**: Code runs in an isolated container with no network access
 3. **Custom image**: Uses a pre-built Docker image with fonts and libraries pre-installed for faster execution
 4. **File output**: Code saves files to `/output/` directory, which are extracted and returned
+   - **A failed run is a failed step** (Dec 2026): a nonzero exit adds `"error": "Exit code N: <end of stderr>"` beside `success: false`, so retry guidance, the repeat blocker and the error counts see it ([agent-graph.md](../architecture/agent-graph.md))
+   - **PDFs are checked before they are called done** (Dec 2026, [pdf_check.py](../../src/agent/tools/pdf_check.py)): after a run that made PDFs, a short script in the same session measures each page with pdfplumber (up to 40 pages, ~50 ms a page): characters past an edge, and words of two different lines printed over each other. The result gets `pdf_check` - a confirmation, or the pages with the line and "fix it and check again before telling the user it is done". A check that cannot run (timeout 15 s, a crash) adds nothing. Logged as "PDF check" (`files`, `with_problems`)
 5. **Plots**: saved with `plt.savefig` into `/output/` like any other file (llm-sandbox's plot capture was never on - its console session has none - and was removed Nov 16 2026)
 6. **Pre-installed libraries**: numpy, pandas, matplotlib, scipy, sympy, pillow, reportlab, fpdf2, requests, beautifulsoup4, lxml, openpyxl, python-docx, python-pptx, python-dateutil, pytz, pypdf, pdfplumber
 
