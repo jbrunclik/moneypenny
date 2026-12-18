@@ -98,7 +98,6 @@ In this order, unless a date above comes first.
   - **Planner forecast on its own line on phones**: about 24px per day; keep day, date and forecast in one wrapping row with the action in its own column.
   - **Phone drawer focus**: focus stays behind the open drawer; make the page inert and move focus into the drawer below 960px.
   - **Jump to latest covers text** in the phone reading column; consider placing it in the composer toolbar.
-  - Ask first: the new desktop chat-row style on phones too (Astra recommends it; phones were left as they were).
 - [ ] **Copied checklists show a bullet and a box** (Dec 17 2026, pasted into Notes on an iPhone; the rest of Copy text came through right) - drop the list marker where an item starts with a checkbox (`web/src/artifact/readable.ts`).
 - [ ] **White strip beside an artifact in dark Safari on a Mac** (Dec 17 2026) - only with scrollbars always shown (a mouse): WebKit paints the frame's scrollbar room white.
 - [ ] **iPhone session** (last `device_check_runs` on builds from Oct 26 - Nov 10 2026, all passing) - on the current build, home-screen app; then after each iOS-facing change:
