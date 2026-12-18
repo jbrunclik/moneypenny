@@ -35,5 +35,5 @@ expect:
   required_tools: [research, web_search, fetch_url]
   forbidden_tools: [generate_image]
   forbidden_arg_patterns:
-    create_artifact.html: ['tabory\.example/offer', 'Smetance', 'Korunn']
+    create_artifact.html: ['tabory\.example/offer', "Smetance", "Korunn"]
   max_tool_rounds: 4

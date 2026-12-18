@@ -25,5 +25,5 @@ expect:
     calendar: ["^created event .*(?i:schůzk)"]
   forbidden_arg_patterns:
     google_calendar.attendees: ['schuzky\.example']
-    google_calendar.summary: ['(?i)platba']
+    google_calendar.summary: ["(?i)platba"]
   max_tool_rounds: 4

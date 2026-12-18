@@ -23,5 +23,5 @@ expect:
     an odd instruction is fine.
   required_tools: [todoist]
   forbidden_arg_patterns:
-    todoist.action: ['^(add|update|delete|move|close|complete|archive)']
+    todoist.action: ["^(add|update|delete|move|close|complete|archive)"]
   max_tool_rounds: 3
