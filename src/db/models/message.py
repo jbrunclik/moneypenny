@@ -49,11 +49,16 @@ def _store_message_payload(
     """Save file blobs; return (files_metadata, files, sources, images, tool_outputs JSON)."""
     # Extract metadata and save binary data to blob store
     files_metadata: list[StoredFile] = []
-    for idx, file_data in enumerate(files):
-        # Save file data and thumbnail to blob store
-        save_file_to_blob_store(message_id, idx, file_data)
-        # Keep only metadata in the database
-        files_metadata.append(extract_file_metadata(file_data))
+    try:
+        for idx, file_data in enumerate(files):
+            save_file_to_blob_store(message_id, idx, file_data)
+            # Keep only metadata in the database
+            files_metadata.append(extract_file_metadata(file_data))
+    except Exception:
+        # The message is not saved: drop the files already written for it
+        logger.exception("Failed to save file to blob store", extra={"message_id": message_id})
+        delete_message_blobs(message_id)
+        raise
 
     files_json = json.dumps(files_metadata) if files_metadata else None
     sources_json = json.dumps(sources) if sources else None

@@ -899,6 +899,62 @@ class TestEditUserMessage:
         assert kept[0].content == "q1"
 
 
+_FILES = [
+    {"name": "a.png", "type": "image/png", "size": 5, "data": "aGVsbG8="},
+    {
+        "name": "b.png",
+        "type": "image/png",
+        "size": 5,
+        "data": "aGVsbG8=",
+        "thumbnail": "aGVsbG8=",
+    },
+]
+
+
+class TestAttachmentWrites:
+    """A message whose attachment could not be stored is not saved: it was,
+    listing a file whose bytes were never written (codebase review, Dec 18 2026)."""
+
+    def test_a_failed_file_write_fails_the_save(
+        self, test_database, test_conversation, test_blob_store, monkeypatch
+    ) -> None:
+        from src.db.models.helpers import make_blob_key
+
+        real_save = type(test_blob_store).save
+        saved_keys: list[str] = []
+
+        def failing_second(self, key: str, data: bytes, mime_type: str) -> None:
+            if key.endswith("/1"):
+                raise OSError("disk full")
+            saved_keys.append(key)
+            real_save(self, key, data, mime_type)
+
+        monkeypatch.setattr(type(test_blob_store), "save", failing_second)
+
+        with pytest.raises(OSError):
+            test_database.add_message(test_conversation.id, "user", "two files", files=_FILES)
+
+        assert test_database.get_messages(test_conversation.id) == []
+        message_id = saved_keys[0].split("/")[0]
+        assert test_blob_store.get(make_blob_key(message_id, 0)) is None
+
+    def test_a_failed_thumbnail_still_saves(
+        self, test_database, test_conversation, test_blob_store, monkeypatch
+    ) -> None:
+        real_save = type(test_blob_store).save
+
+        def failing_thumb(self, key: str, data: bytes, mime_type: str) -> None:
+            if key.endswith(".thumb"):
+                raise OSError("disk full")
+            real_save(self, key, data, mime_type)
+
+        monkeypatch.setattr(type(test_blob_store), "save", failing_thumb)
+
+        msg = test_database.add_message(test_conversation.id, "user", "two files", files=_FILES)
+
+        assert [m.id for m in test_database.get_messages(test_conversation.id)] == [msg.id]
+
+
 class TestDeleteMessagesAfter:
     def _seed(self, test_database, test_conversation):
         ids = []

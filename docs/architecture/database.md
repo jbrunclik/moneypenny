@@ -30,6 +30,7 @@ Blobs are stored with keys that encode the message and file index:
 **1. Message creation** - When a message with files is saved:
 - File metadata (name, type, size, has_thumbnail) stored in `messages.files` JSON column
 - File binary data extracted from base64, saved to blob store
+- A file whose write fails fails the message save, and the blobs already written for it are removed (Dec 18 2026; until then the message was saved listing a file with no bytes). A thumbnail stays best-effort
 - Thumbnail data (if present) saved separately with `.thumb` suffix
 
 **2. File retrieval** - `/api/messages/<id>/files/<idx>` endpoint:

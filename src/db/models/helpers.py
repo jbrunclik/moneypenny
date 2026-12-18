@@ -50,7 +50,9 @@ def make_thumbnail_key(message_id: str, file_index: int) -> str:
 
 
 def save_file_to_blob_store(message_id: str, file_index: int, file_data: UploadedFile) -> None:
-    """Save file data and thumbnail to blob store.
+    """Save file data and thumbnail to blob store. A failed file write
+    raises - a message must not list a file whose bytes are missing
+    (codebase review, Dec 18 2026); a thumbnail stays best-effort.
 
     Args:
         message_id: Message ID
@@ -60,16 +62,9 @@ def save_file_to_blob_store(message_id: str, file_index: int, file_data: Uploade
     blob_store = get_blob_store()
     mime_type = file_data.get("type", "application/octet-stream")
 
-    # Save main file data
     if "data" in file_data:
-        try:
-            data_bytes = base64.b64decode(file_data["data"])
-            blob_store.save(make_blob_key(message_id, file_index), data_bytes, mime_type)
-        except Exception:
-            logger.exception(
-                "Failed to save file to blob store",
-                extra={"message_id": message_id, "file_index": file_index},
-            )
+        data_bytes = base64.b64decode(file_data["data"])
+        blob_store.save(make_blob_key(message_id, file_index), data_bytes, mime_type)
 
     # Save thumbnail if present
     thumbnail = file_data.get("thumbnail")
