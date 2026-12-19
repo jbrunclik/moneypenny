@@ -3,6 +3,7 @@ is read through Exa (docs/superpowers/specs/2026-11-15-web-reading-design.md).""
 
 from __future__ import annotations
 
+import socket
 from collections.abc import Iterator
 from typing import Any
 from unittest.mock import MagicMock, patch
@@ -24,6 +25,15 @@ def _page(content_type: str, body: bytes = b"", text: str = "") -> MagicMock:
     page.content = body
     page.text = text
     return page
+
+
+@pytest.fixture(autouse=True)
+def public_dns() -> Iterator[None]:
+    """Every hostname resolves to a public address: the SSRF check must not
+    reach real DNS (slow or offline DNS failed these tests in the gate)."""
+    addrinfo = [(socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", ("93.184.216.34", 0))]
+    with patch("src.agent.tools.url_safety.socket.getaddrinfo", return_value=addrinfo):
+        yield
 
 
 @pytest.fixture
