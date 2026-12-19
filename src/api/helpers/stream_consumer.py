@@ -175,20 +175,20 @@ def build_error_data(error: Exception) -> dict[str, Any]:
         return {
             "type": "error",
             "code": "TIMEOUT",
-            "message": "Request timed out. Please try again.",
+            "message": "The reply took too long.",
             "retryable": True,
         }
     if "rate limit" in error_str or "quota" in error_str:
         return {
             "type": "error",
             "code": "RATE_LIMITED",
-            "message": "AI service is busy. Please try again in a moment.",
+            "message": "The AI service is busy right now.",
             "retryable": True,
         }
     return {
         "type": "error",
         "code": "SERVER_ERROR",
-        "message": "Failed to generate response. Please try again.",
+        "message": "The reply failed.",
         "retryable": True,
     }
 
