@@ -289,6 +289,20 @@ class TestBulkTrash:
 
         assert trashed == [plain.id]
 
+    def test_trash_all_leaves_project_chats(self, test_database: Database, test_user: User) -> None:
+        """Select all covers the main list; chats filed in a project are not on it."""
+        cutoff = datetime.now(UTC) + timedelta(seconds=1)
+        plain = test_database.create_conversation(test_user.id, "Plain")
+        filed = test_database.create_conversation(test_user.id, "Filed")
+        project = test_database.create_project(test_user.id, "Bikes")
+        test_database.set_conversation_project(filed.id, test_user.id, project.id)
+
+        trashed = test_database.trash_all_conversations(
+            test_user.id, exclude_ids=[], created_before=cutoff, extra_ids=[]
+        )
+
+        assert trashed == [plain.id]
+
     def test_trash_all_includes_hand_picked_pinned(
         self, test_database: Database, test_user: User
     ) -> None:

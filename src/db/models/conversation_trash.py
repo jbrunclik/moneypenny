@@ -147,8 +147,9 @@ class ConversationTrashMixin:
         except exclude_ids, plus the eligible extra_ids (pinned chats picked by
         hand). created_before stops a chat started on another device after the
         user pressed Select all from being swept up."""
+        # The main list: a project's chats show only in it (pinned ones come as extra_ids)
         all_set = f"""(pinned = 0 OR pinned IS NULL) AND (archived = 0 OR archived IS NULL)
-            AND created_at < ? AND id NOT IN ({_placeholders(exclude_ids)})"""
+            AND project_id IS NULL AND created_at < ? AND id NOT IN ({_placeholders(exclude_ids)})"""
         where = f"{_TRASHABLE_WHERE} AND (({all_set}) OR id IN ({_placeholders(extra_ids)}))"
         params = (user_id, created_before, *exclude_ids, *extra_ids)
         return self._trash_where(where, params)
