@@ -45,6 +45,15 @@
     height: 18px;
 }
 
+/* A finger's 44px, in the same footprint: the header does not grow */
+@media (pointer: coarse) {
+    .dialog-close {
+        width: 44px;
+        height: 44px;
+        margin: -4px;
+    }
+}
+
 .dialog-close:hover {
     background-color: var(--bg-control-hover);
     color: var(--text-primary);
