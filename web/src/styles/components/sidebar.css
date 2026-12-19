@@ -1071,7 +1071,6 @@
     font-weight: 600;
     font-size: var(--font-size-ui);
     color: var(--text-primary);
-    flex: 1;
 }
 
 .archive-load-more {
@@ -1095,6 +1094,7 @@
    ---------------------------------------- */
 
 .trash-empty-btn {
+    margin-left: auto; /* the count stays by its title */
     background: none;
     border: none;
     color: var(--text-muted);

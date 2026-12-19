@@ -33,7 +33,7 @@
 
 .ledger-frame {
     overflow-x: auto;
-    border: 1px solid var(--border-light);
+    border: 1px solid var(--glass-rule);
     border-radius: var(--radius-md);
 }
 
@@ -47,7 +47,7 @@
 .ledger th,
 .ledger td {
     padding: var(--space-2) var(--space-3);
-    border-bottom: 1px solid var(--border-light);
+    border-bottom: 1px solid var(--glass-rule);
     text-align: right;
     white-space: nowrap;
 }
@@ -84,7 +84,7 @@
     gap: var(--space-3);
     width: 100%;
     padding: var(--space-3);
-    border: 1px solid var(--border-light);
+    border: 1px solid var(--glass-rule);
     border-radius: var(--radius-md);
     background: transparent;
     color: var(--text-primary);
