@@ -27,7 +27,7 @@
 
 .action-sheet-head {
     display: flex;
-    align-items: flex-start;
+    align-items: center; /* the close on the title's centre, as in the info sheets */
     justify-content: space-between;
     gap: var(--space-3);
     padding: var(--space-4) var(--space-4) var(--space-1) var(--space-5);

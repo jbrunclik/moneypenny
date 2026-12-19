@@ -575,7 +575,11 @@
     .job-more,
     .program-more,
     .sidebar-section-add,
-    .knowledge-open {
+    .knowledge-open,
+    .toast-action,
+    .toast-dismiss,
+    .action-row__toggle,
+    .agent-improve {
         position: relative;
     }
 
@@ -588,7 +592,11 @@
     .program-more::before,
     .sidebar-section-add::before,
     .search-clear-btn::before,
-    .knowledge-open::before {
+    .knowledge-open::before,
+    .toast-action::before,
+    .toast-dismiss::before,
+    .action-row__toggle::before,
+    .agent-improve::before {
         content: "";
         position: absolute;
         top: 50%;
