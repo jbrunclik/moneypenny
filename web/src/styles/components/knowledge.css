@@ -265,3 +265,20 @@
         min-height: 44px;
     }
 }
+
+/* A finger's 44px on touch, in the same footprint (as in buttons.css) */
+@media (pointer: coarse) {
+    .knowledge-open {
+        position: relative;
+    }
+
+    .knowledge-open::before {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: max(100%, 44px);
+        height: max(100%, 44px);
+        transform: translate(-50%, -50%);
+    }
+}

@@ -574,3 +574,20 @@
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+/* A finger's 44px on touch, in the same footprint (as in buttons.css) */
+@media (pointer: coarse) {
+    .agent-improve {
+        position: relative;
+    }
+
+    .agent-improve::before {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: max(100%, 44px);
+        height: max(100%, 44px);
+        transform: translate(-50%, -50%);
+    }
+}

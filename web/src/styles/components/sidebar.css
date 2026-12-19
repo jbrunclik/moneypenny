@@ -1224,3 +1224,21 @@
     width: 14px;
     height: 14px;
 }
+
+/* A finger's 44px on touch, in the same footprint (as in buttons.css) */
+@media (pointer: coarse) {
+    .sidebar-section-add {
+        position: relative;
+    }
+
+    .search-clear-btn::before,
+    .sidebar-section-add::before {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: max(100%, 44px);
+        height: max(100%, 44px);
+        transform: translate(-50%, -50%);
+    }
+}

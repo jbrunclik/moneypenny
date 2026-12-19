@@ -555,10 +555,9 @@
 /* ----------------------------------------
    Touch hit areas
    ----------------------------------------
-   Composer and header controls, row menus, the search clear and document
-   titles draw at 14-36px; on touch screens give each
-   an invisible 44px hit area (Apple's minimum) instead of growing the
-   buttons, which would change the composer height and its keyboard
+   Composer and header controls and row menus draw at 14-36px; on touch
+   screens give each an invisible 44px hit area (Apple's minimum) instead of
+   growing the buttons, which would change the composer height and its keyboard
    geometry. ::before, because .btn-send/.btn-stop use ::after for the
    upload ring. */
 @media (pointer: coarse) {
@@ -573,30 +572,16 @@
     .btn-stop,
     .chat-header .btn-icon,
     .job-more,
-    .program-more,
-    .sidebar-section-add,
-    .knowledge-open,
-    .toast-action,
-    .toast-dismiss,
-    .action-row__toggle,
-    .agent-improve {
+    .action-row__toggle {
         position: relative;
     }
 
-    /* The clear button is already absolute inside the search field */
     .btn-toolbar::before,
     .btn-send::before,
     .btn-stop::before,
     .chat-header .btn-icon::before,
     .job-more::before,
-    .program-more::before,
-    .sidebar-section-add::before,
-    .search-clear-btn::before,
-    .knowledge-open::before,
-    .toast-action::before,
-    .toast-dismiss::before,
-    .action-row__toggle::before,
-    .agent-improve::before {
+    .action-row__toggle::before {
         content: "";
         position: absolute;
         top: 50%;
