@@ -45,7 +45,7 @@
     --color-brand-400: #7875f6; /* Accent hover (dark) */
     --color-brand-500: #5753e8; /* Primary accent */
     --color-brand-600: #4a46c6; /* Pressed state / user bubble */
-    --color-brand-800: #34318a; /* Version banner bg */
+    --color-brand-800: #34318a; /* Version banner bg, user bubble (dark) */
     --color-brand-950: #1d1b4f; /* Darkest - banner text */
 
     /* ----------------------------------------
@@ -97,7 +97,9 @@
     ); /* the picked one of a few views */
     --bg-field: rgba(8, 10, 17, 0.24);
     --bg-assistant: transparent;
-    --bg-user: var(--color-brand-600);
+    /* Deeper than the pressed indigo on the dark canvas, so a question
+       reads as a message rather than a button (Dec 19 2026). */
+    --bg-user: var(--color-brand-800);
 
     /* Text */
     --text-primary: var(--color-neutral-100);
@@ -411,6 +413,7 @@
     --color-warning-900: rgba(171, 92, 0, 0.09);
 
     /* Semantic colours */
+    --bg-user: var(--color-brand-600);
     --accent-muted: rgba(87, 83, 232, 0.08);
     --accent-line: #5753e8;
     --accent-text: #4844bc;
