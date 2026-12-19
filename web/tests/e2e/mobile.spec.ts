@@ -272,11 +272,14 @@ test.describe('Mobile - iPhone', () => {
     await expect(sendBtn).toBeVisible();
   });
 
-  test('new chat button in header', async ({ page }) => {
+  test('new chat button in the drawer', async ({ page }) => {
     await page.goto('/');
     await appReady(page);
 
+    // The closed drawer is hidden (out of the tab order); opened, it offers New chat
     const newChatBtn = page.locator('#new-chat-btn');
+    await expect(newChatBtn).toBeHidden();
+    await page.click('#menu-btn');
     await expect(newChatBtn).toBeVisible();
     await expect(newChatBtn).toBeEnabled();
   });
