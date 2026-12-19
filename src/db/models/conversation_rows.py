@@ -12,6 +12,8 @@ from src.db.models.timestamps import from_db, from_db_or_none
 _PREVIEW_MAX_CHARS = 120
 
 _MD_PATTERNS = (
+    # A quiz renders as a card; its body is JSON, not words
+    (re.compile(r"```quiz[ \t]*\n.*?(?:\n```|\Z)", re.DOTALL), " "),
     (re.compile(r"```[a-zA-Z0-9_-]*"), " "),  # code fence openers (incl. language)
     (re.compile(r"!?\[([^\]]*)\]\([^)]*\)"), r"\1"),  # links/images -> their text
     (re.compile(r"(\*\*|__|\*|_|`|~~)"), ""),  # emphasis / code markers

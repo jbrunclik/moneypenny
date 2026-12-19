@@ -23,6 +23,17 @@ class TestBuildMessagePreview:
         assert build_message_preview("run `make dev` now") == "run make dev now"
         assert build_message_preview("```python\nprint('x')\n```") == "print('x')"
 
+    def test_drops_quiz_blocks(self) -> None:
+        """A quiz renders as a card: its JSON is noise. A draft is prose and stays."""
+        quiz = 'Three quick ones.\n\n```quiz\n{"type": "batch", "questions": []}\n```'
+        assert build_message_preview(quiz) == "Three quick ones."
+        assert build_message_preview("```draft\nDear Ms Novak\n```\nShall I send it?") == (
+            "Dear Ms Novak Shall I send it?"
+        )
+
+    def test_quiz_only_message_has_no_preview(self) -> None:
+        assert build_message_preview('```quiz\n{"type": "batch"}\n```') is None
+
     def test_links_keep_their_text(self) -> None:
         assert build_message_preview("see [the docs](https://example.com)") == "see the docs"
 
