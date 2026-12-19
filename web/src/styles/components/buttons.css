@@ -435,6 +435,8 @@
 .scroll-to-bottom svg {
     width: 20px;
     height: 20px;
+    /* Optical centre: centred exactly, a down chevron still reads high */
+    transform: translateY(1px);
 }
 
 .scroll-to-bottom.hidden {

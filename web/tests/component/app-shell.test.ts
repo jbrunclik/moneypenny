@@ -31,7 +31,6 @@ const REQUIRED_IDS = [
   'stream-btn',
   'attach-btn',
   'toolbar-options-btn',
-  'model-options-compact',
   'composer-modes',
   'file-preview',
   'file-input',

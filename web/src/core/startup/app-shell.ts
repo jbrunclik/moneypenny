@@ -115,8 +115,6 @@ function composerToolbar(): HTMLElement {
           'Force image generation for next message'
         ),
         toolbarToggle('stream-btn', STREAM_ICON, 'Streaming', 'Toggle streaming', 'Toggle streaming', true),
-        // The model picker's choices where the box is too narrow for its button
-        el('div', { id: 'model-options-compact', class: 'model-options-compact', role: 'listbox', 'aria-label': 'Model' }),
       ]),
     ]),
     el('div', { class: 'toolbar-right' }, [
@@ -154,7 +152,7 @@ function composer(): HTMLElement {
           el('div', { id: 'file-preview', class: 'file-preview hidden' }),
           el('div', { id: 'composer-modes', class: 'composer-modes hidden' }),
         ]),
-        el('textarea', { id: 'message-input', 'aria-label': 'Message', rows: '1' }),
+        el('textarea', { id: 'message-input', 'aria-label': 'Message', rows: '1', 'data-empty': '' }),
         composerToolbar(),
       ]),
     ]),

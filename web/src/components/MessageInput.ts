@@ -133,6 +133,13 @@ export function initMessageInput(onSend: () => void, onStop?: () => void): void 
     draftSaveTimeout = window.setTimeout(() => saveDraftNow(input), DRAFT_SAVE_DEBOUNCE_MS);
   });
 
+  // The whole surface is for writing: a click off its controls focuses the text
+  input.closest('.input-container')?.addEventListener('click', (e) => {
+    const target = e.target as HTMLElement;
+    if (target === input || target.closest('button, a, input, select, [role="listbox"], [role="menu"], .file-preview, .composer-strip')) return;
+    input.focus();
+  });
+
   // Send on Enter (desktop only - mobile users must tap Send button)
   // On desktop: Enter sends, Shift+Enter adds newline
   // On mobile: Enter always adds newline, must tap Send button
@@ -470,6 +477,8 @@ export function updateSendButtonState(): void {
   const sendBtn = getElementById<HTMLButtonElement>('send-btn');
   const { pendingFiles, isLoading } = useStore.getState();
 
+  // The resting caret (input.css) shows while the box is empty
+  input?.toggleAttribute('data-empty', input.value === '');
   if (!sendBtn) return;
 
   const hasContent = composerHasExternalContent || (input?.value.trim().length ?? 0) > 0;

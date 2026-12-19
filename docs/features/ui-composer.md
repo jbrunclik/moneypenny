@@ -16,8 +16,11 @@ One glass box: what is attached or switched on, the text, then the controls.
 ```
 
 - **Attach**: File upload (see [File Handling](file-handling.md))
-- **Model selector**: the models the user may pick. Where the box is narrower than 480px
-  (a container query, so a phone or a narrow column) its choices move into the options menu
+- **Model selector**: the models the user may pick, in view at every width; where the box is
+  narrower than 480px (a container query) the button only trims its padding
+- **Empty box**: one line tall; while empty and unfocused a still, muted caret marks where
+  typing starts (`data-empty`, kept by `updateSendButtonState`; none under a project's
+  placeholder). A click anywhere off the controls focuses the text
 - **Options** (`.toolbar-toggles`): Incognito (see
   [Anonymous Mode](memory-and-context.md#anonymous-mode)), Search the web and Generate image
   (both for the next message only), Streaming. A choice closes the menu

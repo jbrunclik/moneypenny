@@ -89,26 +89,32 @@
     font-size: var(--font-size-ui);
 }
 
-.model-options-compact {
-    display: none;
-    margin-top: var(--space-2);
-    padding-top: var(--space-2);
-    border-top: 1px solid var(--border);
+/* The model stays in view at every width (Jiri, Dec 19 2026): a phone's
+   toolbar trims the button's padding instead of hiding it in the menu */
+@container composer (max-width: 480px) {
+    .model-selector-btn {
+        padding-inline: var(--space-1);
+        gap: var(--space-1);
+        white-space: nowrap;
+    }
 }
 
-@container composer (max-width: 480px) {
-    .model-selector {
+/* A 320px phone: the longest name fits beside the other controls only
+   without its arrow */
+@container composer (max-width: 280px) {
+    .model-selector-btn .dropdown-arrow {
         display: none;
-    }
-
-    .model-options-compact:not(.hidden) {
-        display: block;
     }
 }
 
 @media (pointer: coarse) {
     .toolbar-toggles .btn-toolbar,
     .model-option {
+        min-height: 44px;
+    }
+
+    .model-selector-btn {
+        min-width: 44px;
         min-height: 44px;
     }
 }
@@ -122,12 +128,15 @@
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+    gap: var(--space-1);
     background-color: var(--bg-secondary);
     border: 1px solid var(--border);
     border-radius: var(--radius-glass);
-    padding: var(--space-4) var(--space-3) var(--space-3);
+    padding: var(--space-3) var(--space-3) var(--space-3);
     transition: border-color var(--transition-fast);
+    /* The whole surface is for writing: a click anywhere off a control
+       focuses the text (MessageInput) */
+    cursor: text;
 }
 
 .input-container:focus-within {
@@ -135,7 +144,7 @@
 }
 
 #message-input {
-    --composer-min-text: 2lh;
+    --composer-min-text: 1lh;
     --composer-max-text: max(1lh, min(12lh, calc(var(--app-vh, 100vh) * 0.28)));
 
     background: none;
@@ -150,10 +159,18 @@
     min-height: var(--composer-min-text);
     max-height: var(--composer-max-text);
     padding: 0 var(--space-2);
+    caret-color: var(--accent);
 }
 
 #message-input:focus {
     outline: none;
+}
+
+/* Empty and unfocused, a still, muted caret sits where typing starts, so
+   the box says "write here" without placeholder text (Astra, Dec 19 2026).
+   Not under a project's placeholder, which says it already. */
+#message-input[data-empty]:not(:focus):is(:not([placeholder]), [placeholder=""]) {
+    background: linear-gradient(color-mix(in srgb, var(--text-muted) 55%, transparent) 0 0) left center / 2px 1em no-repeat content-box;
 }
 
 #message-input::placeholder {
@@ -506,7 +523,6 @@
     }
 
     #message-input {
-        --composer-min-text: 1lh;
         --composer-max-text: max(1lh, min(6lh, calc(var(--app-vh, 100vh) * 0.28)));
 
         padding-inline: var(--space-1);
