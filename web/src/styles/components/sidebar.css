@@ -359,7 +359,7 @@
     display: inline-flex;
     vertical-align: -2px;
     margin-right: var(--space-1);
-    color: var(--accent);
+    color: var(--accent-text); /* the brand fill is ~2.6:1 on dark glass */
 }
 
 .conversation-title-icon svg {

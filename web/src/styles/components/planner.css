@@ -187,9 +187,24 @@
     white-space: nowrap;
 }
 
+/* A link, not one more detail line: a quiet underline at rest */
+.planner-item-location[href] {
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+    text-underline-offset: 3px;
+}
+
 .planner-item-location:hover {
     color: var(--accent-text);
-    text-decoration: underline;
+    text-decoration-color: currentColor;
+}
+
+/* A finger's 44px in the same line: overflow clips a pseudo hit area */
+@media (pointer: coarse) {
+    .planner-item-location[href] {
+        padding-block: 12px;
+        margin-block: -12px;
+    }
 }
 
 /* Whose calendar, which project, when it is due */

@@ -555,7 +555,8 @@
 /* ----------------------------------------
    Touch hit areas
    ----------------------------------------
-   Composer and header controls draw at 30-36px; on touch screens give each
+   Composer and header controls, row menus, the search clear and document
+   titles draw at 14-36px; on touch screens give each
    an invisible 44px hit area (Apple's minimum) instead of growing the
    buttons, which would change the composer height and its keyboard
    geometry. ::before, because .btn-send/.btn-stop use ::after for the
@@ -570,14 +571,24 @@
     .btn-toolbar,
     .btn-send,
     .btn-stop,
-    .chat-header .btn-icon {
+    .chat-header .btn-icon,
+    .job-more,
+    .program-more,
+    .sidebar-section-add,
+    .knowledge-open {
         position: relative;
     }
 
+    /* The clear button is already absolute inside the search field */
     .btn-toolbar::before,
     .btn-send::before,
     .btn-stop::before,
-    .chat-header .btn-icon::before {
+    .chat-header .btn-icon::before,
+    .job-more::before,
+    .program-more::before,
+    .sidebar-section-add::before,
+    .search-clear-btn::before,
+    .knowledge-open::before {
         content: "";
         position: absolute;
         top: 50%;
