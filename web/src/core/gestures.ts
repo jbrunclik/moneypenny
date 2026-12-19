@@ -191,6 +191,7 @@ function createSidebarSwipeHandlers(
 
       sidebar.style.transform = `translateX(${translateX}px)`;
       sidebar.style.transition = 'none';
+      sidebar.classList.add('dragging'); // a closed drawer is hidden
     }
   };
 
@@ -202,6 +203,7 @@ function createSidebarSwipeHandlers(
 
     sidebar.style.transform = '';
     sidebar.style.transition = '';
+    sidebar.classList.remove('dragging');
 
     if (isSidebarSwiping) {
       if (isSidebarOpen && deltaX < -SWIPE_THRESHOLD) {
@@ -221,6 +223,7 @@ function createSidebarSwipeHandlers(
   const handleSidebarTouchCancel = (): void => {
     sidebar.style.transform = '';
     sidebar.style.transition = '';
+    sidebar.classList.remove('dragging');
     isSidebarSwiping = false;
     swipe.activeSwipeType = 'none';
   };

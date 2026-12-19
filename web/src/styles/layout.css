@@ -227,13 +227,28 @@
         border-radius: 0 var(--header-radius) var(--header-radius) 0;
         overflow: hidden;
         transform: translateX(-100%);
-        transition: transform var(--transition-slow);
+        /* Closed, it leaves the tab order and the accessibility tree; the
+           flip waits out the slide so closing still animates */
+        visibility: hidden;
+        transition:
+            transform var(--transition-slow),
+            visibility 0s linear var(--duration-slow);
         pointer-events: none; /* sliding out, its buttons pass over the menu button */
+    }
+
+    .sidebar.open,
+    .sidebar.dragging {
+        visibility: visible;
+        transition: transform var(--transition-slow);
     }
 
     .sidebar.open {
         transform: translateX(0);
         pointer-events: auto;
+    }
+
+    .sidebar:focus {
+        outline: none; /* focused as a whole on opening; its rows show focus */
     }
 }
 

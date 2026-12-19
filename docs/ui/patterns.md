@@ -159,7 +159,11 @@ footer, Cancel before the action, a Delete first with `.dialog-footer-aside`.
 ### Sidebar
 
 From 960px an inset glass panel, level with the floating top bar; below that (phones and an
-upright tablet) a drawer (`SIDEBAR_DRAWER_BELOW_PX`).
+upright tablet) a drawer (`SIDEBAR_DRAWER_BELOW_PX`). The open drawer holds the focus: the
+page behind is `inert`, the drawer takes the focus as a whole (no keyboard on a phone),
+Escape closes it after any popup in it, and focus goes back to the menu button. Closed, it
+is `visibility: hidden` (out of the tab order), flipped after the slide so closing still
+animates; a swipe-open drag shows it with `.dragging` (Dec 2026).
 Top to bottom: brand with search and New chat, the list (places, projects, chats), the
 user menu. The chats get the height: full-width rows for the places left room for five
 chats on a phone (Dec 2026).

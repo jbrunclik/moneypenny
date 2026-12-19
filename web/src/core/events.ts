@@ -8,7 +8,7 @@ import { toast } from '../components/Toast';
 import { openCostHistory } from '../components/CostHistoryPopup';
 import { logout } from '../auth/google';
 import { showConfirm } from '../components/Modal';
-import { toggleProjectsGroup, toggleSidebar } from '../components/Sidebar';
+import { initDrawerFocus, toggleProjectsGroup, toggleSidebar } from '../components/Sidebar';
 import { getElementById } from '../utils/dom';
 import { resetSwipeStates } from '../gestures/swipe';
 import { showActionSheet, type SheetAction } from '../components/ActionSheet';
@@ -422,6 +422,7 @@ export function setupEventListeners(): void {
 
   // Mobile menu button
   getElementById('menu-btn')?.addEventListener('click', toggleSidebar);
+  initDrawerFocus();
 
   // User footer: menu toggle + menu item actions
   getElementById('user-info')?.addEventListener('click', (e) => {
