@@ -472,6 +472,8 @@ a.welcome-date:hover,
 
 /* Moneypenny's face: a shape of its own, so nothing is drawn around it */
 .message-avatar {
+    user-select: none; /* a drag across messages selects text, not the face */
+    -webkit-user-select: none;
     width: 28px;
     height: 28px;
     flex-shrink: 0;
@@ -542,10 +544,11 @@ a.welcome-date:hover,
 }
 
 /* Accent-on-accent selection is illegible inside the user bubble */
+/* Inverted on the indigo bubble: a white tint left white text at ~3:1 */
 .message.user .message-content::selection,
 .message.user .message-content *::selection {
-    background-color: var(--white-a30);
-    color: inherit;
+    background-color: var(--color-user-text);
+    color: var(--accent);
 }
 
 .message-content-wrapper {
@@ -2145,13 +2148,17 @@ a.document-name:hover {
 .message-edit-textarea {
     width: 100%;
     padding: var(--space-3);
-    border: 1px solid var(--accent);
+    border: 1px solid var(--border);
     border-radius: var(--radius-md);
     background-color: var(--bg-secondary);
     color: var(--text-primary);
     font: inherit;
     line-height: var(--line-height-relaxed);
     resize: vertical;
+}
+
+.message-edit-textarea:focus-visible {
+    border-color: transparent; /* the focus ring alone, not a second outline */
 }
 
 .message-edit-buttons {
