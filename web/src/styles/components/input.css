@@ -170,7 +170,8 @@
    the box says "write here" without placeholder text (Astra, Dec 19 2026).
    Not under a project's placeholder, which says it already. */
 #message-input[data-empty]:not(:focus):is(:not([placeholder]), [placeholder=""]) {
-    background: linear-gradient(color-mix(in srgb, var(--text-muted) 55%, transparent) 0 0) left center / 2px 1em no-repeat content-box;
+    background: linear-gradient(color-mix(in srgb, var(--text-muted) 55%, transparent) 0 0) left
+        center / 2px 1em no-repeat content-box;
 }
 
 #message-input::placeholder {
