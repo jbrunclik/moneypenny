@@ -60,6 +60,12 @@ the regular baselines are all light. `dark.visual.ts` covers the core screens wi
 summary, a confirm dialog, the planner and mobile. Add a dark case there when a change
 touches theme tokens or glass materials.
 
+**Glass is not frosted at device scale 2.** Headless Chromium skips the
+`backdrop-filter` blur when `deviceScaleFactor` is 2 (phone emulation): text under the
+header, composer or a sheet shows through sharp, only dimmed by the tint (measured Dec
+19 2026; the same page blurs at scale 1). Judge frosting on desktop shots or a real
+device, not on phone screenshots - a design review once reported this as "ghost text".
+
 ## Baseline Locations
 
 Baselines are PNGs stored in **Git LFS** (install it before cloning, or the
