@@ -1,26 +1,26 @@
-import { auth } from '../api/auth';
-import { ApiError } from '../api/http';
-import { useStore } from '../state/store';
-import { toast } from '../components/Toast';
-import { createLogger } from '../utils/logger';
-import { disablePush } from '../core/push';
-import type { User } from '../types/api';
+import { auth } from "../api/auth";
+import { ApiError } from "../api/http";
+import { useStore } from "../state/store";
+import { toast } from "../components/Toast";
+import { createLogger } from "../utils/logger";
+import { disablePush } from "../core/push";
+import type { User } from "../types/api";
 import {
   AUTH_CHECK_RETRY_DELAYS_MS,
   GOOGLE_BUTTON_WIDTH,
   GOOGLE_SCRIPT_POLL_INTERVAL_MS,
   GOOGLE_SCRIPT_TIMEOUT_MS,
   TOKEN_REFRESH_BUFFER_MS,
-} from '../config';
+} from "../config";
 
-const log = createLogger('auth');
+const log = createLogger("auth");
 
 // UI-local (F2): the Google Identity script initializes once per page
 let googleInitialized = false;
 let tokenRefreshTimeoutId: ReturnType<typeof setTimeout> | null = null;
 
 // Loaded on demand: only the login screen needs it (must come from Google's CDN)
-const GOOGLE_SCRIPT_URL = 'https://accounts.google.com/gsi/client';
+const GOOGLE_SCRIPT_URL = "https://accounts.google.com/gsi/client";
 
 /**
  * Initialize Google Identity Services
@@ -33,7 +33,7 @@ export async function initGoogleSignIn(): Promise<void> {
   // Get client ID from server
   const clientId = await auth.getClientId();
   if (!clientId) {
-    log.info('No Google Client ID - running in development mode');
+    log.info("No Google Client ID - running in development mode");
     return;
   }
 
@@ -43,7 +43,7 @@ export async function initGoogleSignIn(): Promise<void> {
   // googleInitialized false and renderGoogleButton shows a retry
   loadGoogleScript();
   if (!(await waitForGoogleScript())) {
-    log.warn('Google Sign-In script did not load', { timeoutMs: GOOGLE_SCRIPT_TIMEOUT_MS });
+    log.warn("Google Sign-In script did not load", { timeoutMs: GOOGLE_SCRIPT_TIMEOUT_MS });
     return;
   }
 
@@ -65,7 +65,7 @@ export async function initGoogleSignIn(): Promise<void> {
 export function renderGoogleButton(container: HTMLElement): void {
   const clientId = useStore.getState().googleClientId;
   if (!clientId) {
-    log.debug('Google Sign-In not available');
+    log.debug("Google Sign-In not available");
     return;
   }
   if (!googleInitialized) {
@@ -77,17 +77,21 @@ export function renderGoogleButton(container: HTMLElement): void {
         <button type="button" class="btn btn-secondary login-retry-btn">Retry</button>
       </div>
     `;
-    container.querySelector('.login-retry-btn')?.addEventListener('click', () => window.location.reload());
+    container
+      .querySelector(".login-retry-btn")
+      ?.addEventListener("click", () => window.location.reload());
     return;
   }
 
   google.accounts.id.renderButton(container, {
     // The button that stands out on the card (Google offers these two)
-    theme: document.documentElement.dataset.theme === 'light' ? 'filled_black' : 'outline',
-    size: 'large',
-    text: 'signin_with',
+    theme: document.documentElement.dataset.theme === "light" ? "filled_black" : "outline",
+    size: "large",
+    text: "signin_with",
+    // The app is in English; left out, the button follows the browser's language
+    locale: "en",
     // Pill: matches the app's rounded controls
-    shape: 'pill',
+    shape: "pill",
     width: GOOGLE_BUTTON_WIDTH,
   });
 }
@@ -96,12 +100,12 @@ export function renderGoogleButton(container: HTMLElement): void {
  * Handle Google credential response
  */
 async function handleGoogleCredential(
-  response: google.accounts.id.CredentialResponse
+  response: google.accounts.id.CredentialResponse,
 ): Promise<void> {
   const store = useStore.getState();
   // The app draws itself once this answers: until then the button rests
-  const button = document.getElementById('google-login-btn');
-  button?.classList.add('signing-in');
+  const button = document.getElementById("google-login-btn");
+  button?.classList.add("signing-in");
 
   try {
     const authResponse = await auth.googleLogin(response.credential);
@@ -112,15 +116,13 @@ async function handleGoogleCredential(
     scheduleTokenRefresh(authResponse.token);
 
     // Trigger app reload/init
-    window.dispatchEvent(new CustomEvent('auth:login'));
+    window.dispatchEvent(new CustomEvent("auth:login"));
   } catch (error) {
-    log.error('Google login failed', { error });
-    toast.error('Couldn’t sign you in. Try again.');
-    window.dispatchEvent(
-      new CustomEvent('auth:error', { detail: { error } })
-    );
+    log.error("Google login failed", { error });
+    toast.error("Couldn’t sign you in. Try again.");
+    window.dispatchEvent(new CustomEvent("auth:error", { detail: { error } }));
   } finally {
-    button?.classList.remove('signing-in');
+    button?.classList.remove("signing-in");
   }
 }
 
@@ -145,13 +147,13 @@ export async function checkAuth(): Promise<boolean> {
 
       // Show helpful message for token expiration
       if (error instanceof ApiError && error.isTokenExpired) {
-        toast.info('You were signed out. Sign in again.');
+        toast.info("You were signed out. Sign in again.");
       }
     }
     return false;
   }
 
-  log.info('User authenticated', { userId: user.id });
+  log.info("User authenticated", { userId: user.id });
   store.setUser(user);
   // Schedule automatic token refresh for existing valid token (read after
   // the request: a login or refresh meanwhile replaces it)
@@ -180,8 +182,8 @@ async function currentUserWhenReachable(): Promise<User> {
         waiting?.dismiss();
         throw error;
       }
-      log.warn('Server unreachable at startup - retrying', { error, attempt });
-      waiting ??= toast.loading('Can’t reach Moneypenny. Trying again…');
+      log.warn("Server unreachable at startup - retrying", { error, attempt });
+      waiting ??= toast.loading("Can’t reach Moneypenny. Trying again…");
       const delays = AUTH_CHECK_RETRY_DELAYS_MS;
       await delayOrOnline(delays[Math.min(attempt, delays.length - 1)] ?? 0);
     }
@@ -193,11 +195,11 @@ function delayOrOnline(ms: number): Promise<void> {
   return new Promise((resolve) => {
     const done = (): void => {
       clearTimeout(timer);
-      window.removeEventListener('online', done);
+      window.removeEventListener("online", done);
       resolve();
     };
     const timer = setTimeout(done, ms);
-    window.addEventListener('online', done);
+    window.addEventListener("online", done);
   });
 }
 
@@ -205,7 +207,7 @@ function delayOrOnline(ms: number): Promise<void> {
  * Logout user
  */
 export function logout(): void {
-  log.info('User logging out');
+  log.info("User logging out");
   const store = useStore.getState();
 
   // Best-effort: stop this device from receiving the user's push
@@ -225,7 +227,7 @@ export function logout(): void {
   }
 
   // Trigger UI update
-  window.dispatchEvent(new CustomEvent('auth:logout'));
+  window.dispatchEvent(new CustomEvent("auth:logout"));
 }
 
 /**
@@ -234,7 +236,7 @@ export function logout(): void {
  */
 function loadGoogleScript(): void {
   if (document.querySelector(`script[src="${GOOGLE_SCRIPT_URL}"]`)) return;
-  const script = document.createElement('script');
+  const script = document.createElement("script");
   script.src = GOOGLE_SCRIPT_URL;
   script.async = true;
   document.head.appendChild(script);
@@ -248,7 +250,7 @@ function waitForGoogleScript(): Promise<boolean> {
   return new Promise((resolve) => {
     const deadline = Date.now() + GOOGLE_SCRIPT_TIMEOUT_MS;
     const checkGoogle = (): void => {
-      if (typeof google !== 'undefined' && google.accounts) {
+      if (typeof google !== "undefined" && google.accounts) {
         resolve(true);
       } else if (Date.now() >= deadline) {
         resolve(false);
@@ -267,7 +269,7 @@ function waitForGoogleScript(): Promise<boolean> {
  */
 function decodeJwtPayload(token: string): { exp?: number; iat?: number } | null {
   try {
-    const parts = token.split('.');
+    const parts = token.split(".");
     const encoded = parts[1];
     if (parts.length !== 3 || encoded === undefined) return null;
     const payload = JSON.parse(atob(encoded));
@@ -287,7 +289,7 @@ function scheduleTokenRefresh(token: string): void {
 
   const payload = decodeJwtPayload(token);
   if (!payload?.exp) {
-    log.warn('Couldn’t decode token expiration, skipping auto-refresh');
+    log.warn("Couldn’t decode token expiration, skipping auto-refresh");
     return;
   }
 
@@ -300,12 +302,12 @@ function scheduleTokenRefresh(token: string): void {
 
   if (refreshIn <= 0) {
     // Token expires in less than 1 hour, refresh immediately
-    log.info('Token expiring soon, refreshing immediately');
+    log.info("Token expiring soon, refreshing immediately");
     void performTokenRefresh();
     return;
   }
 
-  log.debug('Scheduling token refresh', { refreshInMinutes: Math.round(refreshIn / 1000 / 60) });
+  log.debug("Scheduling token refresh", { refreshInMinutes: Math.round(refreshIn / 1000 / 60) });
   tokenRefreshTimeoutId = setTimeout(performTokenRefresh, refreshIn);
 }
 
@@ -326,26 +328,26 @@ async function performTokenRefresh(): Promise<void> {
   const store = useStore.getState();
 
   if (!store.token) {
-    log.debug('No token to refresh');
+    log.debug("No token to refresh");
     return;
   }
 
   try {
-    log.debug('Refreshing token');
+    log.debug("Refreshing token");
     const newToken = await auth.refreshToken();
     store.setToken(newToken);
-    log.info('Token refreshed successfully');
+    log.info("Token refreshed successfully");
 
     // Schedule next refresh
     scheduleTokenRefresh(newToken);
   } catch (error) {
-    log.error('Failed to refresh token', { error });
+    log.error("Failed to refresh token", { error });
 
     // If refresh fails due to expired token, trigger re-auth
     if (error instanceof ApiError && error.isTokenExpired) {
       store.logout();
-      toast.info('You were signed out. Sign in again.');
-      window.dispatchEvent(new CustomEvent('auth:logout'));
+      toast.info("You were signed out. Sign in again.");
+      window.dispatchEvent(new CustomEvent("auth:logout"));
     }
     // For other errors, we'll try again on the next API call
   }
