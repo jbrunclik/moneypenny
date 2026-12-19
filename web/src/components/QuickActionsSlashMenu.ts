@@ -28,7 +28,7 @@ function slashDetail(action: QuickAction): string {
   const count = action.fields.length;
   const asks = count ? `asks ${count} question${count === 1 ? "" : "s"} first` : "";
   if (said && asks) return `${said} · ${asks}`;
-  return said || (asks && asks[0]!.toUpperCase() + asks.slice(1));
+  return said || asks.charAt(0).toUpperCase() + asks.slice(1);
 }
 
 export function renderSlashMenu(
