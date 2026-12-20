@@ -448,7 +448,10 @@ still moving (a scroll of its own, not a write's echo, within
 iOS drops writes only mid-coast, so a pass with none is **skipped - not
 tested**, not passed (Dec 20 2026). A drop the session engine made up once the list rested
 (`retries_landed`, [scroll-behavior.md](scroll-behavior.md#the-session-engine-the-default))
-passes, with a note saying how many.
+passes, with a note saying how many. The artifact step also says where
+making up stopped, if it did: `retries` (tried), `owed_booked` (drops the
+engine booked; `_idle`: with no scroll counted yet), `rests` (`rests_idle`)
+and `pays`.
 
 The tolerances are `DEVICE_CHECK_*` in `web/src/config.ts`. Without a
 software keyboard (desktop, Playwright) the keyboard steps are "skipped - no

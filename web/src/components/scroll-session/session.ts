@@ -178,8 +178,10 @@ export class ScrollSession implements ScrollOwner {
     }
     const gesture = this.gesture;
     this.gesture = null;
-    if (!gesture || !this.isChatShown() || this.glide.isRunning()) return;
+    scrollDebug('session-rest', { gesture: gesture !== null, owed: Math.round(this.owed) });
+    if (!this.isChatShown() || this.glide.isRunning()) return;
     this.payOwed();
+    if (!gesture) return;
     this.reconcile();
     const layout = this.layout();
     const top = this.list.scrollTop;
@@ -210,8 +212,15 @@ export class ScrollSession implements ScrollOwner {
     }
     const owed = this.owed;
     this.owed = 0;
+    scrollDebug('session-pay', { px: Math.round(owed) });
     this.write(this.list.scrollTop + owed, { isRetry: true });
     this.remember();
+  }
+
+  private owe(px: number): void {
+    scrollDebug('session-owed', { px: Math.round(px), gesture: this.gesture !== null });
+    this.owed += px;
+    this.restSoon();
   }
 
   private isReading(): boolean {
@@ -236,7 +245,8 @@ export class ScrollSession implements ScrollOwner {
     const from = this.gesture ? this.list.scrollTop : mark.scrollTop;
     if (Math.abs(shift) >= SAME_PLACE_PX || !this.gesture) {
       const by = Math.abs(shift) < SAME_PLACE_PX ? 0 : shift;
-      this.write(from + by, this.gesture ? { onDropped: () => (this.owed += by) } : {});
+      // Also at rest: a list iOS still moves too slowly to report a scroll ignores it too
+      this.write(from + by, { onDropped: () => this.owe(by) });
     }
     if (Math.abs(shift) >= SAME_PLACE_PX) this.remember();
   }

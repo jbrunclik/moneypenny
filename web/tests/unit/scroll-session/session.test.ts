@@ -342,6 +342,23 @@ describe('reading', () => {
     expect(onScreen(seen)).toBe(before + 30);
   });
 
+  it('a correction iOS ignored while no scroll was counted is made up once the list rests', () => {
+    session.follow(false);
+    userScroll(2500);
+    rest();
+    const seen = list.children[7] as HTMLElement;
+    const before = onScreen(seen);
+    // The list still drifts too slowly to report a scroll: iOS ignores the correction
+    dropWrites = true;
+    heights.set(list.children[2] as Element, 640);
+    session.reconcile();
+    dropWrites = false;
+    expect(onScreen(seen)).toBe(before + 240);
+    vi.advanceTimersByTime(20); // the next frame finds it dropped
+    rest();
+    expect(onScreen(seen)).toBe(before);
+  });
+
   it('a jump to the latest drops what was owed', () => {
     session.follow(false);
     userScroll(2500);

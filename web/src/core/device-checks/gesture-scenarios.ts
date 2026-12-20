@@ -13,6 +13,7 @@ import {
   DEVICE_CHECK_FLICK_TIMEOUT_MS,
   LOAD_OLDER_MESSAGES_THRESHOLD_PX,
 } from '../../config';
+import { addScrollDebugListener } from '../../utils/dom';
 import { scrollOwner } from '../../utils/scroll-owner';
 import {
   scrollWriteStats,
@@ -52,6 +53,7 @@ function writeMeasurements(d: ScrollWriteStats): DeviceCheckMeasurements {
     writes: d.writes,
     verified: d.verified,
     mid_motion: d.midMotion,
+    retries: d.retries,
     retries_landed: d.retriesLanded,
     dropped: d.dropped,
     max_miss_px: d.maxMissPx,
@@ -82,6 +84,30 @@ function judge(
   }
   const madeUp = d.retriesLanded > 0 ? [`${d.retriesLanded} dropped, made up once the list rested`] : [];
   return { status: verdict.status, measurements, notes: verdict.status === 'passed' ? madeUp : verdict.failures };
+}
+
+/**
+ * Where making up a dropped correction stops, if it does: how many the
+ * session engine booked (and how many of those with no scroll counted yet),
+ * how often the list came to rest (with no scroll counted) and paid.
+ */
+function countMakeUps(): { stop: () => DeviceCheckMeasurements } {
+  const counts = { owed_booked: 0, owed_booked_idle: 0, rests: 0, rests_idle: 0, pays: 0 };
+  const stop = addScrollDebugListener((event, data) => {
+    if (event === 'session-owed') {
+      counts.owed_booked++;
+      if (data.gesture === false) counts.owed_booked_idle++;
+    } else if (event === 'session-rest') {
+      counts.rests++;
+      if (data.gesture === false) counts.rests_idle++;
+    } else if (event === 'session-pay') counts.pays++;
+  });
+  return {
+    stop: () => {
+      stop();
+      return { ...counts };
+    },
+  };
 }
 
 async function settle(ctx: DeviceCheckContext): Promise<void> {
@@ -159,23 +185,30 @@ const artifactResizeScroll: DeviceCheckScenario = {
     await settle(ctx);
     const source = corrector(ctx.container, 'artifact-resize');
     const before = scrollWriteStats()[source];
+    const makeUps = countMakeUps();
     const instruction = ctx.instruct('Scroll slowly up and down, until this ends');
     // First: the scroll that resizes the frame counts as motion for its correction
     const stopTracking = trackScrollMotion(ctx.container);
     const stop = resizeWhileScrolling(ctx.container, frame);
+    let counts: DeviceCheckMeasurements;
     try {
-      await waitUntil(
-        () => scrollWriteStats()[source].verified - before.verified >= DEVICE_CHECK_ARTIFACT_CORRECTIONS,
-        DEVICE_CHECK_ARTIFACT_TIMEOUT_MS,
-        ctx.signal
-      );
+      try {
+        await waitUntil(
+          () => scrollWriteStats()[source].verified - before.verified >= DEVICE_CHECK_ARTIFACT_CORRECTIONS,
+          DEVICE_CHECK_ARTIFACT_TIMEOUT_MS,
+          ctx.signal
+        );
+      } finally {
+        stop();
+        stopTracking();
+        instruction.hide();
+      }
+      // The list rests in here: what it made up counts
+      await settle(ctx);
     } finally {
-      stop();
-      stopTracking();
-      instruction.hide();
+      counts = makeUps.stop();
     }
-    await settle(ctx);
-    return judge(source, before, {}, 'the list did not move below the test card');
+    return judge(source, before, counts, 'the list did not move below the test card');
   },
 };
 
