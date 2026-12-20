@@ -21,6 +21,7 @@ import { initializeTheme } from '../utils/theme';
 import { initAgents } from './agents';
 import { leaveArchiveView } from './archive';
 import { initComposerHeight } from './composer-height';
+import { initNoticeInsets } from './notice-insets';
 import { bulkDeleteConversations } from './conversation-actions';
 import { handleDeepLinkNavigation } from './conversation-deeplink';
 import { initErrorReporting } from './error-reporting';
@@ -87,6 +88,7 @@ export async function init(): Promise<void> {
   initMessageScrolling();
   initKeyboardViewportPinning();
   initComposerHeight();
+  initNoticeInsets();
   initQuickActions();
   initKbDebugToggle();
   // After the keyboard pinning: it observes what that code applies

@@ -296,21 +296,25 @@
         display: block;
         flex-shrink: 0;
         /* plus the room a sent message needs to reach the top (components/scroll-session) */
-        height: calc(var(--composer-height, 72px) + var(--turn-reserve, 0px));
+        /* and room for a lasting toast above the composer (core/notice-insets) */
+        height: calc(
+            var(--composer-height, 72px) + var(--notice-bottom, 0px) + var(--turn-reserve, 0px)
+        );
     }
 
     .messages::before {
         content: "";
         display: block;
         flex-shrink: 0;
-        height: calc(var(--thread-top) - var(--space-3));
+        /* plus the spend banner's room (core/notice-insets) */
+        height: calc(var(--thread-top) + var(--notice-top, 0px) - var(--space-3));
     }
 
     /* Same clearance for scrolls TO an element (the read-from-start jump in
        utils/dom.ts, search's scrollIntoView): land it where the first message
        rests at scrollTop 0 - below the header, not under it. */
     .messages {
-        scroll-padding-top: var(--thread-top);
+        scroll-padding-top: calc(var(--thread-top) + var(--notice-top, 0px));
     }
 
     .input-area {
@@ -405,13 +409,14 @@
         display: block;
         flex-shrink: 0;
         /* Clears the bar (the list gap is the rest) */
-        height: calc(var(--thread-top) - var(--space-4));
+        /* plus the spend banner's room (core/notice-insets) */
+        height: calc(var(--thread-top) + var(--notice-top, 0px) - var(--space-4));
     }
 
     /* Scrolls TO an element land it where the first message rests (spacer +
        list gap) - below the toolbar, not under it (see the mobile rule). */
     .messages {
-        scroll-padding-top: var(--thread-top);
+        scroll-padding-top: calc(var(--thread-top) + var(--notice-top, 0px));
     }
 
     /* Composer shown: clear the live pill footprint (composer-height.ts) with
@@ -426,7 +431,10 @@
         display: block;
         flex-shrink: 0;
         /* plus the room a sent message needs to reach the top (components/scroll-session) */
-        height: calc(var(--composer-height, 140px) + var(--turn-reserve, 0px));
+        /* and room for a lasting toast above the composer (core/notice-insets) */
+        height: calc(
+            var(--composer-height, 140px) + var(--notice-bottom, 0px) + var(--turn-reserve, 0px)
+        );
     }
     /* NB: the scroll-to-bottom lift lives in buttons.css (imported after this
        file) so it wins the cascade over that button's base position. */

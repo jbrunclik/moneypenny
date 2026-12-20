@@ -238,6 +238,8 @@ export async function selectConversation(convId: string): Promise<void> {
 
   store.setLoading(true);
   showConversationLoader();
+  // The tapped row is the open chat from the tap on, not once it arrives
+  setActiveConversation(convId);
   renderChatHeader({ title: chatName(store.conversations.find((c) => c.id === convId)) });
   beginDraftForLoadingConversation(convId);
 

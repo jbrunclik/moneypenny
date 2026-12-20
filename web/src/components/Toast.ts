@@ -230,7 +230,12 @@ function renderToasts(notifications: Notification[]): void {
   const toasts = [...visible, ...pinned].map((n) => {
     const dismiss = createElement('button', { class: 'toast-dismiss', 'aria-label': n.dismissLabel ?? 'Dismiss' });
     setIcon(dismiss, CLOSE_ICON);
-    const attrs = { class: `toast toast-${n.type}${n.pinned ? ' toast-pinned' : ''}`, 'data-toast-id': n.id };
+    // Lasting (no timeout, or pinned): the thread keeps room for it (core/notice-insets)
+    const lasting = n.pinned || n.duration === 0;
+    const attrs = {
+      class: `toast toast-${n.type}${n.pinned ? ' toast-pinned' : ''}${lasting ? ' toast-lasting' : ''}`,
+      'data-toast-id': n.id,
+    };
     return createElement('div', { ...attrs, role: n.pinned ? 'status' : 'alert' }, [
       createIconElement('toast-icon', n.icon ?? TYPE_ICONS[n.type] ?? INFO_ICON),
       createElement('span', { class: 'toast-message' }, [n.message]),

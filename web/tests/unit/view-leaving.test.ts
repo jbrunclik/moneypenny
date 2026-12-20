@@ -76,6 +76,7 @@ vi.mock('@/components/ModelSelector', () => ({ renderModelDropdown: vi.fn() }));
 import { useStore } from '@/state/store';
 import { createConversation, selectConversation } from '@/core/conversation';
 import { initNavigation } from '@/core/startup/navigation';
+import { setActiveConversation } from '@/components/Sidebar';
 
 function detail(id: string): ConversationDetailResponse {
   return {
@@ -119,6 +120,14 @@ describe('opening a conversation from a feature view', () => {
     expect(m.leaveAgentsView).toHaveBeenCalledWith(false);
     expect(m.leaveSportsView).not.toHaveBeenCalled();
     expectChatView();
+  });
+
+  it("marks the chat's row as soon as it starts loading, not when it arrives", () => {
+    m.getConversation.mockImplementation(() => new Promise(() => {}));
+
+    void selectConversation('c1');
+
+    expect(setActiveConversation).toHaveBeenCalledWith('c1');
   });
 
   it('selecting one leaves the sports view', async () => {

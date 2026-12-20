@@ -316,6 +316,18 @@ describe('Toast - Component', () => {
     expect(store.getState().notifications).toHaveLength(1);
   });
 
+  it('marks the toasts that stay up, so the thread makes room for them', async () => {
+    const { initToast, showToast } = await import('@/components/Toast');
+    initToast();
+
+    showToast({ type: 'warning', message: 'Offline', duration: 0 });
+    showToast({ type: 'info', message: 'Update', duration: 0, pinned: true });
+    showToast({ type: 'success', message: 'Saved' });
+
+    const lasting = Array.from(document.querySelectorAll('.toast-lasting .toast-message')).map((el) => el.textContent);
+    expect(lasting).toEqual(['Offline', 'Update']);
+  });
+
   it('dismissAllToasts clears all notifications', async () => {
     const { useStore: store } = await import('@/state/store');
     const { initToast, showToast, dismissAllToasts } = await import('@/components/Toast');
