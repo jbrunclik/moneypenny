@@ -12,6 +12,7 @@ import {
   DEVICE_CHECK_LAYOUT_TOLERANCE_PX,
   DEVICE_CHECK_PAN_TOLERANCE_PX,
   DEVICE_CHECK_TURN_MOVE_TOLERANCE_PX,
+  DEVICE_CHECK_UNPAID_TOLERANCE_PX,
 } from '../../config';
 
 export interface Verdict {
@@ -178,10 +179,23 @@ export interface ScrollWritesMeasure {
   /** Writes that made up for a dropped one once the list rested, and landed */
   retriesLanded: number;
   maxMissPx: number;
+  /** Make-ups tried; with `unpaidPx`, from the session engine, which owes by the pixel */
+  retries?: number;
+  /** What the dropped corrections still owe at the end: a grow and a shrink both dropped owe nothing */
+  unpaidPx?: number;
 }
 
 /** Scroll corrections made during a gesture landed, or were made up once the list rested. */
 export function evaluateScrollWrites(m: ScrollWritesMeasure): Verdict {
+  if (m.unpaidPx !== undefined) {
+    return verdict([
+      [
+        Math.abs(m.unpaidPx) < DEVICE_CHECK_UNPAID_TOLERANCE_PX,
+        `${m.dropped} of ${m.verified - (m.retries ?? 0)} scroll corrections were dropped and ${px(Math.abs(m.unpaidPx))} was not made up`,
+      ],
+      [(m.retries ?? 0) <= m.retriesLanded, `a make-up for ${m.dropped} dropped scroll corrections was dropped too`],
+    ]);
+  }
   const unrecovered = m.dropped - m.retriesLanded;
   const original = m.verified - m.retriesLanded;
   return verdict([

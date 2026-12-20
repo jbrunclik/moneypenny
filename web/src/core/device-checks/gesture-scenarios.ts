@@ -68,12 +68,13 @@ function judge(
   source: ScrollWriteSource,
   before: ScrollWriteStats,
   extra: DeviceCheckMeasurements,
-  noWritesNote: string
+  noWritesNote: string,
+  unpaidPx?: number
 ): ScenarioOutcome {
   const d = delta(before, scrollWriteStats()[source]);
   const measurements = { ...writeMeasurements(d), ...extra };
   if (d.verified === 0) return { status: 'skipped', measurements, notes: [noWritesNote] };
-  const verdict = evaluateScrollWrites(d);
+  const verdict = evaluateScrollWrites(unpaidPx === undefined ? d : { ...d, unpaidPx });
   // iOS drops writes only mid-coast: a pass with none then proves nothing
   if (verdict.status === 'passed' && d.midMotion === 0) {
     return {
@@ -82,7 +83,7 @@ function judge(
       notes: [`not tested: none of the ${d.verified} corrections came while the list was moving`],
     };
   }
-  const madeUp = d.retriesLanded > 0 ? [`${d.retriesLanded} dropped, made up once the list rested`] : [];
+  const madeUp = d.dropped > 0 ? [`${d.dropped} dropped, made up once the list rested`] : [];
   return { status: verdict.status, measurements, notes: verdict.status === 'passed' ? madeUp : verdict.failures };
 }
 
@@ -105,7 +106,16 @@ const TRACE_MAX_CHARS = 200;
  * events after it.
  */
 function countMakeUps(container: HTMLElement): { endScrolling: () => void; stop: () => DeviceCheckMeasurements } {
-  const counts = { owed_booked: 0, owed_booked_idle: 0, rests: 0, rests_idle: 0, pays: 0, scrolls_after: 0 };
+  const counts = {
+    owed_booked: 0,
+    owed_booked_idle: 0,
+    owed_px: 0,
+    rests: 0,
+    rests_idle: 0,
+    pays: 0,
+    paid_px: 0,
+    scrolls_after: 0,
+  };
   const startedAt = performance.now();
   let trace = '';
   let isScrollingOver = false;
@@ -121,11 +131,15 @@ function countMakeUps(container: HTMLElement): { endScrolling: () => void; stop:
     if (code) mark(code);
     if (event === 'session-owed') {
       counts.owed_booked++;
+      counts.owed_px += Number(data.px);
       if (data.gesture === false) counts.owed_booked_idle++;
     } else if (event === 'session-rest') {
       counts.rests++;
       if (data.gesture === false) counts.rests_idle++;
-    } else if (event === 'session-pay') counts.pays++;
+    } else if (event === 'session-pay') {
+      counts.pays++;
+      counts.paid_px += Number(data.px);
+    }
   });
   return {
     endScrolling: () => {
@@ -233,15 +247,18 @@ const artifactResizeScroll: DeviceCheckScenario = {
       } finally {
         stop();
         stopTracking();
-        instruction.hide();
         makeUps.endScrolling();
       }
       // The list rests in here: what it made up counts
+      instruction.update('Hold still…');
       await settle(ctx);
     } finally {
+      instruction.hide();
       counts = makeUps.stop();
     }
-    return judge(source, before, counts, 'the list did not move below the test card');
+    // Only the session engine books what a drop owes; the old one has no make-up
+    const unpaidPx = source === 'session' ? Number(counts.owed_px) - Number(counts.paid_px) : undefined;
+    return judge(source, before, counts, 'the list did not move below the test card', unpaidPx);
   },
 };
 

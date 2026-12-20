@@ -448,7 +448,13 @@ still moving (a scroll of its own, not a write's echo, within
 iOS drops writes only mid-coast, so a pass with none is **skipped - not
 tested**, not passed (Dec 20 2026). A drop the session engine made up once the list rested
 (`retries_landed`, [scroll-behavior.md](scroll-behavior.md#the-session-engine-the-default))
-passes, with a note saying how many. The artifact step also says where
+passes, with a note saying how many. Under the session engine the artifact
+step judges pixels, not drops: it fails only on what is still owed when the
+list has rested (`owed_px` - `paid_px`, `DEVICE_CHECK_UNPAID_TOLERANCE_PX`) or
+on a make-up that was dropped too. The artifact grows and shrinks in turn, so
+two drops can cancel out and owe nothing (`[kb24]`, Dec 20 2026: 3 dropped, the
+first two cancelled, the third paid at rest and landed). The step asks to hold
+still while the list settles. It also says where
 making up stopped, if it did: `retries` (tried), `owed_booked` (drops the
 engine booked; `_idle`: with no scroll counted yet), `rests` (`rests_idle`)
 and `pays`, plus `scrolls_after` (scroll events once the scrolling ended) and

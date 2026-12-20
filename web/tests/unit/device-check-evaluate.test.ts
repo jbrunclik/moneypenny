@@ -230,6 +230,22 @@ describe('evaluateScrollWrites', () => {
     });
   });
 
+  it('passes when the drops cancel out or were paid: the list ends in its place', () => {
+    // Grew and shrank: two drops that need no make-up; the third paid at rest
+    const m = { verified: 4, dropped: 3, retriesLanded: 1, maxMissPx: 261 };
+    expect(evaluateScrollWrites({ ...m, retries: 1, unpaidPx: 0 })).toEqual({ status: 'passed', failures: [] });
+  });
+
+  it('fails on what is still owed at the end, or a make-up that was dropped too', () => {
+    const m = { verified: 3, dropped: 2, retriesLanded: 0, maxMissPx: 249 };
+    expect(evaluateScrollWrites({ ...m, retries: 0, unpaidPx: 240 }).failures).toEqual([
+      '2 of 3 scroll corrections were dropped and 240px was not made up',
+    ]);
+    expect(evaluateScrollWrites({ ...m, retries: 1, unpaidPx: 0 }).failures).toEqual([
+      'a make-up for 2 dropped scroll corrections was dropped too',
+    ]);
+  });
+
   it('fails on one that was not made up', () => {
     const v = evaluateScrollWrites({ verified: 5, dropped: 2, retriesLanded: 1, maxMissPx: 240 });
     expect(v.failures).toEqual(['1 of 4 scroll corrections were dropped and not made up, up to 240px off']);

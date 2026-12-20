@@ -400,7 +400,7 @@ export const KEYBOARD_STANDALONE_ACCESSORY_PX = 50;
  * overlay and sent with layout-check reports. Bump it whenever iterating on
  * keyboard-viewport.ts, so a screenshot or report names its bundle.
  */
-export const KEYBOARD_BUILD_MARKER = 'kb24';
+export const KEYBOARD_BUILD_MARKER = 'kb25';
 
 // =============================================================================
 // Layout checks (core/layout-checks.ts; docs/ui/mobile-and-pwa.md)
@@ -750,6 +750,8 @@ export const DEVICE_CHECK_GAP_TOLERANCE_PX = 6;
 export const DEVICE_CHECK_PAN_TOLERANCE_PX = 1;
 /** How far an anchored turn may move while the keyboard opens */
 export const DEVICE_CHECK_TURN_MOVE_TOLERANCE_PX = 4;
+/** What a scroll correction may still owe when its step ends (the session engine's SAME_PLACE_PX) */
+export const DEVICE_CHECK_UNPAID_TOLERANCE_PX = 4;
 /** Layout flushness (#app vs viewport, composer vs #app bottom) */
 export const DEVICE_CHECK_LAYOUT_TOLERANCE_PX = 1;
 /** A measure counts as settled once unchanged this long (past the keyboard's 600ms holds) */
