@@ -14,7 +14,12 @@ import {
   LOAD_OLDER_MESSAGES_THRESHOLD_PX,
 } from '../../config';
 import { scrollOwner } from '../../utils/scroll-owner';
-import { scrollWriteStats, type ScrollWriteSource, type ScrollWriteStats } from '../../utils/scroll-writes';
+import {
+  scrollWriteStats,
+  trackScrollMotion,
+  type ScrollWriteSource,
+  type ScrollWriteStats,
+} from '../../utils/scroll-writes';
 import { evaluateScrollWrites } from './evaluate';
 import { waitForStable, waitUntil } from './measure';
 import type { DeviceCheckContext, DeviceCheckScenario, ScenarioOutcome } from './scenarios';
@@ -32,6 +37,7 @@ function delta(before: ScrollWriteStats, after: ScrollWriteStats): ScrollWriteSt
   return {
     writes: after.writes - before.writes,
     verified: after.verified - before.verified,
+    midMotion: after.midMotion - before.midMotion,
     dropped: after.dropped - before.dropped,
     maxMissPx: after.maxMissPx,
     last: after.writes > before.writes ? after.last : null,
@@ -42,6 +48,7 @@ function writeMeasurements(d: ScrollWriteStats): DeviceCheckMeasurements {
   return {
     writes: d.writes,
     verified: d.verified,
+    mid_motion: d.midMotion,
     dropped: d.dropped,
     max_miss_px: d.maxMissPx,
     last_from_px: d.last?.fromPx ?? null,
@@ -61,6 +68,14 @@ function judge(
   const measurements = { ...writeMeasurements(d), ...extra };
   if (d.verified === 0) return { status: 'skipped', measurements, notes: [noWritesNote] };
   const verdict = evaluateScrollWrites(d);
+  // iOS drops writes only mid-coast: a pass with none then proves nothing
+  if (verdict.status === 'passed' && d.midMotion === 0) {
+    return {
+      status: 'skipped',
+      measurements,
+      notes: [`not tested: none of the ${d.verified} corrections came while the list was moving`],
+    };
+  }
   return { status: verdict.status, measurements, notes: verdict.failures };
 }
 
@@ -82,13 +97,19 @@ const olderMessagesFlick: DeviceCheckScenario = {
     await settle(ctx);
     const source = corrector(ctx.container, 'pagination-prepend');
     const before = scrollWriteStats()[source];
-    const instruction = ctx.instruct('Flick towards older messages, until they load');
+    const stopTracking = trackScrollMotion(ctx.container);
+    const instruction = ctx.instruct('Flick towards older messages, and keep scrolling while they load');
     const loadedIds = (): number => useStore.getState().getMessages(conversationId).length;
     const countBefore = loadedIds();
-    const loaded = await waitUntil(() => loadedIds() > countBefore, DEVICE_CHECK_FLICK_TIMEOUT_MS, ctx.signal);
-    instruction.update('Hold still…');
-    await settle(ctx);
-    instruction.hide();
+    let loaded: boolean;
+    try {
+      loaded = await waitUntil(() => loadedIds() > countBefore, DEVICE_CHECK_FLICK_TIMEOUT_MS, ctx.signal);
+      instruction.update('Hold still…');
+      await settle(ctx);
+    } finally {
+      stopTracking();
+      instruction.hide();
+    }
     return judge(
       source,
       before,
@@ -134,6 +155,8 @@ const artifactResizeScroll: DeviceCheckScenario = {
     const source = corrector(ctx.container, 'artifact-resize');
     const before = scrollWriteStats()[source];
     const instruction = ctx.instruct('Scroll slowly up and down, until this ends');
+    // First: the scroll that resizes the frame counts as motion for its correction
+    const stopTracking = trackScrollMotion(ctx.container);
     const stop = resizeWhileScrolling(ctx.container, frame);
     try {
       await waitUntil(
@@ -143,6 +166,7 @@ const artifactResizeScroll: DeviceCheckScenario = {
       );
     } finally {
       stop();
+      stopTracking();
       instruction.hide();
     }
     await settle(ctx);

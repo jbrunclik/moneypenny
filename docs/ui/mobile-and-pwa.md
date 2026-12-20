@@ -415,7 +415,9 @@ per `[kbN]` build ([admin.md](../features/admin.md#device-checks)).
    from a real tap, so the button's own handler focuses the composer. Don't
    touch the screen otherwise. Then **Tap to close the keyboard**.
 4. After the keyboard steps come two gesture steps. **Flick towards older
-   messages** until they load (up to 20 s). Then **scroll slowly up and down**: the step ends by itself
+   messages, and keep scrolling while they load** (up to 20 s): the page loads only once the list
+   has stopped for 100 ms (`INFINITE_SCROLL_DEBOUNCE_MS`), so only a scroll made while it is on its
+   way lets its correction land mid-motion. Then **scroll slowly up and down**: the step ends by itself
    after three measured corrections (up to 25 s). Meanwhile the check's
    panel shrinks to one line that lets touches through (it used to cover most of the list
    and take the flicks). Both count the corrections of the scroll engine
@@ -437,8 +439,14 @@ one left by a crashed run (app killed mid-run) is purged by the next run.
 | Keyboard opens (tap) | after the settle: `--keyboard-inset` equals the [unified formula](#5-pwa-keyboard-scroll-miscalculation) within 2px; composer-to-keyboard gap (keyboard top = vvH + saT) equals the accessory allowance (50 standalone, 0 tab) within 6px; no pan; the anchored turn moved <= 4px (the note says where it ended relative to the anchor line). Diagnostics stored with it: the list's scrollTop, clientHeight, turn-space reservation, scroll-padding-top and `--composer-height` before/after, `anchored_after` / `at_anchor_after`, `anchor_drift_px`, `anchor_expected_top_px` (0, or minus the offset for a message taller than the band), `turn_from_anchor_px`, and which anchor holds ran (`holds_keyboard`, `holds_keyboard_delayed`, `holds_composer`, `holds_resize`, `resize_refits`, `resize_retargets`) |
 | Scroll-to-bottom button with the keyboard up | the button shows after scrolling to the top; its tap ends within 2px of the bottom; composer gap as above; no pan |
 | Keyboard closes (tap) | inset 0, `kb-open` gone, `#app` as tall as the true viewport and the composer flush with its bottom (1px), no pan |
-| Older messages load during a flick (gesture) | every position correction the prepended page made landed: `utils/scroll-writes.ts` checks each one-shot `scrollTop` write on the next frame (landed = closer to its target than to where it was, which holds while the list coasts on). Stored: `writes`, `verified`, `dropped`, `max_miss_px`, the last write's `from/target/actual`, `older_loaded`. Skipped when no older page loaded |
+| Older messages load during a flick (gesture) | every position correction the prepended page made landed: `utils/scroll-writes.ts` checks each one-shot `scrollTop` write on the next frame (landed = closer to its target than to where it was, both moved on by the measured coast - speed times the time to the check - so a fast coast is not taken for a drop, Dec 20 2026). Stored: `writes`, `verified`, `mid_motion`, `dropped`, `max_miss_px`, the last write's `from/target/actual`, `older_loaded`. Skipped when no older page loaded. |
 | Artifact resizes while you scroll (gesture) | the same for the artifact frame's height corrections: while the list moves below it, the check reports a new height for the fixture's card (124 <-> 364 px, every 700 ms) through the same message a frame sends. The card cannot do it itself: iOS stops a frame that is off screen, timers included (Dec 17 2026, 0 resizes on a real run). Skipped when the list did not move |
+
+Both gesture steps count `mid_motion`: corrections made while the list was
+still moving (a scroll of its own, not a write's echo, within
+`SCROLL_WRITE_MOVING_MS`, 100 ms; `trackScrollMotion` in `utils/scroll-writes.ts`).
+iOS drops writes only mid-coast, so a pass with none is **skipped - not
+tested**, not passed (Dec 20 2026).
 
 The tolerances are `DEVICE_CHECK_*` in `web/src/config.ts`. Without a
 software keyboard (desktop, Playwright) the keyboard steps are "skipped - no

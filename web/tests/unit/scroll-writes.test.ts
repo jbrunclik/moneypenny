@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { _resetScrollWriteStats, scrollCompensationPx, scrollWriteStats, writeScrollTop } from '@/utils/scroll-writes';
+import {
+  _resetScrollWriteStats,
+  scrollCompensationPx,
+  scrollWriteStats,
+  trackScrollMotion,
+  writeScrollTop,
+} from '@/utils/scroll-writes';
+import { SCROLL_WRITE_MOVING_MS } from '@/config';
 
 /** A scroll container whose writes land, or are dropped like iOS mid-coast. */
 function fakeList(options: { drops?: boolean; scrollTop?: number; scrollHeight?: number; clientHeight?: number } = {}) {
@@ -58,7 +65,7 @@ describe('writeScrollTop', () => {
     const stats = scrollWriteStats()['pagination-prepend'];
     expect(stats.dropped).toBe(1);
     expect(stats.maxMissPx).toBe(400);
-    expect(stats.last).toEqual({ fromPx: 500, targetPx: 900, actualPx: 500, landed: false });
+    expect(stats.last).toEqual({ fromPx: 500, targetPx: 900, actualPx: 500, landed: false, moving: false });
   });
 
   it('a write that landed while the list kept coasting still counts as landed', () => {
@@ -101,6 +108,113 @@ describe('writeScrollTop', () => {
     nextFrame();
 
     expect(before['pagination-prepend'].writes).toBe(0);
+  });
+});
+
+describe('trackScrollMotion', () => {
+  /** A real element (it takes listeners) with a position that writes and coasts move */
+  function trackedList(): HTMLElement & { coast(px: number): void } {
+    const el = document.createElement('div');
+    let top = 500;
+    Object.defineProperty(el, 'scrollTop', { get: () => top, set: (v: number) => (top = v), configurable: true });
+    Object.defineProperty(el, 'scrollHeight', { value: 5000 });
+    Object.defineProperty(el, 'clientHeight', { value: 800 });
+    return Object.assign(el, {
+      coast(px: number): void {
+        top += px;
+        el.dispatchEvent(new Event('scroll'));
+      },
+    });
+  }
+
+  let now = 1000;
+  beforeEach(() => {
+    now = 1000;
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+  });
+
+  it('marks a write made while the list was still moving', () => {
+    const list = trackedList();
+    const stop = trackScrollMotion(list);
+    list.coast(-30);
+    now += SCROLL_WRITE_MOVING_MS / 2;
+    writeScrollTop(list, 900, 'pagination-prepend');
+    nextFrame();
+    stop();
+
+    const stats = scrollWriteStats()['pagination-prepend'];
+    expect(stats.midMotion).toBe(1);
+    expect(stats.last?.moving).toBe(true);
+  });
+
+  it('a write after the list came to rest is not mid-motion', () => {
+    const list = trackedList();
+    const stop = trackScrollMotion(list);
+    list.coast(-30);
+    now += SCROLL_WRITE_MOVING_MS * 2;
+    writeScrollTop(list, 900, 'pagination-prepend');
+    nextFrame();
+    stop();
+
+    expect(scrollWriteStats()['pagination-prepend']).toMatchObject({ verified: 1, midMotion: 0 });
+  });
+
+  it("a write's own scroll event is not motion", () => {
+    const list = trackedList();
+    const stop = trackScrollMotion(list);
+    writeScrollTop(list, 900, 'pagination-prepend');
+    list.dispatchEvent(new Event('scroll')); // the browser reports the write itself
+    now += 10;
+    writeScrollTop(list, 300, 'pagination-prepend');
+    nextFrame();
+    stop();
+
+    expect(scrollWriteStats()['pagination-prepend'].midMotion).toBe(0);
+  });
+
+  it('allows for the coast: a write that landed is not taken for a drop when the list moves as far by the next frame', () => {
+    const list = trackedList();
+    const stop = trackScrollMotion(list);
+    // Coasting up 60px a frame
+    for (let i = 0; i < 3; i++) {
+      list.coast(-60);
+      now += 16;
+    }
+    writeScrollTop(list, list.scrollTop + 50, 'session'); // a 50px correction
+    now += 16;
+    list.coast(-60); // the coast goes on from where the write put it
+    nextFrame();
+    stop();
+
+    expect(scrollWriteStats().session).toMatchObject({ verified: 1, midMotion: 1, dropped: 0 });
+  });
+
+  it('still catches a drop during a fast coast', () => {
+    const list = trackedList();
+    const stop = trackScrollMotion(list);
+    for (let i = 0; i < 3; i++) {
+      list.coast(-60);
+      now += 16;
+    }
+    const before = list.scrollTop;
+    writeScrollTop(list, before + 50, 'session');
+    list.scrollTop = before; // iOS ignored it
+    now += 16;
+    list.coast(-60);
+    nextFrame();
+    stop();
+
+    expect(scrollWriteStats().session).toMatchObject({ verified: 1, dropped: 1 });
+  });
+
+  it('stops listening once stopped', () => {
+    const list = trackedList();
+    trackScrollMotion(list)();
+    list.coast(-30);
+    writeScrollTop(list, 900, 'pagination-prepend');
+    nextFrame();
+
+    expect(scrollWriteStats()['pagination-prepend'].midMotion).toBe(0);
   });
 });
 

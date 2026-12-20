@@ -99,9 +99,8 @@ In this order, unless a date above comes first.
   - **PDF zoom on phones** - the page has `user-scalable=no`. Zoom needs lazy page rendering first: all up to 100 pages render up front, and crisp 3× canvases on a phone are ~27 MB each.
 - [ ] **White strip beside an artifact in dark Safari on a Mac** (Dec 17 2026) - only with scrollbars always shown (a mouse): WebKit paints the frame's scrollbar room white.
 - [ ] **iPhone session** (last `device_check_runs` on builds from Oct 26 - Nov 10 2026, all passing) - on the current build, home-screen app; then after each iOS-facing change:
-  1. **Before it**: record whether the list was moving at each scroll write (a scroll event within ~100 ms) and count mid-motion writes per step, a pass with none reading "not tested"; start the flick step a few screens further from the top, so the page usually lands mid-coast (the Nov 10 run proved only the at-rest case).
-  2. **Run the checks a few times.** "Older messages load during a flick" and "Artifact resizes while you scroll" fail when iOS dropped a `scrollTop` write (`utils/scroll-writes.ts` counts them). All landed mid-motion: done. Drops: a retry for that source only, after the list stops coasting. Not covered: the instant `programmaticScrollToBottom`.
-  3. **Two layout reports to explain**: `composer_gap` (Nov 11), `anchor_drift: keyboard-open` (Nov 26).
+  1. **Run the checks a few times.** "Older messages load during a flick" and "Artifact resizes while you scroll" fail when iOS dropped a `scrollTop` write (`utils/scroll-writes.ts` counts them). All landed with `mid_motion` > 0 (a step with none reads "skipped - not tested"): done. Drops: a retry for that source only, after the list stops coasting. Not covered: the instant `programmaticScrollToBottom`.
+  2. **Two layout reports to explain**: `composer_gap` (Nov 11), `anchor_drift: keyboard-open` (Nov 26).
 
 ## Dated checks
 

@@ -8,7 +8,7 @@
  * shows as a jump. This only measures (counts per source, read by the
  * device checks); it never retries, which could fight a real user scroll.
  */
-import { SCROLL_WRITE_MIN_VERIFY_PX } from '../config';
+import { SCROLL_WRITE_MIN_VERIFY_PX, SCROLL_WRITE_MOVING_MS } from '../config';
 
 export type ScrollWriteSource = 'pagination-prepend' | 'image-growth' | 'artifact-resize' | 'thinking-toggle' | 'session';
 
@@ -17,6 +17,8 @@ interface LastWrite {
   targetPx: number;
   actualPx: number;
   landed: boolean;
+  /** The list was still moving when it was written */
+  moving: boolean;
 }
 
 export interface ScrollWriteStats {
@@ -25,6 +27,8 @@ export interface ScrollWriteStats {
   /** Writes large enough to tell a drop from the list coasting on */
   verified: number;
   dropped: number;
+  /** Verified writes made while the list was moving (only where motion is tracked) */
+  midMotion: number;
   /** The largest distance a dropped write ended from its target */
   maxMissPx: number;
   last: LastWrite | null;
@@ -40,7 +44,7 @@ const SOURCES: readonly ScrollWriteSource[] = [
 
 function emptyStats(): Record<ScrollWriteSource, ScrollWriteStats> {
   return Object.fromEntries(
-    SOURCES.map((source) => [source, { writes: 0, verified: 0, dropped: 0, maxMissPx: 0, last: null }])
+    SOURCES.map((source) => [source, { writes: 0, verified: 0, midMotion: 0, dropped: 0, maxMissPx: 0, last: null }])
   ) as Record<ScrollWriteSource, ScrollWriteStats>;
 }
 
@@ -50,14 +54,61 @@ let stats = emptyStats();
 // UI-local (F2): how far these writes have moved the position in all
 let compensationPx = 0;
 
+// UI-local (F2): when each tracked list last moved by itself (performance.now())
+const lastMotionAt = new WeakMap<HTMLElement, number>();
+// UI-local (F2): the position a write just set, whose own scroll event is not motion
+const pendingEcho = new WeakMap<HTMLElement, number>();
+// UI-local (F2): the last position each tracked list moved to by itself, and its speed
+const lastSample = new WeakMap<HTMLElement, { at: number; top: number }>();
+const velocity = new WeakMap<HTMLElement, number>(); // px per ms, up negative
+
+/**
+ * Note when the list moves by itself, so each write knows whether it came
+ * mid-motion (the device checks' gesture steps). Returns the stop.
+ */
+export function trackScrollMotion(container: HTMLElement): () => void {
+  const onScroll = (): void => {
+    const echo = pendingEcho.get(container);
+    pendingEcho.delete(container);
+    if (echo !== undefined && Math.abs(container.scrollTop - echo) < 1) return;
+    const at = performance.now();
+    const top = container.scrollTop;
+    const prev = lastSample.get(container);
+    if (prev && at > prev.at) velocity.set(container, (top - prev.top) / (at - prev.at));
+    lastSample.set(container, { at, top });
+    lastMotionAt.set(container, at);
+  };
+  container.addEventListener('scroll', onScroll, { passive: true });
+  return () => {
+    container.removeEventListener('scroll', onScroll);
+    lastMotionAt.delete(container);
+    pendingEcho.delete(container);
+    lastSample.delete(container);
+    velocity.delete(container);
+  };
+}
+
+function isMoving(container: HTMLElement): boolean {
+  const at = lastMotionAt.get(container);
+  return at !== undefined && performance.now() - at <= SCROLL_WRITE_MOVING_MS;
+}
+
 /**
  * Set `container.scrollTop` to `target` and check on the next frame whether
  * it landed: it did when the position is closer to the (reachable) target
- * than to where it was, which still holds while the list coasts on.
+ * than to where it was. A list that coasts on meanwhile moves both by the
+ * same distance, its measured speed times the time since the write, so a
+ * fast coast is not taken for a drop.
  */
 export function writeScrollTop(container: HTMLElement, target: number, source: ScrollWriteSource): void {
   const from = container.scrollTop;
+  const moving = isMoving(container);
+  const speed = moving ? (velocity.get(container) ?? 0) : 0;
+  const writtenAt = performance.now();
   container.scrollTop = target;
+  pendingEcho.set(container, container.scrollTop);
+  // The coast measured after this starts from where the write put the list
+  if (lastSample.has(container)) lastSample.set(container, { at: writtenAt, top: container.scrollTop });
   compensationPx += target - from;
   const entry = stats[source];
   entry.writes++;
@@ -65,13 +116,18 @@ export function writeScrollTop(container: HTMLElement, target: number, source: S
   if (Math.abs(reachable - from) < SCROLL_WRITE_MIN_VERIFY_PX) return;
   requestAnimationFrame(() => {
     const actual = container.scrollTop;
-    const landed = Math.abs(actual - reachable) <= Math.abs(actual - from);
+    const max = container.scrollHeight - container.clientHeight;
+    const coast = speed * (performance.now() - writtenAt);
+    const clamp = (px: number): number => Math.max(0, Math.min(px, max));
+    const expected = clamp(reachable + coast);
+    const landed = Math.abs(actual - expected) <= Math.abs(actual - clamp(from + coast));
     entry.verified++;
+    if (moving) entry.midMotion++;
     if (!landed) {
       entry.dropped++;
-      entry.maxMissPx = Math.max(entry.maxMissPx, Math.round(Math.abs(actual - reachable)));
+      entry.maxMissPx = Math.max(entry.maxMissPx, Math.round(Math.abs(actual - expected)));
     }
-    entry.last = { fromPx: Math.round(from), targetPx: Math.round(reachable), actualPx: Math.round(actual), landed };
+    entry.last = { fromPx: Math.round(from), targetPx: Math.round(reachable), actualPx: Math.round(actual), landed, moving };
   });
 }
 

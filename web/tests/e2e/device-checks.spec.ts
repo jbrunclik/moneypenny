@@ -139,12 +139,27 @@ for (const engine of ['old', 'session'] as const) {
       await card.locator('.device-check-tap').click({ timeout: 30000 });
 
       await expect(card).toHaveClass(/is-gesture/, { timeout: 30000 });
+      // The older page answers a second late, as over a slow link: the list is
+      // scrolled again meanwhile, so its correction lands while it moves (one
+      // made at rest reads "not tested")
+      let olderRequested = false;
+      await page.route(/\/api\/conversations\/[^/]+\/messages\?.*direction=older/, async (route) => {
+        olderRequested = true;
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        await route.continue();
+      });
       await page.mouse.move(195, 400);
-      await expect(async () => {
-        await page.mouse.wheel(0, -500);
-        await expect(row('older-messages-flick')).not.toHaveAttribute('data-status', 'running', { timeout: 100 });
-      }).toPass({ timeout: 30000 });
-      await expect(row('older-messages-flick')).toHaveAttribute('data-status', 'passed');
+      const flick = row('older-messages-flick');
+      const deadline = Date.now() + 30000;
+      let step = -60;
+      while ((await flick.getAttribute('data-status')) === 'running' && Date.now() < deadline) {
+        if (olderRequested) step = 4; // keep moving, gently: a frame's worth, as a coast ends
+        // At the top the finger lets go: pushing on would undo the loader's own correction
+        const atTop = !olderRequested && (await page.locator('#messages').evaluate((el) => el.scrollTop)) <= 0;
+        if (!atTop) await page.mouse.wheel(0, step);
+        await page.waitForTimeout(16); // one frame between wheel steps: the gesture itself, not a wait for state
+      }
+      await expect(flick, (await flick.textContent()) ?? '').toHaveAttribute('data-status', 'passed');
 
       await expect(card).toHaveClass(/is-gesture/, { timeout: 30000 });
       let direction = 1;

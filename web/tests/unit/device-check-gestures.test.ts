@@ -86,12 +86,33 @@ describe('gesture steps', () => {
     const running = artifact!.run(context(container));
     await vi.advanceTimersByTimeAsync(1500);
     for (const top of [400, 800, 400]) {
+      container.scrollTop += 7; // the reader's own scroll, just before
+      container.dispatchEvent(new Event('scroll'));
       writeScrollTop(container, top, 'session');
       await vi.advanceTimersByTimeAsync(50); // checked on the next frame
     }
     // Three are enough: it ends long before its limit
     await vi.advanceTimersByTimeAsync(5000);
     const outcome = await running;
-    expect(outcome).toMatchObject({ status: 'passed', measurements: { verified: 3 } });
+    expect(outcome).toMatchObject({ status: 'passed', measurements: { verified: 3, mid_motion: 3 } });
+  });
+
+  it('corrections that all came with the list at rest read "not tested", not passed', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance', 'requestAnimationFrame'] });
+    const container = document.getElementById('messages')!;
+    container.innerHTML = '<div class="artifact-card"><iframe></iframe></div>';
+    Object.defineProperty(container, 'scrollHeight', { value: 5000 });
+    Object.defineProperty(container, 'clientHeight', { value: 800 });
+    container.scrollTop = 0;
+    const running = artifact!.run(context(container));
+    await vi.advanceTimersByTimeAsync(1500);
+    for (const top of [400, 800, 400]) {
+      writeScrollTop(container, top, 'artifact-resize');
+      await vi.advanceTimersByTimeAsync(500);
+    }
+    await vi.advanceTimersByTimeAsync(5000);
+    const outcome = await running;
+    expect(outcome).toMatchObject({ status: 'skipped', measurements: { verified: 3, mid_motion: 0 } });
+    expect(outcome.notes[0]).toMatch(/^not tested/);
   });
 });

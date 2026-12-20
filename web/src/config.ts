@@ -400,7 +400,7 @@ export const KEYBOARD_STANDALONE_ACCESSORY_PX = 50;
  * overlay and sent with layout-check reports. Bump it whenever iterating on
  * keyboard-viewport.ts, so a screenshot or report names its bundle.
  */
-export const KEYBOARD_BUILD_MARKER = 'kb20';
+export const KEYBOARD_BUILD_MARKER = 'kb21';
 
 // =============================================================================
 // Layout checks (core/layout-checks.ts; docs/ui/mobile-and-pwa.md)
@@ -772,6 +772,12 @@ export const DEVICE_CHECK_ARTIFACT_TIMEOUT_MS = 25 * MS_PER_SECOND;
  * look like a landing
  */
 export const SCROLL_WRITE_MIN_VERIFY_PX = 20;
+/**
+ * A scroll write counts as made mid-motion when the list reported a scroll of
+ * its own (not the echo of a write) at most this long before it: iOS drops
+ * writes only while the list coasts, so a run with none proves little
+ */
+export const SCROLL_WRITE_MOVING_MS = 100;
 
 /**
  * Longest a sidebar re-render waits for a press on the list to end. A press
