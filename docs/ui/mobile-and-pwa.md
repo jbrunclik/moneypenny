@@ -451,7 +451,10 @@ tested**, not passed (Dec 20 2026). A drop the session engine made up once the l
 passes, with a note saying how many. The artifact step also says where
 making up stopped, if it did: `retries` (tried), `owed_booked` (drops the
 engine booked; `_idle`: with no scroll counted yet), `rests` (`rests_idle`)
-and `pays`.
+and `pays`, plus `scrolls_after` (scroll events once the scrolling ended) and
+`trace`: each engine event with its time in tenths of a second since the step
+began (`o` booked, `c` rest check, `r` rest, `p` paid, `e` a command, `|` the
+scrolling ended, `.` the step ended).
 
 The tolerances are `DEVICE_CHECK_*` in `web/src/config.ts`. Without a
 software keyboard (desktop, Playwright) the keyboard steps are "skipped - no

@@ -86,14 +86,39 @@ function judge(
   return { status: verdict.status, measurements, notes: verdict.status === 'passed' ? madeUp : verdict.failures };
 }
 
+/** Letters of the step's timeline (`trace`): what the session engine did, and when. */
+const TRACE_CODES: Record<string, string> = {
+  'session-owed': 'o',
+  'session-rest-check': 'c',
+  'session-rest': 'r',
+  'session-pay': 'p',
+  'session-enter': 'e',
+};
+const TRACE_MAX_CHARS = 200;
+
 /**
  * Where making up a dropped correction stops, if it does: how many the
  * session engine booked (and how many of those with no scroll counted yet),
- * how often the list came to rest (with no scroll counted) and paid.
+ * how often the list came to rest (with no scroll counted) and paid. The
+ * trace lists each of those with its time in tenths of a second since the
+ * step began; `|` marks the end of the scrolling, `s` counts the scroll
+ * events after it.
  */
-function countMakeUps(): { stop: () => DeviceCheckMeasurements } {
-  const counts = { owed_booked: 0, owed_booked_idle: 0, rests: 0, rests_idle: 0, pays: 0 };
-  const stop = addScrollDebugListener((event, data) => {
+function countMakeUps(container: HTMLElement): { endScrolling: () => void; stop: () => DeviceCheckMeasurements } {
+  const counts = { owed_booked: 0, owed_booked_idle: 0, rests: 0, rests_idle: 0, pays: 0, scrolls_after: 0 };
+  const startedAt = performance.now();
+  let trace = '';
+  let isScrollingOver = false;
+  const mark = (code: string): void => {
+    trace += `${code}${Math.round((performance.now() - startedAt) / 100)} `;
+  };
+  const onScroll = (): void => {
+    if (isScrollingOver) counts.scrolls_after++;
+  };
+  container.addEventListener('scroll', onScroll, { passive: true });
+  const stopListening = addScrollDebugListener((event, data) => {
+    const code = TRACE_CODES[event];
+    if (code) mark(code);
     if (event === 'session-owed') {
       counts.owed_booked++;
       if (data.gesture === false) counts.owed_booked_idle++;
@@ -103,9 +128,16 @@ function countMakeUps(): { stop: () => DeviceCheckMeasurements } {
     } else if (event === 'session-pay') counts.pays++;
   });
   return {
+    endScrolling: () => {
+      isScrollingOver = true;
+      mark('|');
+    },
     stop: () => {
-      stop();
-      return { ...counts };
+      stopListening();
+      container.removeEventListener('scroll', onScroll);
+      mark('.');
+      // The end matters most: keep the last of a long trace
+      return { ...counts, trace: trace.trim().slice(-TRACE_MAX_CHARS) };
     },
   };
 }
@@ -185,7 +217,7 @@ const artifactResizeScroll: DeviceCheckScenario = {
     await settle(ctx);
     const source = corrector(ctx.container, 'artifact-resize');
     const before = scrollWriteStats()[source];
-    const makeUps = countMakeUps();
+    const makeUps = countMakeUps(ctx.container);
     const instruction = ctx.instruct('Scroll slowly up and down, until this ends');
     // First: the scroll that resizes the frame counts as motion for its correction
     const stopTracking = trackScrollMotion(ctx.container);
@@ -202,6 +234,7 @@ const artifactResizeScroll: DeviceCheckScenario = {
         stop();
         stopTracking();
         instruction.hide();
+        makeUps.endScrolling();
       }
       // The list rests in here: what it made up counts
       await settle(ctx);

@@ -171,6 +171,7 @@ export class ScrollSession implements ScrollOwner {
 
   /** The list stands still after the user's scroll: did they come back to the end? */
   private rest(): void {
+    scrollDebug('session-rest-check', { moved: Math.round(this.list.scrollTop - this.seen.top) });
     // A busy page reports the scroll after this timer: the old place is not the one to keep
     if (Math.abs(this.list.scrollTop - this.seen.top) >= SAME_PLACE_PX) {
       this.onScroll();
@@ -339,6 +340,7 @@ export class ScrollSession implements ScrollOwner {
   // ---- Moving --------------------------------------------------------------------
 
   private enter(mode: Mode): void {
+    scrollDebug('session-enter', { mode, owed: Math.round(this.owed) });
     clearTimeout(this.restTimer);
     this.gesture = null;
     this.owed = 0; // a command picks the place now
