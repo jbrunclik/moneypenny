@@ -408,7 +408,8 @@ message's own Copy, take the artifact's words as they stand now. The host asks
 the frame (`readFrame()`, `mp:read`), and
 [readable.ts](../../web/src/artifact/readable.ts) answers with plain HTML: ticks
 and typed values, every tab under its name, nothing hidden (a quiz's answers),
-no buttons or drawings. The host sanitizes it (the artifact's code could post
+no buttons or drawings. A checklist comes out as lines that start with ☐ or ☑,
+with no bullets (pasted into Notes it showed both, Dec 20 2026). The host sanitizes it (the artifact's code could post
 anything) and puts both HTML and plain text without Markdown marks
 (`htmlToPlainText()`) on the clipboard - as promises, because Safari allows the
 write only inside the tap. A frame silent for `ARTIFACT_READ_TIMEOUT_MS` is named

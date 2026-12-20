@@ -18,6 +18,22 @@ function controlText(el: Element): string {
   return ['text', 'number', 'range', 'date', 'time'].includes(el.type) ? el.value : '';
 }
 
+const BOXED = /^\s*[☐☑]/;
+
+/** A list whose every item starts with a box: a bullet beside it is a second mark */
+function unbulletChecklists(root: Element): void {
+  for (const list of root.querySelectorAll('ul')) {
+    const items = [...list.children];
+    if (!items.length || !items.every((li) => li.tagName === 'LI' && BOXED.test(li.textContent ?? ''))) continue;
+    const lines = document.createElement('p');
+    items.forEach((li, i) => {
+      if (i) lines.append(document.createElement('br'));
+      lines.append(...li.childNodes);
+    });
+    list.replaceWith(lines);
+  }
+}
+
 /** Each tab's name becomes the heading of its panel. */
 function unfoldTabs(root: Element): void {
   for (const tabs of root.querySelectorAll('.mp-tabs')) {
@@ -46,6 +62,7 @@ export function readableHtml(doc: Document): string {
   });
   for (const el of drop) el.remove();
   unfoldTabs(copy);
+  unbulletChecklists(copy);
   for (const row of copy.querySelectorAll(ROWS)) for (const child of [...row.children]) child.after(' ');
   for (const el of copy.querySelectorAll('*')) {
     for (const { name } of [...el.attributes]) if (name !== 'href') el.removeAttribute(name);

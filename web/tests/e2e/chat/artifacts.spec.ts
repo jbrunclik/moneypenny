@@ -76,12 +76,12 @@ test.describe('Artifacts', () => {
     const copy = page.locator('.artifact-card__copy');
     await copy.click();
     await expect(copy).toHaveText('Copied');
-    expect(await copied()).toBe('Practice\n\n- ☑ First');
+    expect(await copied()).toBe('Practice\n\n☑ First');
 
     const message = page.locator('.message.assistant').last();
     await message.hover();
     await message.locator('.message-copy-btn').click();
-    await expect.poll(copied).toMatch(/\S[\s\S]*\n\nPractice\n\n- ☑ First$/);
+    await expect.poll(copied).toMatch(/\S[\s\S]*\n\nPractice\n\n☑ First$/);
   });
 
   test('the frame cannot reach the network or navigate the app', async ({ page, request }) => {

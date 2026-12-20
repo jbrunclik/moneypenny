@@ -22,7 +22,15 @@ describe('readableHtml', () => {
       '<ul class="mp-checklist"><li><label><input type="checkbox"> Milk</label></li><li><label><input type="checkbox"> Eggs</label></li></ul><p>For <input type="number" value="4"> people</p>';
     document.querySelectorAll('input')[1]!.checked = true;
     document.querySelectorAll('input')[2]!.value = '6';
-    expect(htmlToPlainText(readableHtml(document))).toBe('- ☐ Milk\n- ☑ Eggs\n\nFor 6 people');
+    expect(htmlToPlainText(readableHtml(document))).toBe('☐ Milk\n☑ Eggs\n\nFor 6 people');
+  });
+
+  it('gives a checklist its boxes and no bullets, so a paste shows one mark per item', () => {
+    const html = read(
+      '<ul class="mp-checklist"><li><label><input type="checkbox"> Milk</label></li><li><label><input type="checkbox"> Eggs</label></li></ul><ul><li>Plain</li></ul>'
+    );
+    expect(html).not.toMatch(/<ul>\s*<li>\s*(<label>)?\s*[☐☑]/);
+    expect(html).toContain('<ul><li>Plain</li></ul>');
   });
 
   it('opens every tab under its name, but leaves out what is hidden', () => {
