@@ -78,10 +78,15 @@ export function initToolbarButtons(): void {
       optionsBtn.setAttribute('aria-expanded', String(open));
     };
     optionsBtn.addEventListener('click', () => setOpen(!togglesPanel.classList.contains('open')));
-    document.addEventListener('click', (e) => {
-      // A choice closes the menu too: what it set shows in the message box
-      if (!optionsBtn.contains(e.target as Node)) setOpen(false);
-    });
+    // Capture: the model button stops its click, and only one menu is open
+    // at a time. A choice closes the menu too: what it set shows in the box
+    document.addEventListener(
+      'click',
+      (e) => {
+        if (!optionsBtn.contains(e.target as Node)) setOpen(false);
+      },
+      { capture: true }
+    );
     optionsBtn.parentElement?.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape' || !togglesPanel.classList.contains('open')) return;
       e.stopPropagation();

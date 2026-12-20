@@ -1,12 +1,28 @@
-import { createElement, getElementById } from "../utils/dom";
+import { clearElement, createElement, getElementById } from "../utils/dom";
 import { useStore } from "../state/store";
 import { conversations as conversationsApi } from "../api/conversations";
 import { toast } from "./Toast";
 import { createLogger } from "../utils/logger";
-import { CHECK_ICON, createIconElement } from "../utils/icons";
+import {
+  CHECK_ICON,
+  createIconElement,
+  MODEL_ADVANCED_ICON,
+  MODEL_BALANCED_ICON,
+  MODEL_FAST_ICON,
+  setIcon,
+  type IconHtml,
+} from "../utils/icons";
 import { isTempConversation } from "../utils/conversation-id";
+import type { Model } from "../types/api";
 
 const log = createLogger("model-selector");
+
+/** Each slot's layers: one, two, three (a model id is its slot) */
+const TIER_ICONS: Readonly<Record<string, IconHtml>> = {
+  fast: MODEL_FAST_ICON,
+  balanced: MODEL_BALANCED_ICON,
+  advanced: MODEL_ADVANCED_ICON,
+};
 
 /**
  * Initialize model selector event handlers
@@ -127,7 +143,7 @@ async function selectModel(modelId: string): Promise<void> {
   const previousModel = models.find((m) => m.id === previousModelId);
 
   // Update UI immediately (optimistic update) - show short name in button
-  updateCurrentModelDisplay(model.short_name);
+  updateCurrentModelDisplay(model);
   closeModelDropdown();
 
   // If no conversation exists, store as pending model
@@ -156,20 +172,32 @@ async function selectModel(modelId: string): Promise<void> {
     log.error("Failed to update model", { error, modelId, conversationId: currentConversation.id });
     // Revert optimistic update on failure
     if (previousModel) {
-      updateCurrentModelDisplay(previousModel.short_name);
+      updateCurrentModelDisplay(previousModel);
     }
     toast.error("Couldn’t change the model. Try again.");
   }
 }
 
 /**
- * Update current model display text (shows short name in button)
+ * Show the model in the button: its slot's icon and short name
  */
-function updateCurrentModelDisplay(shortName: string): void {
+function updateCurrentModelDisplay(model: Model): void {
   const display = getElementById<HTMLSpanElement>("current-model-name");
   if (display) {
-    display.textContent = shortName;
+    display.textContent = model.short_name;
   }
+  const iconEl = getElementById<HTMLSpanElement>("current-model-icon");
+  if (!iconEl) return;
+  const tierIcon = TIER_ICONS[model.id];
+  if (tierIcon) setIcon(iconEl, tierIcon);
+  else clearElement(iconEl);
+}
+
+/** A dropdown row's slot icon, decorative (the name says it) */
+function tierIcon(markup: IconHtml): HTMLElement {
+  const el = createIconElement("model-tier-icon", markup);
+  el.setAttribute("aria-hidden", "true");
+  return el;
 }
 
 /**
@@ -185,6 +213,7 @@ export function renderModelDropdown(): void {
 
   const options = models.map((model) => {
     const selected = model.id === currentModelId;
+    const markup = TIER_ICONS[model.id];
     return createElement(
       "div",
       {
@@ -195,6 +224,7 @@ export function renderModelDropdown(): void {
         "data-short-name": model.short_name,
       },
       [
+        markup && tierIcon(markup),
         createElement("span", { class: "model-option-text" }, [
           createElement("span", { class: "model-name" }, [model.short_name]),
           createElement("span", { class: "model-option-desc" }, [model.description]),
@@ -211,6 +241,6 @@ export function renderModelDropdown(): void {
   // Update current model display (show short name in button)
   const currentModel = models.find((m) => m.id === currentModelId);
   if (currentModel) {
-    updateCurrentModelDisplay(currentModel.short_name);
+    updateCurrentModelDisplay(currentModel);
   }
 }

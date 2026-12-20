@@ -19,6 +19,7 @@ vi.mock('@/components/Toast', () => ({ toast: toastMock }));
 
 import { useStore } from '@/state/store';
 import { initModelSelector, renderModelDropdown } from '@/components/ModelSelector';
+import { MODEL_ADVANCED_ICON, MODEL_BALANCED_ICON, MODEL_FAST_ICON } from '@/utils/icons';
 
 const MODELS: Model[] = [
   { id: 'fast', description: 'Gemini Flash', short_name: 'Flash' },
@@ -51,7 +52,7 @@ describe('ModelSelector', () => {
   // lives on document), so the elements persist and only their state resets
   beforeAll(() => {
     document.body.innerHTML = `
-      <button id="model-selector-btn"><span id="current-model-name"></span></button>
+      <button id="model-selector-btn"><span id="current-model-icon"></span><span id="current-model-name"></span></button>
       <div id="model-dropdown" class="hidden"></div>
       <div id="outside"></div>`;
     initModelSelector();
@@ -95,7 +96,9 @@ describe('ModelSelector', () => {
         models: [{ id: 'balanced', short_name: 'Balanced', description: 'Thoughtful everyday answers' }],
       });
       renderModelDropdown();
-      expect(option('balanced').textContent).toBe('BalancedThoughtful everyday answers');
+      expect(option('balanced').querySelector('.model-option-text')?.textContent).toBe(
+        'BalancedThoughtful everyday answers',
+      );
       expect(option('balanced').textContent).not.toMatch(/gemini|gpt/i);
     });
 
@@ -105,6 +108,48 @@ describe('ModelSelector', () => {
       expect(option('tiny').querySelector('.model-option-desc')?.textContent).toBe('Gemini <Lite>');
       expect(option('tiny').querySelector('.model-name')?.textContent).toBe('Lite & co');
       expect(option('tiny').querySelector('lite')).toBeNull();
+    });
+  });
+
+  describe('tier icons', () => {
+    const TIERS: Model[] = [
+      { id: 'fast', short_name: 'Fast', description: 'Quick everyday answers' },
+      { id: 'balanced', short_name: 'Balanced', description: 'More careful answers' },
+      { id: 'advanced', short_name: 'Advanced', description: 'The most thorough answers' },
+    ];
+    const tierIcon = (el: Element | null): string | undefined => el?.querySelector('.model-tier-icon')?.innerHTML;
+    const html = (markup: string): string => {
+      const span = document.createElement('span');
+      span.innerHTML = markup;
+      return span.innerHTML;
+    };
+
+    it('marks each slot with its own layers, one to three', () => {
+      useStore.setState({ models: TIERS });
+      renderModelDropdown();
+      expect(tierIcon(option('fast'))).toBe(html(MODEL_FAST_ICON));
+      expect(tierIcon(option('balanced'))).toBe(html(MODEL_BALANCED_ICON));
+      expect(tierIcon(option('advanced'))).toBe(html(MODEL_ADVANCED_ICON));
+    });
+
+    it('shows the picked slot\'s icon in the button, and rolls it back with the name', async () => {
+      useStore.setState({ models: TIERS, defaultModel: 'fast' });
+      renderModelDropdown();
+      expect(document.getElementById('current-model-icon')?.innerHTML).toBe(html(MODEL_FAST_ICON));
+
+      useStore.getState().setCurrentConversation(conv('c1', 'fast'));
+      api.update.mockRejectedValueOnce(new Error('down'));
+      option('advanced').click();
+      expect(document.getElementById('current-model-icon')?.innerHTML).toBe(html(MODEL_ADVANCED_ICON));
+      await vi.waitFor(() => expect(buttonLabel()).toBe('Fast'));
+      expect(document.getElementById('current-model-icon')?.innerHTML).toBe(html(MODEL_FAST_ICON));
+    });
+
+    it('draws no icon for a slot it does not know', () => {
+      useStore.setState({ defaultModel: 'smart' });
+      renderModelDropdown();
+      expect(option('smart').querySelector('.model-tier-icon')).toBeNull();
+      expect(document.getElementById('current-model-icon')?.innerHTML).toBe('');
     });
   });
 

@@ -11,13 +11,17 @@ One glass box: what is attached or switched on, the text, then the controls.
 ┌────────────────────────────────────────────────────────────┐
 │ [photo.jpg ✕] [✓ Web · next message ✕]                     │
 │                                                            │
-│ [Attach] [Fast ⌄] [Options]                  [Voice] [ ↑ ] │
+│ [Attach] [Options] [◇ Fast ⌄]                [Voice] [ ↑ ] │
 └────────────────────────────────────────────────────────────┘
 ```
 
 - **Attach**: File upload (see [File Handling](file-handling.md))
-- **Model selector**: the models the user may pick, in view at every width; where the box is
-  narrower than 480px (a container query) the button only trims its padding
+- **Model selector**: the models the user may pick, in view at every width, and last in the
+  left group so its name's width never moves an icon. Each slot has its layers icon
+  (`MODEL_FAST_ICON` one, `MODEL_BALANCED_ICON` two, `MODEL_ADVANCED_ICON` three; keyed by
+  the slot id) in every list row and, on desktop, before the name in the button. Where the
+  box is narrower than 480px (a container query) the button trims its padding and drops the
+  icon; under 400px the list opens from the box's left edge like the options menu
 - **Empty box**: one line tall, with one quiet word as placeholder: "Message" for a new chat
   (also on a project's page), "Reply" once a conversation is open (`syncComposerPlaceholder`,
   following `currentConversation`), in `--text-placeholder`, a step below muted text. A
@@ -26,7 +30,9 @@ One glass box: what is attached or switched on, the text, then the controls.
   anywhere off the controls focuses the text
 - **Options** (`.toolbar-toggles`): Incognito (see
   [Anonymous Mode](memory-and-context.md#anonymous-mode)), Search the web and Generate image
-  (both for the next message only), Streaming. A choice closes the menu
+  (both for the next message only), Streaming. A choice closes the menu, and so does opening
+  the model list (a capture-phase listener: only one menu is open at a time). An open menu's
+  button keeps its hover pill (`aria-expanded`)
 - **Chips** (`ComposerModes.ts`): Incognito, web and image show as chips inside the box while
   they are on; the chip's ✕ presses the same switch. Files sit in the same strip
 - **Voice**: see [Voice and TTS](voice-and-tts.md)

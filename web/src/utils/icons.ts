@@ -818,6 +818,25 @@ export const SLIDERS_ICON = icon(`<svg viewBox="0 0 24 24" fill="none" stroke="c
 </svg>`);
 
 /**
+ * Model tiers: one, two and three layers of thought (Fast, Balanced,
+ * Advanced). Fast is a whole shape, not an empty meter (Astra, Dec 20 2026)
+ */
+export const MODEL_FAST_ICON = icon(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M12 6 22 12 12 18 2 12Z"/>
+</svg>`);
+
+export const MODEL_BALANCED_ICON = icon(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M12 4 22 9.5 12 15 2 9.5Z"/>
+  <path d="m2 14.5 10 5.5 10-5.5"/>
+</svg>`);
+
+export const MODEL_ADVANCED_ICON = icon(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="m12 2 10 5-10 5L2 7Z"/>
+  <path d="m2 12 10 5 10-5"/>
+  <path d="m2 17 10 5 10-5"/>
+</svg>`);
+
+/**
  * Chevron left icon (lightbox previous-image navigation)
  */
 export const CHEVRON_LEFT_ICON = icon(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

@@ -89,36 +89,6 @@
     font-size: var(--font-size-ui);
 }
 
-/* The model stays in view at every width (Jiri, Dec 19 2026): a phone's
-   toolbar trims the button's padding instead of hiding it in the menu */
-@container composer (max-width: 480px) {
-    .model-selector-btn {
-        padding-inline: var(--space-1);
-        gap: var(--space-1);
-        white-space: nowrap;
-    }
-}
-
-/* A 320px phone: the longest name fits beside the other controls only
-   without its arrow */
-@container composer (max-width: 280px) {
-    .model-selector-btn .dropdown-arrow {
-        display: none;
-    }
-}
-
-@media (pointer: coarse) {
-    .toolbar-toggles .btn-toolbar,
-    .model-option {
-        min-height: 44px;
-    }
-
-    .model-selector-btn {
-        min-width: 44px;
-        min-height: 44px;
-    }
-}
-
 /* ----------------------------------------
    Input Container (one writing surface: modes and files, text, toolbar)
    ---------------------------------------- */
@@ -214,8 +184,33 @@
     height: 14px;
 }
 
-.model-selector-btn.open .dropdown-arrow {
+.model-selector-btn[aria-expanded="true"] .dropdown-arrow {
     transform: rotate(180deg);
+}
+
+/* Open, each menu's button keeps its hover pill */
+.model-selector-btn[aria-expanded="true"] {
+    background-color: var(--bg-hover);
+}
+
+#toolbar-options-btn[aria-expanded="true"] {
+    background-color: var(--bg-control-hover);
+    color: var(--text-primary);
+}
+
+/* The slot's layers before its name (desktop; a phone shows the name only) */
+.model-selector-btn .model-tier-icon {
+    display: inline-flex;
+    color: var(--text-secondary);
+}
+
+.model-selector-btn .model-tier-icon:empty {
+    display: none;
+}
+
+.model-selector-btn .model-tier-icon svg {
+    width: 18px;
+    height: 18px;
 }
 
 .model-dropdown {
@@ -226,7 +221,7 @@
     background-color: var(--bg-secondary);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
-    min-width: 240px;
+    min-width: 272px;
     padding: var(--space-2);
     box-shadow: var(--shadow-lg);
     z-index: var(--z-dropdown);
@@ -245,7 +240,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-3);
+    gap: var(--space-2);
     width: 100%;
     padding: var(--space-2) var(--space-3);
     background: none;
@@ -257,7 +252,23 @@
     transition: all var(--transition-fast);
 }
 
+.model-option .model-tier-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    color: var(--text-secondary);
+}
+
+.model-option .model-tier-icon svg {
+    width: 20px;
+    height: 20px;
+}
+
+.model-option.selected .model-tier-icon {
+    color: var(--accent-text);
+}
+
 .model-option-text {
+    flex: 1;
     display: flex;
     flex-direction: column;
     gap: 1px;
@@ -301,6 +312,53 @@
 .model-option .model-check svg {
     width: 100%;
     height: 100%;
+}
+
+/* After the base rules, so they win. The model stays in view at every width
+   (Jiri, Dec 19 2026): a phone's toolbar trims the button and drops its icon */
+@container composer (max-width: 480px) {
+    .model-selector-btn {
+        padding-inline: var(--space-1);
+        gap: var(--space-1);
+        white-space: nowrap;
+    }
+
+    .model-selector-btn .model-tier-icon {
+        display: none;
+    }
+}
+
+/* A phone: the model sits right of the options, so its list opens from the
+   box's left edge like the options menu, never off the screen */
+@container composer (max-width: 400px) {
+    .model-selector {
+        position: static;
+    }
+
+    .model-dropdown {
+        min-width: 0;
+        width: min(272px, 100cqi);
+    }
+}
+
+/* A 320px phone: the longest name fits beside the other controls only
+   without its arrow */
+@container composer (max-width: 280px) {
+    .model-selector-btn .dropdown-arrow {
+        display: none;
+    }
+}
+
+@media (pointer: coarse) {
+    .toolbar-toggles .btn-toolbar,
+    .model-option {
+        min-height: 44px;
+    }
+
+    .model-selector-btn {
+        min-width: 44px;
+        min-height: 44px;
+    }
 }
 
 /* ----------------------------------------

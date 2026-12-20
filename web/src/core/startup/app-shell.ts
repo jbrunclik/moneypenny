@@ -76,18 +76,12 @@ function toolbarToggle(id: string, icon: IconHtml, label: string, title: string,
   ]);
 }
 
-/** The composer's toolbar: attach, model and options, then voice and send. */
+/** The composer's toolbar: attach, options and model, then voice and send.
+ *  The model comes last so its name's width never moves an icon. */
 function composerToolbar(): HTMLElement {
   return el('div', { class: 'input-toolbar' }, [
     el('div', { class: 'toolbar-left' }, [
       createIconButton({ id: 'attach-btn', class: 'btn-toolbar', title: 'Attach files', 'aria-label': 'Attach files' }, ATTACH_ICON),
-      el('div', { class: 'model-selector' }, [
-        el('button', { id: 'model-selector-btn', class: 'model-selector-btn' }, [
-          el('span', { id: 'current-model-name' }, ['Loading...']),
-          createIconElement('dropdown-arrow', CHEVRON_DOWN_ICON),
-        ]),
-        el('div', { id: 'model-dropdown', class: 'model-dropdown hidden' }),
-      ]),
       createIconButton(
         {
           id: 'toolbar-options-btn',
@@ -115,6 +109,14 @@ function composerToolbar(): HTMLElement {
           'Force image generation for next message'
         ),
         toolbarToggle('stream-btn', STREAM_ICON, 'Streaming', 'Toggle streaming', 'Toggle streaming', true),
+      ]),
+      el('div', { class: 'model-selector' }, [
+        el('button', { id: 'model-selector-btn', class: 'model-selector-btn' }, [
+          el('span', { id: 'current-model-icon', class: 'model-tier-icon', 'aria-hidden': 'true' }),
+          el('span', { id: 'current-model-name' }, ['Loading...']),
+          createIconElement('dropdown-arrow', CHEVRON_DOWN_ICON),
+        ]),
+        el('div', { id: 'model-dropdown', class: 'model-dropdown hidden' }),
       ]),
     ]),
     el('div', { class: 'toolbar-right' }, [
