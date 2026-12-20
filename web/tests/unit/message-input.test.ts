@@ -13,6 +13,8 @@ import {
   updateUploadProgress,
   focusMessageInput,
   updateSendButtonState,
+  initMessageInput,
+  setComposerPlaceholder,
 } from "@/components/MessageInput";
 import { MOBILE_BREAKPOINT_PX } from "@/config";
 import { useStore } from "@/state/store";
@@ -1007,30 +1009,50 @@ describe("the empty composer", () => {
   beforeEach(() => {
     document.body.innerHTML = `
       <div class="input-container">
-        <textarea id="message-input" data-empty></textarea>
+        <textarea id="message-input"></textarea>
         <div class="input-toolbar"><button id="attach-btn"></button><span class="gap"></span><button id="send-btn"></button></div>
       </div>`;
     useStore.setState({ activeRequests: new Map(), currentConversation: null, isLoading: false });
-  });
-
-  it("marks the box empty only while it has no text, for the resting caret", () => {
-    const input = document.getElementById("message-input") as HTMLTextAreaElement;
-    input.value = "Hi";
-    updateSendButtonState();
-    expect(input.hasAttribute("data-empty")).toBe(false);
-    input.value = "";
-    updateSendButtonState();
-    expect(input.hasAttribute("data-empty")).toBe(true);
-  });
-
-  it("focuses the text on a click off the controls, but not on a control", async () => {
     vi.stubGlobal(
       "matchMedia",
       vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
     );
-    const { initMessageInput } = await import("@/components/MessageInput");
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("says Message for a new chat and Reply under a conversation", () => {
+    const input = document.getElementById("message-input") as HTMLTextAreaElement;
     initMessageInput(vi.fn());
-    vi.unstubAllGlobals();
+    expect(input.placeholder).toBe("Message");
+    useStore.setState({ currentConversation: { id: "c1" } as never });
+    expect(input.placeholder).toBe("Reply");
+    useStore.setState({ currentConversation: null });
+    expect(input.placeholder).toBe("Message");
+  });
+
+  it("still says Message on a new chat the server has not saved yet", () => {
+    const input = document.getElementById("message-input") as HTMLTextAreaElement;
+    initMessageInput(vi.fn());
+    useStore.setState({ currentConversation: { id: "temp-1" } as never });
+    expect(input.placeholder).toBe("Message");
+    useStore.setState({ currentConversation: { id: "c1" } as never });
+    expect(input.placeholder).toBe("Reply");
+  });
+
+  it("shows a page's own placeholder until it hands back, then the shell's", () => {
+    const input = document.getElementById("message-input") as HTMLTextAreaElement;
+    initMessageInput(vi.fn());
+    useStore.setState({ currentConversation: { id: "c1" } as never });
+    setComposerPlaceholder("Add a note…");
+    useStore.setState({ currentConversation: { id: "c2" } as never });
+    expect(input.placeholder).toBe("Add a note…");
+    setComposerPlaceholder(null);
+    expect(input.placeholder).toBe("Reply");
+  });
+
+  it("focuses the text on a click off the controls, but not on a control", () => {
+    initMessageInput(vi.fn());
     const input = document.getElementById("message-input") as HTMLTextAreaElement;
 
     document.getElementById("attach-btn")?.click();

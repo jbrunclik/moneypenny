@@ -5,7 +5,7 @@ import { getFileIcon, CLOSE_ICON, SEND_ICON, STOP_ICON, createIconButton, create
 import { useStore } from '../state/store';
 import type { FileUpload } from '../types/api';
 import { DRAFT_SAVE_DEBOUNCE_MS, MOBILE_BREAKPOINT_PX } from '../config';
-import { projectDraftKey } from '../utils/conversation-id';
+import { isTempConversation, projectDraftKey } from '../utils/conversation-id';
 import { addFilesToPending } from './FileUpload';
 import { checkScrollButtonVisibility } from './ScrollToBottom';
 import { createLogger } from '../utils/logger';
@@ -168,6 +168,7 @@ export function initMessageInput(onSend: () => void, onStop?: () => void): void 
   });
 
   subscribeSendButtonToStream();
+  subscribePlaceholderToConversation();
 
   // Clipboard paste handler for images
   input.addEventListener('paste', handlePaste);
@@ -402,15 +403,34 @@ export function restoreDraftForConversation(convId: string): void {
   showDraft(input, typedWhileLoading ? input.value : useStore.getState().getConversationDraft(convId));
 }
 
-// UI-local (F2): the shell's own placeholder, kept while a page shows its own
-let defaultPlaceholder: string | null = null;
+// UI-local (F2): a mode's own placeholder (the quick-action note), shown instead of the shell's
+let modePlaceholder: string | null = null;
 
-/** Show a page's own composer placeholder; null brings the shell's back. */
-export function setComposerPlaceholder(text: string | null): void {
+/** A saved conversation is open (a new chat is an unsaved `temp-` one). */
+function isConversationOpen(state: { currentConversation: { id: string } | null }): boolean {
+  const id = state.currentConversation?.id;
+  return id !== undefined && !isTempConversation(id);
+}
+
+/** Show the shell's word: Message for a new chat, Reply under a conversation. */
+function syncComposerPlaceholder(): void {
   const input = getElementById<HTMLTextAreaElement>('message-input');
   if (!input) return;
-  defaultPlaceholder ??= input.placeholder;
-  input.placeholder = text ?? defaultPlaceholder;
+  const shell = isConversationOpen(useStore.getState()) ? 'Reply' : 'Message';
+  input.placeholder = modePlaceholder ?? shell;
+}
+
+/** Show a mode's own composer placeholder; null brings the shell's back. */
+export function setComposerPlaceholder(text: string | null): void {
+  modePlaceholder = text;
+  syncComposerPlaceholder();
+}
+
+/** Keep the shell's placeholder in step with whether a conversation is open. */
+function subscribePlaceholderToConversation(): void {
+  useStore.subscribe(isConversationOpen, syncComposerPlaceholder, {
+    fireImmediately: true,
+  });
 }
 
 /**
@@ -477,8 +497,6 @@ export function updateSendButtonState(): void {
   const sendBtn = getElementById<HTMLButtonElement>('send-btn');
   const { pendingFiles, isLoading } = useStore.getState();
 
-  // The resting caret (input.css) shows while the box is empty
-  input?.toggleAttribute('data-empty', input.value === '');
   if (!sendBtn) return;
 
   const hasContent = composerHasExternalContent || (input?.value.trim().length ?? 0) > 0;

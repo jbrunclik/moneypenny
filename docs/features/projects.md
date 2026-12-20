@@ -126,9 +126,9 @@ keys are not enforced here, and such a column cannot be dropped on rollback).
     member. On phones Share is only in the menu. The count follows the store's chats: it
     is the server's `chat_count` while more pages can load (`projectChatTotal`), moved by
     the chats that left or joined the list since - deletes, moves, a new send - but not by
-    a loaded page. A rename updates the composer placeholder and the menu's title.
-  - *Composer*: the app's own composer stays on the page with the placeholder "Start a
-    chat in <name>…" (`setComposerPlaceholder`; any other view restores the default).
+    a loaded page. A rename updates the menu's title.
+  - *Composer*: the app's own composer stays on the page with the new-chat placeholder
+    "Message" (the heading names the project; "Start a chat in <name>…" went Dec 20 2026).
     Sending creates a fresh chat in the project (`createConversation(id, { forSend:
     true })`: synchronous, no welcome rendered for it, and the project's unsaved empty
     chats are dropped - except one holding a draft, which New Chat still brings back).

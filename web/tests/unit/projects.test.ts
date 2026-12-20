@@ -51,13 +51,12 @@ vi.mock('@/components/messages', () => ({
 }));
 vi.mock('@/components/ModelSelector', () => ({ renderModelDropdown: vi.fn() }));
 vi.mock('@/components/WelcomeMessage', () => ({ createWelcomeMessage: vi.fn(() => document.createElement('div')) }));
-const input = vi.hoisted(() => ({ restoreDraft: vi.fn(), placeholder: vi.fn(), showArea: vi.fn(), flush: vi.fn(), clear: vi.fn() }));
+const input = vi.hoisted(() => ({ restoreDraft: vi.fn(), showArea: vi.fn(), flush: vi.fn(), clear: vi.fn() }));
 vi.mock('@/components/MessageInput', () => ({
   ensureInputAreaVisible: input.showArea,
   focusMessageInput: vi.fn(),
   shouldAutoFocusInput: vi.fn(() => false),
   restoreDraftForConversation: input.restoreDraft,
-  setComposerPlaceholder: input.placeholder,
   flushComposerDraft: input.flush,
   clearMessageInput: input.clear,
 }));
@@ -244,7 +243,7 @@ describe('navigateToProject', () => {
     expect(input.restoreDraft).toHaveBeenCalledWith('project:p1');
   });
 
-  it('shows the composer with the project placeholder, and leaving restores it', async () => {
+  it('shows the composer on the project page', async () => {
     useStore.setState({ projects: [project('p1', 'Home')] });
     (projects.get as Mock).mockResolvedValue(detail(project('p1', 'Home')));
     (projects.conversations as Mock).mockResolvedValue(page([]));
@@ -252,20 +251,6 @@ describe('navigateToProject', () => {
     await navigateToProject('p1');
 
     expect(input.showArea).toHaveBeenCalled();
-    expect(input.placeholder).toHaveBeenLastCalledWith('Start a chat in Home…');
-    leaveProjectView();
-    expect(input.placeholder).toHaveBeenLastCalledWith(null);
-  });
-
-  it('any other view brings the default placeholder back', async () => {
-    useStore.setState({ projects: [project('p1', 'Home')] });
-    (projects.get as Mock).mockResolvedValue(detail(project('p1', 'Home')));
-    (projects.conversations as Mock).mockResolvedValue(page([]));
-
-    await navigateToProject('p1');
-    useStore.getState().setActiveView('agents');
-
-    expect(input.placeholder).toHaveBeenLastCalledWith(null);
   });
 
   it('shows the empty state without chats', async () => {
@@ -377,7 +362,6 @@ describe('navigateToProject', () => {
 
     await vi.waitFor(() => expect(projects.update).toHaveBeenCalledWith('p1', { name: 'Byt' }));
     expect(showPrompt).not.toHaveBeenCalled();
-    await vi.waitFor(() => expect(input.placeholder).toHaveBeenLastCalledWith('Start a chat in Byt…'));
   });
 
   it('Rename in the ⋯ menu starts the same in-place edit', async () => {

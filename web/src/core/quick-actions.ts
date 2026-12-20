@@ -23,7 +23,7 @@ import {
 import { showQuickActionsEditor } from '../components/QuickActionsEditor';
 import { refreshedOr, reviewErrorText } from '../api/setup-review';
 import { languageSetup, sportsSetup } from '../api/programs';
-import { isMobileViewport, setComposerHasExternalContent } from '../components/MessageInput';
+import { isMobileViewport, setComposerHasExternalContent, setComposerPlaceholder } from '../components/MessageInput';
 import { toast } from '../components/Toast';
 import { getElementById } from '../utils/dom';
 import { createLogger } from '../utils/logger';
@@ -71,7 +71,6 @@ let current: QuickActionsContext | null = null;
 let unsubscribeStore: (() => void) | null = null;
 let mode: { action: QuickAction } | null = null;
 let slash: { items: QuickAction[]; index: number } | null = null;
-let defaultPlaceholder = '';
 
 // ---------------------------------------------------------------------------
 // Visibility
@@ -157,7 +156,7 @@ function enterComposerMode(action: QuickAction): void {
     },
   });
   modeEl.classList.remove('hidden');
-  textarea.placeholder = NOTE_PLACEHOLDER;
+  setComposerPlaceholder(NOTE_PLACEHOLDER);
   setComposerHasExternalContent(true);
   refreshQuickActionsBar();
   // Cursor into the first question, or straight into the note when there are none
@@ -169,12 +168,11 @@ function exitComposerMode(): void {
   if (!mode) return;
   mode = null;
   const modeEl = getElementById<HTMLElement>('quick-action-mode');
-  const textarea = getElementById<HTMLTextAreaElement>('message-input');
   if (modeEl) {
     modeEl.classList.add('hidden');
     modeEl.innerHTML = '';
   }
-  if (textarea) textarea.placeholder = defaultPlaceholder;
+  setComposerPlaceholder(null);
   setComposerHasExternalContent(false);
   refreshQuickActionsBar();
 }
@@ -354,7 +352,6 @@ export function unmountQuickActionsBar(): void {
 /** Wire composer + store listeners once at app init. */
 export function initQuickActions(): void {
   const textarea = getElementById<HTMLTextAreaElement>('message-input');
-  defaultPlaceholder = textarea?.placeholder ?? '';
   textarea?.addEventListener('input', () => {
     refreshQuickActionsBar();
     syncSlashMenu();

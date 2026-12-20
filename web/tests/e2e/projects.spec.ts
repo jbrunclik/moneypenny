@@ -53,7 +53,7 @@ for (const viewport of [
       await expect(page).toHaveURL(/#\/projects\//);
 
       // The page's own composer starts a chat in the project
-      await expect(page.locator('#message-input')).toHaveAttribute('placeholder', 'Start a chat in Bikes…');
+      await expect(page.locator('#message-input')).toHaveAttribute('placeholder', 'Message');
       await page.fill('#message-input', 'Which tyres for gravel?');
       await page.click('#send-btn');
       await expect(page).toHaveURL(/#\/conversations\//);

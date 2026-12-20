@@ -34,6 +34,7 @@
     --color-neutral-800: #232631; /* Tertiary bg */
     --color-neutral-700: #292d38; /* Hover bg */
     --color-neutral-600: #30333e; /* Borders */
+    --color-neutral-500: #9095a5; /* Placeholder text */
     --color-neutral-400: #9ca2b2; /* Muted text */
     --color-neutral-300: #b3b7c5; /* Secondary text */
     --color-neutral-100: #f2f3f7; /* Primary text */
@@ -105,6 +106,7 @@
     --text-primary: var(--color-neutral-100);
     --text-secondary: var(--color-neutral-300);
     --text-muted: var(--color-neutral-400);
+    --text-placeholder: var(--color-neutral-500);
 
     /* Accent */
     --accent: var(--color-brand-500);
@@ -406,6 +408,7 @@
     --color-neutral-800: #eff1f6;
     --color-neutral-700: #e9ecf3;
     --color-neutral-600: #e0e4ec;
+    --color-neutral-500: #697080;
     --color-neutral-400: #626b7d;
     --color-neutral-300: #535b70;
     --color-neutral-100: #181b27;

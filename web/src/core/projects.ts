@@ -27,7 +27,6 @@ import {
   flushComposerDraft,
   focusMessageInput,
   restoreDraftForConversation,
-  setComposerPlaceholder,
   shouldAutoFocusInput,
 } from '../components/MessageInput';
 import { getElementById } from '../utils/dom';
@@ -83,26 +82,12 @@ function getMessagesContainer(): HTMLDivElement | null {
   return container;
 }
 
-// UI-local (F2): ends the watch that restores the composer's placeholder
-let stopWatchingView: (() => void) | null = null;
-
-/** The page's composer starts a chat in the project; any other view restores it. */
-function showProjectComposer(name: string): void {
+/** The page's composer starts a chat in the project. */
+function showProjectComposer(): void {
   const anonymousBtn = getElementById<HTMLButtonElement>('anonymous-btn');
   if (anonymousBtn) updateAnonymousButtonState(anonymousBtn, false);
   ensureInputAreaVisible();
   document.querySelector('.scroll-to-bottom')?.classList.add('hidden');
-  setComposerPlaceholder(`Start a chat in ${name}…`);
-  stopWatchingView?.();
-  stopWatchingView = useStore.subscribe(
-    (state) => state.isProjectView,
-    (isProjectView) => {
-      if (isProjectView) return;
-      stopWatchingView?.();
-      stopWatchingView = null;
-      setComposerPlaceholder(null);
-    }
-  );
 }
 
 /** Leave whatever was on screen for the project page (like the storage view). */
@@ -123,7 +108,7 @@ function enterProjectView(projectId: string, title: string): void {
   renderModelDropdown();
   void updateConversationCost(null);
   renderChatHeader({ title });
-  showProjectComposer(title);
+  showProjectComposer();
   restoreDraftForConversation(projectDraftKey(projectId));
   renderConversationsList();
   closeSidebar();
@@ -222,7 +207,6 @@ export async function navigateToProject(projectId: string): Promise<void> {
   }
   if (!useStore.getState().isNavigationValid(navToken)) return;
   useStore.getState().upsertProject(loaded.detail.project);
-  setComposerPlaceholder(`Start a chat in ${loaded.detail.project.name}…`);
   renderConversationsList();
   const [{ renderProjectPage, projectChatTotal }, { renderProjectHeader }] = await Promise.all([
     import('../components/ProjectPage'),
@@ -300,7 +284,6 @@ async function renameProject(project: Project, name: string): Promise<void> {
   try {
     useStore.getState().upsertProject(await projects.update(project.id, { name }));
     updateChatTitle(name);
-    if (useStore.getState().activeProjectId === project.id) setComposerPlaceholder(`Start a chat in ${name}…`);
     renderConversationsList();
   } catch (error) {
     toast.error(error instanceof Error ? error.message : 'Couldn’t rename the project. Try again.');
