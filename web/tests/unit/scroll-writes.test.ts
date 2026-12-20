@@ -38,6 +38,7 @@ function nextFrame(): void {
 beforeEach(() => {
   frames = [];
   vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => frames.push(cb));
+  vi.stubGlobal('cancelAnimationFrame', () => undefined);
   _resetScrollWriteStats();
 });
 
@@ -152,11 +153,25 @@ describe('trackScrollMotion', () => {
     const stop = trackScrollMotion(list);
     list.coast(-30);
     now += SCROLL_WRITE_MOVING_MS * 2;
+    for (let i = 0; i < 12; i++) nextFrame(); // the frames of that time
     writeScrollTop(list, 900, 'pagination-prepend');
     nextFrame();
     stop();
 
     expect(scrollWriteStats()['pagination-prepend']).toMatchObject({ verified: 1, midMotion: 0 });
+  });
+
+  it('on a slow page, a move in the last frame still counts though it is longer ago than the window', () => {
+    const list = trackedList();
+    const stop = trackScrollMotion(list);
+    list.coast(-30);
+    now += SCROLL_WRITE_MOVING_MS * 1.5;
+    nextFrame(); // one long frame
+    writeScrollTop(list, 900, 'pagination-prepend');
+    nextFrame();
+    stop();
+
+    expect(scrollWriteStats()['pagination-prepend'].midMotion).toBe(1);
   });
 
   it("a write's own scroll event is not motion", () => {

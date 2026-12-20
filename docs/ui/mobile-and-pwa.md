@@ -444,7 +444,7 @@ one left by a crashed run (app killed mid-run) is purged by the next run.
 
 Both gesture steps count `mid_motion`: corrections made while the list was
 still moving (a scroll of its own, not a write's echo, within
-`SCROLL_WRITE_MOVING_MS`, 100 ms; `trackScrollMotion` in `utils/scroll-writes.ts`).
+`SCROLL_WRITE_MOVING_MS`, 100 ms, or in one of the last two frames, which a slow page's long frames need - CI's WebKit; `trackScrollMotion` in `utils/scroll-writes.ts`).
 iOS drops writes only mid-coast, so a pass with none is **skipped - not
 tested**, not passed (Dec 20 2026). A drop the session engine made up once the list rested
 (`retries_landed`, [scroll-behavior.md](scroll-behavior.md#the-session-engine-the-default))

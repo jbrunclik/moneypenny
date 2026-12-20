@@ -64,6 +64,8 @@ const pendingEcho = new WeakMap<HTMLElement, number>();
 // UI-local (F2): the last position each tracked list moved to by itself, and its speed
 const lastSample = new WeakMap<HTMLElement, { at: number; top: number }>();
 const velocity = new WeakMap<HTMLElement, number>(); // px per ms, up negative
+// UI-local (F2): frames counted while a list is tracked, and the frame it last moved in
+const frames = new WeakMap<HTMLElement, { now: number; moved: number }>();
 
 /**
  * Note when the list moves by itself, so each write knows whether it came
@@ -80,9 +82,20 @@ export function trackScrollMotion(container: HTMLElement): () => void {
     if (prev && at > prev.at) velocity.set(container, (top - prev.top) / (at - prev.at));
     lastSample.set(container, { at, top });
     lastMotionAt.set(container, at);
+    const count = frames.get(container);
+    if (count) count.moved = count.now;
   };
+  // Frames as well as time: on a slow page one frame takes longer than the window
+  const count = { now: 0, moved: -Infinity };
+  frames.set(container, count);
+  let tick = requestAnimationFrame(function next() {
+    count.now++;
+    tick = requestAnimationFrame(next);
+  });
   container.addEventListener('scroll', onScroll, { passive: true });
   return () => {
+    cancelAnimationFrame(tick);
+    frames.delete(container);
     container.removeEventListener('scroll', onScroll);
     lastMotionAt.delete(container);
     pendingEcho.delete(container);
@@ -91,9 +104,12 @@ export function trackScrollMotion(container: HTMLElement): () => void {
   };
 }
 
+/** Moved within the window, or in this frame or one of the last two (a slow page's frames are long). */
 function isMoving(container: HTMLElement): boolean {
   const at = lastMotionAt.get(container);
-  return at !== undefined && performance.now() - at <= SCROLL_WRITE_MOVING_MS;
+  if (at === undefined) return false;
+  const count = frames.get(container);
+  return performance.now() - at <= SCROLL_WRITE_MOVING_MS || (count !== undefined && count.now - count.moved <= 2);
 }
 
 /**
