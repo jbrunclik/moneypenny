@@ -454,7 +454,11 @@ list has rested (`owed_px` - `paid_px`, `DEVICE_CHECK_UNPAID_TOLERANCE_PX`) or
 on a make-up that was dropped too. The artifact grows and shrinks in turn, so
 two drops can cancel out and owe nothing (`[kb24]`, Dec 20 2026: 3 dropped, the
 first two cancelled, the third paid at rest and landed). The step asks to hold
-still while the list settles. It also says where
+still and waits up to `DEVICE_CHECK_REST_TIMEOUT_MS` (15 s) for the list to
+stand still (no scroll for `DEVICE_CHECK_SETTLE_MS`); a list that never does
+fails with how many scroll events came and how far they moved it
+(`travel_after_px`, `height_changes_after`): a reader still scrolling, or a
+list that moves by itself. It also says where
 making up stopped, if it did: `retries` (tried), `owed_booked` (drops the
 engine booked; `_idle`: with no scroll counted yet), `rests` (`rests_idle`)
 and `pays`, plus `scrolls_after` (scroll events once the scrolling ended) and

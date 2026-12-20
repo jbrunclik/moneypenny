@@ -4,6 +4,7 @@
  * one-shot scroll corrections made meanwhile landed (utils/scroll-writes.ts;
  * TODO "Scroll: iOS dropped writes" and "Artifact frame scroll stability").
  */
+import { MS_PER_SECOND } from '../../constants';
 import { useStore } from '../../state/store';
 import type { DeviceCheckMeasurements } from '../../types/api';
 import {
@@ -11,6 +12,8 @@ import {
   DEVICE_CHECK_ARTIFACT_RESIZE_MS,
   DEVICE_CHECK_ARTIFACT_TIMEOUT_MS,
   DEVICE_CHECK_FLICK_TIMEOUT_MS,
+  DEVICE_CHECK_REST_TIMEOUT_MS,
+  DEVICE_CHECK_SETTLE_MS,
   LOAD_OLDER_MESSAGES_THRESHOLD_PX,
 } from '../../config';
 import { addScrollDebugListener } from '../../utils/dom';
@@ -102,10 +105,15 @@ const TRACE_MAX_CHARS = 200;
  * session engine booked (and how many of those with no scroll counted yet),
  * how often the list came to rest (with no scroll counted) and paid. The
  * trace lists each of those with its time in tenths of a second since the
- * step began; `|` marks the end of the scrolling, `s` counts the scroll
- * events after it.
+ * step began; `|` marks the end of the scrolling. After it, the scroll
+ * events, how far they moved the list and how often its height changed
+ * tell a reader still scrolling from a list that moves by itself.
  */
-function countMakeUps(container: HTMLElement): { endScrolling: () => void; stop: () => DeviceCheckMeasurements } {
+function countMakeUps(container: HTMLElement): {
+  endScrolling: () => void;
+  isStill: () => boolean;
+  stop: () => DeviceCheckMeasurements;
+} {
   const counts = {
     owed_booked: 0,
     owed_booked_idle: 0,
@@ -115,6 +123,8 @@ function countMakeUps(container: HTMLElement): { endScrolling: () => void; stop:
     pays: 0,
     paid_px: 0,
     scrolls_after: 0,
+    travel_after_px: 0,
+    height_changes_after: 0,
   };
   const startedAt = performance.now();
   let trace = '';
@@ -122,8 +132,19 @@ function countMakeUps(container: HTMLElement): { endScrolling: () => void; stop:
   const mark = (code: string): void => {
     trace += `${code}${Math.round((performance.now() - startedAt) / 100)} `;
   };
+  let lastScrollAt = performance.now();
+  let lastTop = container.scrollTop;
+  let lastHeight = container.scrollHeight;
   const onScroll = (): void => {
-    if (isScrollingOver) counts.scrolls_after++;
+    lastScrollAt = performance.now();
+    const { scrollTop, scrollHeight } = container;
+    if (isScrollingOver) {
+      counts.scrolls_after++;
+      counts.travel_after_px += Math.round(Math.abs(scrollTop - lastTop));
+      if (scrollHeight !== lastHeight) counts.height_changes_after++;
+    }
+    lastTop = scrollTop;
+    lastHeight = scrollHeight;
   };
   container.addEventListener('scroll', onScroll, { passive: true });
   const stopListening = addScrollDebugListener((event, data) => {
@@ -146,6 +167,7 @@ function countMakeUps(container: HTMLElement): { endScrolling: () => void; stop:
       isScrollingOver = true;
       mark('|');
     },
+    isStill: () => performance.now() - lastScrollAt >= DEVICE_CHECK_SETTLE_MS,
     stop: () => {
       stopListening();
       container.removeEventListener('scroll', onScroll);
@@ -237,6 +259,7 @@ const artifactResizeScroll: DeviceCheckScenario = {
     const stopTracking = trackScrollMotion(ctx.container);
     const stop = resizeWhileScrolling(ctx.container, frame);
     let counts: DeviceCheckMeasurements;
+    let rested: boolean;
     try {
       try {
         await waitUntil(
@@ -251,10 +274,16 @@ const artifactResizeScroll: DeviceCheckScenario = {
       }
       // The list rests in here: what it made up counts
       instruction.update('Hold still…');
+      rested = await waitUntil(makeUps.isStill, DEVICE_CHECK_REST_TIMEOUT_MS, ctx.signal);
       await settle(ctx);
     } finally {
       instruction.hide();
       counts = makeUps.stop();
+    }
+    if (!rested) {
+      const seconds = DEVICE_CHECK_REST_TIMEOUT_MS / MS_PER_SECOND;
+      const note = `the list never stood still within ${seconds} s of the scrolling (${counts.scrolls_after} scroll events, ${counts.travel_after_px}px moved)`;
+      return { status: 'failed', measurements: { ...counts, rested: false }, notes: [note] };
     }
     // Only the session engine books what a drop owes; the old one has no make-up
     const unpaidPx = source === 'session' ? Number(counts.owed_px) - Number(counts.paid_px) : undefined;

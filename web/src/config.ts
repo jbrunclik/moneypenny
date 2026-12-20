@@ -400,7 +400,7 @@ export const KEYBOARD_STANDALONE_ACCESSORY_PX = 50;
  * overlay and sent with layout-check reports. Bump it whenever iterating on
  * keyboard-viewport.ts, so a screenshot or report names its bundle.
  */
-export const KEYBOARD_BUILD_MARKER = 'kb25';
+export const KEYBOARD_BUILD_MARKER = 'kb26';
 
 // =============================================================================
 // Layout checks (core/layout-checks.ts; docs/ui/mobile-and-pwa.md)
@@ -768,6 +768,8 @@ export const DEVICE_CHECK_ARTIFACT_RESIZE_MS = 700;
 export const DEVICE_CHECK_ARTIFACT_CORRECTIONS = 3;
 /** ...or this long */
 export const DEVICE_CHECK_ARTIFACT_TIMEOUT_MS = 25 * MS_PER_SECOND;
+/** Longest the artifact step waits, after the scrolling, for the list to stand still */
+export const DEVICE_CHECK_REST_TIMEOUT_MS = 15 * MS_PER_SECOND;
 /**
  * A checked scroll write (utils/scroll-writes.ts) smaller than this isn't
  * verified: a coasting list moves about that far per frame, so a drop would

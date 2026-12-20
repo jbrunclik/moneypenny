@@ -174,12 +174,17 @@ for (const engine of ['old', 'session'] as const) {
       await expect(flick, (await flick.textContent()) ?? '').toHaveAttribute('data-status', 'passed');
 
       await expect(card).toHaveClass(/is-gesture/, { timeout: 30000 });
+      // Scroll up and down until it asks to hold still, then let the list rest
+      const artifact = row('artifact-resize-scroll');
       let direction = 1;
       await expect(async () => {
-        await page.mouse.wheel(0, 150 * direction);
-        direction = -direction;
-        await expect(row('artifact-resize-scroll')).toHaveAttribute('data-status', 'passed', { timeout: 500 });
+        if (!((await card.textContent()) ?? '').includes('Hold still')) {
+          await page.mouse.wheel(0, 150 * direction);
+          direction = -direction;
+        }
+        await expect(artifact).not.toHaveAttribute('data-status', 'running', { timeout: 500 });
       }).toPass({ timeout: 40000 });
+      await expect(artifact, (await artifact.textContent()) ?? '').toHaveAttribute('data-status', 'passed');
     });
   });
 }
