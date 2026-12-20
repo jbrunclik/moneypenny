@@ -173,6 +173,16 @@ TODO.md.
 - Evals run one provider end to end with `evals/run.py --provider openai`
   ([docs/testing/evals.md](../testing/evals.md)).
 
+### Decision (Dec 20 2026)
+
+Keep both. Gemini is the active provider and the family's daily one: Jiri
+finds its models much better. OpenAI keeps its credentials because Jiri uses
+GPT-6.3 Astra (Advanced) for some work, through the admin switch. While the
+switch is on OpenAI, everyone's turns run there, so flip it back after such
+a session. Leave Dec 9-17 out of OpenAI's latency and cost: its freshness gate
+timed out (5 s) on up to half the turns until the gate moved to Gemini on
+Dec 17. The family was told in the Dec 20 announcement.
+
 ### Trial, 5 days in (Dec 13 2026)
 
 Chat turns (no job runs) on OpenAI since the Dec 8 flip against Gemini's
