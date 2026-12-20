@@ -211,15 +211,27 @@ describe('summarize', () => {
 
 describe('evaluateScrollWrites', () => {
   it('passes when every checked correction landed', () => {
-    expect(evaluateScrollWrites({ verified: 3, dropped: 0, maxMissPx: 0 })).toEqual({
+    expect(evaluateScrollWrites({ verified: 3, dropped: 0, retriesLanded: 0, maxMissPx: 0 })).toEqual({
       status: 'passed',
       failures: [],
     });
   });
 
   it('fails on a dropped correction, saying how many and how far off', () => {
-    const v = evaluateScrollWrites({ verified: 4, dropped: 2, maxMissPx: 612.4 });
+    const v = evaluateScrollWrites({ verified: 4, dropped: 2, retriesLanded: 0, maxMissPx: 612.4 });
     expect(v.status).toBe('failed');
     expect(v.failures).toEqual(['2 of 4 scroll corrections were dropped, up to 612.4px off']);
+  });
+
+  it('passes when every dropped correction was made up once the list rested', () => {
+    expect(evaluateScrollWrites({ verified: 5, dropped: 2, retriesLanded: 2, maxMissPx: 240 })).toEqual({
+      status: 'passed',
+      failures: [],
+    });
+  });
+
+  it('fails on one that was not made up', () => {
+    const v = evaluateScrollWrites({ verified: 5, dropped: 2, retriesLanded: 1, maxMissPx: 240 });
+    expect(v.failures).toEqual(['1 of 4 scroll corrections were dropped and not made up, up to 240px off']);
   });
 });

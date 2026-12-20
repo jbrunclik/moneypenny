@@ -29,6 +29,9 @@ export interface ScrollWriteStats {
   dropped: number;
   /** Verified writes made while the list was moving (only where motion is tracked) */
   midMotion: number;
+  /** Writes that made up for a dropped one once the list rested, and how many of those landed */
+  retries: number;
+  retriesLanded: number;
   /** The largest distance a dropped write ended from its target */
   maxMissPx: number;
   last: LastWrite | null;
@@ -44,7 +47,7 @@ const SOURCES: readonly ScrollWriteSource[] = [
 
 function emptyStats(): Record<ScrollWriteSource, ScrollWriteStats> {
   return Object.fromEntries(
-    SOURCES.map((source) => [source, { writes: 0, verified: 0, midMotion: 0, dropped: 0, maxMissPx: 0, last: null }])
+    SOURCES.map((source) => [source, { writes: 0, verified: 0, midMotion: 0, retries: 0, retriesLanded: 0, dropped: 0, maxMissPx: 0, last: null }])
   ) as Record<ScrollWriteSource, ScrollWriteStats>;
 }
 
@@ -100,7 +103,19 @@ function isMoving(container: HTMLElement): boolean {
  * same distance, its measured speed times the time since the write, so a
  * fast coast is not taken for a drop.
  */
-export function writeScrollTop(container: HTMLElement, target: number, source: ScrollWriteSource): void {
+export interface ScrollWriteOptions {
+  /** Told on the next frame when the write did not land: what it was meant to move is still owed */
+  onDropped?: () => void;
+  /** This write makes up for a dropped one */
+  isRetry?: boolean;
+}
+
+export function writeScrollTop(
+  container: HTMLElement,
+  target: number,
+  source: ScrollWriteSource,
+  options: ScrollWriteOptions = {}
+): void {
   const from = container.scrollTop;
   const moving = isMoving(container);
   const speed = moving ? (velocity.get(container) ?? 0) : 0;
@@ -112,6 +127,7 @@ export function writeScrollTop(container: HTMLElement, target: number, source: S
   compensationPx += target - from;
   const entry = stats[source];
   entry.writes++;
+  if (options.isRetry) entry.retries++;
   const reachable = Math.max(0, Math.min(target, container.scrollHeight - container.clientHeight));
   if (Math.abs(reachable - from) < SCROLL_WRITE_MIN_VERIFY_PX) return;
   requestAnimationFrame(() => {
@@ -123,7 +139,9 @@ export function writeScrollTop(container: HTMLElement, target: number, source: S
     const landed = Math.abs(actual - expected) <= Math.abs(actual - clamp(from + coast));
     entry.verified++;
     if (moving) entry.midMotion++;
+    if (landed && options.isRetry) entry.retriesLanded++;
     if (!landed) {
+      options.onDropped?.();
       entry.dropped++;
       entry.maxMissPx = Math.max(entry.maxMissPx, Math.round(Math.abs(actual - expected)));
     }

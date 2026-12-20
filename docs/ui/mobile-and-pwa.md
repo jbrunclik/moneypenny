@@ -446,7 +446,9 @@ Both gesture steps count `mid_motion`: corrections made while the list was
 still moving (a scroll of its own, not a write's echo, within
 `SCROLL_WRITE_MOVING_MS`, 100 ms; `trackScrollMotion` in `utils/scroll-writes.ts`).
 iOS drops writes only mid-coast, so a pass with none is **skipped - not
-tested**, not passed (Dec 20 2026).
+tested**, not passed (Dec 20 2026). A drop the session engine made up once the list rested
+(`retries_landed`, [scroll-behavior.md](scroll-behavior.md#the-session-engine-the-default))
+passes, with a note saying how many.
 
 The tolerances are `DEVICE_CHECK_*` in `web/src/config.ts`. Without a
 software keyboard (desktop, Playwright) the keyboard steps are "skipped - no

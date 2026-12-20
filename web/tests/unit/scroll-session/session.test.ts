@@ -13,6 +13,8 @@ let view = VIEW;
 let list: HTMLElement;
 let top: number;
 let session: ScrollSession;
+/** iOS ignoring writes while the list coasts */
+let dropWrites = false;
 
 const heights = new WeakMap<Element, number>();
 const heightOf = (el: Element): number => heights.get(el) ?? 0;
@@ -59,11 +61,13 @@ beforeEach(() => {
   composer = 120;
   view = VIEW;
   top = 0;
+  dropWrites = false;
   list = document.createElement('div');
   document.body.replaceChildren(list);
   prop(list, 'clientHeight', () => view);
   prop(list, 'scrollHeight', () => view + maxTop());
   prop(list, 'scrollTop', position, (y) => {
+    if (dropWrites) return;
     top = y;
     position();
   });
@@ -318,6 +322,49 @@ describe('reading', () => {
     loader.remove();
     list.prepend(message(700), message(500));
     session.reconcile();
+    expect(onScreen(seen)).toBe(before);
+  });
+
+  it('a correction iOS ignored mid-scroll is made up once the list rests', () => {
+    session.follow(false);
+    userScroll(2500);
+    const seen = list.children[7] as HTMLElement;
+    const before = onScreen(seen);
+    // An artifact above grows while the list moves; iOS ignores the correction
+    dropWrites = true;
+    heights.set(list.children[2] as Element, 640);
+    session.reconcile();
+    dropWrites = false;
+    expect(onScreen(seen)).toBe(before + 240);
+    vi.advanceTimersByTime(20); // the next frame finds it dropped
+    userScroll(position() - 30); // the reader scrolls on a little
+    rest();
+    expect(onScreen(seen)).toBe(before + 30);
+  });
+
+  it('a jump to the latest drops what was owed', () => {
+    session.follow(false);
+    userScroll(2500);
+    dropWrites = true;
+    heights.set(list.children[2] as Element, 640);
+    session.reconcile();
+    dropWrites = false;
+    vi.advanceTimersByTime(20);
+    session.follow(false);
+    const end = position();
+    rest();
+    expect(position()).toBe(end);
+  });
+
+  it('a correction that landed is not made again at rest', () => {
+    session.follow(false);
+    userScroll(2500);
+    const seen = list.children[7] as HTMLElement;
+    const before = onScreen(seen);
+    heights.set(list.children[2] as Element, 640);
+    session.reconcile();
+    vi.advanceTimersByTime(20);
+    rest();
     expect(onScreen(seen)).toBe(before);
   });
 

@@ -38,8 +38,11 @@ function delta(before: ScrollWriteStats, after: ScrollWriteStats): ScrollWriteSt
     writes: after.writes - before.writes,
     verified: after.verified - before.verified,
     midMotion: after.midMotion - before.midMotion,
+    retries: after.retries - before.retries,
+    retriesLanded: after.retriesLanded - before.retriesLanded,
     dropped: after.dropped - before.dropped,
-    maxMissPx: after.maxMissPx,
+    // The running maximum: only this step's when it dropped any
+    maxMissPx: after.dropped > before.dropped ? after.maxMissPx : 0,
     last: after.writes > before.writes ? after.last : null,
   };
 }
@@ -49,6 +52,7 @@ function writeMeasurements(d: ScrollWriteStats): DeviceCheckMeasurements {
     writes: d.writes,
     verified: d.verified,
     mid_motion: d.midMotion,
+    retries_landed: d.retriesLanded,
     dropped: d.dropped,
     max_miss_px: d.maxMissPx,
     last_from_px: d.last?.fromPx ?? null,
@@ -76,7 +80,8 @@ function judge(
       notes: [`not tested: none of the ${d.verified} corrections came while the list was moving`],
     };
   }
-  return { status: verdict.status, measurements, notes: verdict.failures };
+  const madeUp = d.retriesLanded > 0 ? [`${d.retriesLanded} dropped, made up once the list rested`] : [];
+  return { status: verdict.status, measurements, notes: verdict.status === 'passed' ? madeUp : verdict.failures };
 }
 
 async function settle(ctx: DeviceCheckContext): Promise<void> {

@@ -13,7 +13,7 @@
 import { SCROLL_SETTLE_MS, STREAMING_RESUME_THRESHOLD_PX } from '../../config';
 import { prefersReducedMotion, scrollDebug, stopMomentumScroll } from '../../utils/dom';
 import type { RevealBlock, ScrollOwner } from '../../utils/scroll-owner';
-import { writeScrollTop } from '../../utils/scroll-writes';
+import { writeScrollTop, type ScrollWriteOptions } from '../../utils/scroll-writes';
 import { latestTop, reserveFor, turnExtra, turnTop } from './geometry';
 import { Glide } from './glide';
 import { captureMark, contentTop, markShift, measureLayout, RESERVE_PROPERTY, type Layout, type Mark } from './measure';
@@ -40,6 +40,8 @@ export class ScrollSession implements ScrollOwner {
   private gesture: { from: number; mode: Mode } | null = null;
   private restTimer: ReturnType<typeof setTimeout> | undefined;
   private heldUntil = -Infinity;
+  /** What a correction during the user's scroll meant to move but iOS ignored: made up at rest */
+  private owed = 0;
   private readonly glide: Glide;
 
   constructor(private readonly list: HTMLElement) {
@@ -177,6 +179,7 @@ export class ScrollSession implements ScrollOwner {
     const gesture = this.gesture;
     this.gesture = null;
     if (!gesture || !this.isChatShown() || this.glide.isRunning()) return;
+    this.payOwed();
     this.reconcile();
     const layout = this.layout();
     const top = this.list.scrollTop;
@@ -193,6 +196,22 @@ export class ScrollSession implements ScrollOwner {
       this.setMode('FOLLOW');
       this.reconcile();
     }
+  }
+
+  /**
+   * iOS ignores a write while the list coasts (TODO "Scroll: iOS dropped
+   * writes"): the content then jumped under the reader by what the
+   * correction should have moved. Once the list rests, move it by that once.
+   */
+  private payOwed(): void {
+    if (Math.abs(this.owed) < SAME_PLACE_PX) {
+      this.owed = 0;
+      return;
+    }
+    const owed = this.owed;
+    this.owed = 0;
+    this.write(this.list.scrollTop + owed, { isRetry: true });
+    this.remember();
   }
 
   private isReading(): boolean {
@@ -216,7 +235,8 @@ export class ScrollSession implements ScrollOwner {
     // the place itself is kept, also when the browser had to move the list
     const from = this.gesture ? this.list.scrollTop : mark.scrollTop;
     if (Math.abs(shift) >= SAME_PLACE_PX || !this.gesture) {
-      this.write(from + (Math.abs(shift) < SAME_PLACE_PX ? 0 : shift));
+      const by = Math.abs(shift) < SAME_PLACE_PX ? 0 : shift;
+      this.write(from + by, this.gesture ? { onDropped: () => (this.owed += by) } : {});
     }
     if (Math.abs(shift) >= SAME_PLACE_PX) this.remember();
   }
@@ -311,6 +331,7 @@ export class ScrollSession implements ScrollOwner {
   private enter(mode: Mode): void {
     clearTimeout(this.restTimer);
     this.gesture = null;
+    this.owed = 0; // a command picks the place now
     this.heldUntil = -Infinity;
     this.glide.cancel();
     this.setMode(mode);
@@ -339,10 +360,10 @@ export class ScrollSession implements ScrollOwner {
     this.glide.start(target, prefersReducedMotion(), done);
   }
 
-  private write(y: number): void {
+  private write(y: number, options: ScrollWriteOptions = {}): void {
     // Whole px: some browsers round, and would be written to again each time
     const reachable = Math.round(Math.max(0, Math.min(y, this.list.scrollHeight - this.list.clientHeight)));
-    if (this.list.scrollTop !== reachable) writeScrollTop(this.list, reachable, 'session');
+    if (this.list.scrollTop !== reachable) writeScrollTop(this.list, reachable, 'session', options);
     this.seen.top = this.list.scrollTop;
   }
 

@@ -175,15 +175,21 @@ export interface ScrollWritesMeasure {
   /** Corrections large enough to check (utils/scroll-writes.ts) */
   verified: number;
   dropped: number;
+  /** Writes that made up for a dropped one once the list rested, and landed */
+  retriesLanded: number;
   maxMissPx: number;
 }
 
-/** Scroll corrections made during a gesture all landed (none dropped by iOS). */
+/** Scroll corrections made during a gesture landed, or were made up once the list rested. */
 export function evaluateScrollWrites(m: ScrollWritesMeasure): Verdict {
+  const unrecovered = m.dropped - m.retriesLanded;
+  const original = m.verified - m.retriesLanded;
   return verdict([
     [
-      m.dropped === 0,
-      `${m.dropped} of ${m.verified} scroll corrections were dropped, up to ${px(m.maxMissPx)} off`,
+      unrecovered <= 0,
+      m.retriesLanded > 0
+        ? `${unrecovered} of ${original} scroll corrections were dropped and not made up, up to ${px(m.maxMissPx)} off`
+        : `${m.dropped} of ${m.verified} scroll corrections were dropped, up to ${px(m.maxMissPx)} off`,
     ],
   ]);
 }
