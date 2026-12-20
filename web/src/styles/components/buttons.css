@@ -422,6 +422,16 @@
     flex-shrink: 0;
 }
 
+/* With room beside the reading column, the button waits in the gutter to
+   its right, off the text: centred, it covered a table's middle column
+   (Astra design check, Dec 20 2026). 944px = the 800px column + twice the
+   button and a 12px gap on each side, plus 16px from the edge. */
+@container main (min-width: 944px) {
+    .scroll-to-bottom {
+        translate: calc(var(--message-max-width) / 2 + var(--space-3) + 22px) 0;
+    }
+}
+
 .scroll-to-bottom:hover {
     background-color: var(--bg-tertiary);
     color: var(--text-primary);

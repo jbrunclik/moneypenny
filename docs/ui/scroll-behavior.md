@@ -51,6 +51,11 @@ The application implements sophisticated scroll behavior that:
 
 The app automatically scrolls to the bottom when loading conversations and when new messages are added, but handles lazy-loaded images specially to avoid scrolling before images have loaded and affected the layout.
 
+The jump-to-latest button floats centred above the composer. Where the chat
+area is at least 944px wide (a `main` container query in `buttons.css`) it
+waits in the gutter right of the reading column instead, off the text (Dec 20
+2026: centred, it covered a table's middle column on desktop).
+
 ### How It Works
 
 1. **Initial conversation load**: When `renderMessages()` is called, it always scrolls to bottom immediately to ensure latest messages are visible and images at the bottom become visible (triggering IntersectionObserver)

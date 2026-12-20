@@ -116,6 +116,8 @@
     min-height: 0;
     position: relative;
     align-self: stretch;
+    /* The jump-to-latest button moves into a wide enough gutter (buttons.css) */
+    container: main / inline-size;
 }
 
 /* Text dissolves into the background as it passes under the floating bar
