@@ -50,7 +50,7 @@
     border-radius: var(--radius-panel);
     max-width: var(--dialog-width-md);
     width: 100%;
-    max-height: 80vh;
+    max-height: calc(var(--app-vh, 100vh) - 2 * var(--space-6));
     overflow: hidden;
     display: flex;
     flex-direction: column;
@@ -74,9 +74,21 @@
 }
 
 .info-popup-body {
+    min-height: 0;
     padding: var(--space-2) var(--space-6) var(--space-6);
     overflow-y: auto;
     overscroll-behavior: contain;
+    scroll-padding-block: var(--space-3);
+}
+
+/* More below the fold: the body fades out and a rule sits over the footer,
+   so a field it cuts reads as continuing, not as the end of the form */
+.dialog-more-below .info-popup-body {
+    mask-image: linear-gradient(to bottom, black calc(100% - var(--space-4)), transparent);
+}
+
+.dialog-more-below .dialog-footer:not(:empty) {
+    box-shadow: inset 0 1px 0 var(--glass-rule);
 }
 
 /* A dialog of one size whatever it shows: Settings, Cost history, Admin */

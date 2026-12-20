@@ -297,13 +297,20 @@ const plainCell = (cell: Tokens.TableCell): string => cell.text.replace(/[*_`~]/
  * the sentences full width.
  * CSS shows it instead of the table when the table has too little room.
  */
+/** At most this many values and sentences share one grid in their own order */
+const MAX_ORDERED_FIELDS = 3;
+
 function stepsHtml(plan: TablePlan, labels: string[], rows: string[][]): string {
   const field = (cells: string[], col: number): string =>
     `<div><dt>${escapeHtml(labels[col] ?? '')}</dt><dd>${cells[col] ?? ''}</dd></div>`;
+  // A sentence between short values (Morning, Afternoon, Dinner): one grid in the table's order
+  const fields = [...plan.facts, ...plan.notes].sort((a, b) => a - b);
+  const inOrder = fields.length <= MAX_ORDERED_FIELDS && plan.facts.some((col) => col > Math.min(...plan.notes));
   const items = rows.map((cells) => {
+    const title = plan.title >= 0 ? `<div class="table-step-title">${cells[plan.title] ?? ''}</div>` : '';
+    if (inOrder) return `<li class="table-step">${title}<dl class="table-step-fields">${fields.map((col) => field(cells, col)).join('')}</dl></li>`;
     const facts = plan.facts.length ? `<dl class="table-step-facts">${plan.facts.map((col) => field(cells, col)).join('')}</dl>` : '';
     const notes = plan.notes.map((col) => `<dl class="table-step-note">${field(cells, col)}</dl>`).join('');
-    const title = plan.title >= 0 ? `<div class="table-step-title">${cells[plan.title] ?? ''}</div>` : '';
     return `<li class="table-step">${title}${facts}${notes}</li>`;
   });
   return `<ul class="table-steps">${items.join('')}</ul>`;

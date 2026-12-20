@@ -55,4 +55,18 @@ describe('openDialog', () => {
     openDialog({ id: 'd', title: 'Two', body: [] });
     expect([...document.querySelectorAll('#d h3')].map((h) => h.textContent)).toEqual(['Two']);
   });
+
+  it('marks a body with more below its fold, and drops the mark once scrolled to the end', () => {
+    openDialog({ id: 'd', title: 'Long', body: [text('a')], footer: [text('Save')] });
+    const panel = document.querySelector<HTMLElement>('#d .info-popup-content');
+    const body = document.querySelector<HTMLElement>('#d .info-popup-body');
+    if (!panel || !body) throw new Error('no dialog');
+    Object.defineProperty(body, 'scrollHeight', { value: 900, configurable: true });
+    Object.defineProperty(body, 'clientHeight', { value: 500, configurable: true });
+    body.dispatchEvent(new Event('scroll'));
+    expect(panel.classList.contains('dialog-more-below')).toBe(true);
+    body.scrollTop = 400;
+    body.dispatchEvent(new Event('scroll'));
+    expect(panel.classList.contains('dialog-more-below')).toBe(false);
+  });
 });

@@ -218,7 +218,8 @@
     white-space: nowrap;
 }
 
-.planner-item-project + .planner-item-due::before {
+.planner-item-project + .planner-item-due::before,
+.planner-item-priority + :is(.planner-item-project, .planner-item-due)::before {
     content: "· ";
 }
 
@@ -363,25 +364,32 @@
     color: var(--text-secondary);
 }
 
-/* The ring's colour is the Todoist priority */
+/* P1-P3 beside the project and due date, so the colour is not alone */
+.planner-item-priority {
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+}
+
+/* A filled dot, not a ring that reads as a checkbox (the row has no Done);
+   its colour is the Todoist priority, named for screen readers */
 .planner-task-ring {
     width: 16px;
     height: 16px;
-    border: 1.5px solid var(--text-muted);
-    border-radius: 50%;
+    background: radial-gradient(circle, var(--task-dot, var(--text-muted)) 3.5px, transparent 4px);
 }
 
-.planner-item[data-priority="2"] .planner-task-ring {
-    border-color: var(--color-info-500);
+.planner-item[data-priority="2"] {
+    --task-dot: var(--color-info-500);
 }
 
-.planner-item[data-priority="3"] .planner-task-ring {
-    border-color: var(--warning);
+.planner-item[data-priority="3"] {
+    --task-dot: var(--warning);
 }
 
-.planner-item[data-priority="4"] .planner-task-ring {
-    border-color: var(--color-error-500);
-    border-width: 2px;
+.planner-item[data-priority="4"] {
+    --task-dot: var(--color-error-500);
 }
 
 /* Copy stands over the row's end while the row is pointed at */
@@ -512,6 +520,12 @@
     margin: var(--space-8) 0 var(--space-2);
     font-size: var(--font-size-sm);
     color: var(--text-muted);
+}
+
+/* Under a folded Coming up: as close as above its summary (the divider's
+   half line makes up the rest), not a band */
+.dashboard-later:not([open]) + .planner-chat-divider {
+    margin-top: var(--space-1);
 }
 
 .planner-chat-divider::before,

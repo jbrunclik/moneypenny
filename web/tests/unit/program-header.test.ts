@@ -9,6 +9,7 @@ vi.mock('@/core/chat-info', () => ({ chatInfoActions: () => [], chatCostNote: ()
 import { renderProgramHeader, renderProgramsHeader } from '@/core/program-header';
 import { initModal } from '@/components/Modal';
 import type { Program } from '@/components/ProgramsPage';
+import { EDIT_ICON } from '@/utils/icons';
 
 const program = { id: 'de', name: 'German', emoji: '🇩🇪' } as Program;
 const q = (selector: string) => document.querySelector<HTMLElement>(selector);
@@ -46,6 +47,13 @@ describe('a program chat', () => {
     expect(q('.action-sheet-note')?.textContent).toBe('This chat has cost 3 Kč');
     items[0]?.click();
     expect(actions.onQuickActions).toHaveBeenCalledOnce();
+  });
+
+  it('edits quick actions under the pencil the composer uses, not the options sliders', () => {
+    renderProgramHeader('sports', program, { onBack: vi.fn(), onRestart: vi.fn(), onQuickActions: vi.fn() });
+    const icon = document.createElement('div');
+    icon.innerHTML = EDIT_ICON;
+    expect(menu()[0]?.querySelector('svg')?.innerHTML).toBe(icon.querySelector('svg')?.innerHTML);
   });
 
   it('starts over only after the confirm', async () => {

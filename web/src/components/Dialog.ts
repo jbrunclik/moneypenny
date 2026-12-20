@@ -38,6 +38,11 @@ export function closeDialog(id: string): void {
   open.get(id)?.();
 }
 
+/** More of the body below its visible end: the footer then draws a rule over it */
+function hasMoreBelow(body: HTMLElement): boolean {
+  return body.scrollHeight - body.clientHeight - body.scrollTop > 1;
+}
+
 export function openDialog(options: DialogOptions): Dialog {
   const { id, className, nav, onClose } = options;
   closeDialog(id);
@@ -47,13 +52,23 @@ export function openDialog(options: DialogOptions): Dialog {
   const title = createElement('h3', { id: `${id}-title`, class: 'dialog-title' });
   const body = createElement('div', { class: 'info-popup-body' });
   const footer = createElement('div', { class: 'dialog-footer' });
+  const panelRef: { el?: HTMLElement } = {};
+  const markMore = (): void => {
+    panelRef.el?.classList.toggle('dialog-more-below', hasMoreBelow(body));
+  };
+  const sizes = new ResizeObserver(markMore);
   const show = (content: DialogContent): void => {
     title.textContent = content.title;
     body.replaceChildren(...content.body);
     body.scrollTop = 0;
     footer.replaceChildren(...(content.footer ?? []));
+    sizes.disconnect();
+    sizes.observe(body);
+    for (const child of content.body) sizes.observe(child);
+    markMore();
   };
   show(options);
+  body.addEventListener('scroll', markMore, { passive: true });
   const panel = createElement(
     'div',
     { class: 'info-popup-content', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': `${id}-title` },
@@ -64,10 +79,13 @@ export function openDialog(options: DialogOptions): Dialog {
       footer,
     ]
   );
+  panelRef.el = panel;
+  markMore();
   const overlay = createElement('div', { id, class: `info-popup${className ? ` ${className}` : ''}` }, [panel]);
 
   const close = (): void => {
     if (!open.delete(id)) return;
+    sizes.disconnect();
     unregister();
     onClose?.();
     overlay.remove();

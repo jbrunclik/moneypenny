@@ -83,7 +83,16 @@ function section(title: string, body: Child[], note: HTMLElement | null = null):
 
 /** A part looked at only when something is off: its state at the right of its fold. */
 function fold(title: string, detail: string, body: Child[]): HTMLDetailsElement {
-  return createDisclosure([title], body, { detail, className: 'admin-fold' });
+  const details = createDisclosure([title], body, { detail, className: 'admin-fold' });
+  // Opened at the sheet's foot, it would grow out of sight: show its first row
+  details.addEventListener('toggle', () => {
+    if (!details.open) return;
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? true;
+    // Its first row, not the whole block: scroll only as far as that row needs
+    const first = details.querySelector('.disclosure-body :is(li, tr)') ?? details.querySelector('.disclosure-body > *');
+    first?.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
+  });
+  return details;
 }
 
 /**

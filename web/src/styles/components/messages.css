@@ -1483,7 +1483,31 @@ a.document-name:hover {
     }
 }
 
+/* Values and sentences in the table's order: three across when there is
+   room, else two with an odd last one across both */
+.table-step-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+}
+
+.table-step-fields > div:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+}
+
+@container table-steps (width >= 720px) {
+    .table-step-fields {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        column-gap: var(--space-4);
+    }
+
+    .table-step-fields > div:last-child:nth-child(odd) {
+        grid-column: auto;
+    }
+}
+
 .table-step-facts > div,
+.table-step-fields > div,
 .table-step > * {
     min-width: 0;
 }

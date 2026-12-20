@@ -8,7 +8,7 @@ import { renderChatHeader } from '../components/ChatHeader';
 import { showConfirm } from '../components/Modal';
 import { createNewProgramButton, type Program } from '../components/ProgramsPage';
 import { useStore } from '../state/store';
-import { CLEAR_ICON, MORE_ICON, REFRESH_ICON, SLIDERS_ICON, createIconButton, type IconHtml } from '../utils/icons';
+import { CLEAR_ICON, EDIT_ICON, MORE_ICON, REFRESH_ICON, createIconButton, type IconHtml } from '../utils/icons';
 import { chatCostNote, chatInfoActions } from './chat-info';
 
 /** A program chat can start over; a tutor calls it the next lesson. */
@@ -57,7 +57,7 @@ export function renderProgramHeader(namespace: ProgramNamespace, program: Progra
       program.name,
       [
         ...info,
-        { label: 'Edit quick actions', icon: SLIDERS_ICON, startsGroup: info.length > 0, onSelect: onQuickActions },
+        { label: 'Edit quick actions', icon: EDIT_ICON, startsGroup: info.length > 0, onSelect: onQuickActions },
         { label: restart.label, icon: restart.icon, danger: restart.danger, startsGroup: true, onSelect: () => void confirmRestart() },
       ],
       { anchor: more, note: chatCostNote(useStore.getState().currentConversation?.id) }

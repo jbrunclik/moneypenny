@@ -465,6 +465,15 @@
     margin: 0;
 }
 
+/* Phones: tighter section breaks, so Permissions starts above the footer */
+@media (max-width: 768px) {
+    .agent-schedule,
+    .agent-permissions {
+        margin-top: var(--space-3);
+        padding-top: var(--space-3);
+    }
+}
+
 .agent-when {
     display: flex;
     gap: var(--space-3);

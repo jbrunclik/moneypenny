@@ -591,13 +591,15 @@
 
 .user-menu {
     position: absolute;
-    bottom: calc(100% + var(--space-2));
+    bottom: calc(100% + var(--space-3)); /* 4px above the account row's rule */
     left: 0;
     right: 0;
-    background: var(--bg-secondary);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-lg);
+    /* The other popovers' material; solid, as the drawer's glass under it
+       leaves a second blur nothing to work on */
+    background: var(--glass-solid-dialog);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--glass-shadow), var(--glass-edge);
     padding: var(--space-1);
     z-index: var(--z-dropdown);
     display: flex;
@@ -610,7 +612,7 @@
     flex-shrink: 0;
     margin: var(--space-1) var(--space-2-5);
     border: none;
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--glass-rule);
 }
 
 .user-menu.hidden {
@@ -631,7 +633,7 @@
     background: none;
     border: none;
     border-radius: var(--radius-sm);
-    color: var(--text-secondary);
+    color: var(--text-primary);
     font-size: var(--font-size-ui);
     font-family: inherit;
     text-align: left;
@@ -650,6 +652,7 @@
     width: 16px;
     height: 16px;
     flex-shrink: 0;
+    color: var(--text-secondary);
 }
 
 .user-menu-item .archive-count {
@@ -665,6 +668,10 @@
 
 .user-menu-item-danger:hover {
     color: var(--error);
+}
+
+.user-menu-item:hover svg {
+    color: inherit;
 }
 
 .user-avatar {

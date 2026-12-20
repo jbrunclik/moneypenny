@@ -275,6 +275,17 @@ describe('a table of steps with instructions also renders as a list', () => {
     expect(steps[1]!.querySelector('.table-step-note dd')?.textContent).toContain('lokty 45°');
   });
 
+  it('keeps a day in its order when a sentence sits between short values', () => {
+    const el = render(`| Day | Morning | Afternoon | Dinner |
+|---|---|---|---|
+| **Fri** | Alfama on foot, São Jorge castle | Tram 28 to Estrela garden | Taberna da Rua das Flores |
+| **Sat** | Oceanário, opens 10:00 | Cable car, Parque das Nações | Time Out Market |
+| **Sun** | Belém Tower and pastéis | Beach at Cascais, 40 min by train | Back by 19:00 |`);
+    const day = el.querySelector('.table-steps > li')!;
+    expect([...day.querySelectorAll('dt')].map((dt) => dt.textContent)).toEqual(['Morning', 'Afternoon', 'Dinner']);
+    expect(day.querySelectorAll('.table-step-fields > div')).toHaveLength(3);
+  });
+
   it('leaves an ordinary table alone', () => {
     const el = render('| A | B | C | D |\n|---|---|---|---|\n| 1 | x | y | z |\n| 2 | x | y | z |');
     expect(el.querySelector('.table-wrapper')!.classList).not.toContain('has-steps');

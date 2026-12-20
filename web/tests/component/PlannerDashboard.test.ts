@@ -130,6 +130,25 @@ describe("PlannerDashboard tasks", () => {
     url: null,
   };
 
+  it("names a ranked task's priority, P1 for Todoist's 4, in words for screen readers", () => {
+    const d = dashboard({
+      days: [
+        day("2026-10-09", {
+          tasks: [
+            { ...task, id: "a", priority: 4, due_date: "2026-10-09" },
+            { ...task, id: "b", priority: 1, due_date: "2026-10-09" },
+          ],
+        }),
+        day("2026-10-10"),
+      ],
+    });
+    const marks = [...render(d).querySelectorAll(".planner-item-task")].map(
+      (row) => row.querySelector(".planner-task-priority")?.textContent ?? null,
+    );
+    expect(marks).toEqual(["Priority 1", null]);
+    expect(render(d).querySelector(".planner-item-priority")?.textContent).toBe("P1");
+  });
+
   it("lists overdue tasks first, in today, with their date", () => {
     const d = dashboard({
       days: [

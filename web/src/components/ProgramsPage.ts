@@ -82,11 +82,11 @@ function programRow(program: Program, primary: boolean, { onOpen, onDelete }: Pr
   return createElement('li', { class: 'page-row program-row', 'data-program-id': program.id }, [identity, start, more]);
 }
 
-/** The program practised last: the one its Continue button stands out for. */
+/** The program practised last: the one its Continue button stands out for. None before any session. */
 function latest(programs: Program[]): Program | undefined {
   return programs.reduce<Program | undefined>(
     (best, program) => ((program.last_session_at ?? '') > (best?.last_session_at ?? '') ? program : best),
-    programs[0]
+    undefined
   );
 }
 

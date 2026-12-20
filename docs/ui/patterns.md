@@ -151,6 +151,10 @@ click outside, the focus and its return. `show()` swaps what is in it in place (
 its item's form). Fields come from `form.css`: `.field`, `.field-label` (always visible, no
 placeholder instead of it), `.field-hint`, `.field-input`, `.field-error`; buttons go in the
 footer, Cancel before the action, a Delete first with `.dialog-footer-aside`.
+While more of the body is below its visible end, the panel carries `.dialog-more-below`: the
+body fades out over its last 16px and a `--glass-rule` hairline sits over the footer, so a field
+the footer cuts reads as continuing (Dec 20 2026). A form sheet on a phone may grow to just under
+the status bar; on desktop, to the window less 48px.
 
 **Reference**: `NewProgramDialog.ts`, `QuickActionsEditor.ts`
 

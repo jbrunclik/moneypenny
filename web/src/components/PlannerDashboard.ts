@@ -442,7 +442,7 @@ function reservedNote({ when, fits }: { when: string; fits: boolean }): HTMLElem
   );
 }
 
-/** A task: its ring (the colour is the Todoist priority), when it is due, and its time. */
+/** A task: its dot (the colour is the Todoist priority), when it is due, and its time. */
 function taskItem(
   task: PlannerTask,
   due: string,
@@ -460,8 +460,12 @@ function taskItem(
     },
     [
       el("span", { class: "planner-task-ring", "aria-hidden": "true" }),
+      task.priority > 1 &&
+        el("span", { class: "visually-hidden planner-task-priority" }, [`Priority ${5 - task.priority}`]),
       el("span", { class: "planner-item-title" }, [task.content]),
       el("span", { class: "planner-item-source" }, [
+        task.priority > 1 &&
+          el("span", { class: "planner-item-priority", "aria-hidden": "true" }, [`P${5 - task.priority}`]),
         !!task.project_name && el("span", { class: "planner-item-project" }, [task.project_name]),
         !!due && el("span", { class: "planner-item-due" }, [due]),
         !!time && reservedNote(time),

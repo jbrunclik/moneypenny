@@ -142,7 +142,7 @@
 
 .qa-mode-fields {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 1fr));
     gap: var(--space-3);
     padding: 0 var(--space-2);
 }
@@ -730,6 +730,11 @@
     .qa-mode-field-input,
     .qa-slash-item {
         min-height: 44px;
+    }
+
+    /* The note starts where the fields above it do */
+    .input-container:has(.qa-mode:not(.hidden)) #message-input {
+        padding-inline-start: var(--space-2);
     }
 }
 

@@ -211,6 +211,27 @@
     letter-spacing: 0;
 }
 
+/* One header row for each part, its content straight under it: the same
+   gap after Instructions, Memories and Documents */
+.project-knowledge > .knowledge-section .page-section-head {
+    align-items: center;
+}
+
+.project-knowledge > .knowledge-section .page-section-head + * > .page-row:first-child,
+.project-knowledge > .knowledge-section .page-section-head + .page-list > .page-row:first-child {
+    padding-top: 0;
+}
+
+.project-knowledge > .knowledge-section > p {
+    margin-block: 0;
+}
+
+@media (pointer: coarse) {
+    .project-knowledge > .knowledge-section .page-section-head {
+        min-height: 44px;
+    }
+}
+
 .project-knowledge .knowledge-statement {
     font-size: var(--font-size-ui);
 }

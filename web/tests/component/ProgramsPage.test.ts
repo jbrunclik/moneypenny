@@ -61,6 +61,11 @@ describe('a program row', () => {
     expect(el.querySelector('.btn-primary')?.closest('li')?.dataset.programId).toBe('run');
   });
 
+  it('makes no button stand out before any session: the first row is not special', () => {
+    const el = page([program({ has_conversation: false }), program({ id: 'run', has_conversation: false })]);
+    expect(el.querySelector('.btn-primary')).toBeNull();
+  });
+
   it('opens from its name and from its button', () => {
     const onOpen = vi.fn();
     const el = page([program()], { onOpen });

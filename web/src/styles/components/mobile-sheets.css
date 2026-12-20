@@ -47,6 +47,15 @@
         border-radius: var(--radius-panel);
     }
 
+    /* A form sheet may grow to just under the status bar: its footer then cuts
+       less of what it edits (the quick-action preview) */
+    .info-popup-content {
+        max-height: calc(
+            var(--app-vh, 100vh) - env(safe-area-inset-top, 0px) -
+                env(safe-area-inset-bottom, 0px) - var(--space-6)
+        );
+    }
+
     .info-popup-content::before,
     .modal::before,
     .action-sheet::before {

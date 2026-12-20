@@ -117,6 +117,20 @@ describe('renderAdminOverview', () => {
     expect(page.querySelectorAll('#admin-people tbody tr')).toHaveLength(2);
   });
 
+  it('brings the first row of a fold into view when it opens, not the whole block', async () => {
+    const page = render(overview());
+    document.body.append(page);
+    const fold = page.querySelector<HTMLDetailsElement>('.admin-fold');
+    const first = fold?.querySelector<HTMLElement>('.disclosure-body li');
+    if (!fold || !first) throw new Error('no fold');
+    const reveal = vi.fn();
+    first.scrollIntoView = reveal;
+    fold.open = true;
+    await new Promise((r) => setTimeout(r, 0));
+    expect(reveal).toHaveBeenCalledWith(expect.objectContaining({ block: 'nearest' }));
+    page.remove();
+  });
+
   it('shows how many chats and turns each person had this month', () => {
     const cells = [...at(render(overview()).querySelectorAll('#admin-people tbody tr'), 0).querySelectorAll('td')];
     expect(cells.map((c) => c.textContent)).toEqual(['Jana', expect.any(String), expect.any(String), '31', '412']);
