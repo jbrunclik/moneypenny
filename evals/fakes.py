@@ -18,6 +18,8 @@ Fixture shape (YAML):
         state: connected          # or: disconnected (expired) / not_connected
         data: {get_hrv_data: {...}, get_training_readiness: [...], ...}
         workouts: [<raw workout, as get_workout_by_id returns it>]
+        activity_stream:          # optional: the 1 s stream get_activity_details serves,
+          - {minutes: 10, watts: 100, hr_from: 110, hr_to: 125}   # built block by block
       calendar: {state, calendars, events}   # evals/fake_calendar.py
 
 ``actions`` on each fake records every mutating call, shown to the judge.
@@ -270,7 +272,9 @@ class FakeGarmin:
         workouts: list[dict[str, Any]] | None = None,
         ignores_rest: bool = False,
     ) -> None:
-        self._data = data
+        self._data = dict(data)
+        if blocks := self._data.pop("activity_stream", None):
+            self._data["get_activity_details"] = activity_stream(blocks)
         self._ignores_rest = ignores_rest
         self._workouts: dict[str, dict[str, Any]] = {
             str(w["workoutId"]): copy.deepcopy(w) for w in workouts or []
@@ -342,6 +346,26 @@ class FakeGarmin:
             return copy.deepcopy(self._data[name])
 
         return call
+
+
+def activity_stream(blocks: list[dict[str, Any]]) -> dict[str, Any]:
+    """An activity-details payload at one row a second from steady blocks.
+
+    Each block holds `watts` (with a +-4 W wobble) for `minutes`, HR rising
+    linearly from `hr_from` to `hr_to`; `pause_minutes` stops the clock first.
+    """
+    keys = ["directTimestamp", "directPower", "directHeartRate", "directBikeCadence"]
+    rows, clock_s = [], 0
+    for block in blocks:
+        clock_s += int(block.get("pause_minutes", 0) * 60)
+        length = int(block["minutes"] * 60)
+        for i in range(length):
+            heart = block["hr_from"] + (block["hr_to"] - block["hr_from"]) * i / length
+            watts = block["watts"] + (4 if (i // 15) % 2 else -4)
+            rows.append({"metrics": [1.8e12 + clock_s * 1000, watts, round(heart), 90]})
+            clock_s += 1
+    descriptors = [{"metricsIndex": i, "key": key} for i, key in enumerate(keys)]
+    return {"metricDescriptors": descriptors, "activityDetailMetrics": rows}
 
 
 def _workout_steps(raw: dict[str, Any]) -> dict[str, dict[str, Any]]:

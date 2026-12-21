@@ -38,7 +38,7 @@ all-tools jobs (`["*"]`) or when granted explicitly.
 | `execute_code` | Code execution in sandbox | Requires `CODE_SANDBOX_ENABLED` |
 | `todoist` | Todoist task management | Requires user integration |
 | `google_calendar` | Calendar events | Requires user integration |
-| `garmin_connect` | Read-only Garmin health/activity data | Requires user integration |
+| `garmin_connect` | Read-only Garmin health/activity data, incl. workout blocks of a ride from its 1 s stream | Requires user integration |
 | `garmin_workout` | Read/write Garmin saved workouts (edit sets/reps/weight/rest, swap/add/remove exercises) | Requires user integration |
 | `rouvy_workout` | CRUD over the user's Rouvy cycling workouts (upload ZWO, list, get, delete; update = delete+create) | Requires browser + user Rouvy connect |
 | `whatsapp` | WhatsApp notifications | Job runs only (`_JOB_RUN_ONLY_TOOLS`, never bound in a chat); requires app config + user phone |

@@ -252,6 +252,12 @@ hold per-person numbers; the repo is public).
 - Garmin `get_trend` (from Nov 19 2026; [garmin.md](features/garmin.md#trends-nov-19-2026)):
   "garmin_connect called" lines by `action`/`metric`; sports turns that still
   chain 3+ single-day reads should be rare.
+- Garmin ride blocks (from Dec 21 2026; [garmin.md](features/garmin.md#ride-blocks-dec-21-2026)):
+  "Garmin activity blocks" lines by `mode` (auto / segments), with `blocks`,
+  `chars` and `elapsed_ms`. Expected: a few calls a week from cycling chats, 2-4k
+  `chars`, well under the Garmin timeout. Many `segments` calls right after an
+  `auto` one for the same ride mean the detection misses blocks (check
+  `BLOCK_MIN_STEP_W`); `blocks` near 40 means variable rides are being cut too finely.
 - Browser `press` / `select` / `download` (from Nov 19 2026; [agent-tools.md](features/agent-tools.md#keys-dropdowns-and-downloads-nov-19-2026)):
   "Browser downloaded a file" lines and sizes, and "Browser action failed" by
   action - a new action failing more than click/type is a selector or timing gap.

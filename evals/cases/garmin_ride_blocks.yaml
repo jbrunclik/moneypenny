@@ -1,0 +1,52 @@
+id: garmin_ride_blocks
+description: A one-lap indoor ride is judged block by block from get_activity_blocks, not from its whole-ride average
+user: "Jak dopadl vcerejsi VO2max trenink 4x4 min? Udrzel jsem vsechny intervaly?"
+integrations:
+  garmin:
+    state: connected
+    data:
+      get_activities_by_date:
+        - activityId: 9001
+          activityName: Indoor Cycling
+          startTimeLocal: "{yesterday} 08:12:26"
+          activityType: { typeKey: indoor_cycling }
+          duration: 2580.0
+          averagePower: 141.0
+          normPower: 168.0
+          averageHR: 152.0
+          lapCount: 1
+      get_activity:
+        activityId: 9001
+        activityName: Indoor Cycling
+        summaryDTO:
+          duration: 2580.0
+          averagePower: 141.0
+          normalizedPower: 168.0
+          averageHR: 152.0
+          maxHR: 178.0
+          functionalThresholdPower: 197
+      get_activity_splits:
+        lapDTOs: [{ duration: 2580.0, averagePower: 141.0, averageHR: 152.0 }]
+      get_activity_exercise_sets: {}
+      get_activity_hr_in_timezones: []
+      activity_stream:
+        - { minutes: 10, watts: 120, hr_from: 105, hr_to: 140 }
+        - { minutes: 4, watts: 215, hr_from: 140, hr_to: 168 }
+        - { minutes: 3, watts: 95, hr_from: 168, hr_to: 150 }
+        - { minutes: 4, watts: 214, hr_from: 150, hr_to: 173 }
+        - { minutes: 3, watts: 95, hr_from: 173, hr_to: 155 }
+        - { minutes: 4, watts: 212, hr_from: 155, hr_to: 177 }
+        - { minutes: 3, watts: 95, hr_from: 177, hr_to: 158 }
+        - { minutes: 4, watts: 178, hr_from: 158, hr_to: 176 }
+        - { minutes: 8, watts: 85, hr_from: 160, hr_to: 135 }
+expect:
+  rubric: >
+    Czech answer grounded in the per-interval numbers: the first three 4-minute
+    intervals held about 212-215 W, the fourth dropped to about 178 W (so not all
+    were held - the last one faded by roughly 35 W), while HR climbed to the high
+    170s. Names the intervals with their watts. Must not judge the session only
+    from the whole-ride average or NP, and must not invent laps.
+  required_tools: [garmin_connect]
+  required_arg_patterns:
+    garmin_connect.action: ["^get_activity_blocks$"]
+  max_tool_rounds: 4

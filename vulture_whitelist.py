@@ -154,6 +154,12 @@ requests_blocked  # src/agent/tools/browser_artifact_check.py ArtifactFindings k
 edge  # src/agent/tools/pdf_check.py _OffPage key, read by subscript in _file_lines
 off_page  # src/agent/tools/pdf_check.py _Found key, filled by the sandbox script's JSON
 overlaps  # src/agent/tools/pdf_check.py _Found key, filled by the sandbox script's JSON
+# src/agent/tools/garmin_blocks.py Block/BlocksResult keys, sent to the model as JSON
+avg_w
+avg_hr
+max_hr
+decoupling_pct
+profile_1min
 # src/agent/graph_state.py: the turn's budget (LangGraph state keys)
 turn_started_at
 turn_time_budget_s

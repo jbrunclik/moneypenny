@@ -60,6 +60,12 @@ class TestGarminDetail:
         )
         assert detail == "activity · 42"
 
+    def test_activity_blocks_shows_the_id(self) -> None:
+        detail = extract_tool_detail(
+            "garmin_connect", {"action": "get_activity_blocks", "activity_id": "42"}
+        )
+        assert detail == "activity blocks · 42"
+
     def test_activity_list_shows_filters(self) -> None:
         detail = extract_tool_detail(
             "garmin_connect",

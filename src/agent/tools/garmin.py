@@ -5,6 +5,7 @@ from Garmin Connect. No write operations.
 """
 
 import json
+import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from contextvars import Context, copy_context
@@ -15,6 +16,7 @@ from langchain_core.tools import tool
 
 from src.agent.tools.context import get_conversation_context
 from src.agent.tools.errors import tool_error
+from src.agent.tools.garmin_blocks import DETAILS_MAX_POINTS, blocks_payload
 from src.agent.tools.garmin_courses import slim_course_detail, slim_course_summary
 from src.agent.tools.garmin_morning import MORNING_ACTIVITIES, activity_summary, morning_summary
 from src.agent.tools.garmin_payloads import (
@@ -218,6 +220,7 @@ _GARMIN_ACTIONS = {
     "get_body_composition",
     "get_activities",
     "get_activity_details",
+    "get_activity_blocks",
     "get_training_readiness",
     "get_training_status",
     "get_steps",
@@ -238,6 +241,7 @@ def garmin_connect(
     metric: str | None = None,
     start_date: str | None = None,
     end_date: str | None = None,
+    segments: str | None = None,
 ) -> str:
     """Read health, fitness, and training data from the user's Garmin Connect account (read-only).
 
@@ -264,19 +268,24 @@ def garmin_connect(
       start_date/end_date (default the last 90 days).
     - get_activity_details (activity_id): one activity with strength sets (reps,
       weight), minutes per HR zone, and laps.
+    - get_activity_blocks (activity_id): the workout blocks of a ride recorded as one
+      lap, found server-side in the 1 s stream - per block avg/normalized power, avg/max
+      HR, cadence, Pw:HR decoupling - plus pauses and a per-minute profile. Optional
+      segments to measure exact windows instead (e.g. the planned steps).
     - get_courses: saved routes with distance and climb. Optional activity_type.
     - get_course_details (course_id): elevation profile and derived climbs.
 
     Args:
         action: One of the actions above
         date_str: Date as YYYY-MM-DD
-        activity_id: Activity ID for get_activity_details
+        activity_id: Activity ID for get_activity_details / get_activity_blocks
         limit: Number of activities
         activity_type: Filter for get_activities / get_courses, e.g. "running", "cycling"
         course_id: Course ID for get_course_details
         metric: Metric for get_trend
         start_date: Range start, YYYY-MM-DD (get_trend, get_activities)
         end_date: Range end, inclusive, YYYY-MM-DD (get_trend, get_activities)
+        segments: get_activity_blocks windows on the activity clock, "10:00-30:00, 0:35:00-0:55:00"
     """
     logger.info("garmin_connect called", extra={"action": action, "metric": metric})
 
@@ -307,6 +316,7 @@ def garmin_connect(
             ),
             "get_trend": lambda: _trend_result(garmin, metric, start_date, end_date),
             "get_activity_details": lambda: _activity_details_result(garmin, activity_id),
+            "get_activity_blocks": lambda: _activity_blocks_result(garmin, activity_id, segments),
             "get_courses": lambda: _courses_result(garmin, activity_type),
             "get_course_details": lambda: _course_details_result(garmin, course_id),
         }
@@ -437,7 +447,43 @@ def _activity_details_result(garmin: Any, activity_id: str | None) -> str:
     # (strength sets, HR time-in-zone, per-lap splits) each live in a
     # separate endpoint - attach them best-effort.
     _attach_activity_breakdowns(garmin, activity_id, payload)
+    summary = result.get("summaryDTO") if isinstance(result, dict) else None
+    has_power = isinstance(summary, dict) and bool(
+        summary.get("normalizedPower") or summary.get("averagePower")
+    )
+    if has_power and "laps" not in payload:
+        payload["next_step"] = (
+            "Recorded as one lap: for numbers per workout block (power, HR, cadence, "
+            "decoupling) call get_activity_blocks with this activity_id."
+        )
     return json.dumps(payload)
+
+
+def _activity_blocks_result(garmin: object, activity_id: str | None, segments: str | None) -> str:
+    """Blocks of one activity from its full 1 s stream (garmin_blocks.py)."""
+    if not activity_id:
+        return tool_error("activity_id is required for get_activity_blocks")
+    started = time.monotonic()
+    details = safe_api_call(
+        garmin, "get_activity_details", activity_id, maxchart=DETAILS_MAX_POINTS, maxpoly=0
+    )
+    details = details if isinstance(details, dict) else {}
+    result = blocks_payload(details, segments)
+    if isinstance(result, str):
+        return tool_error(result, action="get_activity_blocks")
+    text = json.dumps({"action": "get_activity_blocks", "activity_id": activity_id, **result})
+    logger.info(
+        "Garmin activity blocks",
+        extra={
+            "mode": "segments" if result["source"] == "your segments" else "auto",
+            "rows": len(details.get("activityDetailMetrics") or []),
+            "blocks": len(result["blocks"]),
+            "pauses": len(result["pauses"]),
+            "chars": len(text),
+            "elapsed_ms": round((time.monotonic() - started) * 1000),
+        },
+    )
+    return text
 
 
 def _courses_result(garmin: Any, activity_type: str | None) -> str:

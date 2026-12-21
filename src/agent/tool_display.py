@@ -353,6 +353,7 @@ _GARMIN_ACTION_LABELS = {
     "get_body_composition": "body composition",
     "get_activities": "recent activities",
     "get_activity_details": "activity",
+    "get_activity_blocks": "activity blocks",
     "get_training_readiness": "training readiness",
     "get_training_status": "training status",
     "get_steps": "steps",
@@ -452,7 +453,7 @@ def _format_garmin_detail(tool_args: dict[str, Any]) -> str:
     action = str(tool_args.get("action", ""))
     label = _GARMIN_ACTION_LABELS.get(action, action.removeprefix("get_").replace("_", " "))
 
-    if action == "get_activity_details":
+    if action in {"get_activity_details", "get_activity_blocks"}:
         return f"{label} · {tool_args.get('activity_id', '')}"
     if action == "get_course_details":
         return f"{label} · course {tool_args.get('course_id', '')}"

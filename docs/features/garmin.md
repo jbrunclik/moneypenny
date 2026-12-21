@@ -38,7 +38,8 @@ The `garmin_connect` tool is read-only and exposes the following actions:
 | `get_body_composition` | `date_str` (optional) | Weight, body fat %, BMI, muscle mass |
 | `get_activities` | `limit`, `activity_type`, `start_date`/`end_date` (all optional) | Activities in a range (default the last 90 days), newest `limit` (default 10); a cut list carries `total_in_range` and an `incomplete` note (Dec 9 2026: the newest 10 were read as every activity); more than 10 come as headline numbers (`id`, name, type, start, duration, distance, HR, load), all of them - past 50 the list had become "[N items omitted]". Garmin filters parent types (`running`) itself; a subtype it refuses (`trail_running`, HTTP 400 "cannot be an activity sub type") is filtered by `typeKey` here |
 | `get_trend` | `metric`, optional `start_date`/`end_date` (default the last 7 days, at most 31) | One metric per day over a range in one call (Nov 19 2026, [garmin_trends.py](../../src/agent/tools/garmin_trends.py)): `sleep`, `hrv`, `resting_hr`, `training_readiness`, `body_battery`, `stress`, `steps`, `weight`. One library range call (`get_sleep_daily`, `get_hrv_data_range`, ...) cut to a few numbers per day; an empty range carries a `note` |
-| `get_activity_details` | `activity_id` (required) | Detailed data for one activity, incl. `exercise_sets` (per-set reps/`weight_kg`), `hr_zones`, `laps` |
+| `get_activity_details` | `activity_id` (required) | Detailed data for one activity, incl. `exercise_sets` (per-set reps/`weight_kg`), `hr_zones`, `laps`; a one-lap activity with power carries a `next_step` pointing at `get_activity_blocks` |
+| `get_activity_blocks` | `activity_id` (required), `segments` (optional) | The workout blocks of an activity from its 1 s stream ([below](#ride-blocks-dec-21-2026)): per block start/end on the elapsed clock, riding time, average and normalized power, average/max HR, cadence and Pw:HR decoupling (blocks of 15 min or more), plus pauses and a per-minute power/HR profile. `segments` (`"10:00-30:00, 0:35:00-0:55:00"`) measures exact windows instead |
 | `get_training_readiness` | `date_str` (optional) | Training readiness score and contributing factors |
 | `get_training_status` | `date_str` (optional) | Training status and load metrics |
 | `get_steps` | `date_str` (optional) | Step count and daily goal |
@@ -58,6 +59,34 @@ All date parameters default to today. `date_str` format: `YYYY-MM-DD`.
 > values.
 
 > **Weight units:** `get_activity_details` → `exercise_sets` reports weight in **kilograms** (`weight_kg`). The raw Garmin activity endpoint stores weight in grams (e.g. `24000` for 24 kg); `_slim_exercise_set` divides by 1000 so the whole agent surface is consistent with `garmin_workout` (see the gotchas below).
+
+### Ride blocks (Dec 21 2026)
+
+Garmin has no blocks for a ride the watch recorded as one lap - every indoor
+ride since Oct 25 2026, once Rouvy's own uploads (one lap per block) were turned
+off as duplicates. The cycling coach could only see whole-ride averages.
+`get_activity_blocks` ([garmin_blocks.py](../../src/agent/tools/garmin_blocks.py))
+reads the activity-details endpoint, which returns the whole ride at one row a
+second (`maxChartSize` 25,000, ~7 h; probed Dec 21 2026: 6,314 rows for 105 min
+with power, HR, cadence, respiration). It finds the blocks and sums them up on
+the server, so the model never handles hundreds of rows (it gets NP and
+decoupling wrong, and pays for the rows again every round). A 105 min ride comes
+back as ~3k characters in ~20 ms of computing.
+
+1. **Resample** to one slot per elapsed second; a gap over 5 s between rows is a pause.
+2. **Detect** within each pause-free part: a 31 s median smooths route wobble and
+   spikes, then binary segmentation cuts where power steps by 12 W or more for at
+   least 60 s, and neighbours closer than 12 W are joined. Without power, blocks
+   split only at pauses.
+3. **Sum up** each block: NP is the 30 s rolling average to the 4th power over
+   riding seconds; decoupling is Pw:HR in the first half against the second.
+
+Checked on three Oct 2026 rides that both the watch and Rouvy uploaded: the main
+blocks matched Rouvy's laps to the second (e.g. 1201 s and 1199 s against 1200 s),
+with the watch's power ~2% below Rouvy's. Warm-up ramps come out as several
+short steps, which is accurate. The pauses on long rides are the rider getting
+off the trainer mid-recovery, so a plan's timeline and the elapsed clock drift
+apart by the pause lengths. Eval: `garmin_ride_blocks`.
 
 ### Trends (Nov 19 2026)
 
