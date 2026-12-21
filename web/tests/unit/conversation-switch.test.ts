@@ -85,6 +85,7 @@ vi.mock('@/components/MessageInput', () => ({
   hideInputArea: m.hideInputArea,
   restoreDraftForConversation: m.restoreDraftForConversation,
   shouldAutoFocusInput: m.shouldAutoFocusInput,
+  flushComposerDraft: vi.fn(),
 }));
 vi.mock('@/components/ModelSelector', () => ({ renderModelDropdown: m.renderModelDropdown }));
 vi.mock('@/components/messages/image-load-scroll', () => ({

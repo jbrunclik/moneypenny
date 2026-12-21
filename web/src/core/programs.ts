@@ -12,9 +12,6 @@ import { setActiveConversation, closeSidebar } from '../components/Sidebar';
 import {
   addMessageToUI,
   updateChatTitle,
-  hasActiveStreamingContext,
-  cleanupStreamingContext,
-  cleanupNewerMessagesScrollListener,
   lockOlderQuizBlocks,
 } from '../components/messages';
 import { renderModelDropdown } from '../components/ModelSelector';
@@ -31,13 +28,15 @@ import { PROGRAMS_CACHE_MS } from '../config';
 import { setCurrentConversationForBlobs } from '../utils/thumbnail-blob-urls';
 import {
   ensureInputAreaVisible,
+  flushComposerDraft,
   hideInputArea,
   focusMessageInput,
   refocusMessageInputAfterSend,
   shouldAutoFocusInput,
 } from '../components/MessageInput';
 import { sendMessage } from './messaging';
-import { showTurnInFlight } from './conversation-switch';
+import { cleanupPreviousConversation, completeChatOpen } from './conversation-switch';
+import { reconcileOutboxWithServer } from './outbox';
 import { renderChatHeader } from '../components/ChatHeader';
 import { createWelcomeMessage } from '../components/WelcomeMessage';
 import { updateConversationCost, updateAnonymousButtonState } from './toolbar';
@@ -108,9 +107,7 @@ function renderConversation(container: HTMLElement, messages: Message[]): void {
 function showPlaceholder(config: ProgramAreaConfig): void {
   const { namespace, title } = config;
   const store = useStore.getState();
-  setCurrentConversationForBlobs(`${namespace}-loading`);
-  cleanupNewerMessagesScrollListener();
-  if (hasActiveStreamingContext()) cleanupStreamingContext();
+  cleanupPreviousConversation(`${namespace}-loading`);
   store.setActiveView(namespace);
   config.setCurrentProgram(null);
   setActiveConversation(null);
@@ -197,6 +194,7 @@ async function openProgram(config: ProgramAreaConfig, programId: string): Promis
   log.info('Opening program', { namespace, programId });
   const store = useStore.getState();
   const navToken = store.startNavigation();
+  cleanupPreviousConversation(`${namespace}-loading`);
   store.setActiveView(namespace);
   config.setCurrentProgram(programId);
   config.setHash(programId);
@@ -222,9 +220,11 @@ async function openProgram(config: ProgramAreaConfig, programId: string): Promis
     renderModelDropdown();
     renderChrome(config, programId, program);
     void updateConversationCost(conversation.id);
-    renderConversation(container, conversation.messages);
-    const { messages, streaming_message_id, lost_reply } = conversation;
-    showTurnInFlight({ ...asConversation(name, conversation), messages, streaming_message_id, lost_reply });
+    // Unconfirmed sends come back (failed ones with Retry), as on any chat's load
+    const messages = reconcileOutboxWithServer(conversation.id, conversation.messages);
+    renderConversation(container, messages);
+    const { streaming_message_id, lost_reply } = conversation;
+    completeChatOpen({ ...asConversation(name, conversation), messages, streaming_message_id, lost_reply });
     if (conversation.messages.length === 0) await startSession();
     if (shouldAutoFocusInput()) refocusMessageInputAfterSend();
   } catch (error) {
@@ -282,6 +282,8 @@ async function restart(config: ProgramAreaConfig, programId: string): Promise<vo
 
 /** Back to the normal chat's start page. */
 function leave(config: ProgramAreaConfig): void {
+  // Its draft is the program chat's, saved before the chat stops being current
+  flushComposerDraft();
   const store = useStore.getState();
   store.setActiveView('chat');
   config.setCurrentProgram(null);

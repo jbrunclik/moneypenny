@@ -26,6 +26,7 @@ import { addLiveArtifact } from '../components/messages/artifacts';
 import {
   focusMessageInput,
   ensureInputAreaVisible,
+  flushComposerDraft,
   hideInputArea,
   restoreDraftForConversation,
   shouldAutoFocusInput,
@@ -72,9 +73,13 @@ function headerActions(): AgentHeaderActions | null {
 
 /**
  * Clean up per-conversation listeners and streaming UI left over from the
- * previously shown conversation.
+ * previously shown conversation. Every chat screen calls it before showing
+ * the next chat (`convId`: that chat, or the screen's loading stand-in).
  */
 export function cleanupPreviousConversation(convId: string): void {
+  // A draft still waiting on its debounce belongs to the chat being left
+  flushComposerDraft();
+
   // Clean up blob URLs from the previous conversation to prevent memory leaks
   // This must happen before we set the new conversation ID
   setCurrentConversationForBlobs(convId);
@@ -207,13 +212,10 @@ function followRemoteStreamOnOpen(conv: Conversation): void {
 }
 
 /**
- * A chat just opened (any screen: a plain chat, a program, the planner) and
- * its history rendered: show the turn still running in it - this tab's own,
- * one a reload cut off, another device's - or offer to retry a dead one.
- * `conv` carries the open response's messages, `streaming_message_id` and
- * `lost_reply` (LiveTurnFields on the server).
+ * Show the turn still running in a chat just opened - this tab's own, one a
+ * reload cut off, another device's - or offer to retry a dead one.
  */
-export function showTurnInFlight(conv: Conversation): void {
+function showTurnInFlight(conv: Conversation): void {
   restoreActiveRequestUi(conv);
   // If the page died mid-stream in this conversation, resume from the journal.
   // MUST run after the active-request restore above: the resume registers an
@@ -226,6 +228,24 @@ export function showTurnInFlight(conv: Conversation): void {
   offerLostReplyRetry(conv);
   // Same for a batch turn: wait for its reply instead of showing none
   void resumeInflightBatchIfAny(conv.id, conv.messages || []);
+}
+
+/**
+ * What opening any chat does once its history is rendered, on every screen
+ * (a plain chat, a program, the planner - each draws its own page around
+ * the chat, see chat-screens.spec.ts): its draft back in the composer, the
+ * turn still running in it, its failed sends going again. `conv` carries
+ * the load's messages, already through reconcileOutboxWithServer, and the
+ * open response's `streaming_message_id` / `lost_reply` (LiveTurnFields).
+ */
+export function completeChatOpen(conv: Conversation): void {
+  restoreDraftForConversation(conv.id);
+  showTurnInFlight(conv);
+  // Its failed sends go again (outbox-resend.ts listens; an event, not an
+  // import: the send pipeline imports this module)
+  if (!isTempConversation(conv.id)) {
+    document.dispatchEvent(new CustomEvent('conversation:opened', { detail: { convId: conv.id } }));
+  }
 }
 
 /**
@@ -255,9 +275,6 @@ export function switchToConversation(conv: Conversation, totalMessageCount?: num
 
   renderMessages(conv.messages || []);
 
-  // Restore this conversation's composer draft (typed text survives switches)
-  restoreDraftForConversation(conv.id);
-
   renderAgentHeaderIfAgent(conv);
 
   // Set up scroll listener for loading older messages (if not a temp conversation)
@@ -265,12 +282,7 @@ export function switchToConversation(conv: Conversation, totalMessageCount?: num
     setupOlderMessagesScrollListener(conv.id);
   }
 
-  showTurnInFlight(conv);
-  // Its failed sends go again (outbox-resend.ts listens; an event, not an
-  // import: the send pipeline imports this module)
-  if (!isTempConversation(conv.id)) {
-    document.dispatchEvent(new CustomEvent('conversation:opened', { detail: { convId: conv.id } }));
-  }
+  completeChatOpen(conv);
 
   refreshChromeAfterSwitch(conv, totalMessageCount);
 }

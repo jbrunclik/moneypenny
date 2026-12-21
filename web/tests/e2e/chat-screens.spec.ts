@@ -1,0 +1,89 @@
+/**
+ * E2E: every chat screen opens the same way. Program chats (Sports,
+ * Language) and the planner have pages of their own around the chat, but
+ * opening one must do what opening any chat does (openChatScreen): follow a
+ * reply still being written, bring back unconfirmed sends, restore the draft.
+ */
+import type { APIRequestContext, Page } from '@playwright/test';
+import { test, expect } from '../global-setup';
+import { appReady } from './waits';
+
+const PROGRAMS = [{ id: 'pushups', name: 'Push-ups', emoji: '💪', created_at: '2026-01-01T00:00:00', quick_actions: [] }];
+
+const SCREENS = [
+  { name: 'a program chat', hash: '/#/sports/pushups', api: '/api/sports/pushups/conversation' },
+  { name: 'the planner', hash: '/#/planner', api: '/api/planner/conversation' },
+];
+
+const CHAT_ENDPOINTS = '**/chat/{stream,batch}';
+
+/** Open the screen and wait for its own opening reply (session start, proactive analysis). */
+async function openScreen(page: Page, request: APIRequestContext, hash: string): Promise<void> {
+  await request.post('/test/set-sports-programs', { data: { programs: PROGRAMS } });
+  await request.post('/test/set-planner-integrations', { data: { todoist: true, calendar: false } });
+  await page.goto(hash);
+  await expect(page.locator('.message.assistant:not(.streaming)')).toHaveCount(1, { timeout: 15000 });
+  await expect(page.locator('#send-btn')).toHaveClass(/btn-send/, { timeout: 20000 });
+}
+
+for (const screen of SCREENS) {
+  test.describe(screen.name, () => {
+    test('opened while its reply is running elsewhere, streams it in', async ({ page, context, request }) => {
+      const phone = await context.newPage();
+      await openScreen(phone, request, screen.hash);
+
+      await request.post('/test/set-stream-delay', { data: { delay_ms: 150 } });
+      await phone.fill('#message-input', 'Sent from the phone');
+      await phone.click('#send-btn');
+      await expect(phone.locator('.message.assistant.streaming')).toBeVisible();
+      // The reply's placeholder is saved a moment after the question
+      await expect
+        .poll(async () => ((await (await request.get(screen.api)).json()) as { streaming_message_id: string | null }).streaming_message_id)
+        .toBeTruthy();
+
+      await page.goto(screen.hash);
+      await expect(page.locator('.message.user').last()).toContainText('Sent from the phone');
+      await expect(page.locator('.message.assistant.streaming')).toBeVisible({ timeout: 10000 });
+      const live = page.locator('.message.assistant').last();
+      await expect(live).toContainText('mock response', { timeout: 20000 });
+      await expect(live).not.toHaveClass(/streaming/, { timeout: 20000 });
+      await request.post('/test/set-stream-delay', { data: { delay_ms: 10 } });
+      await phone.close();
+    });
+
+    test('a failed send is resent on its own after a reload', async ({ page, request }) => {
+      await openScreen(page, request, screen.hash);
+      await page.route(CHAT_ENDPOINTS, (route) => route.abort('failed'));
+      await page.fill('#message-input', 'Survive the reload');
+      await page.click('#send-btn');
+      await expect(page.locator('.message--send-failed')).toBeVisible({ timeout: 20000 });
+
+      await page.unroute(CHAT_ENDPOINTS);
+      await page.reload();
+      await expect(page.locator('.message.user', { hasText: 'Survive the reload' })).toHaveCount(1, { timeout: 20000 });
+      await expect(page.locator('.message.assistant').last()).toContainText('mock response', { timeout: 20000 });
+      await expect(page.locator('.message--send-failed')).toHaveCount(0);
+      await expect(page.locator('.toast-info')).toContainText('Resent 1 message.');
+    });
+
+    test('keeps its own draft, and no other chat\'s', async ({ page, request }) => {
+      const seeded = await request.post('/test/seed', {
+        data: { conversations: [{ title: 'Other', messages: [{ role: 'user', content: 'a?' }, { role: 'assistant', content: 'a!' }] }] },
+      });
+      const [other] = (await seeded.json()).conversation_ids as string[];
+      await page.goto(`/#/conversations/${other}`);
+      await appReady(page);
+      await page.fill('#message-input', 'Draft for the other chat');
+
+      await openScreen(page, request, screen.hash);
+      await expect(page.locator('#message-input')).toHaveValue('');
+      await page.fill('#message-input', 'Draft for this screen');
+
+      await page.goto(`/#/conversations/${other}`);
+      await expect(page.locator('#message-input')).toHaveValue('Draft for the other chat');
+      await page.goto(screen.hash);
+      await expect(page.locator('.message.assistant')).toHaveCount(1, { timeout: 15000 });
+      await expect(page.locator('#message-input')).toHaveValue('Draft for this screen');
+    });
+  });
+}

@@ -15,9 +15,6 @@ import {
 import {
   addMessageToUI,
   updateChatTitle,
-  hasActiveStreamingContext,
-  cleanupStreamingContext,
-  cleanupNewerMessagesScrollListener,
   lockOlderQuizBlocks,
 } from '../components/messages';
 import { renderModelDropdown } from '../components/ModelSelector';
@@ -31,11 +28,11 @@ import type { Conversation, Message, PlannerConversation, PlannerDashboard, Prop
 import { createDashboardElement, createDashboardLoadingElement, type DashboardActions } from '../components/PlannerDashboard';
 import { createErrorLine } from '../components/PageParts';
 import { PLANNER_DASHBOARD_CACHE_MS } from '../config';
-import { setCurrentConversationForBlobs } from '../utils/thumbnail-blob-urls';
 import { getSyncManager } from '../sync/SyncManager';
 
 import {
   ensureInputAreaVisible,
+  flushComposerDraft,
   focusMessageInput,
   refocusMessageInputAfterSend,
   shouldAutoFocusInput,
@@ -46,20 +43,12 @@ import { renderChatHeader } from '../components/ChatHeader';
 import { createWelcomeMessage } from '../components/WelcomeMessage';
 import { askForTime, chooseOwner, planNextWeek } from './planner-actions';
 import { renderPlannerHeader } from './planner-header';
-import { showTurnInFlight } from './conversation-switch';
+import { cleanupPreviousConversation, completeChatOpen } from './conversation-switch';
+import { reconcileOutboxWithServer } from './outbox';
 import { updateConversationCost, updateAnonymousButtonState } from './toolbar';
 import { DEFAULT_CONVERSATION_TITLE } from '../types/api';
 
 const log = createLogger('planner');
-
-/** Drop the previous conversation's blob scope, scroll listener and stream context. */
-function cleanUpPreviousConversation(): void {
-  setCurrentConversationForBlobs('planner-loading');
-  cleanupNewerMessagesScrollListener();
-  if (hasActiveStreamingContext()) {
-    cleanupStreamingContext();
-  }
-}
 
 /** Header title, model selector, cost and anonymous toggle for the planner. */
 function resetChatHeaderForPlanner(): void {
@@ -173,9 +162,8 @@ export async function navigateToPlanner(forceRefresh: boolean = false): Promise<
   // See docs/features/agents.md section "Routing Race Condition Prevention"
   const navToken = store.startNavigation();
 
-  // Clean up UI state from previous conversation (mirrors switchToConversation behavior)
-  // This prevents stale state when switching to planner while another conversation is active
-  cleanUpPreviousConversation();
+  // Leave the previous chat as any chat screen does (its draft, stream, listeners)
+  cleanupPreviousConversation('planner-loading');
 
   // If coming from agents or storage view, unhide the input area (they hide it)
   if (store.isAgentsView || store.isStorageView) {
@@ -240,9 +228,11 @@ export async function navigateToPlanner(forceRefresh: boolean = false): Promise<
     renderModelDropdown();
 
     // Clear loading state and render dashboard + messages
-    renderPlannerContent(messagesContainer, dashboard, convResponse.messages);
-    const { messages, streaming_message_id, lost_reply } = convResponse;
-    showTurnInFlight({ ...plannerConversationOf(convResponse), messages, streaming_message_id, lost_reply });
+    // Unconfirmed sends come back (failed ones with Retry), as on any chat's load
+    const messages = reconcileOutboxWithServer(convResponse.id, convResponse.messages);
+    renderPlannerContent(messagesContainer, dashboard, messages);
+    const { streaming_message_id, lost_reply } = convResponse;
+    completeChatOpen({ ...plannerConversationOf(convResponse), messages, streaming_message_id, lost_reply });
 
     // Check scroll button visibility after rendering planner
     checkScrollButtonVisibility();
@@ -324,6 +314,8 @@ document.addEventListener('proposal:resolved', (event) => {
  */
 export function leavePlannerView(): void {
   log.debug('Leaving planner view');
+  // Its draft is the planner chat's, saved before the chat stops being current
+  flushComposerDraft();
   const store = useStore.getState();
 
   store.setActiveView('chat');

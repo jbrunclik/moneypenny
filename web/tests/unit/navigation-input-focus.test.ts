@@ -67,6 +67,7 @@ vi.mock('@/components/messages', () => ({
   hasActiveStreamingContext: vi.fn(() => false),
   cleanupStreamingContext: vi.fn(),
   cleanupNewerMessagesScrollListener: vi.fn(),
+  getStreamingContextConversationId: vi.fn(() => null),
 }));
 
 vi.mock('@/components/ModelSelector', () => ({
@@ -140,6 +141,8 @@ vi.mock('@/components/MessageInput', () => ({
   refocusMessageInputAfterSend: vi.fn(),
   shouldAutoFocusInput: vi.fn(() => true),
   ensureInputAreaVisible: mockEnsureInputAreaVisible,
+  flushComposerDraft: vi.fn(),
+  restoreDraftForConversation: vi.fn(),
 }));
 
 // Mock messaging and toolbar
