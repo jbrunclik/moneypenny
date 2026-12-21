@@ -194,6 +194,12 @@ export function renderMessages(messages: Message[], options: RenderMessagesOptio
   applyCompactionMarkers(container);
 
   if (!options.skipScrollToBottom) {
+    // At the end before the first paint: left for the frames below, the chat
+    // painted at its top and then jumped (Dec 2026). They still run, for what
+    // lays out late.
+    const token = beginProgrammaticScroll();
+    scrollToBottom(container);
+    endProgrammaticScroll(token);
     scheduleScrollToBottom(container);
   }
 

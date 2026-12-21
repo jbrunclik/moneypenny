@@ -146,5 +146,30 @@ for (const [name, viewport] of [
       await nextFrames(page, 3);
       expect(Math.abs((await top()) - before)).toBeLessThan(2);
     });
+
+    test('a chat switched to is at its end from its first frame', async ({ page }) => {
+      const other = messages.map((m) => ({ ...m, content: m.content.replace('Message', 'Other') }));
+      const seeded = await page.request.post('/test/seed', { data: { conversations: [{ title: 'Other', messages: other }] } });
+      expect(seeded.ok()).toBeTruthy();
+      await openLongChat(page);
+      // Where the list is when the new history goes in, before anything paints
+      await page.evaluate(() => {
+        const list = document.getElementById('messages')!;
+        const w = window as unknown as { fromEndAtRender?: number };
+        const observer = new MutationObserver(() => {
+          if (!list.querySelector(':scope > .message')?.textContent?.includes('Other')) return;
+          w.fromEndAtRender = list.scrollHeight - list.clientHeight - list.scrollTop;
+          observer.disconnect();
+        });
+        observer.observe(list, { childList: true });
+      });
+      if (await page.locator('#menu-btn').isVisible()) await openSidebar(page);
+      await page.locator('.conversation-item-wrapper', { hasText: 'Other' }).click();
+      await expect(page.locator('.message', { hasText: 'Other 30' })).toBeVisible();
+      const fromEndAtRender = await page.evaluate(
+        () => (window as unknown as { fromEndAtRender?: number }).fromEndAtRender
+      );
+      expect(fromEndAtRender).toBeLessThan(2);
+    });
   });
 }
