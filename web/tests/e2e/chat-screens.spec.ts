@@ -16,12 +16,15 @@ const SCREENS = [
 ];
 
 const CHAT_ENDPOINTS = '**/chat/{stream,batch}';
+const OTHER_REPLY = 'The other chat answers';
 
 /** Open the screen and wait for its own opening reply (session start, proactive analysis). */
 async function openScreen(page: Page, request: APIRequestContext, hash: string): Promise<void> {
   await request.post('/test/set-sports-programs', { data: { programs: PROGRAMS } });
   await request.post('/test/set-planner-integrations', { data: { todoist: true, calendar: false } });
   await page.goto(hash);
+  // Not the chat shown before (the draft test's other chat has one reply too)
+  await expect(page.locator('.message.assistant', { hasText: OTHER_REPLY })).toHaveCount(0);
   await expect(page.locator('.message.assistant:not(.streaming)')).toHaveCount(1, { timeout: 15000 });
   await expect(page.locator('#send-btn')).toHaveClass(/btn-send/, { timeout: 20000 });
 }
@@ -66,9 +69,16 @@ for (const screen of SCREENS) {
       await expect(page.locator('.toast-info')).toContainText('Resent 1 message.');
     });
 
+    test('reopened, its latest reply keeps its actions in view', async ({ page, request }) => {
+      await openScreen(page, request, screen.hash);
+      await page.reload();
+      await expect(page.locator('.message.assistant')).toHaveCount(1, { timeout: 15000 });
+      await expect(page.locator('.message.assistant').last()).toHaveClass(/message--latest-assistant/);
+    });
+
     test('keeps its own draft, and no other chat\'s', async ({ page, request }) => {
       const seeded = await request.post('/test/seed', {
-        data: { conversations: [{ title: 'Other', messages: [{ role: 'user', content: 'a?' }, { role: 'assistant', content: 'a!' }] }] },
+        data: { conversations: [{ title: 'Other', messages: [{ role: 'user', content: 'a?' }, { role: 'assistant', content: OTHER_REPLY }] }] },
       });
       const [other] = (await seeded.json()).conversation_ids as string[];
       await page.goto(`/#/conversations/${other}`);
@@ -80,10 +90,27 @@ for (const screen of SCREENS) {
       await page.fill('#message-input', 'Draft for this screen');
 
       await page.goto(`/#/conversations/${other}`);
+      await expect(page.locator('.message.assistant')).toContainText(OTHER_REPLY);
       await expect(page.locator('#message-input')).toHaveValue('Draft for the other chat');
       await page.goto(screen.hash);
+      await expect(page.locator('.message.assistant', { hasText: OTHER_REPLY })).toHaveCount(0);
       await expect(page.locator('.message.assistant')).toHaveCount(1, { timeout: 15000 });
       await expect(page.locator('#message-input')).toHaveValue('Draft for this screen');
     });
   });
 }
+
+test('a compacted program chat shows where its summary ends, as any chat does', async ({ page, request }) => {
+  await request.post('/test/set-sports-programs', { data: { programs: PROGRAMS } });
+  // Above CONVERSATION_COMPACTION_THRESHOLD (30)
+  const messages = Array.from({ length: 40 }, (_, i) => ({ role: i % 2 === 0 ? 'user' : 'assistant', content: `Message number ${i + 1}` }));
+  await request.post('/test/seed', {
+    data: { conversations: [{ program: 'sports:pushups', messages, compaction: { summary: 'Training so far.', covered_count: 20, generation: 1 } }] },
+  });
+  await page.goto('/#/sports/pushups');
+  await expect(page.locator('.message')).toHaveCount(40, { timeout: 15000 });
+  const divider = page.locator('#messages .compaction-divider');
+  await expect(divider).toBeVisible();
+  await expect(divider.locator('xpath=preceding-sibling::div[contains(@class,"message")][1]')).toContainText('Message number 20');
+  await expect(page.locator('.message.message--compacted')).toHaveCount(20);
+});

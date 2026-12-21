@@ -12,11 +12,8 @@ import {
   closeSidebar,
   setPlannerActive,
 } from '../components/Sidebar';
-import {
-  addMessageToUI,
-  updateChatTitle,
-  lockOlderQuizBlocks,
-} from '../components/messages';
+import { renderMessages, updateChatTitle } from '../components/messages';
+import { disableScrollOnImageLoad } from '../components/messages/image-load-scroll';
 import { renderModelDropdown } from '../components/ModelSelector';
 import { checkScrollButtonVisibility } from '../components/ScrollToBottom';
 import { getElementById, clearElement, createElement } from '../utils/dom';
@@ -117,20 +114,11 @@ function renderPlannerContent(
   dashboard: PlannerDashboard,
   messages: Message[]
 ): void {
-  clearElement(messagesContainer);
-
-  const dashboardEl = createDashboardElement(dashboard, dashboardActions);
-  messagesContainer.appendChild(dashboardEl);
-
-  // Render messages after dashboard
-  if (messages.length > 0) {
-    messages.forEach((msg) => {
-      addMessageToUI(msg, messagesContainer);
-    });
-    lockOlderQuizBlocks(messagesContainer);
-  }
-
-  // For planner, scroll to top to show dashboard (different from normal chat)
+  // The history as any chat's, staying at the top (no image-load scroll either)
+  disableScrollOnImageLoad();
+  renderMessages(messages, { welcome: false, skipScrollToBottom: true });
+  // The dashboard heads the list, and the planner opens on it
+  messagesContainer.prepend(createDashboardElement(dashboard, dashboardActions));
   messagesContainer.scrollTop = 0;
 }
 

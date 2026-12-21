@@ -27,13 +27,12 @@ const h = vi.hoisted(() => ({
   toast: { success: vi.fn(), error: vi.fn() },
   sidebar: { setActiveConversation: vi.fn(), closeSidebar: vi.fn(), setLanguageActive: vi.fn(), setSportsActive: vi.fn() },
   messages: {
-    addMessageToUI: vi.fn(),
+    renderMessages: vi.fn(),
     updateChatTitle: vi.fn(),
     hasActiveStreamingContext: vi.fn(() => false),
     cleanupStreamingContext: vi.fn(),
     cleanupNewerMessagesScrollListener: vi.fn(),
     getStreamingContextConversationId: vi.fn(() => null),
-    lockOlderQuizBlocks: vi.fn(),
   },
   hash: { clearConversationHash: vi.fn(), setLanguageHash: vi.fn() },
   quick: { mountQuickActionsBar: vi.fn(), unmountQuickActionsBar: vi.fn(), openQuickActionsEditor: vi.fn() },
@@ -238,8 +237,8 @@ describe('program chat', () => {
     expect(useStore.getState().currentConversation).toMatchObject({ id: 'lang-conv', title: 'German' });
     expect(useStore.getState().languageCurrentProgram).toBe('de');
     expect(h.hash.setLanguageHash).toHaveBeenCalledWith('de');
-    expect(h.messages.addMessageToUI).toHaveBeenCalledTimes(1);
-    expect(h.messages.lockOlderQuizBlocks).toHaveBeenCalled();
+    // Drawn as any chat's history; an empty one shows no welcome (the coach speaks first)
+    expect(h.messages.renderMessages).toHaveBeenCalledWith([expect.objectContaining({ id: 'm1' })], { welcome: false });
     expect(h.messages.updateChatTitle).toHaveBeenCalledWith('German');
     expect(h.header.renderProgramHeader).toHaveBeenCalledWith('language', expect.objectContaining({ id: 'de' }), expect.anything());
     expect(h.quick.mountQuickActionsBar).toHaveBeenCalledWith(
@@ -309,7 +308,7 @@ describe('program chat', () => {
     useStore.getState().startNavigation();
     resolve(conversationResponse([message('m1')]));
     await pending;
-    expect(h.messages.addMessageToUI).not.toHaveBeenCalled();
+    expect(h.messages.renderMessages).not.toHaveBeenCalled();
     expect(useStore.getState().currentConversation).toBeNull();
   });
 });

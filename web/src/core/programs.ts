@@ -9,15 +9,11 @@ import { createLogger } from '../utils/logger';
 import type { ProgramNamespace } from '../api/programs';
 import { toast } from '../components/Toast';
 import { setActiveConversation, closeSidebar } from '../components/Sidebar';
-import {
-  addMessageToUI,
-  updateChatTitle,
-  lockOlderQuizBlocks,
-} from '../components/messages';
+import { renderMessages, updateChatTitle } from '../components/messages';
+import { enableScrollOnImageLoad } from '../components/messages/image-load-scroll';
 import { renderModelDropdown } from '../components/ModelSelector';
 import { checkScrollButtonVisibility } from '../components/ScrollToBottom';
-import { getElementById, scrollToBottom } from '../utils/dom';
-import { resetTurnAnchor } from '../components/messages/turn-anchor';
+import { getElementById } from '../utils/dom';
 import { clearConversationHash } from '../router/deeplink';
 import type { Conversation, LanguageConversation, Message, QuickAction, SportsConversation } from '../types/api';
 import { mountQuickActionsBar, unmountQuickActionsBar, openQuickActionsEditor } from './quick-actions';
@@ -91,16 +87,10 @@ async function startSession(): Promise<void> {
   await sendMessage();
 }
 
-function renderConversation(container: HTMLElement, messages: Message[]): void {
-  // A fresh list holds no send-to-top reservation
-  resetTurnAnchor(container);
-  container.replaceChildren();
-  for (const message of messages) addMessageToUI(message, container);
-  if (messages.length > 0) {
-    lockOlderQuizBlocks(container);
-    scrollToBottom(container);
-  }
-  checkScrollButtonVisibility();
+/** The program chat's history, drawn as any chat's (an empty one waits for the coach). */
+function renderConversation(messages: Message[]): void {
+  enableScrollOnImageLoad();
+  renderMessages(messages, { welcome: false });
 }
 
 /** What changes around the message list when the area's page opens. */
@@ -222,7 +212,7 @@ async function openProgram(config: ProgramAreaConfig, programId: string): Promis
     void updateConversationCost(conversation.id);
     // Unconfirmed sends come back (failed ones with Retry), as on any chat's load
     const messages = reconcileOutboxWithServer(conversation.id, conversation.messages);
-    renderConversation(container, messages);
+    renderConversation(messages);
     const { streaming_message_id, lost_reply } = conversation;
     completeChatOpen({ ...asConversation(name, conversation), messages, streaming_message_id, lost_reply });
     if (conversation.messages.length === 0) await startSession();

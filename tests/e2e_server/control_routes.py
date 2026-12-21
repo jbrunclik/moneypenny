@@ -56,7 +56,13 @@ def seed_data() -> tuple[dict[str, Any], int]:
     for conv_data in conversations_data:
         # Create conversation
         title = conv_data.get("title", "Test Conversation")
-        conv = g.db.create_conversation(user.id, title=title)
+        # "program": "sports:<id>" / "language:<id>" seeds that program's chat
+        program = conv_data.get("program")
+        if program:
+            namespace, program_id = program.split(":", 1)
+            conv = g.db.get_or_create_program_conversation(namespace, user.id, program_id)
+        else:
+            conv = g.db.create_conversation(user.id, title=title)
         created_ids.append(conv.id)
 
         # Add messages
