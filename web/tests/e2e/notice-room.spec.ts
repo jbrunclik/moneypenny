@@ -54,11 +54,14 @@ for (const [name, viewport] of [
 
     test('the spend banner sits above the first message at the top', async ({ page }) => {
       await page.route('**/api/users/me/spend-status', (route) =>
-        route.fulfill({ json: { today: '12.40', threshold_usd: 10, over_threshold: true } })
+        // SpendStatusResponse: today is Money ({usd, formatted})
+        route.fulfill({
+          json: { today: { usd: 12.4, formatted: '$12.40' }, threshold_usd: 10, over_threshold: true },
+        })
       );
       await openLongChat(page, name === 'phone');
       const banner = page.locator('.spend-banner');
-      await expect(banner).toBeVisible();
+      await expect(banner).toContainText('Unusually high usage today ($12.40)');
 
       await page.locator('#messages').evaluate((el) => el.scrollTo({ top: 0 }));
       await scrollSettled(page);

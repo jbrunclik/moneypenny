@@ -52,6 +52,25 @@ test.describe('Chat - Thinking Indicator', () => {
     // If indicatorCount is 0, that's also valid (removed because no content)
   });
 
+  test("a tool step shows its call's detail, and a turn cut at the round cap says so", async ({ page, request }) => {
+    // The fake stream shaped as the real one: tool_start carries the detail of
+    // the call's args, and the round cap's stopped_by reaches the reply
+    await request.post('/test/set-stream-shape', {
+      data: { tool_args: { web_search: { query: 'weather in Prague' } }, stopped_by: 'tool_rounds' },
+    });
+    const searchBtn = page.locator('#search-btn');
+    await searchBtn.dispatchEvent('click');
+    await expect(searchBtn).toHaveClass(/active/);
+    await page.fill('#message-input', 'What is the weather?');
+    await page.click('#send-btn');
+
+    const reply = page.locator('.message.assistant').last();
+    await expect(reply).toContainText('mock response', { timeout: 10000 });
+    await expect(reply.locator('.message-stopped-early')).toBeVisible();
+    await reply.locator('.thinking-toggle').click();
+    await expect(reply.locator('.thinking-step-detail')).toContainText('weather in Prague');
+  });
+
   test('tool indicator shows when force tools are used', async ({ page }) => {
     // Activate search (force web_search tool)
     const searchBtn = page.locator('#search-btn');

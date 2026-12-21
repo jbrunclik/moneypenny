@@ -276,7 +276,15 @@ def seed_agent_with_approval() -> tuple[dict[str, Any], int]:
         enabled=True,
     )
 
-    # Add trigger message
+    # Parked as production parks a run (run_approvals.require_call_approval,
+    # run_context.record_approval_request): a run record waiting for approval,
+    # the card with the call's signature, the built waiting message, linked
+    import uuid
+    from datetime import timedelta
+
+    from src.agent.tool_loops import call_signature
+    from src.agent.tools.request_approval import build_approval_message
+    from src.db.models import Proposal
     from src.utils.clock import utc_now
 
     now = utc_now().strftime("%Y-%m-%d %H:%M")
@@ -285,24 +293,14 @@ def seed_agent_with_approval() -> tuple[dict[str, Any], int]:
         role="user",
         content=f"[Manual trigger at {now} UTC]",
     )
-
-    # The run is parked: its waiting message, and its card (a run proposal)
-    import uuid
-    from datetime import timedelta
-
-    from src.db.models import Proposal
-
-    waiting = g.db.add_message(
-        conversation_id=agent.conversation_id,
-        role="assistant",
-        content=approval_description,
-    )
+    execution = g.db.create_execution(agent.id, "manual")
+    args: dict[str, Any] = {}
     card = g.db.create_proposal(
         Proposal(
             id=str(uuid.uuid4()),
             user_id=user.id,
             conversation_id=agent.conversation_id or "",
-            message_id=waiting.id,
+            message_id=None,
             request_id="",
             kind="agent_action",
             summary=approval_description,
@@ -311,7 +309,11 @@ def seed_agent_with_approval() -> tuple[dict[str, Any], int]:
                 {
                     "label": "Approve",
                     "description": "",
-                    "payload": {"tool": tool_name, "args": {}, "signature": None},
+                    "payload": {
+                        "tool": tool_name,
+                        "args": args,
+                        "signature": call_signature(tool_name, args),
+                    },
                 }
             ],
             state="pending",
@@ -326,6 +328,13 @@ def seed_agent_with_approval() -> tuple[dict[str, Any], int]:
             expires_at=utc_now() + timedelta(hours=24),
         )
     )
+    g.db.update_execution(execution.id, status="waiting_approval")
+    waiting = g.db.add_message(
+        conversation_id=agent.conversation_id,
+        role="assistant",
+        content=build_approval_message(approval_description, tool_name),
+    )
+    g.db.link_run_proposals(agent.id, waiting.id, execution.id)
 
     return {
         "status": "seeded",

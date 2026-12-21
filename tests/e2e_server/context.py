@@ -69,6 +69,12 @@ DEFAULT_CONFIG = {
     # The next streamed turn fails before any text (one-shot) - the real
     # route's error path: an error event, the empty reply removed
     "fail_next_stream": False,
+    # Call args per forced tool ({tool: args}): tool_start carries the detail
+    # the real stream extracts from them (extract_tool_detail)
+    "tool_args": {},
+    # The next streamed turn ends on the agent's round cap (one-shot): its
+    # usage carries stopped_by, as build_usage_info's
+    "stopped_by": None,
     # The streamed turn reads mid-run steering before its answer ends (the
     # real graph reads it between tool rounds); off, steering goes unread
     "consume_steering": False,

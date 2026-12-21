@@ -154,10 +154,13 @@ def _tool_events(force_tools: list[str], delay_s: float) -> Iterator[dict[str, A
     """tool_start/tool_end for each forced tool."""
     for tool in force_tools:
         time.sleep(delay_s)  # the configured model latency
-        # Same display metadata the real stream attaches (stream_events.py)
-        from src.agent.tool_display import TOOL_METADATA
+        # Same detail and display metadata the real stream attaches (stream_events.py)
+        from src.agent.tool_display import TOOL_METADATA, extract_tool_detail
 
         start: dict[str, Any] = {"type": "tool_start", "tool": tool}
+        detail = extract_tool_detail(tool, MOCK_CONFIG.get("tool_args", {}).get(tool, {}))
+        if detail:
+            start["detail"] = detail
         if tool in TOOL_METADATA:
             start["metadata"] = TOOL_METADATA[tool]
         yield start
@@ -218,6 +221,10 @@ def _final_event(
     }
     if stop_reason:
         final["stop_reason"] = stop_reason
+    stopped_by = MOCK_CONFIG.get("stopped_by")
+    MOCK_CONFIG["stopped_by"] = None
+    if stopped_by:
+        final["usage_info"]["stopped_by"] = stopped_by
     if fallback_model:
         final["usage_info"]["model_fallback"] = fallback_model
     if artifact_messages:

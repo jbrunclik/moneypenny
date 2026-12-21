@@ -210,6 +210,17 @@ def clear_mock_response() -> tuple[dict[str, str], int]:
     return {"status": "cleared"}, 200
 
 
+@test_bp.route("/test/set-stream-shape", methods=["POST"])
+def set_stream_shape() -> tuple[dict[str, Any], int]:
+    """Forced tools' call args ({tool: args}) and a one-shot stopped_by."""
+    from flask import request
+
+    data = request.get_json() or {}
+    MOCK_CONFIG["tool_args"] = data.get("tool_args", {})
+    MOCK_CONFIG["stopped_by"] = data.get("stopped_by")
+    return {"status": "set"}, 200
+
+
 @test_bp.route("/test/set-stream-delay", methods=["POST"])
 def set_stream_delay() -> tuple[dict[str, Any], int]:
     from flask import request
