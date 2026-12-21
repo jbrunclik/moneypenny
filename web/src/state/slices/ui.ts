@@ -38,6 +38,8 @@ interface ActiveRequestState {
   thinkingState?: ThinkingState;
   /** Stop was sent to the server; the turn ends at its next checkpoint */
   stopping?: boolean;
+  /** A batch turn Stop can name (a stream always can) */
+  stoppable?: boolean;
   /** Artifacts the turn made so far (restored after a conversation switch) */
   artifacts?: ArtifactRef[];
   /** The reply's message id (user_message_saved), once the server has the turn */

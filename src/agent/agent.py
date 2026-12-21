@@ -94,6 +94,10 @@ def _consume_stream(
     return None
 
 
+# chat_batch's result: (response_text, tool_results, usage_info, result_messages)
+BatchResult = tuple[str, list[dict[str, Any]], dict[str, Any], list[BaseMessage]]
+
+
 def _gate_spend(decision: FreshnessDecision | None) -> float:
     """What the freshness gate's call cost - the turn's spend before the graph."""
     if decision is None or not decision.usage:
@@ -383,7 +387,7 @@ class ChatAgent:
         conversation_facts: list[ConversationFact] | None = None,
         freshness_gate: PendingGate | None = None,
         prefetched: list[BaseMessage] | None = None,
-    ) -> tuple[str, list[dict[str, Any]], dict[str, Any], list[BaseMessage]]:
+    ) -> BatchResult:
         """
         Send a message and get a response (non-streaming).
 

@@ -5,6 +5,7 @@ batch (complete response) and streaming (SSE) modes.
 """
 
 import json
+import threading
 import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -13,7 +14,10 @@ from typing import NoReturn
 from apiflask import APIBlueprint
 from flask import Response
 
+from src.agent.agent import BatchResult
 from src.agent.cancellation import (
+    STOP_REASON_USER,
+    TurnCancelled,
     request_finish_now,
     request_stop,
     request_stop_by_client_id,
@@ -35,11 +39,13 @@ from src.api.helpers.chat_save import SaveResult, save_message_to_db
 from src.api.helpers.chat_streaming import create_stream_generator
 from src.api.helpers.chat_turn import (
     PreparedTurn,
+    TurnContext,
     build_turn_context,
     prepare_turn,
     recording_lost_usage,
     refuse_if_read_only,
 )
+from src.api.helpers.stream_producer import end_batch_stop_watch, watch_batch_stop
 from src.api.helpers.stream_resume import stream_resume_events
 from src.api.helpers.turn_steering import (
     can_steer,
@@ -127,13 +133,16 @@ def _run_batch_turn(user: User, conv_id: str, turn: PreparedTurn) -> _BatchTurn:
     # After the history was read: the empty reply must not be part of it
     placeholder_id = mark_turn_in_flight(conv_id)
     saved = None
+    turn_done = threading.Event()
+    watch_batch_stop(user.id, conv_id, turn.user_msg.id, placeholder_id, ctx.request_id, turn_done)
     try:
-        returned = False
-        with recording_lost_usage(ctx.model, user.id, delivered=lambda: returned):
-            raw_response, tool_results, usage_info, result_messages = ctx.create_agent().chat_batch(
-                **ctx.agent_call_kwargs()
-            )
-            returned = True
+        stop_reason = None
+        try:
+            raw_response, tool_results, usage_info, result_messages = _call_agent(ctx, user.id)
+        except TurnCancelled:
+            # Stopped before answering: the cut turn's spend went to lost usage
+            raw_response, tool_results, usage_info, result_messages = "", [], {}, []
+            stop_reason = STOP_REASON_USER
         logger.debug(
             "Chat agent completed",
             extra={
@@ -158,6 +167,7 @@ def _run_batch_turn(user: User, conv_id: str, turn: PreparedTurn) -> _BatchTurn:
             client_connected=True,
             assistant_message_id=placeholder_id,
             mode="batch",
+            stop_reason=stop_reason,
         )
         # Steering sent while the answer wrote was never read: after the
         # reply, for the client's follow-up turn
@@ -182,6 +192,7 @@ def _run_batch_turn(user: User, conv_id: str, turn: PreparedTurn) -> _BatchTurn:
             record_filtered(user.id, conv_id, turn.user_msg.id)
         raise_chat_error(e)
     finally:
+        end_batch_stop_watch(user.id, conv_id, placeholder_id, ctx.request_id, turn_done)
         ctx.clear()
         # Steering that arrived after the last tool round was never popped
         clear_interjection(user.id, conv_id)
@@ -195,6 +206,15 @@ def _run_batch_turn(user: User, conv_id: str, turn: PreparedTurn) -> _BatchTurn:
         model_fallback=usage_info.get("model_fallback"),
         unanswered_steering_id=unanswered_steering_id,
     )
+
+
+def _call_agent(ctx: TurnContext, user_id: str) -> BatchResult:
+    """Run the batch agent; a usage the turn spent without returning is recorded."""
+    returned = False
+    with recording_lost_usage(ctx.model, user_id, delivered=lambda: returned):
+        result = ctx.create_agent().chat_batch(**ctx.agent_call_kwargs())
+        returned = True
+    return result
 
 
 def _batch_response(turn: PreparedTurn, done: _BatchTurn) -> dict[str, str]:

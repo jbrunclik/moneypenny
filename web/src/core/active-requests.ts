@@ -69,14 +69,15 @@ export function abortAllStreamingRequests(): void {
 }
 
 /**
- * Handle stop button click - abort current streaming request.
+ * Handle stop button click - stop the current turn on the server (a stream's
+ * or a batch turn's), or abort the stream's reader when the server cannot.
  * This is passed to MessageInput as the onStop callback.
  */
 export function handleStopStreaming(): void {
   const currentConvId = useStore.getState().currentConversation?.id;
   if (currentConvId) {
     const live = [...activeRequests.values()].find(
-      (r) => r.conversationId === currentConvId && r.type === 'stream'
+      (r) => r.conversationId === currentConvId && (r.type === 'stream' || r.onStop)
     );
     if (live?.onStop?.()) {
       // Until the done event clears the request, Stop shows "Stopping…"

@@ -1003,6 +1003,20 @@ describe("Stop button while stopping", () => {
     expect(sendBtn.title).toBe("Stopping…");
     expect(sendBtn.getAttribute("aria-label")).toBe("Stopping…");
   });
+
+  it("is Send for a batch turn that sent no message, Stop for one that did", () => {
+    useStore.setState({
+      activeRequests: new Map([["c1", { conversationId: "c1", type: "batch" as const, stoppable: false }]]),
+    });
+    updateSendButtonState();
+    expect(sendBtn.classList.contains("btn-stop")).toBe(false);
+
+    useStore.setState({
+      activeRequests: new Map([["c1", { conversationId: "c1", type: "batch" as const, stoppable: true }]]),
+    });
+    updateSendButtonState();
+    expect(sendBtn.classList.contains("btn-stop")).toBe(true);
+  });
 });
 
 describe("the empty composer", () => {

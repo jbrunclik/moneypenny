@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any
 
 from src.agent.cancellation import (
     CancelToken,
+    adopt_pending_stop,
     clear_finish_request,
     clear_stop_request,
     finish_now_requested,
@@ -155,6 +156,39 @@ def _watch_for_stop(
         daemon=True,
         name="stop-poller",
     ).start()
+
+
+def watch_batch_stop(
+    user_id: str,
+    conv_id: str,
+    user_message_id: str,
+    reply_id: str | None,
+    request_id: str,
+    turn_done: threading.Event,
+) -> None:
+    """A batch turn's Stop, as a stream's: a token for the request, a Stop
+    pressed before the turn started adopted, and the stop flag polled.
+    Untracked (no placeholder saved): no Stop can name the turn."""
+    token = register_token(request_id)
+    if reply_id is None:
+        return
+    adopt_pending_stop(user_id, conv_id, user_message_id, reply_id)
+    threading.Thread(
+        target=carry_request_id(_poll_stop_flag),
+        args=(token, user_id, conv_id, reply_id, turn_done),
+        daemon=True,
+        name="batch-stop-poller",
+    ).start()
+
+
+def end_batch_stop_watch(
+    user_id: str, conv_id: str, reply_id: str | None, request_id: str, turn_done: threading.Event
+) -> None:
+    """The batch turn ended: stop polling, drop its token and its Stop flag."""
+    turn_done.set()
+    unregister_token(request_id)
+    if reply_id is not None:
+        clear_stop_request(user_id, conv_id, reply_id)
 
 
 def _store_final_results(final_results: dict[str, Any], event: dict[str, Any]) -> None:

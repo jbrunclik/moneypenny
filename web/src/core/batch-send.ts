@@ -5,6 +5,7 @@
 import { useStore } from '../state/store';
 import { createLogger } from '../utils/logger';
 import { chat } from '../api/chat';
+import { conversations } from '../api/conversations';
 import { ApiError } from '../api/http';
 import {
   addMessageToUI,
@@ -46,20 +47,39 @@ function hideBatchProgress(): void {
   useStore.getState().setUploadProgress(null);
 }
 
+/**
+ * Stop pressed: the sent message names the turn (the server stops it at its
+ * next checkpoint, or the turn adopts the Stop when it starts) and the batch
+ * response brings the stopped reply. A rerun sends no message: no Stop.
+ */
+function batchStopHandler(convId: string, clientMessageId: string | undefined): (() => boolean) | undefined {
+  if (!clientMessageId) return undefined;
+  return () => {
+    conversations.stop(convId, { clientMessageId }).catch((error: unknown) => {
+      log.warn('Batch stop request failed', { conversationId: convId, error });
+    });
+    return true;
+  };
+}
+
 /** Track the request and show upload progress or the loading indicator. */
-function beginBatchRequest(convId: string, requestId: string, hasFiles: boolean): void {
+function beginBatchRequest(
+  convId: string,
+  requestId: string,
+  hasFiles: boolean,
+  clientMessageId: string | undefined
+): void {
   // Like a stream: a poll mid-turn sees our own user message, which must not
   // read as an external update (deferred until the turn ends)
   getSyncManager()?.setConversationStreaming(convId, true);
-  trackRequest(requestId, {
-    conversationId: convId,
-    type: 'batch',
-  });
+  const onStop = batchStopHandler(convId, clientMessageId);
+  trackRequest(requestId, { conversationId: convId, type: 'batch', ...(onStop ? { onStop } : {}) });
 
   // Register active request in store for UI restoration on conversation switch
   useStore.getState().setActiveRequest(convId, {
     conversationId: convId,
     type: 'batch',
+    stoppable: onStop !== undefined,
   });
 
   // The loader anchors the turn (send-to-top) with or without files, as a
@@ -260,7 +280,7 @@ export async function sendBatchMessage(
 ): Promise<void> {
   const requestId = `batch-${convId}-${Date.now()}`;
   const hasFiles = files && files.length > 0;
-  beginBatchRequest(convId, requestId, hasFiles);
+  beginBatchRequest(convId, requestId, hasFiles, rerunMode ? undefined : tempUserMessageId);
   // Survives the page: a reload mid-turn waits for this message's reply
   if (!rerunMode) persistInflightBatch(convId, tempUserMessageId);
 

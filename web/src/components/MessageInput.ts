@@ -77,7 +77,7 @@ function subscribeSendButtonToStream(): void {
       // stream (streamingConversationId alone clobbers with concurrent streams)
       const currentConvId = state.currentConversation?.id;
       const request = currentConvId !== undefined ? state.activeRequests.get(currentConvId) : undefined;
-      const activeStream = request?.type === 'stream';
+      const activeStream = isStoppable(request);
       return { activeStream, currentConvId, stopping: request?.stopping === true };
     },
     () => {
@@ -466,12 +466,15 @@ function isCurrentConversationStopping(): boolean {
   return currentConvId !== undefined && state.activeRequests.get(currentConvId)?.stopping === true;
 }
 
+/** A turn the Stop button can stop: any stream, a batch turn that sent a message. */
+function isStoppable(request: { type: 'stream' | 'batch'; stoppable?: boolean } | undefined): boolean {
+  return request?.type === 'stream' || request?.stoppable === true;
+}
+
 function hasActiveStreamForCurrentConversation(): boolean {
   const state = useStore.getState();
   const currentConvId = state.currentConversation?.id;
-  return (
-    currentConvId !== undefined && state.activeRequests.get(currentConvId)?.type === 'stream'
-  );
+  return currentConvId !== undefined && isStoppable(state.activeRequests.get(currentConvId));
 }
 
 /**
