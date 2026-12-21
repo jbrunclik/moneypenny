@@ -123,7 +123,8 @@ Dec 21 2026): `fts_archive_conversation` drops a chat's rows when it is archived
 `fts_unarchive_conversation` rebuilds them (title, messages, artifact titles) when it comes
 back. Before, archiving left the rows (found until the next edit) and messages written while
 archived were never indexed, even after unarchiving - What's new unarchives itself on each post.
-The meaning search does not filter archived chats.
+The meaning search (the agent's `search_conversations`) still finds archived chats, by design
+(Dec 21 2026, the maintainer's call): the app's search box leaves them out, the agent's recall keeps them.
 
 ### Deduplication
 
