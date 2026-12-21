@@ -220,3 +220,27 @@ class TestBulkTrashRoutes:
         assert (
             client.post("/api/conversations/bulk-restore", json={"ids": ["a"]}).status_code == 401
         )
+
+
+def test_deleting_an_agent_chat_takes_its_runs_and_notes_along(
+    client: FlaskClient, auth_headers: dict[str, str], test_database: Database, test_user: User
+) -> None:
+    """The chat route's delete of an agent chat is the agent delete
+    (delete_standing_chat): runs and notes went to orphans before."""
+    chat = test_database.create_standing_chat(user_id=test_user.id, name="Watcher")
+    assert chat.conversation_id
+    test_database.create_execution(chat.id, "manual")
+    test_database.kv_set(test_user.id, f"agent:{chat.id}", "last_price", "42")
+
+    response = client.delete(f"/api/conversations/{chat.conversation_id}", headers=auth_headers)
+
+    assert response.status_code == 200
+    assert test_database.get_standing_chat(chat.id, test_user.id) is None
+    with test_database._pool.get_connection() as conn:
+        runs = conn.execute(
+            "SELECT COUNT(*) FROM job_runs WHERE item_id = ?", (chat.id,)
+        ).fetchone()[0]
+        notes = conn.execute(
+            "SELECT COUNT(*) FROM kv_store WHERE namespace = ?", (f"agent:{chat.id}",)
+        ).fetchone()[0]
+    assert (runs, notes) == (0, 0)

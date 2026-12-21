@@ -437,3 +437,32 @@ class TestReviewMinors:
             _chat(test_database, uid, f"Kola {i}", f"kola číslo {i}")
         _, total = test_database.search(uid, "servis kola")
         assert total == 2
+
+
+class TestArchivingFollowsTheIndex:
+    """Word search leaves archived chats out (the index triggers skip them);
+    archiving and unarchiving now update the index too (Dec 21 2026)."""
+
+    def test_an_archived_chat_is_not_found(self, test_database: Database) -> None:
+        uid = _user(test_database)
+        conv = _chat(test_database, uid, "Garden plans", "Plant tomatoes in May")
+        assert test_database.search(uid, "tomatoes")[1] == 1
+
+        test_database.archive_conversation(conv, uid)
+
+        assert test_database.search(uid, "tomatoes")[1] == 0
+        assert test_database.search(uid, "Garden")[1] == 0
+
+    def test_unarchived_chat_is_found_with_what_it_got_while_archived(
+        self, test_database: Database
+    ) -> None:
+        uid = _user(test_database)
+        conv = _chat(test_database, uid, "Garden plans", "Plant tomatoes in May")
+        test_database.archive_conversation(conv, uid)
+        test_database.add_message(conv, "assistant", "And cucumbers in June")
+
+        test_database.unarchive_conversation(conv, uid)
+
+        assert test_database.search(uid, "tomatoes")[1] == 1
+        assert test_database.search(uid, "cucumbers")[1] == 1
+        assert test_database.search(uid, "Garden")[1] >= 1

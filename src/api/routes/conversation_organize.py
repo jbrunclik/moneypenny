@@ -7,6 +7,7 @@ single OpenAPI tag and the original endpoint names).
 from typing import Any
 
 from src.api.errors import raise_not_found_error
+from src.api.helpers.conversation_responses import conversation_list_item
 from src.api.rate_limiting import rate_limit_conversations
 from src.api.routes.conversations import api
 from src.api.schemas.common import StatusResponse
@@ -18,7 +19,6 @@ from src.api.schemas.conversations import (
 from src.api.validation import validate_query, validate_request
 from src.auth.jwt_auth import require_auth
 from src.db.models import User, db
-from src.utils.clock import to_api
 from src.utils.logging import get_logger
 
 logger = get_logger(__name__)
@@ -36,19 +36,10 @@ def list_archived_conversations(user: User, query: ConversationsPageQuery) -> di
         user.id, limit=query.limit, cursor=query.cursor
     )
 
+    counts = db.light_item_counts(user.id)
     return {
         "conversations": [
-            {
-                "id": c.id,
-                "title": c.title,
-                "model": c.model,
-                "created_at": to_api(c.created_at),
-                "updated_at": to_api(c.updated_at),
-                "message_count": message_count,
-                "archived": True,
-                "project_id": c.project_id,
-                "last_message_preview": preview,
-            }
+            conversation_list_item(c, message_count, preview, counts)
             for c, message_count, preview in conv_with_counts
         ],
         "pagination": {

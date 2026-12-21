@@ -547,6 +547,22 @@ class TestResetPlannerConversation:
         response = client.post("/api/planner/reset")
         assert response.status_code == 401
 
+    def test_reset_drops_the_old_days_compaction_summary(
+        self,
+        client: FlaskClient,
+        auth_headers: dict[str, str],
+        test_database: Database,
+        test_user: User,
+    ) -> None:
+        """As a program reset: the summary of the deleted history would be
+        reused once the new day's history grows."""
+        conv_id = client.get("/api/planner/conversation", headers=auth_headers).get_json()["id"]
+        test_database.kv_set(test_user.id, "conv_compaction", conv_id, '{"summary": "yesterday"}')
+
+        assert client.post("/api/planner/reset", headers=auth_headers).status_code == 200
+
+        assert test_database.kv_get(test_user.id, "conv_compaction", conv_id) is None
+
     def test_reset_clears_messages(
         self,
         client: FlaskClient,

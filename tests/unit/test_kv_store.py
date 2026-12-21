@@ -1030,10 +1030,10 @@ class TestKVIncrement:
 
 class TestConversationKVNamespaces:
     def test_delete_trigger_covers_the_owning_modules(self, test_database: Database) -> None:
-        """Deleting a chat drops its kv state through a trigger (migration
-        0102); a new chat-keyed namespace must join it, or its rows outlive
-        the chat again."""
-        from src.agent import cancellation, conversation_compaction, interjection
+        """Deleting a chat drops its kv state through a trigger (migrations
+        0102, 0111); a new chat-keyed namespace must join it, or its rows
+        outlive the chat again."""
+        from src.agent import cancellation, conversation_compaction, filtered_messages, interjection
         from src.api.helpers import lost_actions, memory_review_trigger
 
         with test_database._pool.get_connection() as conn:
@@ -1048,6 +1048,7 @@ class TestConversationKVNamespaces:
             cancellation.FINISH_KV_NAMESPACE,
             interjection.KV_NAMESPACE,
             lost_actions.KV_NAMESPACE,
+            filtered_messages.KV_NAMESPACE,
         ):
             assert f"'{namespace}'" in sql
 

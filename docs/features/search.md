@@ -118,6 +118,13 @@ word index's triggers skip them, and the meaning search (`get_message_rows_for_i
 meaning but never by words. A scheduled agent's runs stay findable by meaning, ranked
 below the family's chats and labelled "(scheduled agent)".
 
+Archived chats are out of the word index, and the index follows archiving (migration 0112,
+Dec 21 2026): `fts_archive_conversation` drops a chat's rows when it is archived and
+`fts_unarchive_conversation` rebuilds them (title, messages, artifact titles) when it comes
+back. Before, archiving left the rows (found until the next edit) and messages written while
+archived were never indexed, even after unarchiving - What's new unarchives itself on each post.
+The meaning search does not filter archived chats.
+
 ### Deduplication
 
 The search index could contain duplicate entries due to trigger timing (migration 0067 removed them and keys each message to one row; titles are re-keyed on rename). Deduplication is handled in Python after fetching from the database because FTS5's `bm25()` and `snippet()` functions don't work with `GROUP BY`.

@@ -14,6 +14,7 @@ from flask import Response
 from src.api.errors import raise_not_found_error, raise_validation_error
 from src.api.helpers.conversation_export import content_disposition, conversation_markdown
 from src.api.helpers.conversation_facts import facts_eligible
+from src.api.helpers.conversation_responses import conversation_list_item
 from src.api.helpers.sync import cursor_sync, sync_summary
 from src.api.helpers.turn_steering import live_turn_fields
 from src.api.rate_limiting import rate_limit_conversations
@@ -87,30 +88,13 @@ def list_conversations(user: User, query: ConversationsPageQuery) -> dict[str, A
 
     counts = db.light_item_counts(user.id)
 
-    def _conv_payload(c: Any, message_count: int, preview: str | None) -> dict[str, Any]:
-        return {
-            "id": c.id,
-            "title": c.title,
-            "model": c.model,
-            "created_at": to_api(c.created_at),
-            "updated_at": to_api(c.updated_at),
-            "message_count": message_count,
-            "read_count": c.read_message_count,
-            "archived": c.archived or None,
-            "pinned": c.pinned or None,
-            "project_id": c.project_id,
-            "is_whats_new": c.is_whats_new or None,
-            "last_message_preview": preview,
-            "scheduled_count": counts.get(c.id) or None,
-        }
-
     return {
         "conversations": [
-            _conv_payload(c, message_count, preview)
+            conversation_list_item(c, message_count, preview, counts)
             for c, message_count, preview in conv_with_counts
         ],
         "pinned_conversations": [
-            _conv_payload(c, message_count, preview)
+            conversation_list_item(c, message_count, preview, counts)
             for c, message_count, preview in pinned_with_counts
         ],
         "pagination": {
@@ -373,6 +357,12 @@ def delete_conversation(user: User, conv_id: str) -> tuple[dict[str, str], int]:
     """
     logger.debug("Deleting conversation", extra={"user_id": user.id, "conversation_id": conv_id})
     conv = db.get_conversation(conv_id, user.id)
+    if conv and conv.is_agent and conv.job_id:
+        # The agent delete: its runs, approvals and notes go too (a plain
+        # delete left them behind; the job went through a trigger)
+        db.delete_standing_chat(conv.job_id, user.id)
+        logger.info("Conversation deleted", extra={"user_id": user.id, "conversation_id": conv_id})
+        return {"status": "deleted"}, 200
     if conv and (conv.is_agent or conv.is_planning or conv.is_sports or conv.is_language):
         db.delete_conversation(conv_id, user.id)
         logger.info("Conversation deleted", extra={"user_id": user.id, "conversation_id": conv_id})

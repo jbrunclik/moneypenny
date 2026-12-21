@@ -5,7 +5,11 @@ from __future__ import annotations
 import sqlite3
 from typing import TYPE_CHECKING, Any
 
-from src.db.models.conversation_rows import page_rows, row_to_conversation_summary
+from src.db.models.conversation_rows import (
+    LISTED_CHAT_SQL,
+    page_rows,
+    row_to_conversation_summary,
+)
 from src.db.models.dataclasses import Conversation
 from src.db.models.helpers import parse_cursor
 from src.db.models.timestamps import normalize_cursor, to_db
@@ -30,13 +34,13 @@ class ConversationArchiveMixin:
         raise NotImplementedError
 
     def archive_conversation(self, conv_id: str, user_id: str) -> bool:
-        """Archive a conversation (hide from main list)."""
+        """Archive a conversation (hide from main list); only a listed chat."""
         with self._pool.get_connection() as conn:
             now = to_db(utc_now())
             cursor = self._execute_with_timing(
                 conn,
-                "UPDATE conversations SET archived = 1, updated_at = ? WHERE id = ? AND user_id = ?"
-                " AND deleted_at IS NULL",
+                "UPDATE conversations AS c SET archived = 1, updated_at = ?"
+                f" WHERE id = ? AND user_id = ? AND deleted_at IS NULL AND {LISTED_CHAT_SQL}",
                 (now, conv_id, user_id),
             )
             conn.commit()
@@ -46,13 +50,14 @@ class ConversationArchiveMixin:
         """Pin/unpin a conversation (pinned rows show atop the sidebar).
 
         Deliberately does NOT touch updated_at - pinning is organization,
-        not activity.
+        not activity. Only a listed chat is pinned; any can be unpinned.
         """
+        listed = f" AND {LISTED_CHAT_SQL}" if pinned else ""
         with self._pool.get_connection() as conn:
             cursor = self._execute_with_timing(
                 conn,
-                "UPDATE conversations SET pinned = ? WHERE id = ? AND user_id = ?"
-                " AND deleted_at IS NULL",
+                "UPDATE conversations AS c SET pinned = ? WHERE id = ? AND user_id = ?"
+                f" AND deleted_at IS NULL{listed}",
                 (1 if pinned else 0, conv_id, user_id),
             )
             conn.commit()
@@ -64,7 +69,7 @@ class ConversationArchiveMixin:
         with self._pool.get_connection() as conn:
             rows = self._execute_with_timing(
                 conn,
-                """SELECT c.*, COUNT(m.id) as message_count,
+                f"""SELECT c.*, COUNT(m.id) as message_count,
                           (SELECT m2.content FROM messages m2
                            WHERE m2.conversation_id = c.id
                            ORDER BY m2.created_at DESC, m2.id DESC LIMIT 1) as last_message
@@ -73,8 +78,7 @@ class ConversationArchiveMixin:
                    WHERE c.user_id = ? AND c.pinned = 1
                      AND (c.archived = 0 OR c.archived IS NULL)
                      AND c.deleted_at IS NULL
-                     AND (c.is_agent = 0 OR c.is_agent IS NULL)
-                     AND (c.is_planning = 0 OR c.is_planning IS NULL)
+                     AND {LISTED_CHAT_SQL}
                    GROUP BY c.id
                    ORDER BY c.updated_at DESC, c.id DESC""",
                 (user_id,),
@@ -107,8 +111,8 @@ class ConversationArchiveMixin:
         with self._pool.get_connection() as conn:
             total_row = self._execute_with_timing(
                 conn,
-                """SELECT COUNT(*) as count FROM conversations
-                   WHERE user_id = ? AND archived = 1 AND deleted_at IS NULL""",
+                f"""SELECT COUNT(*) as count FROM conversations c
+                   WHERE user_id = ? AND archived = 1 AND deleted_at IS NULL AND {LISTED_CHAT_SQL}""",
                 (user_id,),
             ).fetchone()
             total_count = int(total_row["count"]) if total_row else 0
@@ -118,7 +122,7 @@ class ConversationArchiveMixin:
                 cursor_timestamp = normalize_cursor(cursor_timestamp)
                 rows = self._execute_with_timing(
                     conn,
-                    """SELECT c.*,
+                    f"""SELECT c.*,
                               COUNT(m.id) as message_count,
                               (SELECT m2.content FROM messages m2
                                WHERE m2.conversation_id = c.id
@@ -126,6 +130,7 @@ class ConversationArchiveMixin:
                        FROM conversations c
                        LEFT JOIN messages m ON m.conversation_id = c.id
                        WHERE c.user_id = ? AND c.archived = 1 AND c.deleted_at IS NULL
+                         AND {LISTED_CHAT_SQL}
                          AND (c.updated_at < ? OR (c.updated_at = ? AND c.id < ?))
                        GROUP BY c.id
                        ORDER BY c.updated_at DESC, c.id DESC
@@ -135,7 +140,7 @@ class ConversationArchiveMixin:
             else:
                 rows = self._execute_with_timing(
                     conn,
-                    """SELECT c.*,
+                    f"""SELECT c.*,
                               COUNT(m.id) as message_count,
                               (SELECT m2.content FROM messages m2
                                WHERE m2.conversation_id = c.id
@@ -143,6 +148,7 @@ class ConversationArchiveMixin:
                        FROM conversations c
                        LEFT JOIN messages m ON m.conversation_id = c.id
                        WHERE c.user_id = ? AND c.archived = 1 AND c.deleted_at IS NULL
+                         AND {LISTED_CHAT_SQL}
                        GROUP BY c.id
                        ORDER BY c.updated_at DESC, c.id DESC
                        LIMIT ?""",

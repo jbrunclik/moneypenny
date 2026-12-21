@@ -54,7 +54,14 @@ _RESTORE_SET = """updated_at = CASE WHEN deleted_at IS NULL THEN updated_at
     project_id = CASE WHEN project_id IN (
         SELECT pm.project_id FROM project_members pm JOIN projects p ON p.id = pm.project_id
         WHERE pm.user_id = conversations.user_id AND p.deleted_at IS NULL)
-        THEN project_id END"""
+        THEN project_id END,
+    is_whats_new = CASE WHEN is_whats_new = 1 AND EXISTS (
+        SELECT 1 FROM conversations w WHERE w.user_id = conversations.user_id
+          AND w.is_whats_new = 1 AND w.deleted_at IS NULL AND w.id != conversations.id)
+        THEN 0 ELSE is_whats_new END"""
+# ^ An old What's new chat restored after a new announcement made a fresh one
+# comes back as an ordinary chat (one live What's new chat per user: the
+# unique index made the restore fail)
 
 
 # Trashed conversations hard-deleted per transaction when emptying the trash

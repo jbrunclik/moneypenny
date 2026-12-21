@@ -12,7 +12,7 @@ from pathlib import Path
 
 _SRC = Path(__file__).parents[2] / "src"
 
-ANY_BASELINE = 964  # Dec 21 2026 (the agent chat poll endpoint removed)
+ANY_BASELINE = 962  # Dec 21 2026 (chat_batch's BatchResult alias, the shared list row)
 
 
 def _any_uses(path: Path) -> int:

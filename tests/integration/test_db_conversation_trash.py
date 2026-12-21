@@ -555,3 +555,33 @@ def test_backfill_drops_only_orphans(test_database: Database, test_user: User) -
             ("sports", "gone-conv"),
         ]
     )
+
+
+def test_restoring_an_old_whats_new_chat_keeps_one_whats_new_chat(
+    test_database: Database, test_user: User
+) -> None:
+    """Trashed, then a new announcement made a fresh one: the restored chat
+    comes back as an ordinary chat, not a second What's new (Dec 21 2026)."""
+    old = test_database.whats_new_conversation_for_post(test_user.id, "What's new")
+    test_database.trash_conversation(old, test_user.id)
+    fresh = test_database.whats_new_conversation_for_post(test_user.id, "What's new")
+    assert fresh != old
+
+    assert test_database.restore_conversation(old, test_user.id)
+
+    restored = test_database.get_conversation(old, test_user.id)
+    assert restored is not None and not restored.is_whats_new
+    current = test_database.get_whats_new_conversation(test_user.id)
+    assert current is not None and current.id == fresh
+
+
+def test_restoring_the_only_whats_new_chat_keeps_its_marker(
+    test_database: Database, test_user: User
+) -> None:
+    only = test_database.whats_new_conversation_for_post(test_user.id, "What's new")
+    test_database.trash_conversation(only, test_user.id)
+
+    assert test_database.restore_conversation(only, test_user.id)
+
+    restored = test_database.get_conversation(only, test_user.id)
+    assert restored is not None and restored.is_whats_new

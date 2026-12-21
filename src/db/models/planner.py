@@ -193,6 +193,13 @@ class PlannerMixin:
             self._execute_with_timing(
                 conn, "DELETE FROM messages WHERE conversation_id = ?", (conv_id,)
             )
+            # The old day's running summary (chat compaction's kv state), as a
+            # program reset drops it: reused once the new history grew
+            self._execute_with_timing(
+                conn,
+                "DELETE FROM kv_store WHERE user_id = ? AND namespace = 'conv_compaction' AND key = ?",
+                (user_id, conv_id),
+            )
 
             # Update planner_last_reset_at on user
             now = utc_now()

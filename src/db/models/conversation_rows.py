@@ -16,6 +16,11 @@ SEARCHABLE_CHAT_SQL = """(c.is_planning = 0 OR c.is_planning IS NULL)
   AND (c.is_sports = 0 OR c.is_sports IS NULL)
   AND (c.is_language = 0 OR c.is_language IS NULL)"""
 
+# A chat of the sidebar's lists (alias c): searchable, and not an agent chat
+# (agents have their own page). Pinned and archived hold only these.
+LISTED_CHAT_SQL = f"""{SEARCHABLE_CHAT_SQL}
+  AND (c.is_agent = 0 OR c.is_agent IS NULL)"""
+
 _PREVIEW_MAX_CHARS = 120
 
 _MD_PATTERNS = (

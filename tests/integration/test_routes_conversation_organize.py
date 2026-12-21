@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 from flask.testing import FlaskClient
 
 if TYPE_CHECKING:
-    from src.db.models import Conversation, Database
+    from src.db.models import Conversation, Database, User
 
 
 class TestArchiveConversation:
@@ -192,3 +192,73 @@ class TestPinnedConversations:
     def test_pin_unknown_conversation_404(self, client, auth_headers) -> None:
         response = client.post("/api/conversations/nope/pin", headers=auth_headers)
         assert response.status_code == 404
+
+
+class TestOnlyListedChatsAreOrganized:
+    """Pinned and archived lists hold the chats the main list does (no planner,
+    program or agent chats), with the same row fields (Dec 21 2026)."""
+
+    def _special_chats(self, db: Database, user: User) -> list[str]:
+        program = db.get_or_create_program_conversation("sports", user.id, "pushups")
+        planner = db.get_or_create_planner_conversation(user.id)
+        agent = db.create_standing_chat(user_id=user.id, name="Watcher")
+        assert agent.conversation_id
+        return [program.id, planner.id, agent.conversation_id]
+
+    def test_archive_and_pin_refuse_a_special_chat(
+        self,
+        client: FlaskClient,
+        auth_headers: dict[str, str],
+        test_database: Database,
+        test_user: User,
+    ) -> None:
+        for conv_id in self._special_chats(test_database, test_user):
+            for action in ("archive", "pin"):
+                response = client.post(
+                    f"/api/conversations/{conv_id}/{action}", headers=auth_headers
+                )
+                assert response.status_code == 404, (action, conv_id)
+
+    def test_lists_leave_out_special_chats_flagged_before(
+        self,
+        client: FlaskClient,
+        auth_headers: dict[str, str],
+        test_database: Database,
+        test_user: User,
+    ) -> None:
+        special = self._special_chats(test_database, test_user)
+        with test_database._pool.get_connection() as conn:
+            conn.executemany(
+                "UPDATE conversations SET archived = 1 WHERE id = ?", [(i,) for i in special[:2]]
+            )
+            conn.execute("UPDATE conversations SET pinned = 1 WHERE id = ?", (special[0],))
+            conn.commit()
+
+        archived = client.get("/api/conversations/archived", headers=auth_headers).get_json()
+        listed = client.get("/api/conversations", headers=auth_headers).get_json()
+
+        assert archived["conversations"] == []
+        assert archived["pagination"]["total_count"] == 0
+        assert special[0] not in [c["id"] for c in listed["conversations"]]
+
+    def test_an_archived_whats_new_chat_keeps_its_marker_and_read_state(
+        self,
+        client: FlaskClient,
+        auth_headers: dict[str, str],
+        test_database: Database,
+        test_user: User,
+    ) -> None:
+        conv_id = test_database.whats_new_conversation_for_post(test_user.id, "What's new")
+        test_database.add_message(conv_id, "assistant", "News")
+        assert (
+            client.post(f"/api/conversations/{conv_id}/archive", headers=auth_headers).status_code
+            == 200
+        )
+
+        [row] = client.get("/api/conversations/archived", headers=auth_headers).get_json()[
+            "conversations"
+        ]
+
+        assert row["is_whats_new"] is True
+        assert row["read_count"] == 0
+        assert row["message_count"] == 1

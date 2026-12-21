@@ -133,7 +133,7 @@ alone on trash/restore (search filters at query time), so restore needs no reind
 as `conversations_purged`. A hard delete (a chat, the purge, a standing chat, a program) also drops the chat's kv state -
 compaction summary, memory-review cursor, stop/steering flags, lost-turn note - through the
 `conversations_kv_delete` trigger (migration 0102, Nov 18 2026: 187 of 262 compaction summaries in
-production belonged to deleted chats); trashed chats keep it, so a restore resumes where it was. A new
+production belonged to deleted chats; 0111 added `filtered_messages`, the safety-filter note); trashed chats keep it, so a restore resumes where it was. A new
 namespace keyed by conversation id must join the trigger (a new migration; `test_kv_store.py` checks the
 owners). It runs on a timer in production and via the dev scheduler locally - see
 [Scheduled Jobs](../architecture/scheduled-jobs.md).
