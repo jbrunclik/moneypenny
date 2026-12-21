@@ -30,3 +30,23 @@ test('the face is level with the progress line, then with the answer', async ({ 
   await pageSettled(page);
   expect(Math.abs((await middle(page, '.message-avatar')) - (await middle(page, '.thinking-toggle')))).toBeLessThanOrEqual(1);
 });
+
+test('without streaming the face waits where the reply puts it, level with the dots', async ({ page }) => {
+  await page.request.post('/test/set-batch-delay', { data: { delay_ms: 3000 } });
+  await page.goto('/');
+  await appReady(page);
+  await page.locator('#stream-btn').dispatchEvent('click');
+  await expect(page.locator('#stream-btn')).toHaveAttribute('aria-pressed', 'false');
+  await page.fill('#message-input', 'Which route?');
+  await page.click('#send-btn');
+  await expect(page.locator('.message-loading .loading-dots')).toBeVisible();
+  await pageSettled(page);
+  const waiting = await page.locator('.message-loading .message-avatar').boundingBox();
+  expect(Math.abs((await middle(page, '.message-loading .message-avatar')) - (await middle(page, '.message-loading .loading-dots')))).toBeLessThanOrEqual(1);
+
+  await page.locator('.message.assistant .message-actions').waitFor();
+  await pageSettled(page);
+  const answered = await page.locator('.message.assistant .message-avatar').boundingBox();
+  expect(answered?.x).toBeCloseTo(waiting?.x ?? NaN, 0);
+  expect(answered?.y).toBeCloseTo(waiting?.y ?? NaN, 0);
+});

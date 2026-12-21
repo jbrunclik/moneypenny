@@ -249,7 +249,9 @@ a.welcome-date:hover,
    Message Container
    ---------------------------------------- */
 
-.message {
+/* The batch loader takes a reply's box, so its face sits where the reply's will */
+.message,
+.message-loading {
     max-width: var(--message-max-width);
     width: 100%;
     margin: 0 auto;
@@ -1858,16 +1860,18 @@ a.document-name:hover {
    Loading Indicator
    ---------------------------------------- */
 
-.message-loading {
-    max-width: var(--message-max-width);
-    width: 100%;
-    margin: 0 auto;
-    display: flex;
-    gap: var(--space-4);
-}
-
 .message-loading .loading-dots {
     margin-top: var(--space-4);
+}
+
+/* Desktop: the dots are the first line, level with the face (avatar.spec.ts) */
+@media (min-width: 769px) {
+    .message-loading .loading-dots {
+        margin-top: 0;
+        padding: 0;
+        height: 28px;
+        align-items: center;
+    }
 }
 
 .loading-dots {
