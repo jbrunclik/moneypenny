@@ -39,7 +39,7 @@ The `garmin_connect` tool is read-only and exposes the following actions:
 | `get_activities` | `limit`, `activity_type`, `start_date`/`end_date` (all optional) | Activities in a range (default the last 90 days), newest `limit` (default 10); a cut list carries `total_in_range` and an `incomplete` note (Dec 9 2026: the newest 10 were read as every activity); more than 10 come as headline numbers (`id`, name, type, start, duration, distance, HR, load), all of them - past 50 the list had become "[N items omitted]". Garmin filters parent types (`running`) itself; a subtype it refuses (`trail_running`, HTTP 400 "cannot be an activity sub type") is filtered by `typeKey` here |
 | `get_trend` | `metric`, optional `start_date`/`end_date` (default the last 7 days, at most 31) | One metric per day over a range in one call (Nov 19 2026, [garmin_trends.py](../../src/agent/tools/garmin_trends.py)): `sleep`, `hrv`, `resting_hr`, `training_readiness`, `body_battery`, `stress`, `steps`, `weight`. One library range call (`get_sleep_daily`, `get_hrv_data_range`, ...) cut to a few numbers per day; an empty range carries a `note` |
 | `get_activity_details` | `activity_id` (required) | Detailed data for one activity, incl. `exercise_sets` (per-set reps/`weight_kg`), `hr_zones`, `laps`; a one-lap activity with power carries a `next_step` pointing at `get_activity_blocks` |
-| `get_activity_blocks` | `activity_id` (required), `segments` (optional) | The workout blocks of an activity from its 1 s stream ([below](#ride-blocks-dec-21-2026)): per block start/end on the elapsed clock, riding time, average and normalized power, average/max HR, cadence and Pw:HR decoupling (blocks of 15 min or more), plus pauses and a per-minute power/HR profile. `segments` (`"10:00-30:00, 0:35:00-0:55:00"`) measures exact windows instead |
+| `get_activity_blocks` | `activity_id` (required), `segments` (optional) | The workout blocks of an activity from its 1 s stream ([below](#ride-blocks-dec-21-2026)): per block start/end on the elapsed clock, riding time, average and normalized power, average/max HR, cadence and Pw:HR decoupling (blocks of 15 min or more), plus pauses and a power/HR profile (one point a minute, wider past 150 min). `segments` (`"10:00-30:00, 0:35:00-0:55:00"`) measures exact windows instead |
 | `get_training_readiness` | `date_str` (optional) | Training readiness score and contributing factors |
 | `get_training_status` | `date_str` (optional) | Training status and load metrics |
 | `get_steps` | `date_str` (optional) | Step count and daily goal |
@@ -80,6 +80,12 @@ back as ~3k characters in ~20 ms of computing.
    split only at pauses.
 3. **Sum up** each block: NP is the 30 s rolling average to the 4th power over
    riding seconds; decoupling is Pw:HR in the first half against the second.
+
+Bounds, so a long or odd activity cannot blow up the result or the worker: the
+splitter stops at 160 ranges (longest first; an 8 h ride changing power every
+61 s takes ~0.7 s), at most 40 blocks and 20 pauses are listed (with a note),
+the profile widens to at most 150 points (`minutes_per_point`), and rows more
+than 24 h after the start are dropped.
 
 Checked on three Oct 2026 rides that both the watch and Rouvy uploaded: the main
 blocks matched Rouvy's laps to the second (e.g. 1201 s and 1199 s against 1200 s),

@@ -12,6 +12,7 @@ Checked on three Oct 2026 rides that Rouvy also uploaded with a lap per block:
 the main blocks matched Rouvy's laps to the second, the watch's power ~2% lower.
 """
 
+import heapq
 import itertools
 import math
 import statistics
@@ -31,6 +32,12 @@ BLOCK_MIN_STEP_W = 12.0
 # Median window that keeps route wobble and short spikes from making blocks
 SMOOTH_SECONDS = 31
 BLOCKS_MAX = 40
+# The splitter stops at this many ranges, so a long, variable ride stays quick
+SPLIT_RANGES_MAX = 4 * BLOCKS_MAX
+PAUSES_MAX = 20
+PROFILE_MAX_POINTS = 150
+# Rows later than this after the start are dropped (a watch left paused for days)
+ELAPSED_MAX_SECONDS = 24 * 3600
 NP_WINDOW_SECONDS = 30
 # Pw:HR decoupling only means something over a long steady effort
 DECOUPLING_MIN_SECONDS = 900
@@ -59,6 +66,12 @@ class Block(TypedDict):
     decoupling_pct: NotRequired[float]
 
 
+class Profile(TypedDict):
+    minutes_per_point: int
+    power_w: NotRequired[list[int | None]]
+    hr_bpm: list[int | None]
+
+
 class Pause(TypedDict):
     at: str
     duration: str
@@ -71,7 +84,8 @@ class BlocksResult(TypedDict):
     source: str
     pauses: list[Pause]
     blocks: list[Block]
-    profile_1min: dict[str, list[int | None]]
+    profile: Profile
+    pauses_note: NotRequired[str]
     note: NotRequired[str]
 
 
@@ -126,7 +140,9 @@ def parse_stream(details: GarminJson) -> Stream | None:
     if not rows:
         return None
     start = rows[0][0]
-    seconds = [round((stamp - start) / 1000) for stamp, _ in rows]
+    offsets = [round((stamp - start) / 1000) for stamp, _ in rows]
+    rows = [row for row, s in zip(rows, offsets, strict=True) if s < ELAPSED_MAX_SECONDS]
+    seconds = [s for s in offsets if s < ELAPSED_MAX_SECONDS]
     # Each row covers the seconds up to the next one, unless that gap is a pause
     spans = [
         (nxt - s if nxt - s <= PAUSE_MIN_SECONDS else 1)
@@ -179,25 +195,39 @@ def _smooth(values: list[float]) -> list[float]:
     return [statistics.median(values[max(0, i - half) : i + half + 1]) for i in range(len(values))]
 
 
-def _split(xs: list[float], a: int, b: int, out: list[Range]) -> None:
-    """Binary segmentation: cut where the two sides' means differ most."""
+def _best_cut(xs: list[float], a: int, b: int) -> int | None:
+    """Where the two sides' means differ most, if by at least a step."""
     n = b - a
+    if n < 2 * BLOCK_MIN_SECONDS:
+        return None
+    prefix = [0.0]
+    for x in xs[a:b]:
+        prefix.append(prefix[-1] + x)
+    total = prefix[-1]
     best_gain, best_k = 0.0, 0
-    if n >= 2 * BLOCK_MIN_SECONDS:
-        prefix = [0.0]
-        for x in xs[a:b]:
-            prefix.append(prefix[-1] + x)
-        total = prefix[-1]
-        for k in range(BLOCK_MIN_SECONDS, n - BLOCK_MIN_SECONDS + 1):
-            diff = prefix[k] / k - (total - prefix[k]) / (n - k)
-            gain = k * (n - k) / n * diff * diff
-            if gain > best_gain:
-                best_gain, best_k = gain, k
+    for k in range(BLOCK_MIN_SECONDS, n - BLOCK_MIN_SECONDS + 1):
+        diff = prefix[k] / k - (total - prefix[k]) / (n - k)
+        gain = k * (n - k) / n * diff * diff
+        if gain > best_gain:
+            best_gain, best_k = gain, k
     if not best_k or abs(_mean(xs[a : a + best_k]) - _mean(xs[a + best_k : b])) < BLOCK_MIN_STEP_W:
-        out.append((a, b))
-        return
-    _split(xs, a, a + best_k, out)
-    _split(xs, a + best_k, b, out)
+        return None
+    return a + best_k
+
+
+def _split(xs: list[float]) -> list[Range]:
+    """Binary segmentation, longest range first, until SPLIT_RANGES_MAX ranges."""
+    pending: list[tuple[int, int, int]] = [(-len(xs), 0, len(xs))]
+    done: list[Range] = []
+    while pending and len(done) + len(pending) < SPLIT_RANGES_MAX:
+        _, a, b = heapq.heappop(pending)
+        cut = _best_cut(xs, a, b)
+        if cut is None:
+            done.append((a, b))
+            continue
+        heapq.heappush(pending, (a - cut, a, cut))
+        heapq.heappush(pending, (cut - b, cut, b))
+    return sorted(done + [(a, b) for _, a, b in pending])
 
 
 def _mean(values: list[float]) -> float:
@@ -226,9 +256,7 @@ def find_blocks(stream: Stream) -> list[Range]:
             blocks.append((a, b))
             continue
         xs = _smooth([p or 0.0 for p in stream.power[a:b]])
-        found: list[Range] = []
-        _split(xs, 0, b - a, found)
-        blocks.extend((a + x, a + y) for x, y in _merge(xs, found))
+        blocks.extend((a + x, a + y) for x, y in _merge(xs, _split(xs)))
     return blocks
 
 
@@ -289,21 +317,24 @@ def block_stats(stream: Stream, a: int, b: int) -> Block | None:
     return block
 
 
-def _profile(stream: Stream) -> dict[str, list[int | None]]:
-    """One average per elapsed minute; None for a minute spent paused."""
+def _profile(stream: Stream) -> Profile:
+    """One average per point of whole elapsed minutes; None for a point spent paused."""
+    minutes = math.ceil(len(stream.moving) / 60)
+    step = max(1, math.ceil(minutes / PROFILE_MAX_POINTS)) * 60
 
-    def per_minute(values: list[float | None]) -> list[int | None]:
+    def per_point(values: list[float | None]) -> list[int | None]:
         out: list[int | None] = []
-        for start in range(0, len(values), 60):
+        for start in range(0, len(values), step):
             moving = [
-                v for t, v in enumerate(values[start : start + 60], start) if stream.moving[t]
+                v for t, v in enumerate(values[start : start + step], start) if stream.moving[t]
             ]
             readings = [v for v in moving if v is not None]
             out.append(round(_mean(readings)) if readings else None)
         return out
 
-    profile = {"power_w": per_minute(stream.power)} if stream.has_power else {}
-    profile["hr_bpm"] = per_minute(stream.hr)
+    profile: Profile = {"minutes_per_point": step // 60, "hr_bpm": per_point(stream.hr)}
+    if stream.has_power:
+        profile["power_w"] = per_point(stream.power)
     return profile
 
 
@@ -373,10 +404,14 @@ def blocks_payload(details: GarminJson, segments: str | None) -> BlocksResult | 
         "elapsed": clock(total),
         "moving": clock(sum(stream.moving)),
         "source": source,
-        "pauses": [{"at": clock(a), "duration": _duration(n)} for a, n in stream.pauses],
+        "pauses": [
+            {"at": clock(a), "duration": _duration(n)} for a, n in stream.pauses[:PAUSES_MAX]
+        ],
         "blocks": [{"n": i, **block} for i, block in enumerate(blocks, start=1)],
-        "profile_1min": _profile(stream),
+        "profile": _profile(stream),
     }
+    if len(stream.pauses) > PAUSES_MAX:
+        payload["pauses_note"] = f"Showing the first {PAUSES_MAX} of {len(stream.pauses)} pauses"
     if source != "your segments":
         payload["note"] = _auto_note(stream, len(windows))
     return payload

@@ -159,7 +159,10 @@ avg_w
 avg_hr
 max_hr
 decoupling_pct
-profile_1min
+minutes_per_point
+power_w
+hr_bpm
+pauses_note
 # src/agent/graph_state.py: the turn's budget (LangGraph state keys)
 turn_started_at
 turn_time_budget_s

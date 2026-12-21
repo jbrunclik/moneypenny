@@ -7,11 +7,20 @@ made-up numbers here.
 """
 
 import json
+import time
 from typing import Any
 from unittest.mock import MagicMock, patch
 
 from src.agent.tools.garmin import garmin_connect
-from src.agent.tools.garmin_blocks import blocks_payload, parse_segments
+from src.agent.tools.garmin_blocks import (
+    BLOCKS_MAX,
+    ELAPSED_MAX_SECONDS,
+    PAUSES_MAX,
+    PROFILE_MAX_POINTS,
+    blocks_payload,
+    clock,
+    parse_segments,
+)
 
 _START_MS = 1_797_753_028_000.0
 _KEYS = ["directTimestamp", "directPower", "directHeartRate", "directBikeCadence", "sumDuration"]
@@ -161,10 +170,48 @@ class TestProfile:
     def test_one_value_per_elapsed_minute_with_none_while_paused(self) -> None:
         result = blocks_payload(_details([150.0] * 240, pauses={120: 120}), None)
         assert isinstance(result, dict)
-        assert result["profile_1min"] == {
+        assert result["profile"] == {
+            "minutes_per_point": 1,
             "power_w": [150, 150, None, None, 150, 150],
             "hr_bpm": [130, 130, None, None, 130, 130],
         }
+
+    def test_long_activity_profile_widens_its_points(self) -> None:
+        # 6 h: 360 minutes become at most PROFILE_MAX_POINTS points
+        result = blocks_payload(_details([150.0] * 6 * 3600), None)
+        assert isinstance(result, dict)
+        profile = result["profile"]
+        assert profile["minutes_per_point"] == 3
+        assert len(profile["hr_bpm"]) == 120
+        assert len(profile["hr_bpm"]) <= PROFILE_MAX_POINTS
+
+
+class TestBounds:
+    def test_many_pauses_are_capped_with_a_count(self) -> None:
+        pauses = {i * 70: 30 for i in range(1, 60)}
+        result = blocks_payload(_details([150.0] * 60 * 70, pauses=pauses), None)
+        assert isinstance(result, dict)
+        assert len(result["pauses"]) == PAUSES_MAX
+        assert "59 pauses" in result["pauses_note"]
+
+    def test_rows_days_after_the_start_are_dropped(self) -> None:
+        # the last row three days after the ride (a watch left paused)
+        details = _details([150.0] * 600, pauses={599: 3 * 86400})
+        result = blocks_payload(details, None)
+        assert isinstance(result, dict)
+        assert result["elapsed"] == clock(599)
+        assert result["pauses"] == []
+        assert ELAPSED_MAX_SECONDS < 3 * 86400
+
+    def test_a_long_variable_ride_stays_quick_and_bounded(self) -> None:
+        # 8 h alternating 100 / 250 W every 61 s: worst case for the splitter
+        power = [100.0 if (i // 61) % 2 else 250.0 for i in range(8 * 3600)]
+        started = time.monotonic()
+        result = blocks_payload(_details(power), None)
+        assert time.monotonic() - started < 10
+        assert isinstance(result, dict)
+        assert len(result["blocks"]) <= BLOCKS_MAX
+        assert len(json.dumps(result)) < 12_000
 
 
 class TestEmptyStream:
