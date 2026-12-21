@@ -133,6 +133,7 @@ class SportsConversationResponse(LiveTurnFields):
     updated_at: Timestamp
     messages: list[dict[str, Any]]
     message_pagination: MessagesPaginationResponse
+    anonymous_mode: bool = Field(..., description="Memory and integrations off")
 
 
 class SportsResetResponse(ResponseModel):
@@ -170,6 +171,7 @@ class LanguageConversationResponse(LiveTurnFields):
     updated_at: Timestamp
     messages: list[dict[str, Any]]
     message_pagination: MessagesPaginationResponse
+    anonymous_mode: bool = Field(..., description="Memory and integrations off")
 
 
 class LanguageResetResponse(ResponseModel):

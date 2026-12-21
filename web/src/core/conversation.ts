@@ -141,7 +141,7 @@ export function markAgentViewedAndRefresh(agentId: string): void {
  * Skipping this on any open path leaves last_viewed_at stale, so the
  * unread badge persists on every device.
  */
-export function trackViewedAgentConversation(
+function trackViewedAgentConversation(
   response: { is_agent?: boolean; job_id?: string | null }
 ): void {
   if (response.is_agent && response.job_id) markAgentViewedAndRefresh(response.job_id);
@@ -300,8 +300,8 @@ export async function selectConversation(convId: string): Promise<void> {
   }
 }
 
-/** Store a freshly fetched conversation and switch to it. */
-function showLoadedConversation(convId: string, response: ConversationDetailResponse): void {
+/** Store a freshly fetched conversation and switch to it (a selection, a deep link). */
+export function showLoadedConversation(convId: string, response: ConversationDetailResponse): void {
   const store = useStore.getState();
 
   // Merge in unconfirmed outbox sends (pending/failed) before storing:

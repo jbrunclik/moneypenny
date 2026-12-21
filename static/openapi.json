@@ -16568,6 +16568,11 @@
             "title": "Messages",
             "type": "array"
           },
+          "anonymous_mode": {
+            "description": "Memory and integrations off",
+            "title": "Anonymous Mode",
+            "type": "boolean"
+          },
           "was_reset": {
             "default": false,
             "description": "True if the conversation was auto-reset due to 4am cutoff",
@@ -16584,6 +16589,7 @@
           "created_at",
           "updated_at",
           "messages",
+          "anonymous_mode",
           "was_reset"
         ],
         "title": "PlannerConversationResponse",
@@ -21198,6 +21204,11 @@
           },
           "message_pagination": {
             "$ref": "#/components/schemas/SportsConversationResponse.MessagesPaginationResponse"
+          },
+          "anonymous_mode": {
+            "description": "Memory and integrations off",
+            "title": "Anonymous Mode",
+            "type": "boolean"
           }
         },
         "required": [
@@ -21210,7 +21221,8 @@
           "created_at",
           "updated_at",
           "messages",
-          "message_pagination"
+          "message_pagination",
+          "anonymous_mode"
         ],
         "title": "SportsConversationResponse",
         "type": "object"
@@ -21830,6 +21842,11 @@
           },
           "message_pagination": {
             "$ref": "#/components/schemas/LanguageConversationResponse.MessagesPaginationResponse"
+          },
+          "anonymous_mode": {
+            "description": "Memory and integrations off",
+            "title": "Anonymous Mode",
+            "type": "boolean"
           }
         },
         "required": [
@@ -21842,7 +21859,8 @@
           "created_at",
           "updated_at",
           "messages",
-          "message_pagination"
+          "message_pagination",
+          "anonymous_mode"
         ],
         "title": "LanguageConversationResponse",
         "type": "object"

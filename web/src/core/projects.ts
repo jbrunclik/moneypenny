@@ -20,17 +20,9 @@ import {
 } from '../components/messages';
 import { renderModelDropdown } from '../components/ModelSelector';
 import { renderChatHeader } from '../components/ChatHeader';
-import { createWelcomeMessage } from '../components/WelcomeMessage';
-import {
-  clearMessageInput,
-  ensureInputAreaVisible,
-  flushComposerDraft,
-  focusMessageInput,
-  restoreDraftForConversation,
-  shouldAutoFocusInput,
-} from '../components/MessageInput';
+import { clearMessageInput, ensureInputAreaVisible, flushComposerDraft, restoreDraftForConversation } from '../components/MessageInput';
 import { getElementById } from '../utils/dom';
-import { clearConversationHash, setProjectHash } from '../router/deeplink';
+import { setProjectHash } from '../router/deeplink';
 import { setCurrentConversationForBlobs } from '../utils/thumbnail-blob-urls';
 import { updateAnonymousButtonState, updateConversationCost } from './toolbar';
 import type { BulkTrashRequest, Conversation, Person, Project, ProjectDetail } from '../types/api';
@@ -42,7 +34,7 @@ import { openProjectPicker } from '../components/ProjectPicker';
 import { renderSelectionChrome } from '../components/SidebarSelection';
 import { buildBulkTrashRequest } from '../state/slices/selection';
 import { isTempConversation, projectDraftKey } from '../utils/conversation-id';
-import { DEFAULT_CONVERSATION_TITLE } from '../types/api';
+import { returnToChat } from './chat-start';
 
 const log = createLogger('projects');
 
@@ -229,28 +221,11 @@ export function leaveProjectView(clearMessages: boolean = true): void {
   flushComposerDraft();
   stopWatchingChats?.();
   stopWatchingChats = null;
-  const store = useStore.getState();
-  store.setActiveView('chat');
-  store.setActiveProjectId(null);
-  ensureInputAreaVisible();
-  const anonymousBtn = getElementById<HTMLButtonElement>('anonymous-btn');
-  if (anonymousBtn) {
-    updateAnonymousButtonState(anonymousBtn, store.pendingAnonymousMode);
-  }
+  useStore.getState().setActiveProjectId(null);
   renderConversationsList();
-  if (!clearMessages) return;
   // No chat owns the composer now: the page's text stays in its slot, not here
-  clearMessageInput();
-  clearConversationHash();
-  store.setCurrentConversation(null);
-  updateChatTitle(DEFAULT_CONVERSATION_TITLE);
-  renderModelDropdown();
-  void updateConversationCost(null);
-  renderChatHeader(null);
-  getElementById<HTMLDivElement>('messages')?.replaceChildren(createWelcomeMessage());
-  if (shouldAutoFocusInput()) {
-    focusMessageInput();
-  }
+  if (clearMessages) clearMessageInput();
+  returnToChat(clearMessages);
 }
 
 /** Ask for a name and create a project; resolves with it, or null when cancelled. */

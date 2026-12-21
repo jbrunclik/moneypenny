@@ -225,6 +225,16 @@ export function updateAnonymousButtonState(btn: HTMLButtonElement, active: boole
 }
 
 /**
+ * A loaded chat's saved anonymous mode, in the store and on the button (a
+ * chat screen of its own, the planner or a program, as opening any chat does).
+ */
+export function adoptAnonymousMode(convId: string, active: boolean): void {
+  useStore.getState().setAnonymousMode(convId, active);
+  const anonymousButton = getElementById<HTMLButtonElement>('anonymous-btn');
+  if (anonymousButton) updateAnonymousButtonState(anonymousButton, active);
+}
+
+/**
  * Reset force tools and update UI after message is sent.
  */
 export function resetForceTools(): void {

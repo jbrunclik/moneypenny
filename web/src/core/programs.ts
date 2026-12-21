@@ -14,7 +14,6 @@ import { enableScrollOnImageLoad } from '../components/messages/image-load-scrol
 import { renderModelDropdown } from '../components/ModelSelector';
 import { checkScrollButtonVisibility } from '../components/ScrollToBottom';
 import { getElementById } from '../utils/dom';
-import { clearConversationHash } from '../router/deeplink';
 import type { Conversation, LanguageConversation, Message, QuickAction, SportsConversation } from '../types/api';
 import { mountQuickActionsBar, unmountQuickActionsBar, openQuickActionsEditor } from './quick-actions';
 import { createProgramsPage, type Program } from '../components/ProgramsPage';
@@ -22,22 +21,15 @@ import { showNewProgramDialog, type NewProgram } from '../components/NewProgramD
 import { createErrorLine, createLoadingLine, createPage } from '../components/PageParts';
 import { PROGRAMS_CACHE_MS } from '../config';
 import { setCurrentConversationForBlobs } from '../utils/thumbnail-blob-urls';
-import {
-  ensureInputAreaVisible,
-  flushComposerDraft,
-  hideInputArea,
-  focusMessageInput,
-  refocusMessageInputAfterSend,
-  shouldAutoFocusInput,
-} from '../components/MessageInput';
+import { ensureInputAreaVisible, flushComposerDraft, hideInputArea, refocusMessageInputAfterSend, shouldAutoFocusInput } from '../components/MessageInput';
 import { sendMessage } from './messaging';
 import { cleanupPreviousConversation, completeChatOpen } from './conversation-switch';
+import { getSyncManager } from '../sync/SyncManager';
 import { reconcileOutboxWithServer } from './outbox';
 import { renderChatHeader } from '../components/ChatHeader';
-import { createWelcomeMessage } from '../components/WelcomeMessage';
-import { updateConversationCost, updateAnonymousButtonState } from './toolbar';
+import { adoptAnonymousMode, updateConversationCost, updateAnonymousButtonState } from './toolbar';
 import { renderProgramHeader, renderProgramsHeader } from './program-header';
-import { DEFAULT_CONVERSATION_TITLE } from '../types/api';
+import { returnToChat } from './chat-start';
 
 const log = createLogger('programs');
 
@@ -218,6 +210,9 @@ async function openProgram(config: ProgramAreaConfig, programId: string): Promis
     const messages = reconcileOutboxWithServer(conversation.id, conversation.messages);
     // The newest page; older ones load on scroll (completeChatOpen)
     store.setMessages(conversation.id, messages, conversation.message_pagination);
+    adoptAnonymousMode(conversation.id, conversation.anonymous_mode);
+    // Read, as opening any chat reports it (the push badge counts unread chats)
+    getSyncManager()?.markConversationRead(conversation.id, conversation.message_pagination.total_count);
     renderConversation(messages);
     const { streaming_message_id, lost_reply } = conversation;
     completeChatOpen({ ...asConversation(name, conversation), messages, streaming_message_id, lost_reply });
@@ -280,22 +275,10 @@ async function restart(config: ProgramAreaConfig, programId: string): Promise<vo
 function leave(config: ProgramAreaConfig): void {
   // Its draft is the program chat's, saved before the chat stops being current
   flushComposerDraft();
-  const store = useStore.getState();
-  store.setActiveView('chat');
   config.setCurrentProgram(null);
   config.setActive(false);
-  clearConversationHash();
-  store.setCurrentConversation(null);
-  updateChatTitle(DEFAULT_CONVERSATION_TITLE);
-  renderModelDropdown();
-  void updateConversationCost(null);
-  renderChatHeader(null);
   unmountQuickActionsBar();
-  const anonymousButton = getElementById<HTMLButtonElement>('anonymous-btn');
-  if (anonymousButton) updateAnonymousButtonState(anonymousButton, store.pendingAnonymousMode);
-  getElementById<HTMLDivElement>('messages')?.replaceChildren(createWelcomeMessage());
-  ensureInputAreaVisible();
-  if (shouldAutoFocusInput()) focusMessageInput();
+  returnToChat(true);
 }
 
 export function createProgramArea(config: ProgramAreaConfig): ProgramArea {

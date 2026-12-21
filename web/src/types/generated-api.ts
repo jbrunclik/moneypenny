@@ -13696,6 +13696,11 @@ export interface components {
             /** Messages */
             messages: components["schemas"]["PlannerConversationResponse.MessageResponse"][];
             /**
+             * Anonymous Mode
+             * @description Memory and integrations off
+             */
+            anonymous_mode: boolean;
+            /**
              * Was Reset
              * @description True if the conversation was auto-reset due to 4am cutoff
              * @default false
@@ -16005,6 +16010,11 @@ export interface components {
                 [key: string]: unknown;
             }[];
             message_pagination: components["schemas"]["SportsConversationResponse.MessagesPaginationResponse"];
+            /**
+             * Anonymous Mode
+             * @description Memory and integrations off
+             */
+            anonymous_mode: boolean;
         };
         /**
          * FeedbackResponse
@@ -16339,6 +16349,11 @@ export interface components {
                 [key: string]: unknown;
             }[];
             message_pagination: components["schemas"]["LanguageConversationResponse.MessagesPaginationResponse"];
+            /**
+             * Anonymous Mode
+             * @description Memory and integrations off
+             */
+            anonymous_mode: boolean;
         };
         /**
          * TruncateConversationResponse

@@ -1053,6 +1053,7 @@ describe('Store - Planner', () => {
         updated_at: '2024-01-01T00:00:00Z',
         messages: [],
         was_reset: false,
+        anonymous_mode: false,
         streaming_message_id: null,
         lost_reply: false,
       };
@@ -1114,6 +1115,7 @@ describe('Store - Planner', () => {
         updated_at: '2024-01-01T00:00:00Z',
         messages: [],
         was_reset: false,
+        anonymous_mode: false,
         streaming_message_id: null,
         lost_reply: false,
       });

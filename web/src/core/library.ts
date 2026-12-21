@@ -8,18 +8,12 @@ import { memories } from '../api/memories';
 import { projects } from '../api/projects';
 import { renderChatHeader } from '../components/ChatHeader';
 import type { LibraryActions, LibraryData } from '../components/LibraryPage';
-import { ensureInputAreaVisible, focusMessageInput, hideInputArea, shouldAutoFocusInput } from '../components/MessageInput';
-import {
-  cleanupNewerMessagesScrollListener,
-  cleanupStreamingContext,
-  hasActiveStreamingContext,
-  updateChatTitle,
-} from '../components/messages';
+import { hideInputArea } from '../components/MessageInput';
+import { cleanupNewerMessagesScrollListener, cleanupStreamingContext, hasActiveStreamingContext } from '../components/messages';
 import { renderModelDropdown } from '../components/ModelSelector';
 import { createLoadingLine, createPage } from '../components/PageParts';
 import { closeSidebar, setActiveConversation } from '../components/Sidebar';
-import { createWelcomeMessage } from '../components/WelcomeMessage';
-import { clearConversationHash, setStorageHash } from '../router/deeplink';
+import { setStorageHash } from '../router/deeplink';
 import { useStore } from '../state/store';
 import { getElementById } from '../utils/dom';
 import { createIconButton, REFRESH_ICON } from '../utils/icons';
@@ -27,7 +21,7 @@ import { createLogger } from '../utils/logger';
 import { setCurrentConversationForBlobs } from '../utils/thumbnail-blob-urls';
 import { documentActions, memoryActions } from './knowledge';
 import { updateAnonymousButtonState, updateConversationCost } from './toolbar';
-import { DEFAULT_CONVERSATION_TITLE } from '../types/api';
+import { returnToChat } from './chat-start';
 
 const log = createLogger('library');
 
@@ -123,18 +117,5 @@ export async function navigateToLibrary(): Promise<void> {
  * @param clearMessages - Whether to show the start page (default: true)
  */
 export function leaveLibraryView(clearMessages: boolean = true): void {
-  const store = useStore.getState();
-  store.setActiveView('chat');
-  ensureInputAreaVisible();
-  const anonymousButton = getElementById<HTMLButtonElement>('anonymous-btn');
-  if (anonymousButton) updateAnonymousButtonState(anonymousButton, store.pendingAnonymousMode);
-  if (!clearMessages) return;
-  clearConversationHash();
-  store.setCurrentConversation(null);
-  updateChatTitle(DEFAULT_CONVERSATION_TITLE);
-  renderModelDropdown();
-  void updateConversationCost(null);
-  renderChatHeader(null);
-  getElementById<HTMLDivElement>('messages')?.replaceChildren(createWelcomeMessage());
-  if (shouldAutoFocusInput()) focusMessageInput();
+  returnToChat(clearMessages);
 }

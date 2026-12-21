@@ -12,38 +12,27 @@ import {
   closeSidebar,
   setPlannerActive,
 } from '../components/Sidebar';
-import { renderMessages, updateChatTitle } from '../components/messages';
+import { renderMessages } from '../components/messages';
 import { disableScrollOnImageLoad } from '../components/messages/image-load-scroll';
 import { renderModelDropdown } from '../components/ModelSelector';
 import { checkScrollButtonVisibility } from '../components/ScrollToBottom';
 import { getElementById, clearElement, createElement } from '../utils/dom';
-import {
-  clearConversationHash,
-  setPlannerHash,
-} from '../router/deeplink';
+import { setPlannerHash } from '../router/deeplink';
 import type { Conversation, Message, PlannerConversation, PlannerDashboard, Proposal } from '../types/api';
 import { createDashboardElement, createDashboardLoadingElement, type DashboardActions } from '../components/PlannerDashboard';
 import { createErrorLine } from '../components/PageParts';
 import { PLANNER_DASHBOARD_CACHE_MS } from '../config';
 import { getSyncManager } from '../sync/SyncManager';
 
-import {
-  ensureInputAreaVisible,
-  flushComposerDraft,
-  focusMessageInput,
-  refocusMessageInputAfterSend,
-  shouldAutoFocusInput,
-} from '../components/MessageInput';
+import { ensureInputAreaVisible, flushComposerDraft, refocusMessageInputAfterSend, shouldAutoFocusInput } from '../components/MessageInput';
 
 import { sendAppMessage } from './messaging';
-import { renderChatHeader } from '../components/ChatHeader';
-import { createWelcomeMessage } from '../components/WelcomeMessage';
 import { askForTime, chooseOwner, planNextWeek } from './planner-actions';
 import { renderPlannerHeader } from './planner-header';
 import { cleanupPreviousConversation, completeChatOpen } from './conversation-switch';
 import { reconcileOutboxWithServer } from './outbox';
-import { updateConversationCost, updateAnonymousButtonState } from './toolbar';
-import { DEFAULT_CONVERSATION_TITLE } from '../types/api';
+import { adoptAnonymousMode, updateConversationCost, updateAnonymousButtonState } from './toolbar';
+import { returnToChat } from './chat-start';
 
 const log = createLogger('planner');
 
@@ -58,7 +47,7 @@ function resetChatHeaderForPlanner(): void {
   renderModelDropdown(); // Update model selector to show planner's model
   void updateConversationCost(null); // Clear cost display (planner has no cost yet)
 
-  // Update anonymous button state (planner doesn't use anonymous mode)
+  // Off while it loads; the loaded chat's own setting follows (adoptAnonymousMode)
   const anonymousBtn = getElementById<HTMLButtonElement>('anonymous-btn');
   if (anonymousBtn) {
     updateAnonymousButtonState(anonymousBtn, false);
@@ -106,6 +95,23 @@ function showDashboard(dashboard: PlannerDashboard): void {
   const before = { height: messages.scrollHeight, top: messages.scrollTop };
   current.replaceWith(createDashboardElement(dashboard, dashboardActions));
   messages.scrollTop = isAbove ? before.top + messages.scrollHeight - before.height : before.top;
+}
+
+/**
+ * The loaded messages in the store as any chat's (Edit, Regenerate and sync
+ * read them there) - the planner sends its whole day's history, so one
+ * complete page - and reported read, as opening any chat does (the push
+ * badge counts unread chats).
+ */
+function storePlannerMessages(convId: string, messages: Message[]): void {
+  useStore.getState().setMessages(convId, messages, {
+    older_cursor: null,
+    newer_cursor: null,
+    has_older: false,
+    has_newer: false,
+    total_count: messages.length,
+  });
+  getSyncManager()?.markConversationRead(convId, messages.length);
 }
 
 /** Replace the loading state with the dashboard and the planner messages, scrolled to the top. */
@@ -218,15 +224,8 @@ export async function navigateToPlanner(forceRefresh: boolean = false): Promise<
     // Clear loading state and render dashboard + messages
     // Unconfirmed sends come back (failed ones with Retry), as on any chat's load
     const messages = reconcileOutboxWithServer(convResponse.id, convResponse.messages);
-    // In the store as any chat's (Edit, Regenerate and sync read it there); the
-    // planner sends its whole day's history, so it is one complete page
-    store.setMessages(convResponse.id, messages, {
-      older_cursor: null,
-      newer_cursor: null,
-      has_older: false,
-      has_newer: false,
-      total_count: messages.length,
-    });
+    storePlannerMessages(convResponse.id, messages);
+    adoptAnonymousMode(convResponse.id, convResponse.anonymous_mode);
     renderPlannerContent(messagesContainer, dashboard, messages);
     const { streaming_message_id, lost_reply } = convResponse;
     completeChatOpen({ ...plannerConversationOf(convResponse), messages, streaming_message_id, lost_reply });
@@ -313,42 +312,8 @@ export function leavePlannerView(): void {
   log.debug('Leaving planner view');
   // Its draft is the planner chat's, saved before the chat stops being current
   flushComposerDraft();
-  const store = useStore.getState();
-
-  store.setActiveView('chat');
   setPlannerActive(false);
-
-  // Clear the planner hash
-  clearConversationHash();
-
-  // Clear current conversation (was planner)
-  store.setCurrentConversation(null);
-
-  // Reset the header title
-  updateChatTitle(DEFAULT_CONVERSATION_TITLE);
-
-  // Clear stale UI state from planner
-  renderModelDropdown(); // Reset to default model display
-  void updateConversationCost(null); // Clear cost display
-  renderChatHeader(null);
-
-  // Update anonymous button state (reset to pending state)
-  const anonymousBtn = getElementById<HTMLButtonElement>('anonymous-btn');
-  if (anonymousBtn) {
-    updateAnonymousButtonState(anonymousBtn, store.pendingAnonymousMode);
-  }
-
-  // Clear messages to show welcome state
-  const messagesContainer = getElementById<HTMLDivElement>('messages');
-  if (messagesContainer) {
-    messagesContainer.replaceChildren(createWelcomeMessage());
-  }
-
-  // Ensure input area is visible and focus input after leaving planner
-  ensureInputAreaVisible();
-  if (shouldAutoFocusInput()) {
-    focusMessageInput();
-  }
+  returnToChat(true);
 }
 
 /**

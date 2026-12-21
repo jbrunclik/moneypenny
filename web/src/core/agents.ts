@@ -15,33 +15,18 @@ import {
   setAgentsActive,
   renderConversationsList,
 } from '../components/Sidebar';
-import {
-  updateChatTitle,
-  hasActiveStreamingContext,
-  cleanupStreamingContext,
-  cleanupNewerMessagesScrollListener,
-} from '../components/messages';
+import { hasActiveStreamingContext, cleanupStreamingContext, cleanupNewerMessagesScrollListener } from '../components/messages';
 import { renderModelDropdown } from '../components/ModelSelector';
 import { createErrorLine, createLoadingLine, createPage } from '../components/PageParts';
 import { getElementById } from '../utils/dom';
-import {
-  clearConversationHash,
-  setAgentsHash,
-} from '../router/deeplink';
+import { setAgentsHash } from '../router/deeplink';
 import { setCurrentConversationForBlobs } from '../utils/thumbnail-blob-urls';
-import {
-  ensureInputAreaVisible,
-  focusMessageInput,
-  shouldAutoFocusInput,
-} from '../components/MessageInput';
 import type { AgentDraft, Job, JobDetail, JobsOverviewResponse } from '../types/api';
 
-import { renderChatHeader } from '../components/ChatHeader';
-import { createWelcomeMessage } from '../components/WelcomeMessage';
-import { renderAgentsHeader } from './agent-header';
 import { updateConversationCost, updateAnonymousButtonState } from './toolbar';
+import { renderAgentsHeader } from './agent-header';
 import { selectConversation } from './conversation';
-import { DEFAULT_CONVERSATION_TITLE } from '../types/api';
+import { returnToChat } from './chat-start';
 
 const log = createLogger('agents');
 
@@ -278,45 +263,6 @@ export function handleAgentEditById(agentId: string): Promise<void> {
  */
 export function leaveAgentsView(clearMessages: boolean = true): void {
   log.debug('Leaving agents view', { clearMessages });
-  const store = useStore.getState();
-
-  store.setActiveView('chat');
   setAgentsActive(false);
-
-  // Show input area and scroll button (were hidden in agents view)
-  ensureInputAreaVisible();
-
-  // Update anonymous button state
-  const anonymousBtn = getElementById<HTMLButtonElement>('anonymous-btn');
-  if (anonymousBtn) {
-    updateAnonymousButtonState(anonymousBtn, store.pendingAnonymousMode);
-  }
-
-  // Only clear UI state if not navigating to a conversation
-  if (clearMessages) {
-    // Clear the agents hash
-    clearConversationHash();
-
-    // Clear current conversation (was in agents view)
-    store.setCurrentConversation(null);
-
-    // Reset the header title
-    updateChatTitle(DEFAULT_CONVERSATION_TITLE);
-
-    // Clear stale UI state
-    renderModelDropdown();
-    void updateConversationCost(null);
-    renderChatHeader(null);
-
-    // Clear messages to show welcome state
-    const messagesContainer = getElementById<HTMLDivElement>('messages');
-    if (messagesContainer) {
-      messagesContainer.replaceChildren(createWelcomeMessage());
-    }
-
-    // Focus input after leaving agents view (respects iOS auto-focus preferences)
-    if (shouldAutoFocusInput()) {
-      focusMessageInput();
-    }
-  }
+  returnToChat(clearMessages);
 }

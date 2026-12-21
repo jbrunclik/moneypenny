@@ -7,7 +7,6 @@ import { renderChatHeader } from '../components/ChatHeader';
 import { useStore } from '../state/store';
 import { createLogger } from '../utils/logger';
 import { conversations } from '../api/conversations';
-import { reconcileOutboxWithServer } from './outbox';
 import { renderConversationsList, setActiveConversation } from '../components/Sidebar';
 import {
   renderMessages,
@@ -27,10 +26,9 @@ import {
   getPendingConversationId,
   selectConversation,
   setPendingConversationId,
+  showLoadedConversation,
   toConversation,
-  trackViewedAgentConversation,
 } from './conversation';
-import { switchToConversation } from './conversation-switch';
 import { linkedMessageId } from './reply-link';
 import { goToMessageAfterOpen, openAtMessage } from './search';
 import { showUnavailableChat } from './unavailable-chat';
@@ -90,14 +88,7 @@ async function openKnownDeepLinked(conversationId: string): Promise<void> {
   try {
     const response = await fetchDeepLinked(conversationId);
     if (!response) return;
-
-    // Merge unconfirmed outbox sends, then store messages and pagination
-    const mergedMessages = reconcileOutboxWithServer(conversationId, response.messages);
-    useStore.getState().setMessages(conversationId, mergedMessages, response.message_pagination);
-
-    trackViewedAgentConversation(response);
-    // Use total message count from pagination for correct sync behavior
-    switchToConversation(toConversation(response, mergedMessages), response.message_pagination.total_count);
+    showLoadedConversation(conversationId, response);
   } catch (error) {
     showFailedDeepLink(conversationId, error);
   }
@@ -111,29 +102,18 @@ async function openUnlistedDeepLinked(conversationId: string): Promise<void> {
   try {
     const response = await fetchDeepLinked(conversationId);
     if (!response) return;
-    const store = useStore.getState();
 
-    // Add conversation to store (it wasn't in the initial list)
-    // This is important for sync manager to track it correctly
-    // Note: Don't add agent conversations to store - they're handled separately
-    // and would be detected as "deleted" by sync since they're not in the sync response
-    const mergedMessages = reconcileOutboxWithServer(conversationId, response.messages);
-    const conv = {
-      ...toConversation(response, mergedMessages),
-      // Set messageCount from pagination for sync manager
-      messageCount: response.message_pagination.total_count,
-    };
-    // Agent conversations are managed separately; archived ones must not
-    // appear in the main sidebar list (and sync would treat them oddly)
+    // Into the sidebar list first (it wasn't in the initial page), so the
+    // sync manager tracks it. Agent conversations are managed separately and
+    // archived ones are not in the main list (sync would treat them oddly)
     if (!response.is_agent && !response.archived) {
-      store.addConversation(conv);
+      useStore.getState().addConversation({
+        ...toConversation(response, response.messages),
+        messageCount: response.message_pagination.total_count,
+      });
       renderConversationsList();
     }
-    trackViewedAgentConversation(response);
-    store.setMessages(conversationId, mergedMessages, response.message_pagination);
-
-    // Switch to the conversation
-    switchToConversation(conv, response.message_pagination.total_count);
+    showLoadedConversation(conversationId, response);
   } catch (error) {
     showFailedDeepLink(conversationId, error);
   }

@@ -256,6 +256,7 @@ def _register_program_conversation_routes(api: APIBlueprint, cfg: ProgramRoutesC
             "updated_at": to_api(conv.updated_at),
             "messages": optimized_messages,
             "message_pagination": message_pagination_fields(pagination),
+            "anonymous_mode": bool(conv.anonymous_mode),
             **live_turn_fields(conv.id),
         }
 

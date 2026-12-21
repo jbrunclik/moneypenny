@@ -23,5 +23,6 @@ def planner_conversation_fields(
         "updated_at": to_api(conv.updated_at),
         "messages": messages,
         "was_reset": was_reset,
+        "anonymous_mode": bool(conv.anonymous_mode),
         **live_turn_fields(conv.id),
     }

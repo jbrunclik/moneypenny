@@ -183,6 +183,7 @@ class PlannerConversationResponse(LiveTurnFields):
     created_at: Timestamp
     updated_at: Timestamp
     messages: list[MessageResponse]
+    anonymous_mode: bool = Field(..., description="Memory and integrations off")
     was_reset: bool = Field(
         default=False, description="True if the conversation was auto-reset due to 4am cutoff"
     )

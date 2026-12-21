@@ -55,6 +55,39 @@ for (const screen of SCREENS) {
       await phone.close();
     });
 
+    test('opening it reports the chat read, as any chat (the app-icon badge counts unread chats)', async ({ page, request }) => {
+      await openScreen(page, request, screen.hash);
+      if (screen.hash.includes('planner')) {
+        await expect(page.locator('#planner-dashboard:not(:has(.loading-line))')).toBeVisible({ timeout: 10000 });
+      }
+      const { id } = (await (await request.get(screen.api)).json()) as { id: string };
+      // Written on another device while this one was elsewhere
+      await page.goto('/#/');
+      await request.post(`/api/conversations/${id}/chat/batch`, { data: { message: 'From the phone' } });
+
+      const read = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith(`/api/conversations/${id}/read`));
+      await page.goto(screen.hash);
+      await expect(page.locator('.message.user', { hasText: 'From the phone' })).toBeVisible({ timeout: 15000 });
+      const { message_count } = (await read).postDataJSON() as { message_count: number };
+      const { message_pagination } = (await (await request.get(`/api/conversations/${id}`)).json()) as {
+        message_pagination: { total_count: number };
+      };
+      expect(message_count).toBe(message_pagination.total_count);
+    });
+
+    test('Incognito turned on here is still on after a reload, as in any chat', async ({ page, request }) => {
+      await openScreen(page, request, screen.hash);
+      const incognito = page.locator('#anonymous-btn');
+      const saved = page.waitForResponse((r) => r.request().method() === 'PATCH' && r.url().endsWith('/anonymous-mode'));
+      await incognito.dispatchEvent('click');
+      await expect(incognito).toHaveClass(/active/);
+      await saved;
+
+      await page.reload();
+      await expect(page.locator('.message.assistant:not(.streaming)')).toHaveCount(1, { timeout: 15000 });
+      await expect(incognito).toHaveClass(/active/);
+    });
+
     test('a message sent from another device shows up on the next sync', async ({ page, request }) => {
       await openScreen(page, request, screen.hash);
       // The page's own first GET creates the planner; one from here racing it

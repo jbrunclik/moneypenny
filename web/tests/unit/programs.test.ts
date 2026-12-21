@@ -16,6 +16,7 @@ interface PageHandlers {
 }
 
 const h = vi.hoisted(() => ({
+  sync: { markConversationRead: vi.fn() },
   api: {
     getPrograms: vi.fn(),
     createProgram: vi.fn(),
@@ -52,7 +53,7 @@ const h = vi.hoisted(() => ({
   },
   sendMessage: vi.fn(() => Promise.resolve()),
   renderChatHeader: vi.fn(),
-  toolbar: { updateConversationCost: vi.fn(() => Promise.resolve()), updateAnonymousButtonState: vi.fn() },
+  toolbar: { updateConversationCost: vi.fn(() => Promise.resolve()), updateAnonymousButtonState: vi.fn(), adoptAnonymousMode: vi.fn() },
 }));
 
 vi.mock('@/api/programs', () => ({ language: h.api }));
@@ -79,6 +80,7 @@ vi.mock('@/components/WelcomeMessage', () => ({
   },
 }));
 vi.mock('@/core/toolbar', () => h.toolbar);
+vi.mock('@/sync/SyncManager', () => ({ getSyncManager: () => h.sync }));
 
 import { createProgramArea } from '@/core/programs';
 import { leaveLanguageView, navigateToLanguage, navigateToLanguageProgram } from '@/core/language';
@@ -101,6 +103,7 @@ function conversationResponse(messages: Message[] = []) {
     created_at: 'c',
     updated_at: 'u',
     messages,
+    anonymous_mode: false,
     message_pagination: { older_cursor: null, newer_cursor: null, has_older: false, has_newer: false, total_count: messages.length },
   };
 }
@@ -295,6 +298,20 @@ describe('program chat', () => {
     };
     expect(await options.save(updated.quick_actions)).toEqual(updated.quick_actions);
     expect(useStore.getState().languagePrograms?.[0]).toBe(updated);
+  });
+
+  it('reports the opened chat read, as opening any chat does (the app-icon badge counts it)', async () => {
+    await navigateToLanguageProgram('de');
+
+    await vi.waitFor(() => expect(h.sync.markConversationRead).toHaveBeenCalledWith('lang-conv', 1));
+  });
+
+  it('shows the chat incognito when it was left incognito, as opening any chat does', async () => {
+    h.api.getConversation.mockResolvedValue({ ...conversationResponse([message('m1')]), anonymous_mode: true });
+
+    await navigateToLanguageProgram('de');
+
+    await vi.waitFor(() => expect(h.toolbar.adoptAnonymousMode).toHaveBeenCalledWith('lang-conv', true));
   });
 
   it('resetting clears the conversation and reloads it', async () => {
