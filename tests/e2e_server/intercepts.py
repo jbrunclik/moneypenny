@@ -4,7 +4,7 @@ and build files a test deleted answer 404."""
 
 import re
 from collections.abc import Callable
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from fnmatch import fnmatch
 from typing import Any
 
@@ -140,13 +140,10 @@ def _planner_dashboard() -> Any:
     )
 
 
-def _iso(value: Any) -> Any:
-    return to_api(value) if isinstance(value, datetime) else value
-
-
 def _planner_conversation() -> Any:
-    """GET /api/planner/conversation: the local user's planner conversation."""
-    from src.api.helpers.turn_steering import live_turn_fields
+    """GET /api/planner/conversation: the route's response, for the local user,
+    without the 4am auto-reset and never empty (see below)."""
+    from src.api.helpers.planner_responses import planner_conversation_fields
     from src.api.schemas.planner import PlannerConversationResponse
     from src.api.utils import serialize_messages_for_response
 
@@ -170,17 +167,7 @@ def _planner_conversation() -> Any:
         ]
 
     return _as_response(
-        PlannerConversationResponse,
-        {
-            "id": conv.id,
-            "title": conv.title,
-            "model": conv.model,
-            "created_at": _iso(conv.created_at),
-            "updated_at": _iso(conv.updated_at),
-            "messages": shown,
-            "was_reset": False,
-            **live_turn_fields(conv.id),
-        },
+        PlannerConversationResponse, planner_conversation_fields(conv, shown, was_reset=False)
     )
 
 
