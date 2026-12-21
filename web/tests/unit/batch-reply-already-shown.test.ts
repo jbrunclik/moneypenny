@@ -16,7 +16,7 @@ vi.mock('@/sync/SyncManager', () => ({ getSyncManager: () => sync }));
 vi.mock('@/api/chat', () => ({
   chat: {
     sendBatch: vi.fn(() =>
-      Promise.resolve({ id: 'a1', response: 'Answer', created_at: '2026-12-01T20:00:00', message_count: 2 })
+      Promise.resolve({ id: 'a1', content: 'Answer', created_at: '2026-12-01T20:00:00', message_count: 2 })
     ),
   },
 }));
@@ -46,6 +46,7 @@ vi.mock('@/core/toolbar', () => ({ updateConversationCost: vi.fn(() => Promise.r
 import { useStore } from '@/state/store';
 import { addMessageToUI } from '@/components/messages';
 import { sendBatchMessage } from '@/core/batch-send';
+import { chat } from '@/api/chat';
 
 describe('batch reply already on screen', () => {
   beforeEach(() => {
@@ -71,5 +72,17 @@ describe('batch reply already on screen', () => {
     await sendBatchMessage('c1', 'Question', [], [], 'temp-1', false);
 
     expect(addMessageToUI).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves out a reply with nothing to show, as streaming does (no empty bubble)', async () => {
+    document.body.innerHTML = '<div id="messages"></div>';
+    vi.mocked(chat.sendBatch).mockResolvedValueOnce({
+      id: 'a2', content: '  ', created_at: '2026-12-01T20:00:00', message_count: 2,
+    } as never);
+
+    await sendBatchMessage('c1', 'Question', [], [], 'temp-1', false);
+
+    expect(addMessageToUI).not.toHaveBeenCalled();
+    expect(useStore.getState().getMessages('c1').some((m) => m.id === 'a2')).toBe(false);
   });
 });

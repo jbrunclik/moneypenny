@@ -218,6 +218,15 @@ export async function navigateToPlanner(forceRefresh: boolean = false): Promise<
     // Clear loading state and render dashboard + messages
     // Unconfirmed sends come back (failed ones with Retry), as on any chat's load
     const messages = reconcileOutboxWithServer(convResponse.id, convResponse.messages);
+    // In the store as any chat's (Edit, Regenerate and sync read it there); the
+    // planner sends its whole day's history, so it is one complete page
+    store.setMessages(convResponse.id, messages, {
+      older_cursor: null,
+      newer_cursor: null,
+      has_older: false,
+      has_newer: false,
+      total_count: messages.length,
+    });
     renderPlannerContent(messagesContainer, dashboard, messages);
     const { streaming_message_id, lost_reply } = convResponse;
     completeChatOpen({ ...plannerConversationOf(convResponse), messages, streaming_message_id, lost_reply });

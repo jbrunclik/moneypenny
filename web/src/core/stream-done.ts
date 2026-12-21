@@ -63,8 +63,12 @@ export function assistantMessageFromDone(event: StreamDoneEvent, streamedContent
   };
 }
 
-/** Whether the done event has anything to show (not just metadata-only tool calls). */
-export function hasVisibleContent(event: StreamDoneEvent): boolean {
+/** Whether a finished reply has anything to show, not just metadata-only tool calls (a stream's done event or a batch reply). */
+export function hasVisibleContent(
+  event: Pick<StreamDoneEvent, 'files' | 'generated_images' | 'sources' | 'artifacts' | 'proposals'> & {
+    content?: string | null;
+  }
+): boolean {
   return Boolean(
     event.content?.trim() ||
     event.files?.length || event.generated_images?.length || event.sources?.length ||

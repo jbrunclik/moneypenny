@@ -161,7 +161,9 @@ def _planner_conversation() -> Any:
                 "id": "dummy-msg-1",
                 "role": "assistant",
                 "content": "Ready to help with your planning!",
-                "created_at": to_api(utc_now()),
+                # As old as the chat: "now" on every load made it newer than
+                # any send, and the outbox never resends behind a newer message
+                "created_at": to_api(conv.created_at),
                 "files": [],
             }
         ]

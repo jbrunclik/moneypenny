@@ -77,15 +77,15 @@ describe('assistantMessageFromDone grounding', () => {
 
 describe('hasVisibleContent', () => {
   it('is false for metadata-only turns', () => {
-    expect(hasVisibleContent({ id: 'a', created_at: 'x' })).toBe(false);
-    expect(hasVisibleContent({ id: 'a', created_at: 'x', content: '  \n', files: [], sources: [] })).toBe(false);
+    expect(hasVisibleContent({})).toBe(false);
+    expect(hasVisibleContent({ content: '  \n', files: [], sources: [] })).toBe(false);
   });
 
   it('is true for text, files, images or sources', () => {
-    expect(hasVisibleContent({ id: 'a', created_at: 'x', content: 'hi' })).toBe(true);
-    expect(hasVisibleContent({ id: 'a', created_at: 'x', files: [{ name: 'f', type: 't' }] })).toBe(true);
-    expect(hasVisibleContent({ id: 'a', created_at: 'x', generated_images: [{ prompt: 'p' }] })).toBe(true);
-    expect(hasVisibleContent({ id: 'a', created_at: 'x', sources: [{ title: 't', url: 'u' }] })).toBe(true);
+    expect(hasVisibleContent({ content: 'hi' })).toBe(true);
+    expect(hasVisibleContent({ files: [{ name: 'f', type: 't' }] })).toBe(true);
+    expect(hasVisibleContent({ generated_images: [{ prompt: 'p' }] })).toBe(true);
+    expect(hasVisibleContent({ sources: [{ title: 't', url: 'u' }] })).toBe(true);
   });
 });
 

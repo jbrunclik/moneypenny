@@ -36,6 +36,7 @@ import { answerUnreadSteering } from './steering';
 import { hasOpenProposals } from './proposal-sync';
 import { mergeExternalChanges } from './remote-merge';
 import { serverHasMissedMessages } from './stream-session';
+import { hasVisibleContent } from './stream-done';
 
 const log = createLogger('messaging');
 
@@ -172,10 +173,21 @@ async function completeBatchTurn(
     return;
   }
 
+  // Nothing to show (e.g. only metadata tool calls): no empty bubble, as streaming
+  if (!hasVisibleContent(response)) {
+    hideBatchProgress();
+    if (useStore.getState().currentConversation?.id === convId) await updateConversationCost(convId);
+    notifyTurnFinished();
+    return;
+  }
+
   const assistantMessage = toAssistantMessage(response);
   // The store is authoritative for the conversation's messages - record
   // the reply whether or not it gets rendered below
   useStore.getState().appendMessage(convId, assistantMessage);
+  // The generated title even if the user switched away (as streaming's
+  // completeInBackground): the chat kept "New chat" in the sidebar
+  updateConversationTitle(convId, response.title);
 
   hideBatchProgress();
   // Check if conversation is still current before updating UI
@@ -185,9 +197,6 @@ async function completeBatchTurn(
   }
 
   renderBatchReply(assistantMessage);
-
-  // Update conversation title if this was the first message (title comes from response)
-  updateConversationTitle(convId, response.title);
 
   // Update conversation cost
   await updateConversationCost(convId);

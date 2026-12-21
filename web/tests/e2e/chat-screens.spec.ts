@@ -7,6 +7,7 @@
 import type { APIRequestContext, Page } from '@playwright/test';
 import { test, expect } from '../global-setup';
 import { appReady } from './waits';
+import { messageAction } from './message-menu';
 
 const PROGRAMS = [{ id: 'pushups', name: 'Push-ups', emoji: '💪', created_at: '2026-01-01T00:00:00', quick_actions: [] }];
 
@@ -152,6 +153,22 @@ for (const [route, leave] of [
     await expect(page.locator('body.has-quick-actions')).toHaveCount(0);
   });
 }
+
+test('a planner message from an earlier visit can be edited, as in any chat', async ({ page, request }) => {
+  await request.post('/test/set-planner-integrations', { data: { todoist: true, calendar: false } });
+  await page.goto('/#/planner');
+  await expect(page.locator('#planner-dashboard:not(:has(.loading-line))')).toBeVisible({ timeout: 10000 });
+  const { id } = (await (await request.get('/api/planner/conversation')).json()) as { id: string };
+  await request.post(`/api/conversations/${id}/chat/batch`, { data: { message: 'Move my run to Friday' } });
+
+  // Opened again: the message comes with the page, not from this visit's turn
+  await page.reload();
+  const sent = page.locator('.message.user', { hasText: 'Move my run to Friday' });
+  await expect(sent).toBeVisible({ timeout: 15000 });
+  await messageAction(sent, 'Edit and resend');
+
+  await expect(page.locator('.message-edit-textarea')).toHaveValue('Move my run to Friday');
+});
 
 test('a message typed while a program chat opens goes nowhere, not to the chat shown before', async ({ page, request }) => {
   const seeded = await request.post('/test/seed', {

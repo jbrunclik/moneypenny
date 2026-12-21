@@ -54,4 +54,23 @@ test.describe('Batch turn after reload', () => {
     await page.waitForTimeout(1500); // a span for a second (followed) reply to show (none must)
     await expect(page.locator('.message.assistant')).toHaveCount(1);
   });
+
+  test('a new chat left mid-turn still gets its generated title, as with streaming', async ({ page, request }) => {
+    await request.post('/test/set-batch-delay', { data: { delay_ms: 2000 } });
+    await page.click('#new-chat-btn');
+    await page.fill('#message-input', 'Name this chat for me');
+    const reply = page.waitForResponse('**/chat/batch');
+    await page.click('#send-btn');
+    await expect(page.locator('.message-loading')).toBeVisible();
+    const row = page.locator('.conversation-item-wrapper').first();
+    const convId = await row.getAttribute('data-conv-id');
+
+    // Away before the reply lands
+    await page.click('#new-chat-btn');
+    await reply;
+
+    await expect(page.locator(`.conversation-item-wrapper[data-conv-id="${convId}"]`)).not.toContainText('New chat', {
+      timeout: 3000,
+    });
+  });
 });
