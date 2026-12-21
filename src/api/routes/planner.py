@@ -10,6 +10,7 @@ from typing import Any
 from apiflask import APIBlueprint
 
 from src.api.errors import raise_conflict_error, raise_not_found_error, raise_validation_error
+from src.api.helpers.turn_steering import live_turn_fields
 from src.api.rate_limiting import rate_limit_conversations
 from src.api.schemas.planner import (
     PlannerConversationResponse,
@@ -313,6 +314,7 @@ def get_planner_conversation(user: User) -> dict[str, Any]:
         "updated_at": to_api(conv.updated_at),
         "messages": optimized_messages,
         "was_reset": was_reset,
+        **live_turn_fields(conv.id),
     }
 
 

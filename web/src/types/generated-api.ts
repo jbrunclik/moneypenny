@@ -13704,6 +13704,18 @@ export interface components {
          * @description Planner conversation with messages.
          */
         PlannerConversationResponse: {
+            /**
+             * Streaming Message Id
+             * @description Reply still being generated (e.g. on another device) - follow it via resume
+             * @default null
+             */
+            streaming_message_id: string | null;
+            /**
+             * Lost Reply
+             * @description The last turn died (its worker was killed) with nothing saved - offer a retry
+             * @default false
+             */
+            lost_reply: boolean;
             /** Id */
             id: string;
             /** Title */
@@ -15192,6 +15204,18 @@ export interface components {
          * @description Full conversation with paginated messages.
          */
         ConversationDetailPaginatedResponse: {
+            /**
+             * Streaming Message Id
+             * @description Reply still being generated (e.g. on another device) - follow it via resume
+             * @default null
+             */
+            streaming_message_id: string | null;
+            /**
+             * Lost Reply
+             * @description The last turn died (its worker was killed) with nothing saved - offer a retry
+             * @default false
+             */
+            lost_reply: boolean;
             /** Id */
             id: string;
             /** Title */
@@ -15247,18 +15271,6 @@ export interface components {
             /** Messages */
             messages: components["schemas"]["ConversationDetailPaginatedResponse.MessageResponse"][];
             message_pagination: components["schemas"]["ConversationDetailPaginatedResponse.MessagesPaginationResponse"];
-            /**
-             * Streaming Message Id
-             * @description Reply still being generated (e.g. on another device) - follow it via resume
-             * @default null
-             */
-            streaming_message_id: string | null;
-            /**
-             * Lost Reply
-             * @description The last turn died (its worker was killed) with nothing saved - offer a retry
-             * @default false
-             */
-            lost_reply: boolean;
         };
         /**
          * UpdateConversationRequest
@@ -15964,6 +15976,18 @@ export interface components {
          * @description Sports program conversation with messages.
          */
         SportsConversationResponse: {
+            /**
+             * Streaming Message Id
+             * @description Reply still being generated (e.g. on another device) - follow it via resume
+             * @default null
+             */
+            streaming_message_id: string | null;
+            /**
+             * Lost Reply
+             * @description The last turn died (its worker was killed) with nothing saved - offer a retry
+             * @default false
+             */
+            lost_reply: boolean;
             /** Id */
             id: string;
             /** Title */
@@ -16278,6 +16302,18 @@ export interface components {
          * @description Language program conversation with messages.
          */
         LanguageConversationResponse: {
+            /**
+             * Streaming Message Id
+             * @description Reply still being generated (e.g. on another device) - follow it via resume
+             * @default null
+             */
+            streaming_message_id: string | null;
+            /**
+             * Lost Reply
+             * @description The last turn died (its worker was killed) with nothing saved - offer a retry
+             * @default false
+             */
+            lost_reply: boolean;
             /** Id */
             id: string;
             /** Title */

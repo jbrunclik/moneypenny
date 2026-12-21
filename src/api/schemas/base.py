@@ -68,3 +68,16 @@ class ResponseModel(BaseModel):
     """A body the server sends: every field is present, defaults included."""
 
     model_config = ConfigDict(json_schema_extra=_all_properties_required)
+
+
+class LiveTurnFields(ResponseModel):
+    """What every chat screen's open needs to show a turn in flight (live_turn_fields)."""
+
+    streaming_message_id: str | None = Field(
+        default=None,
+        description="Reply still being generated (e.g. on another device) - follow it via resume",
+    )
+    lost_reply: bool = Field(
+        default=False,
+        description="The last turn died (its worker was killed) with nothing saved - offer a retry",
+    )

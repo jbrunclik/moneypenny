@@ -16530,6 +16530,25 @@
       "PlannerConversationResponse": {
         "description": "Planner conversation with messages.",
         "properties": {
+          "streaming_message_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Reply still being generated (e.g. on another device) - follow it via resume",
+            "title": "Streaming Message Id"
+          },
+          "lost_reply": {
+            "default": false,
+            "description": "The last turn died (its worker was killed) with nothing saved - offer a retry",
+            "title": "Lost Reply",
+            "type": "boolean"
+          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -16567,6 +16586,8 @@
           }
         },
         "required": [
+          "streaming_message_id",
+          "lost_reply",
           "id",
           "title",
           "model",
@@ -19525,6 +19546,25 @@
       "ConversationDetailPaginatedResponse": {
         "description": "Full conversation with paginated messages.",
         "properties": {
+          "streaming_message_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Reply still being generated (e.g. on another device) - follow it via resume",
+            "title": "Streaming Message Id"
+          },
+          "lost_reply": {
+            "default": false,
+            "description": "The last turn died (its worker was killed) with nothing saved - offer a retry",
+            "title": "Lost Reply",
+            "type": "boolean"
+          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -19606,28 +19646,11 @@
           },
           "message_pagination": {
             "$ref": "#/components/schemas/ConversationDetailPaginatedResponse.MessagesPaginationResponse"
-          },
-          "streaming_message_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "description": "Reply still being generated (e.g. on another device) - follow it via resume",
-            "title": "Streaming Message Id"
-          },
-          "lost_reply": {
-            "default": false,
-            "description": "The last turn died (its worker was killed) with nothing saved - offer a retry",
-            "title": "Lost Reply",
-            "type": "boolean"
           }
         },
         "required": [
+          "streaming_message_id",
+          "lost_reply",
           "id",
           "title",
           "model",
@@ -19641,9 +19664,7 @@
           "anonymous_mode",
           "is_whats_new",
           "messages",
-          "message_pagination",
-          "streaming_message_id",
-          "lost_reply"
+          "message_pagination"
         ],
         "title": "ConversationDetailPaginatedResponse",
         "type": "object"
@@ -21077,6 +21098,25 @@
       "SportsConversationResponse": {
         "description": "Sports program conversation with messages.",
         "properties": {
+          "streaming_message_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Reply still being generated (e.g. on another device) - follow it via resume",
+            "title": "Streaming Message Id"
+          },
+          "lost_reply": {
+            "default": false,
+            "description": "The last turn died (its worker was killed) with nothing saved - offer a retry",
+            "title": "Lost Reply",
+            "type": "boolean"
+          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -21113,6 +21153,8 @@
           }
         },
         "required": [
+          "streaming_message_id",
+          "lost_reply",
           "id",
           "title",
           "model",
@@ -21676,6 +21718,25 @@
       "LanguageConversationResponse": {
         "description": "Language program conversation with messages.",
         "properties": {
+          "streaming_message_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Reply still being generated (e.g. on another device) - follow it via resume",
+            "title": "Streaming Message Id"
+          },
+          "lost_reply": {
+            "default": false,
+            "description": "The last turn died (its worker was killed) with nothing saved - offer a retry",
+            "title": "Lost Reply",
+            "type": "boolean"
+          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -21712,6 +21773,8 @@
           }
         },
         "required": [
+          "streaming_message_id",
+          "lost_reply",
           "id",
           "title",
           "model",

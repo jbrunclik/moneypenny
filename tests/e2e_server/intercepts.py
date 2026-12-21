@@ -146,6 +146,7 @@ def _iso(value: Any) -> Any:
 
 def _planner_conversation() -> Any:
     """GET /api/planner/conversation: the local user's planner conversation."""
+    from src.api.helpers.turn_steering import live_turn_fields
     from src.api.schemas.planner import PlannerConversationResponse
     from src.api.utils import serialize_messages_for_response
 
@@ -178,6 +179,7 @@ def _planner_conversation() -> Any:
             "updated_at": _iso(conv.updated_at),
             "messages": shown,
             "was_reset": False,
+            **live_turn_fields(conv.id),
         },
     )
 

@@ -6,7 +6,14 @@ from typing import Any
 
 from pydantic import Field, field_validator
 
-from src.api.schemas.base import QueryModel, RequestModel, ResponseModel, Timestamp, parse_flag
+from src.api.schemas.base import (
+    LiveTurnFields,
+    QueryModel,
+    RequestModel,
+    ResponseModel,
+    Timestamp,
+    parse_flag,
+)
 from src.api.schemas.chat import MessageResponse
 
 
@@ -167,7 +174,7 @@ class PlannerDashboardResponse(ResponseModel):
     server_time: Timestamp = Field(..., description="Server timestamp for cache validation")
 
 
-class PlannerConversationResponse(ResponseModel):
+class PlannerConversationResponse(LiveTurnFields):
     """Planner conversation with messages."""
 
     id: str

@@ -412,6 +412,25 @@ class TestGetPlannerConversation:
         assert len(data2["messages"]) == 1
         assert data2["messages"][0]["content"] == "Test planning message"
 
+    def test_reports_a_reply_still_streaming(
+        self,
+        client: FlaskClient,
+        auth_headers: dict[str, str],
+        test_database: Database,
+    ) -> None:
+        """A reply running on another device is reported, as on any chat, so
+        the planner follows it live."""
+        conv_id = json.loads(client.get("/api/planner/conversation", headers=auth_headers).data)[
+            "id"
+        ]
+        test_database.add_message(conv_id, "user", "Plan my day")
+        placeholder = test_database.add_message(conv_id, "assistant", "")
+
+        data = json.loads(client.get("/api/planner/conversation", headers=auth_headers).data)
+
+        assert data["streaming_message_id"] == placeholder.id
+        assert data["lost_reply"] is False
+
     def test_hides_empty_stream_placeholder(
         self,
         client: FlaskClient,

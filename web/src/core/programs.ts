@@ -22,7 +22,7 @@ import { checkScrollButtonVisibility } from '../components/ScrollToBottom';
 import { getElementById, scrollToBottom } from '../utils/dom';
 import { resetTurnAnchor } from '../components/messages/turn-anchor';
 import { clearConversationHash } from '../router/deeplink';
-import type { Conversation, Message, QuickAction } from '../types/api';
+import type { Conversation, LanguageConversation, Message, QuickAction, SportsConversation } from '../types/api';
 import { mountQuickActionsBar, unmountQuickActionsBar, openQuickActionsEditor } from './quick-actions';
 import { createProgramsPage, type Program } from '../components/ProgramsPage';
 import { showNewProgramDialog, type NewProgram } from '../components/NewProgramDialog';
@@ -37,6 +37,7 @@ import {
   shouldAutoFocusInput,
 } from '../components/MessageInput';
 import { sendMessage } from './messaging';
+import { showTurnInFlight } from './conversation-switch';
 import { renderChatHeader } from '../components/ChatHeader';
 import { createWelcomeMessage } from '../components/WelcomeMessage';
 import { updateConversationCost, updateAnonymousButtonState } from './toolbar';
@@ -45,13 +46,7 @@ import { DEFAULT_CONVERSATION_TITLE } from '../types/api';
 
 const log = createLogger('programs');
 
-interface ProgramConversation {
-  id: string;
-  model: string;
-  created_at: string;
-  updated_at: string;
-  messages: Message[];
-}
+type ProgramConversation = SportsConversation | LanguageConversation;
 
 interface ProgramApi {
   getPrograms: () => Promise<Program[]>;
@@ -84,7 +79,7 @@ export interface ProgramArea {
 }
 
 /** A conversation for the store: the chat's id, or the list's stand-in. */
-function asConversation(title: string, { id, model, created_at, updated_at }: Omit<ProgramConversation, 'messages'>): Conversation {
+function asConversation(title: string, { id, model, created_at, updated_at }: Pick<ProgramConversation, 'id' | 'model' | 'created_at' | 'updated_at'>): Conversation {
   return { id, title, model, created_at, updated_at, messages: [] };
 }
 
@@ -228,6 +223,8 @@ async function openProgram(config: ProgramAreaConfig, programId: string): Promis
     renderChrome(config, programId, program);
     void updateConversationCost(conversation.id);
     renderConversation(container, conversation.messages);
+    const { messages, streaming_message_id, lost_reply } = conversation;
+    showTurnInFlight({ ...asConversation(name, conversation), messages, streaming_message_id, lost_reply });
     if (conversation.messages.length === 0) await startSession();
     if (shouldAutoFocusInput()) refocusMessageInputAfterSend();
   } catch (error) {

@@ -257,3 +257,12 @@ def defer_unanswered_steering(conv_id: str, reply_id: str, text: str | None) -> 
         extra={"conversation_id": conv_id, "message_id": steering.id},
     )
     return steering.id
+
+
+def live_turn_fields(conv_id: str) -> dict[str, str | bool | None]:
+    """A chat screen's open: the turn to follow live, or the dead one to retry.
+
+    Every endpoint that opens a chat (plain, program, planner) returns these,
+    so every screen shows a reply still being written (LiveTurnFields).
+    """
+    return {"streaming_message_id": running_turn_id(conv_id), "lost_reply": has_lost_reply(conv_id)}

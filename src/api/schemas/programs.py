@@ -6,7 +6,7 @@ from typing import Any
 
 from pydantic import Field, field_validator
 
-from src.api.schemas.base import RequestModel, ResponseModel, Timestamp
+from src.api.schemas.base import LiveTurnFields, RequestModel, ResponseModel, Timestamp
 from src.services.program_setup import QUICK_ACTION_MAX_FIELDS, QUICK_ACTIONS_MAX_PER_PROGRAM
 
 
@@ -116,7 +116,7 @@ class CreateSportsProgramRequest(RequestModel):
     emoji: str = Field(..., min_length=1, max_length=10)
 
 
-class SportsConversationResponse(ResponseModel):
+class SportsConversationResponse(LiveTurnFields):
     """Sports program conversation with messages."""
 
     id: str
@@ -152,7 +152,7 @@ class CreateLanguageProgramRequest(RequestModel):
     emoji: str = Field(..., min_length=1, max_length=10)
 
 
-class LanguageConversationResponse(ResponseModel):
+class LanguageConversationResponse(LiveTurnFields):
     """Language program conversation with messages."""
 
     id: str

@@ -320,6 +320,26 @@ class TestGetSportsConversation:
         assert len(data["messages"]) == 1
         assert data["id"] == conv.id
 
+    def test_reports_a_reply_still_streaming(
+        self,
+        client: FlaskClient,
+        auth_headers: dict[str, str],
+        test_database: Database,
+        test_user: User,
+    ) -> None:
+        """A coach reply running on another device is reported, as on any chat,
+        so the page follows it live (it showed no sign of it, Dec 2026)."""
+        _setup_program(test_database, test_user.id)
+        conv = test_database.get_or_create_program_conversation("sports", test_user.id, "pushups")
+        test_database.add_message(conv.id, "user", "Plan today")
+        placeholder = test_database.add_message(conv.id, "assistant", "")
+
+        data = json.loads(client.get("/api/sports/pushups/conversation", headers=auth_headers).data)
+
+        assert data["streaming_message_id"] == placeholder.id
+        assert data["lost_reply"] is False
+        assert [m["content"] for m in data["messages"]] == ["Plan today"]
+
 
 class TestResetSportsConversation:
     """Tests for POST /api/sports/<program>/reset."""

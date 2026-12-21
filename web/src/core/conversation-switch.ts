@@ -207,6 +207,28 @@ function followRemoteStreamOnOpen(conv: Conversation): void {
 }
 
 /**
+ * A chat just opened (any screen: a plain chat, a program, the planner) and
+ * its history rendered: show the turn still running in it - this tab's own,
+ * one a reload cut off, another device's - or offer to retry a dead one.
+ * `conv` carries the open response's messages, `streaming_message_id` and
+ * `lost_reply` (LiveTurnFields on the server).
+ */
+export function showTurnInFlight(conv: Conversation): void {
+  restoreActiveRequestUi(conv);
+  // If the page died mid-stream in this conversation, resume from the journal.
+  // MUST run after the active-request restore above: the resume registers an
+  // active request of its own, and running first would make the restore path
+  // immediately re-create a competing bubble for it (the resume bails out when
+  // an active request already exists, so the two paths are mutually exclusive).
+  void resumeInflightStreamIfAny(conv.id, conv.streaming_message_id);
+  followRemoteStreamOnOpen(conv);
+  // A turn that died before this open (past the resume window): offer the retry
+  offerLostReplyRetry(conv);
+  // Same for a batch turn: wait for its reply instead of showing none
+  void resumeInflightBatchIfAny(conv.id, conv.messages || []);
+}
+
+/**
  * Switch to a conversation and update UI.
  */
 export function switchToConversation(conv: Conversation, totalMessageCount?: number): void {
@@ -243,19 +265,7 @@ export function switchToConversation(conv: Conversation, totalMessageCount?: num
     setupOlderMessagesScrollListener(conv.id);
   }
 
-  restoreActiveRequestUi(conv);
-
-  // If the page died mid-stream in this conversation, resume from the journal.
-  // MUST run after the active-request restore above: the resume registers an
-  // active request of its own, and running first would make the restore path
-  // immediately re-create a competing bubble for it (the resume bails out when
-  // an active request already exists, so the two paths are mutually exclusive).
-  void resumeInflightStreamIfAny(conv.id, conv.streaming_message_id);
-  followRemoteStreamOnOpen(conv);
-  // A turn that died before this open (past the resume window): offer the retry
-  offerLostReplyRetry(conv);
-  // Same for a batch turn: wait for its reply instead of showing none
-  void resumeInflightBatchIfAny(conv.id, conv.messages || []);
+  showTurnInFlight(conv);
   // Its failed sends go again (outbox-resend.ts listens; an event, not an
   // import: the send pipeline imports this module)
   if (!isTempConversation(conv.id)) {

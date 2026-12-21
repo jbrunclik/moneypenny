@@ -17,6 +17,7 @@ from typing import Any
 from apiflask import APIBlueprint
 
 from src.api.errors import raise_not_found_error
+from src.api.helpers.turn_steering import live_turn_fields
 from src.api.rate_limiting import rate_limit_conversations
 from src.api.routes.program_quick_actions import register_quick_action_routes
 from src.api.routes.program_setup_review import register_setup_review_routes
@@ -251,6 +252,7 @@ def _register_program_conversation_routes(api: APIBlueprint, cfg: ProgramRoutesC
             "created_at": to_api(conv.created_at),
             "updated_at": to_api(conv.updated_at),
             "messages": optimized_messages,
+            **live_turn_fields(conv.id),
         }
 
     @api.route(f"/{ns}/<program>/reset", methods=["POST"])

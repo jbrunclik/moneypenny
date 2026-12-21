@@ -46,6 +46,7 @@ import { renderChatHeader } from '../components/ChatHeader';
 import { createWelcomeMessage } from '../components/WelcomeMessage';
 import { askForTime, chooseOwner, planNextWeek } from './planner-actions';
 import { renderPlannerHeader } from './planner-header';
+import { showTurnInFlight } from './conversation-switch';
 import { updateConversationCost, updateAnonymousButtonState } from './toolbar';
 import { DEFAULT_CONVERSATION_TITLE } from '../types/api';
 
@@ -240,6 +241,8 @@ export async function navigateToPlanner(forceRefresh: boolean = false): Promise<
 
     // Clear loading state and render dashboard + messages
     renderPlannerContent(messagesContainer, dashboard, convResponse.messages);
+    const { messages, streaming_message_id, lost_reply } = convResponse;
+    showTurnInFlight({ ...plannerConversationOf(convResponse), messages, streaming_message_id, lost_reply });
 
     // Check scroll button visibility after rendering planner
     checkScrollButtonVisibility();

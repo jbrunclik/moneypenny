@@ -1053,6 +1053,8 @@ describe('Store - Planner', () => {
         updated_at: '2024-01-01T00:00:00Z',
         messages: [],
         was_reset: false,
+        streaming_message_id: null,
+        lost_reply: false,
       };
       useStore.getState().setPlannerConversation(conv);
       expect(useStore.getState().plannerConversation).toEqual(conv);
@@ -1112,6 +1114,8 @@ describe('Store - Planner', () => {
         updated_at: '2024-01-01T00:00:00Z',
         messages: [],
         was_reset: false,
+        streaming_message_id: null,
+        lost_reply: false,
       });
 
       useStore.getState().clearPlannerState();

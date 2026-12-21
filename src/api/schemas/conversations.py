@@ -8,6 +8,7 @@ from typing import Any, Literal
 from pydantic import AwareDatetime, Field, ValidationInfo, field_validator, model_validator
 
 from src.api.schemas.base import (
+    LiveTurnFields,
     QueryModel,
     RequestModel,
     ResponseModel,
@@ -254,7 +255,7 @@ class MessagesPaginationResponse(ResponseModel):
     total_count: int = Field(..., description="Total number of messages in conversation")
 
 
-class ConversationDetailPaginatedResponse(ResponseModel):
+class ConversationDetailPaginatedResponse(LiveTurnFields):
     """Full conversation with paginated messages."""
 
     id: str
@@ -271,14 +272,6 @@ class ConversationDetailPaginatedResponse(ResponseModel):
     is_whats_new: bool = False  # The read-only What's new chat (no composer)
     messages: list[MessageResponse]
     message_pagination: MessagesPaginationResponse
-    streaming_message_id: str | None = Field(
-        default=None,
-        description="Reply still being generated (e.g. on another device) - follow it via resume",
-    )
-    lost_reply: bool = Field(
-        default=False,
-        description="The last turn died (its worker was killed) with nothing saved - offer a retry",
-    )
 
 
 class ConversationFactResponse(ResponseModel):
