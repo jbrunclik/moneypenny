@@ -171,5 +171,29 @@ for (const [name, viewport] of [
       );
       expect(fromEndAtRender).toBeLessThan(2);
     });
+
+    test('a scroll up right as a chat opens is not undone by the opening', async ({ page }) => {
+      const other = messages.map((m) => ({ ...m, content: m.content.replace('Message', 'Other') }));
+      const seeded = await page.request.post('/test/seed', { data: { conversations: [{ title: 'Other', messages: other }] } });
+      expect(seeded.ok()).toBeTruthy();
+      await openLongChat(page);
+      // The user scrolls up the moment the history is in, before the opening's
+      // follow-up scroll (two frames later) has run
+      await page.evaluate(() => {
+        const list = document.getElementById('messages')!;
+        const observer = new MutationObserver(() => {
+          if (!list.querySelector(':scope > .message')?.textContent?.includes('Other')) return;
+          observer.disconnect();
+          list.dispatchEvent(new WheelEvent('wheel', { deltaY: -400, bubbles: true }));
+          list.scrollTo({ top: 0, behavior: 'instant' });
+        });
+        observer.observe(list, { childList: true });
+      });
+      if (await page.locator('#menu-btn').isVisible()) await openSidebar(page);
+      await page.locator('.conversation-item-wrapper', { hasText: 'Other' }).click();
+      await expect(page.locator('.message', { hasText: 'Other 30' })).toBeAttached();
+      await nextFrames(page, 6);
+      expect(await page.locator('#messages').evaluate((el) => el.scrollTop)).toBeLessThan(50);
+    });
   });
 }

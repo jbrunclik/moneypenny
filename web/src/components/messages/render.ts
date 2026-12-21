@@ -94,13 +94,19 @@ function parseTriggerMessage(content: string): { type: string; timestamp: string
 // Scroll and Image Observation Helpers
 // ============================================================================
 
+// Positions are whole px on some screens: further up than this, the list moved
+const SCROLLED_AWAY_PX = 2;
+
 /**
  * Schedule programmatic scroll to bottom after layout settles.
- * Uses double RAF to ensure layout is accurate before scrolling.
+ * Uses double RAF to ensure layout is accurate before scrolling. `from` is
+ * where the list stood at the end: higher up by then, the user scrolled up in
+ * the meantime (late layout only grows the list below), and stays there.
  */
-function scheduleScrollToBottom(container: HTMLElement): void {
+function scheduleScrollToBottom(container: HTMLElement, from: number): void {
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
+      if (container.scrollTop < from - SCROLLED_AWAY_PX) return;
       const token = beginProgrammaticScroll();
       scrollToBottom(container);
       requestAnimationFrame(() => {
@@ -200,7 +206,7 @@ export function renderMessages(messages: Message[], options: RenderMessagesOptio
     const token = beginProgrammaticScroll();
     scrollToBottom(container);
     endProgrammaticScroll(token);
-    scheduleScrollToBottom(container);
+    scheduleScrollToBottom(container, container.scrollTop);
   }
 
   scheduleImageObservation(container);
