@@ -81,3 +81,17 @@ class LiveTurnFields(ResponseModel):
         default=False,
         description="The last turn died (its worker was killed) with nothing saved - offer a retry",
     )
+
+
+class MessagesPaginationResponse(ResponseModel):
+    """Pagination info for messages list."""
+
+    older_cursor: str | None = Field(
+        default=None, description="Cursor for fetching older messages (null if at oldest)"
+    )
+    newer_cursor: str | None = Field(
+        default=None, description="Cursor for fetching newer messages (null if at newest)"
+    )
+    has_older: bool = Field(..., description="Whether there are older messages")
+    has_newer: bool = Field(..., description="Whether there are newer messages")
+    total_count: int = Field(..., description="Total number of messages in conversation")

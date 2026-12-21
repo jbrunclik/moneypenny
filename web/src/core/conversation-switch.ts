@@ -15,6 +15,7 @@ import {
   updateChatTitle,
   setupOlderMessagesScrollListener,
   cleanupNewerMessagesScrollListener,
+  cleanupOlderMessagesScrollListener,
   showLoadingIndicator,
   restoreStreamingMessage,
   hasActiveStreamingContext,
@@ -87,6 +88,7 @@ export function cleanupPreviousConversation(convId: string): void {
   // Clean up newer messages scroll listener from previous conversation
   // This must happen before setting up listeners for the new conversation
   cleanupNewerMessagesScrollListener();
+  cleanupOlderMessagesScrollListener();
 
   // Clean up streaming context only if switching to a DIFFERENT conversation
   // If switching back to the streaming conversation, we want to restore the UI state instead
@@ -234,18 +236,19 @@ function showTurnInFlight(conv: Conversation): void {
  * What opening any chat does once its history is rendered, on every screen
  * (a plain chat, a program, the planner - each draws its own page around
  * the chat, see chat-screens.spec.ts): its draft back in the composer, the
- * turn still running in it, its failed sends going again. `conv` carries
+ * turn still running in it, its failed sends going again, older messages
+ * paged in on scroll (from the store's pagination). `conv` carries
  * the load's messages, already through reconcileOutboxWithServer, and the
  * open response's `streaming_message_id` / `lost_reply` (LiveTurnFields).
  */
 export function completeChatOpen(conv: Conversation): void {
   restoreDraftForConversation(conv.id);
   showTurnInFlight(conv);
+  if (isTempConversation(conv.id)) return;
+  setupOlderMessagesScrollListener(conv.id);
   // Its failed sends go again (outbox-resend.ts listens; an event, not an
   // import: the send pipeline imports this module)
-  if (!isTempConversation(conv.id)) {
-    document.dispatchEvent(new CustomEvent('conversation:opened', { detail: { convId: conv.id } }));
-  }
+  document.dispatchEvent(new CustomEvent('conversation:opened', { detail: { convId: conv.id } }));
 }
 
 /**
@@ -276,11 +279,6 @@ export function switchToConversation(conv: Conversation, totalMessageCount?: num
   renderMessages(conv.messages || []);
 
   renderAgentHeaderIfAgent(conv);
-
-  // Set up scroll listener for loading older messages (if not a temp conversation)
-  if (!isTempConversation(conv.id)) {
-    setupOlderMessagesScrollListener(conv.id);
-  }
 
   completeChatOpen(conv);
 

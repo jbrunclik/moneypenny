@@ -71,6 +71,7 @@ vi.mock('@/components/messages', () => ({
   updateChatTitle: m.updateChatTitle,
   setupOlderMessagesScrollListener: m.setupOlderMessagesScrollListener,
   cleanupNewerMessagesScrollListener: m.cleanupNewerMessagesScrollListener,
+  cleanupOlderMessagesScrollListener: vi.fn(),
   showLoadingIndicator: m.showLoadingIndicator,
   restoreStreamingMessage: m.restoreStreamingMessage,
   hasActiveStreamingContext: m.hasActiveStreamingContext,

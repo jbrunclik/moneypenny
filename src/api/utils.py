@@ -9,7 +9,7 @@ from werkzeug.exceptions import HTTPException
 
 from src.agent.deep_research.offer import KIND as RESEARCH_KIND
 from src.config import Config
-from src.db.models import Message, Proposal, db
+from src.db.models import Message, MessagePagination, Proposal, db
 from src.enums import MessageRole
 from src.services.planner.time_blocks import moment
 from src.utils.clock import to_api, utc_now
@@ -457,3 +457,14 @@ def build_stream_done_event(
     done_data["message_count"] = conversation_message_count(assistant_msg)
 
     return done_data
+
+
+def message_pagination_fields(pagination: MessagePagination) -> dict[str, str | bool | int | None]:
+    """A page of messages' cursors and counts (MessagesPaginationResponse)."""
+    return {
+        "older_cursor": pagination.older_cursor,
+        "newer_cursor": pagination.newer_cursor,
+        "has_older": pagination.has_older,
+        "has_newer": pagination.has_newer,
+        "total_count": pagination.total_count,
+    }

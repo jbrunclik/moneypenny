@@ -21,7 +21,7 @@ from src.api.helpers.turn_steering import live_turn_fields
 from src.api.rate_limiting import rate_limit_conversations
 from src.api.routes.program_quick_actions import register_quick_action_routes
 from src.api.routes.program_setup_review import register_setup_review_routes
-from src.api.utils import serialize_messages_for_response
+from src.api.utils import message_pagination_fields, serialize_messages_for_response
 from src.api.validation import validate_request
 from src.auth.jwt_auth import require_auth
 from src.config import Config
@@ -241,7 +241,10 @@ def _register_program_conversation_routes(api: APIBlueprint, cfg: ProgramRoutesC
             ns, user.id, program, model=Config.DEFAULT_SLOT
         )
 
-        messages = db.get_messages(conv.id)
+        # The newest page, as any chat opens (coach chats run to 250+ messages)
+        messages, pagination = db.get_messages_paginated(
+            conv.id, limit=Config.MESSAGES_DEFAULT_PAGE_SIZE
+        )
         optimized_messages = serialize_messages_for_response(messages, user.id)
 
         return {
@@ -252,6 +255,7 @@ def _register_program_conversation_routes(api: APIBlueprint, cfg: ProgramRoutesC
             "created_at": to_api(conv.created_at),
             "updated_at": to_api(conv.updated_at),
             "messages": optimized_messages,
+            "message_pagination": message_pagination_fields(pagination),
             **live_turn_fields(conv.id),
         }
 

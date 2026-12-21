@@ -31,7 +31,7 @@ from src.api.schemas.conversations import (
     UpdateAnonymousModeRequest,
     UpdateConversationRequest,
 )
-from src.api.utils import serialize_messages_for_response
+from src.api.utils import message_pagination_fields, serialize_messages_for_response
 from src.api.validation import validate_query, validate_request
 from src.auth.admin import check_slot_allowed
 from src.auth.jwt_auth import require_auth
@@ -238,13 +238,7 @@ def get_conversation(
         # Only the newest page holds the turn in flight, and only a live one:
         # a dead worker's placeholder sent every open into a doomed follow
         **live_turn_fields(conv_id),
-        "message_pagination": {
-            "older_cursor": pagination.older_cursor,
-            "newer_cursor": pagination.newer_cursor,
-            "has_older": pagination.has_older,
-            "has_newer": pagination.has_newer,
-            "total_count": pagination.total_count,
-        },
+        "message_pagination": message_pagination_fields(pagination),
     }, 200
 
 

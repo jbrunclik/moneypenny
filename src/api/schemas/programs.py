@@ -6,7 +6,13 @@ from typing import Any
 
 from pydantic import Field, field_validator
 
-from src.api.schemas.base import LiveTurnFields, RequestModel, ResponseModel, Timestamp
+from src.api.schemas.base import (
+    LiveTurnFields,
+    MessagesPaginationResponse,
+    RequestModel,
+    ResponseModel,
+    Timestamp,
+)
 from src.services.program_setup import QUICK_ACTION_MAX_FIELDS, QUICK_ACTIONS_MAX_PER_PROGRAM
 
 
@@ -126,6 +132,7 @@ class SportsConversationResponse(LiveTurnFields):
     created_at: Timestamp
     updated_at: Timestamp
     messages: list[dict[str, Any]]
+    message_pagination: MessagesPaginationResponse
 
 
 class SportsResetResponse(ResponseModel):
@@ -162,6 +169,7 @@ class LanguageConversationResponse(LiveTurnFields):
     created_at: Timestamp
     updated_at: Timestamp
     messages: list[dict[str, Any]]
+    message_pagination: MessagesPaginationResponse
 
 
 class LanguageResetResponse(ResponseModel):

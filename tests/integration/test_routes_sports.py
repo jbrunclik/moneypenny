@@ -320,6 +320,28 @@ class TestGetSportsConversation:
         assert len(data["messages"]) == 1
         assert data["id"] == conv.id
 
+    def test_returns_the_newest_page_of_a_long_chat(
+        self,
+        client: FlaskClient,
+        auth_headers: dict[str, str],
+        test_database: Database,
+        test_user: User,
+    ) -> None:
+        """A months-long coach chat (250+ messages, Dec 2026) loads like any
+        chat: the newest page, with the cursor for older ones."""
+        _setup_program(test_database, test_user.id)
+        conv = test_database.get_or_create_program_conversation("sports", test_user.id, "pushups")
+        for i in range(60):
+            test_database.add_message(conv.id, "user" if i % 2 == 0 else "assistant", f"m{i}")
+
+        data = json.loads(client.get("/api/sports/pushups/conversation", headers=auth_headers).data)
+
+        assert len(data["messages"]) == 50
+        assert data["messages"][-1]["content"] == "m59"
+        assert data["message_pagination"]["has_older"] is True
+        assert data["message_pagination"]["total_count"] == 60
+        assert data["message_pagination"]["older_cursor"]
+
     def test_reports_a_reply_still_streaming(
         self,
         client: FlaskClient,

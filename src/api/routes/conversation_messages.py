@@ -20,7 +20,11 @@ from src.api.schemas.conversations import (
     TruncateConversationRequest,
     TruncateConversationResponse,
 )
-from src.api.utils import normalize_generated_images, serialize_messages_for_response
+from src.api.utils import (
+    message_pagination_fields,
+    normalize_generated_images,
+    serialize_messages_for_response,
+)
 from src.api.validation import validate_query, validate_request
 from src.auth.jwt_auth import require_auth
 from src.db.models import Message, MessagePagination, User, db
@@ -265,11 +269,5 @@ def get_messages(user: User, query: MessagesPageQuery, conv_id: str) -> tuple[di
 
     return {
         "messages": optimized_messages,
-        "pagination": {
-            "older_cursor": pagination.older_cursor,
-            "newer_cursor": pagination.newer_cursor,
-            "has_older": pagination.has_older,
-            "has_newer": pagination.has_newer,
-            "total_count": pagination.total_count,
-        },
+        "pagination": message_pagination_fields(pagination),
     }, 200

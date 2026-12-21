@@ -114,3 +114,23 @@ test('a compacted program chat shows where its summary ends, as any chat does', 
   await expect(divider.locator('xpath=preceding-sibling::div[contains(@class,"message")][1]')).toContainText('Message number 20');
   await expect(page.locator('.message.message--compacted')).toHaveCount(20);
 });
+
+test('a long program chat opens on its newest page and loads older ones on scroll, as any chat does', async ({ page, request }) => {
+  await request.post('/test/set-sports-programs', { data: { programs: PROGRAMS } });
+  const messages = Array.from({ length: 120 }, (_, i) => ({ role: i % 2 === 0 ? 'user' : 'assistant', content: `Message number ${i + 1}` }));
+  await request.post('/test/seed', { data: { conversations: [{ program: 'sports:pushups', messages }] } });
+  await page.goto('/#/sports/pushups');
+  await expect(page.locator('.message').last()).toContainText('Message number 120', { timeout: 15000 });
+  await expect(page.locator('.message')).toHaveCount(50);
+
+  await expect
+    .poll(
+      async () => {
+        await page.evaluate(() => (document.getElementById('messages')!.scrollTop = 0));
+        return page.locator('.message').count();
+      },
+      { timeout: 20000 }
+    )
+    .toBe(120);
+  await expect(page.locator('.message').first()).toContainText('Message number 1');
+});

@@ -212,6 +212,8 @@ async function openProgram(config: ProgramAreaConfig, programId: string): Promis
     void updateConversationCost(conversation.id);
     // Unconfirmed sends come back (failed ones with Retry), as on any chat's load
     const messages = reconcileOutboxWithServer(conversation.id, conversation.messages);
+    // The newest page; older ones load on scroll (completeChatOpen)
+    store.setMessages(conversation.id, messages, conversation.message_pagination);
     renderConversation(messages);
     const { streaming_message_id, lost_reply } = conversation;
     completeChatOpen({ ...asConversation(name, conversation), messages, streaming_message_id, lost_reply });

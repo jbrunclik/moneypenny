@@ -15972,6 +15972,39 @@ export interface components {
             state: unknown;
         };
         /**
+         * MessagesPaginationResponse
+         * @description Pagination info for messages list.
+         */
+        "SportsConversationResponse.MessagesPaginationResponse": {
+            /**
+             * Older Cursor
+             * @description Cursor for fetching older messages (null if at oldest)
+             * @default null
+             */
+            older_cursor: string | null;
+            /**
+             * Newer Cursor
+             * @description Cursor for fetching newer messages (null if at newest)
+             * @default null
+             */
+            newer_cursor: string | null;
+            /**
+             * Has Older
+             * @description Whether there are older messages
+             */
+            has_older: boolean;
+            /**
+             * Has Newer
+             * @description Whether there are newer messages
+             */
+            has_newer: boolean;
+            /**
+             * Total Count
+             * @description Total number of messages in conversation
+             */
+            total_count: number;
+        };
+        /**
          * SportsConversationResponse
          * @description Sports program conversation with messages.
          */
@@ -16010,6 +16043,7 @@ export interface components {
             messages: {
                 [key: string]: unknown;
             }[];
+            message_pagination: components["schemas"]["SportsConversationResponse.MessagesPaginationResponse"];
         };
         /**
          * FeedbackResponse
@@ -16298,6 +16332,39 @@ export interface components {
             server_time: string;
         };
         /**
+         * MessagesPaginationResponse
+         * @description Pagination info for messages list.
+         */
+        "LanguageConversationResponse.MessagesPaginationResponse": {
+            /**
+             * Older Cursor
+             * @description Cursor for fetching older messages (null if at oldest)
+             * @default null
+             */
+            older_cursor: string | null;
+            /**
+             * Newer Cursor
+             * @description Cursor for fetching newer messages (null if at newest)
+             * @default null
+             */
+            newer_cursor: string | null;
+            /**
+             * Has Older
+             * @description Whether there are older messages
+             */
+            has_older: boolean;
+            /**
+             * Has Newer
+             * @description Whether there are newer messages
+             */
+            has_newer: boolean;
+            /**
+             * Total Count
+             * @description Total number of messages in conversation
+             */
+            total_count: number;
+        };
+        /**
          * LanguageConversationResponse
          * @description Language program conversation with messages.
          */
@@ -16336,6 +16403,7 @@ export interface components {
             messages: {
                 [key: string]: unknown;
             }[];
+            message_pagination: components["schemas"]["LanguageConversationResponse.MessagesPaginationResponse"];
         };
         /**
          * TruncateConversationResponse

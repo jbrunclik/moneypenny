@@ -32,6 +32,8 @@ const h = vi.hoisted(() => ({
     hasActiveStreamingContext: vi.fn(() => false),
     cleanupStreamingContext: vi.fn(),
     cleanupNewerMessagesScrollListener: vi.fn(),
+    cleanupOlderMessagesScrollListener: vi.fn(),
+    setupOlderMessagesScrollListener: vi.fn(),
     getStreamingContextConversationId: vi.fn(() => null),
   },
   hash: { clearConversationHash: vi.fn(), setLanguageHash: vi.fn() },
@@ -93,7 +95,14 @@ function message(id: string): Message {
 }
 
 function conversationResponse(messages: Message[] = []) {
-  return { id: 'lang-conv', model: 'm', created_at: 'c', updated_at: 'u', messages };
+  return {
+    id: 'lang-conv',
+    model: 'm',
+    created_at: 'c',
+    updated_at: 'u',
+    messages,
+    message_pagination: { older_cursor: null, newer_cursor: null, has_older: false, has_newer: false, total_count: messages.length },
+  };
 }
 
 const container = () => document.getElementById('messages') as HTMLElement;

@@ -21095,6 +21095,61 @@
         "title": "ArtifactStateRequest",
         "type": "object"
       },
+      "SportsConversationResponse.MessagesPaginationResponse": {
+        "description": "Pagination info for messages list.",
+        "properties": {
+          "older_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Cursor for fetching older messages (null if at oldest)",
+            "title": "Older Cursor"
+          },
+          "newer_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Cursor for fetching newer messages (null if at newest)",
+            "title": "Newer Cursor"
+          },
+          "has_older": {
+            "description": "Whether there are older messages",
+            "title": "Has Older",
+            "type": "boolean"
+          },
+          "has_newer": {
+            "description": "Whether there are newer messages",
+            "title": "Has Newer",
+            "type": "boolean"
+          },
+          "total_count": {
+            "description": "Total number of messages in conversation",
+            "title": "Total Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "older_cursor",
+          "newer_cursor",
+          "has_older",
+          "has_newer",
+          "total_count"
+        ],
+        "title": "MessagesPaginationResponse",
+        "type": "object"
+      },
       "SportsConversationResponse": {
         "description": "Sports program conversation with messages.",
         "properties": {
@@ -21150,6 +21205,9 @@
             },
             "title": "Messages",
             "type": "array"
+          },
+          "message_pagination": {
+            "$ref": "#/components/schemas/SportsConversationResponse.MessagesPaginationResponse"
           }
         },
         "required": [
@@ -21161,7 +21219,8 @@
           "program",
           "created_at",
           "updated_at",
-          "messages"
+          "messages",
+          "message_pagination"
         ],
         "title": "SportsConversationResponse",
         "type": "object"
@@ -21715,6 +21774,61 @@
         "title": "JobConversationSyncResponse",
         "type": "object"
       },
+      "LanguageConversationResponse.MessagesPaginationResponse": {
+        "description": "Pagination info for messages list.",
+        "properties": {
+          "older_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Cursor for fetching older messages (null if at oldest)",
+            "title": "Older Cursor"
+          },
+          "newer_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Cursor for fetching newer messages (null if at newest)",
+            "title": "Newer Cursor"
+          },
+          "has_older": {
+            "description": "Whether there are older messages",
+            "title": "Has Older",
+            "type": "boolean"
+          },
+          "has_newer": {
+            "description": "Whether there are newer messages",
+            "title": "Has Newer",
+            "type": "boolean"
+          },
+          "total_count": {
+            "description": "Total number of messages in conversation",
+            "title": "Total Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "older_cursor",
+          "newer_cursor",
+          "has_older",
+          "has_newer",
+          "total_count"
+        ],
+        "title": "MessagesPaginationResponse",
+        "type": "object"
+      },
       "LanguageConversationResponse": {
         "description": "Language program conversation with messages.",
         "properties": {
@@ -21770,6 +21884,9 @@
             },
             "title": "Messages",
             "type": "array"
+          },
+          "message_pagination": {
+            "$ref": "#/components/schemas/LanguageConversationResponse.MessagesPaginationResponse"
           }
         },
         "required": [
@@ -21781,7 +21898,8 @@
           "program",
           "created_at",
           "updated_at",
-          "messages"
+          "messages",
+          "message_pagination"
         ],
         "title": "LanguageConversationResponse",
         "type": "object"

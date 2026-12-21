@@ -67,6 +67,8 @@ vi.mock('@/components/messages', () => ({
   hasActiveStreamingContext: vi.fn(() => false),
   cleanupStreamingContext: vi.fn(),
   cleanupNewerMessagesScrollListener: vi.fn(),
+  cleanupOlderMessagesScrollListener: vi.fn(),
+  setupOlderMessagesScrollListener: vi.fn(),
   getStreamingContextConversationId: vi.fn(() => null),
 }));
 
