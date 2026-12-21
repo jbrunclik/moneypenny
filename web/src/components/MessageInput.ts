@@ -596,10 +596,10 @@ function filePreviewItem(file: FileUpload, index: number): HTMLElement {
   );
 
   if (isImage && file.previewUrl) {
-    // Image preview: thumbnail and name
+    // Image preview: the thumbnail tells photos apart; the name is for screen readers
     return createElement('div', { class: 'file-preview-item file-preview-image', 'data-index': String(index) }, [
       createElement('img', { src: file.previewUrl, alt: '' }),
-      createElement('span', { class: 'file-preview-name' }, [file.name]),
+      createElement('span', { class: 'file-preview-name visually-hidden' }, [file.name]),
       remove,
     ]);
   }

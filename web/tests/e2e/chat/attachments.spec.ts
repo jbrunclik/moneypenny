@@ -592,3 +592,71 @@ test.describe('Chat - Client-side Image Compression', () => {
     expect(uploadedFile!.data.length).toBeLessThan(originalChars * 0.5);
   });
 });
+
+/**
+ * REGRESSION TEST: attachments past the box edge were unreachable
+ *
+ * Bug: the composer strip was one nowrap row with a hidden scrollbar, so the
+ * fourth photo was cut off at the box edge with nothing saying more files were
+ * there, and a mouse wheel could not reach the rest.
+ *
+ * Fix: photo chips are a thumbnail and a remove button (the name stays for
+ * screen readers), document chips keep their names, and the chips wrap.
+ */
+for (const [label, viewport, photosPerRow] of [
+  ["desktop", { width: 1280, height: 800 }, 8],
+  ["mobile", { width: 390, height: 844 }, 4],
+] as const) {
+  test.describe(`Chat - Many Attachments (${label})`, () => {
+    test.use({ viewport });
+
+    test("every attached file stays in view and removable", async ({ page }) => {
+      await page.goto("/");
+      await appReady(page);
+
+      const png = Buffer.from(pngBase64, "base64");
+      const photos = Array.from({ length: 8 }, (_, i) => ({
+        name: `WhatsApp Image 2026-12-21 at 09.4${i}.png`,
+        mimeType: "image/png",
+        buffer: png,
+      }));
+      const pdf = {
+        name: "school-report.pdf",
+        mimeType: "application/pdf",
+        buffer: Buffer.from("%PDF-1.4\n%%EOF\n"),
+      };
+      await page.setInputFiles("#file-input", [...photos, pdf]);
+      await expect(page.locator(".file-preview-item")).toHaveCount(9);
+      await expect(page.locator(".file-preview-image img")).toHaveCount(8);
+
+      const strip = await page.locator(".composer-strip").boundingBox();
+      expect(strip).not.toBeNull();
+      const boxes = await page.locator(".file-preview-item").evaluateAll((els) =>
+        els.map((e) => {
+          const r = e.getBoundingClientRect();
+          return { x: r.x, y: r.y, right: r.right };
+        }),
+      );
+      // No chip runs past the side of the strip
+      for (const b of boxes) {
+        expect(b.x).toBeGreaterThanOrEqual(strip!.x - 0.5);
+        expect(b.right).toBeLessThanOrEqual(strip!.x + strip!.width + 0.5);
+      }
+      // Photos are compact: a full row of them fits side by side
+      const rowYs = boxes.slice(0, photosPerRow).map((b) => b.y);
+      expect(new Set(rowYs).size).toBe(1);
+
+      // Photo names are not shown, but each chip still says what it removes
+      const nameWidth = await page
+        .locator(".file-preview-image .file-preview-name")
+        .first()
+        .evaluate((e) => e.getBoundingClientRect().width);
+      expect(nameWidth).toBeLessThanOrEqual(1);
+      await expect(
+        page.getByRole("button", { name: "Remove WhatsApp Image 2026-12-21 at 09.47.png" }),
+      ).toBeAttached();
+      // The document keeps its visible name
+      await expect(page.locator(".file-preview-doc .file-preview-name")).toBeVisible();
+    });
+  });
+}

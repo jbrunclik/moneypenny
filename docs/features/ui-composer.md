@@ -35,6 +35,11 @@ One glass box: what is attached or switched on, the text, then the controls.
   button keeps its hover pill (`aria-expanded`)
 - **Chips** (`ComposerModes.ts`): Incognito, web and image show as chips inside the box while
   they are on; the chip's ✕ presses the same switch. Files sit in the same strip
+  (`.composer-strip`), on their own rows above the mode chips: a photo is a thumbnail
+  and ✕ (its name `visually-hidden`, still in the ✕'s label), a document keeps its
+  name. Files wrap, two rows tall at most with 12px of the third showing so more
+  files read as there, then scroll vertically, which a mouse wheel reaches (a
+  one-line sideways strip with a hidden scrollbar cut the fourth photo off, Dec 2026)
 - **Voice**: see [Voice and TTS](voice-and-tts.md)
 - **Send** turns into Stop while a reply is written and the box is empty
 

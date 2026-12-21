@@ -381,15 +381,13 @@
    The strip above the text: attached files, then what is switched on
    ---------------------------------------- */
 
+/* Files wrap, two rows at most with a glimpse of the third, then scroll;
+   modes sit on their own row below them so Incognito never scrolls away. */
 .composer-strip {
     display: flex;
-    align-items: center;
+    flex-direction: column;
     gap: var(--space-2);
     padding-inline: var(--space-1);
-    overflow-x: auto;
-    overflow-y: hidden;
-    overscroll-behavior-inline: contain;
-    scrollbar-width: none;
 }
 
 .composer-strip:not(:has(> :not(.hidden))) {
@@ -399,9 +397,16 @@
 .file-preview,
 .composer-modes {
     display: flex;
-    flex-shrink: 0;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
+}
+
+.file-preview {
+    max-height: calc(44px * 2 + var(--space-2) * 2 + 12px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
 }
 
 .file-preview.hidden,
@@ -438,7 +443,12 @@
     height: 14px;
 }
 
+.file-preview-item {
+    max-width: 100%;
+}
+
 .file-preview-item.file-preview-image img {
+    flex-shrink: 0;
     width: 36px;
     height: 36px;
     margin-left: var(--space-1);
@@ -461,6 +471,7 @@
 }
 
 .file-preview-name {
+    min-width: 0;
     max-width: 18ch;
     margin-left: var(--space-2);
     overflow: hidden;
@@ -501,6 +512,29 @@
 .composer-mode-off svg {
     width: 14px;
     height: 14px;
+}
+
+@media (max-width: 768px) {
+    .composer-strip {
+        padding-inline: 0;
+    }
+
+    .file-preview {
+        column-gap: var(--space-1);
+    }
+
+    .file-preview-item.file-preview-image img {
+        width: 32px;
+        height: 32px;
+    }
+
+    .file-preview-remove {
+        width: 44px;
+    }
+
+    .file-preview-name {
+        max-width: 14ch;
+    }
 }
 
 /* ----------------------------------------
