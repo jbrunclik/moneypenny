@@ -399,6 +399,9 @@ export type ConversationSummary = Schemas['SyncResponse.SyncConversationResponse
 /** `cursor`: change-log position for the next ?cursor= sync; `has_more`: sync again */
 export type SyncResponse = Schemas['SyncResponse'];
 
+/** A changed planner, program or agent chat (SyncResponse.other_changes) */
+export type OpenOnlyChange = Schemas['SyncResponse.OpenOnlyChangeResponse'];
+
 // =============================================================================
 // Memory types
 // =============================================================================

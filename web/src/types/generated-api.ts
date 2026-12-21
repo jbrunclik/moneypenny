@@ -12876,6 +12876,18 @@ export interface components {
             state: string;
         };
         /**
+         * OpenOnlyChangeResponse
+         * @description A changed conversation outside the chat list (planner, program, agent).
+         */
+        "SyncResponse.OpenOnlyChangeResponse": {
+            /** Id */
+            id: string;
+            /** Message Count */
+            message_count: number;
+            /** Last Message Id */
+            last_message_id: string | null;
+        };
+        /**
          * SyncConversationResponse
          * @description Conversation summary for sync endpoint.
          */
@@ -12971,6 +12983,11 @@ export interface components {
              * @description More changes after cursor - sync again
              */
             has_more: boolean;
+            /**
+             * Other Changes
+             * @description Changed planner, program and agent chats: never listed, merged when open (empty on a full sync)
+             */
+            other_changes: components["schemas"]["SyncResponse.OpenOnlyChangeResponse"][];
             /**
              * Projects Version
              * @description Changes when the user's projects do - reload them then

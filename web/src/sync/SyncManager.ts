@@ -322,7 +322,7 @@ export class SyncManager {
   markConversationRead(convId: string, messageCount: number): void {
     log.debug('Marking conversation as read', { convId, messageCount });
 
-    // Also moves the planner/agent view baselines when that view is open
+    // Also moves the agent view's baseline when that view is open
     this.applyLocalCount(convId, messageCount);
     reportRead(this.state, convId, messageCount);
     useStore.getState().updateConversation(convId, {
@@ -375,7 +375,7 @@ export class SyncManager {
    * Take the server's exact message count after this device's own turn as
    * the baseline. Guessing +2 drifted (regenerate/continue change the count
    * by 0/+1), and the inflated baseline hid the other device's next messages.
-   * The planner and agent views track their own baselines - bump those too,
+   * The agent view tracks its own baseline - bump it too,
    * or this device's own messages there read as "new from another device".
    */
   setLocalMessageCount(convId: string, count: number): void {
@@ -386,14 +386,13 @@ export class SyncManager {
     reportRead(this.state, convId, isCurrent ? count : count - 1);
   }
 
-  /** The local baseline (+ planner/agent view baselines), no read report. */
+  /** The local baseline (+ the agent view's baseline), no read report. */
   private applyLocalCount(convId: string, count: number): void {
     this.state.localMessageCounts.set(convId, count);
     const store = useStore.getState();
     store.updateConversation(convId, { messageCount: count });
 
     if (store.currentConversation?.id !== convId) return;
-    if (store.isPlannerView) this.planner.noteOwnCount(count);
     this.agentConversation.noteOwnCount(count);
   }
 
@@ -527,9 +526,9 @@ export class SyncManager {
     }, SYNC_POLL_INTERVAL_MS);
   }
 
-  /** Baseline for the planner view's new-message check (see PlannerSync.setBaseline). */
-  setPlannerBaseline(messageCount: number): void {
-    this.planner.setBaseline(messageCount);
+  /** The planner view loaded (see PlannerSync.noteLoaded). */
+  notePlannerLoaded(): void {
+    this.planner.noteLoaded();
   }
 
   /**

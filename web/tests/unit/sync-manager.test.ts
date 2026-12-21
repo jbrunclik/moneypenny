@@ -147,6 +147,7 @@ function createSyncResponse(conversations: ConversationSummary[]): SyncResponse 
     server_time: '2024-01-01T00:00:00Z',
     cursor: 1,
     removed_ids: [],
+    other_changes: [],
     projects_version: '',
     has_more: false,
   };
@@ -159,6 +160,7 @@ function changePage(conversations: ConversationSummary[], extra: Partial<SyncRes
     server_time: '2024-01-01T12:00:00Z',
     cursor: 2,
     removed_ids: [],
+    other_changes: [],
     projects_version: '',
     has_more: false,
     ...extra,
@@ -867,6 +869,7 @@ describe('SyncManager', () => {
         server_time: '2024-01-01T00:02:00Z',
         cursor: 1,
         removed_ids: [],
+        other_changes: [],
         projects_version: '',
         has_more: false,
       };
@@ -945,6 +948,7 @@ describe('SyncManager', () => {
         server_time: '2024-01-16T00:02:00Z',
         cursor: 1,
         removed_ids: [],
+        other_changes: [],
         projects_version: '',
         has_more: false,
       };
@@ -1185,28 +1189,6 @@ describe('SyncManager', () => {
 
       expect(mockSync).toHaveBeenCalled();
     });
-
-    it('does not report this device\'s own planner messages as external', async () => {
-      useStore.setState({ isPlannerView: true, currentConversation: { ...createConversation('planner-1', 'Planner', 2) } });
-      mockPlannerSync.mockResolvedValue({
-        conversation: { id: 'planner-1', message_count: 2, last_reset: null },
-        server_time: new Date().toISOString(),
-      });
-      callbacks.onPlannerExternalUpdate = vi.fn();
-      syncManager = new SyncManager(callbacks, RECOVERY, toast);
-      await syncManager.start();
-      await syncManager.incrementalSync(); // baseline 2
-
-      // Own turn in the planner: server now has 4
-      syncManager.setLocalMessageCount('planner-1', 4);
-      mockPlannerSync.mockResolvedValue({
-        conversation: { id: 'planner-1', message_count: 4, last_reset: null },
-        server_time: new Date().toISOString(),
-      });
-      await syncManager.incrementalSync();
-
-      expect(callbacks.onPlannerExternalUpdate).not.toHaveBeenCalled();
-    });
   });
 
   describe('change-log (cursor) sync', () => {
@@ -1217,7 +1199,7 @@ describe('SyncManager', () => {
       conversations: ConversationSummary[],
       extra: Partial<SyncResponse> = {}
     ): SyncResponse {
-      return { conversations, server_time: '2024-01-10T12:10:00Z', cursor: 20, removed_ids: [], has_more: false, projects_version: '', ...extra };
+      return { conversations, server_time: '2024-01-10T12:10:00Z', cursor: 20, removed_ids: [], other_changes: [], has_more: false, projects_version: '', ...extra };
     }
 
     async function startWithCursor(convs: Conversation[]): Promise<void> {
@@ -1235,6 +1217,31 @@ describe('SyncManager', () => {
       await syncManager.incrementalSync();
 
       expect(mockSyncChanges().mock.calls.map(([c]) => c)).toEqual([10, 20]);
+    });
+
+    it('merges a change to the open planner or program chat, which is never listed', async () => {
+      await startWithCursor([createConversation('a', 'A', 2)]);
+      useStore.getState().setCurrentConversation(createConversation('program', 'Push-ups', 4));
+      mockSyncChanges().mockResolvedValue(
+        changes([], { other_changes: [{ id: 'program', message_count: 6, last_message_id: 'm6' }] })
+      );
+
+      await syncManager.incrementalSync();
+
+      expect(callbacks.onCurrentConversationExternalUpdate).toHaveBeenCalledWith(6);
+      expect(useStore.getState().conversations.map((c) => c.id)).toEqual(['a']);
+    });
+
+    it('leaves a change to a planner or program chat that is not open alone', async () => {
+      await startWithCursor([createConversation('a', 'A', 2)]);
+      useStore.getState().setCurrentConversation(createConversation('a', 'A', 2));
+      mockSyncChanges().mockResolvedValue(
+        changes([], { other_changes: [{ id: 'program', message_count: 6, last_message_id: 'm6' }] })
+      );
+
+      await syncManager.incrementalSync();
+
+      expect(callbacks.onCurrentConversationExternalUpdate).not.toHaveBeenCalled();
     });
 
     it('removes a conversation archived or trashed on another device without a full sync', async () => {
@@ -1616,32 +1623,12 @@ describe('SyncManager', () => {
       useStore.setState({ isPlannerView: true });
       callbacks.onPlannerDeleted = vi.fn();
       callbacks.onPlannerReset = vi.fn();
-      callbacks.onPlannerExternalUpdate = vi.fn();
       syncManager = new SyncManager(callbacks, RECOVERY, toast);
       await syncManager.start();
     });
 
     afterEach(() => {
       useStore.setState({ isPlannerView: false });
-    });
-
-    it('reports new messages beyond the baseline while the planner is shown', async () => {
-      syncManager.setPlannerBaseline(2);
-      plannerAt(5, null);
-
-      await syncManager.incrementalSync();
-
-      expect(callbacks.onPlannerExternalUpdate).toHaveBeenCalledWith(5);
-    });
-
-    it('stays quiet about new messages when the planner view is closed', async () => {
-      useStore.setState({ isPlannerView: false });
-      syncManager.setPlannerBaseline(2);
-      plannerAt(5, null);
-
-      await syncManager.incrementalSync();
-
-      expect(callbacks.onPlannerExternalUpdate).not.toHaveBeenCalled();
     });
 
     it('reports a reset made in another tab', async () => {
@@ -1657,7 +1644,7 @@ describe('SyncManager', () => {
     it('a re-baseline makes the next reset marker this device\'s own', async () => {
       plannerAt(2, 'reset-1');
       await syncManager.incrementalSync();
-      syncManager.setPlannerBaseline(0);
+      syncManager.notePlannerLoaded();
       plannerAt(0, 'reset-2');
 
       await syncManager.incrementalSync();

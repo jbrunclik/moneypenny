@@ -7,7 +7,7 @@
 
 import { useStore } from '../state/store';
 import { createLogger } from '../utils/logger';
-import type { ConversationSummary, SyncResponse } from '../types/api';
+import type { ConversationSummary, OpenOnlyChange, SyncResponse } from '../types/api';
 import { inLoadedWindow, isPaginationDiscovered } from './pagination-window';
 import { applyChanges, listEntryFromSummary } from './summary-merge';
 import type { SyncState } from './sync-state';
@@ -40,6 +40,7 @@ export function applyChangeLog(state: SyncState, result: SyncResponse): void {
   if (changed) state.callbacks.onConversationsUpdated();
 
   notifyOpenConversation(state, result.conversations);
+  notifyOpenOtherChat(state, result.other_changes);
 }
 
 /**
@@ -88,6 +89,19 @@ function notifyOpenConversation(state: SyncState, conversations: ConversationSum
   if (changedOpen && (!changedOpen.archived || open.archived)) {
     state.callbacks.onCurrentConversationExternalUpdate(changedOpen.message_count);
   }
+}
+
+/**
+ * A change to the open planner, program or agent chat: never in the list,
+ * so it comes by id and count only. One path for every chat screen - a
+ * program chat had no sync at all, the planner's own poll lost its
+ * baseline on a reload into it (Dec 2026).
+ */
+function notifyOpenOtherChat(state: SyncState, changes: OpenOnlyChange[]): void {
+  const open = useStore.getState().currentConversation;
+  if (!open || state.notifiedCurrentUpdate || state.streamingConversations.has(open.id)) return;
+  const changed = changes.find((c) => c.id === open.id);
+  if (changed) state.callbacks.onCurrentConversationExternalUpdate(changed.message_count);
 }
 
 /**

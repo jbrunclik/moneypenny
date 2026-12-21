@@ -1,7 +1,8 @@
 /**
- * Planner conversation sync: detects external updates, resets and deletion.
- * The planner is excluded from the regular conversation sync (it has the
- * is_planning=1 flag), so it is polled on its own.
+ * Planner sync: a reset or deletion made in another tab. New messages come
+ * through the change-log sync like any open chat's (change-log-merge.ts,
+ * other_changes); a reset swaps the planner's dashboard too, so it reloads
+ * the view rather than merging.
  */
 
 import { planner as plannerApi } from '../api/planner';
@@ -12,8 +13,8 @@ import type { SyncManagerCallbacks } from './sync-state';
 const log = createLogger('sync');
 
 export class PlannerSync {
-  /** Tracks planner conversation message count for sync. */
-  private messageCount: number | null = null;
+  /** Whether the planner existed at the last poll (or load): a deletion needs one. */
+  private exists = false;
 
   /** Tracks planner last reset timestamp for reset detection. */
   private lastReset: string | null = null;
@@ -28,11 +29,9 @@ export class PlannerSync {
         this.handleMissing();
         return;
       }
-      const { message_count, last_reset } = response.conversation;
-      this.detectReset(last_reset);
-      this.detectNewMessages(message_count);
-      this.messageCount = message_count;
-      this.lastReset = last_reset;
+      this.detectReset(response.conversation.last_reset);
+      this.exists = true;
+      this.lastReset = response.conversation.last_reset;
     } catch (error) {
       log.warn('Planner sync failed', { error });
       // Don't throw - syncing is best-effort
@@ -41,12 +40,12 @@ export class PlannerSync {
 
   /** Planner doesn't exist yet, or was deleted (it existed before). */
   private handleMissing(): void {
-    if (this.messageCount === null) return;
+    if (!this.exists) return;
     if (useStore.getState().isPlannerView) {
       log.info('Planner conversation was deleted externally');
       this.callbacks.onPlannerDeleted?.();
     }
-    this.messageCount = null;
+    this.exists = false;
     this.lastReset = null;
   }
 
@@ -59,40 +58,19 @@ export class PlannerSync {
     }
   }
 
-  /** The message count rose: messages added in another tab/device. */
-  private detectNewMessages(messageCount: number): void {
-    if (this.messageCount === null || messageCount <= this.messageCount) return;
-    if (useStore.getState().isPlannerView) {
-      log.info('Planner conversation has new messages', {
-        previousCount: this.messageCount,
-        newCount: messageCount,
-      });
-      this.callbacks.onPlannerExternalUpdate?.(messageCount);
-    }
-  }
-
   /**
-   * Baseline for the planner view's new-message check, set when it loads.
-   * Left to the first poll, a change made in the minute after opening the
-   * planner set the baseline instead of being noticed. (A baseline that is
-   * off by a filtered placeholder only causes a no-op merge.)
+   * The planner view loaded: it exists, and the next poll's new last_reset
+   * is this device's own (it just loaded, possibly auto-reset, or reset the
+   * planner itself) - not "reset in another tab", whose reload would
+   * re-render over the running analysis.
    */
-  setBaseline(messageCount: number): void {
-    this.messageCount = messageCount;
-    // Re-baseline the reset marker too: this device just loaded (possibly
-    // auto-reset) or reset the planner itself - the next poll's new
-    // last_reset is ours, not "reset in another tab" (whose reload would
-    // re-render over the running analysis)
+  noteLoaded(): void {
+    this.exists = true;
     this.lastReset = null;
   }
 
-  /** This device's own turn in the open planner: its count is no news. */
-  noteOwnCount(count: number): void {
-    if (this.messageCount !== null) this.messageCount = count;
-  }
-
   clear(): void {
-    this.messageCount = null;
+    this.exists = false;
     this.lastReset = null;
   }
 }

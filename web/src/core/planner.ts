@@ -207,7 +207,7 @@ export async function navigateToPlanner(forceRefresh: boolean = false): Promise<
       store.setPlannerDashboard(dashboard);
     }
     store.setPlannerConversation(convResponse);
-    getSyncManager()?.setPlannerBaseline(convResponse.messages.length);
+    getSyncManager()?.notePlannerLoaded();
 
     // Replace placeholder with real planner conversation
     store.setCurrentConversation(plannerConversationOf(convResponse));

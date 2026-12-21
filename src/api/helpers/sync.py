@@ -8,7 +8,9 @@ from src.utils.clock import to_api
 
 
 def is_chat_conversation(conv: Conversation) -> bool:
-    """Regular chats only - planner, agents and programs have their own syncs."""
+    """Regular chats only - the sidebar's list. Planner, program and agent
+    chats change too: cursor_sync reports them in other_changes, for the one
+    open on a device to merge."""
     return not (conv.is_planning or conv.is_agent or conv.is_sports or conv.is_language)
 
 
@@ -43,7 +45,9 @@ def sync_summary(
 def cursor_sync(user_id: str, cursor: int) -> dict[str, Any]:
     """Chat conversations changed after `cursor`, with their state.
 
-    Non-chat changes still advance the returned cursor (nothing to re-send).
+    Non-chat changes (planner, programs, agents) come by id and count in
+    other_changes: a device merges the one it has open (Dec 2026: a program
+    chat open on the desktop never showed a message sent from the phone).
     A permanently deleted conversation is reported by id in removed_ids.
     """
     page_size = Config.SYNC_CHANGES_PAGE_SIZE
@@ -63,8 +67,18 @@ def cursor_sync(user_id: str, cursor: int) -> dict[str, Any]:
         for c in changes
         if c.conversation is not None and is_chat_conversation(c.conversation)
     ]
+    other_changes = [
+        {
+            "id": c.conversation_id,
+            "message_count": c.message_count,
+            "last_message_id": c.last_message_id,
+        }
+        for c in changes
+        if c.conversation is not None and not is_chat_conversation(c.conversation)
+    ]
     return {
         "conversations": conversations,
+        "other_changes": other_changes,
         "removed_ids": [c.conversation_id for c in changes if c.conversation is None],
         "cursor": changes[-1].seq if changes else cursor,
         "has_more": has_more,

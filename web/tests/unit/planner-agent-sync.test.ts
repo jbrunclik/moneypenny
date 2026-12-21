@@ -1,8 +1,9 @@
 /**
  * The planner and the viewed agent conversation are polled outside the
- * regular conversation sync. The planner poll reports a deletion, a reset
- * (last_reset changed) and new messages - only while the planner is shown,
- * and never for the first poll's baseline or this device's own turn. The
+ * regular conversation sync. The planner poll reports a deletion and a
+ * reset (last_reset changed) - only while the planner is shown, never for
+ * the first poll's baseline; its new messages come through the change log
+ * like any open chat's (sync-manager.test.ts). The
  * agent poll reports new messages in the viewed agent conversation and is
  * skipped while that conversation streams. A failed poll is swallowed.
  */
@@ -27,7 +28,6 @@ function callbacks(): SyncManagerCallbacks & Record<string, ReturnType<typeof vi
     onCurrentConversationExternalUpdate: vi.fn(),
     onPlannerDeleted: vi.fn(),
     onPlannerReset: vi.fn(),
-    onPlannerExternalUpdate: vi.fn(),
     onAgentConversationExternalUpdate: vi.fn(),
   };
 }
@@ -61,32 +61,14 @@ describe('PlannerSync', () => {
 
   it('takes the first poll as the baseline', async () => {
     await poll(plannerAnswer(4, 't1'));
-    expect(cb.onPlannerExternalUpdate).not.toHaveBeenCalled();
     expect(cb.onPlannerReset).not.toHaveBeenCalled();
   });
 
-  it('reports new messages while the planner is shown', async () => {
-    await poll(plannerAnswer(4));
-    await poll(plannerAnswer(6));
-    expect(cb.onPlannerExternalUpdate).toHaveBeenCalledWith(6);
-  });
-
-  it('does not report a same or lower count', async () => {
-    await poll(plannerAnswer(4));
-    await poll(plannerAnswer(4));
-    await poll(plannerAnswer(2));
-    expect(cb.onPlannerExternalUpdate).not.toHaveBeenCalled();
-  });
-
-  it('stays quiet when the planner is not shown, but moves the baseline', async () => {
-    await poll(plannerAnswer(4));
+  it('stays quiet about a reset when the planner is not shown', async () => {
+    await poll(plannerAnswer(4, 't1'));
     useStore.setState({ isPlannerView: false });
-    await poll(plannerAnswer(6));
-    expect(cb.onPlannerExternalUpdate).not.toHaveBeenCalled();
-
-    useStore.setState({ isPlannerView: true });
-    await poll(plannerAnswer(6));
-    expect(cb.onPlannerExternalUpdate).not.toHaveBeenCalled();
+    await poll(plannerAnswer(0, 't2'));
+    expect(cb.onPlannerReset).not.toHaveBeenCalled();
   });
 
   it('reports a reset in another tab', async () => {
@@ -105,37 +87,26 @@ describe('PlannerSync', () => {
     expect(cb.onPlannerDeleted).toHaveBeenCalledTimes(1);
   });
 
-  it('a baseline set on load catches a change before the first poll', async () => {
-    sync.setBaseline(4);
-    await poll(plannerAnswer(5));
-    expect(cb.onPlannerExternalUpdate).toHaveBeenCalledWith(5);
-  });
-
-  it('a baseline set on load ignores the reset this device made', async () => {
+  it('a load makes the next reset marker its own', async () => {
     await poll(plannerAnswer(4, 't1'));
-    sync.setBaseline(0);
+    sync.noteLoaded();
     await poll(plannerAnswer(0, 't2'));
     expect(cb.onPlannerReset).not.toHaveBeenCalled();
   });
 
-  it("does not report this device's own turn", async () => {
-    await poll(plannerAnswer(4));
-    sync.noteOwnCount(6);
-    await poll(plannerAnswer(6));
-    expect(cb.onPlannerExternalUpdate).not.toHaveBeenCalled();
-  });
-
-  it('an own count before any baseline does not become one', async () => {
-    sync.noteOwnCount(6);
-    await poll(plannerAnswer(8));
-    expect(cb.onPlannerExternalUpdate).not.toHaveBeenCalled();
+  it('a load counts as the planner existing (a deletion before the first poll)', async () => {
+    sync.noteLoaded();
+    await poll({ conversation: null });
+    expect(cb.onPlannerDeleted).toHaveBeenCalledTimes(1);
   });
 
   it('clear() forgets the baseline', async () => {
-    await poll(plannerAnswer(4));
+    await poll(plannerAnswer(4, 't1'));
     sync.clear();
-    await poll(plannerAnswer(6));
-    expect(cb.onPlannerExternalUpdate).not.toHaveBeenCalled();
+    await poll({ conversation: null });
+    await poll(plannerAnswer(0, 't2'));
+    expect(cb.onPlannerDeleted).not.toHaveBeenCalled();
+    expect(cb.onPlannerReset).not.toHaveBeenCalled();
   });
 
   it('swallows a failed poll', async () => {

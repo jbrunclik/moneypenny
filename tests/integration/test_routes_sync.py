@@ -523,6 +523,30 @@ class TestCursorSync:
         assert data["conversations"] == []
         assert data["cursor"] > cursor  # still consumed - nothing to re-send
 
+    def test_cursor_sync_reports_open_only_chats_by_count(
+        self,
+        client: FlaskClient,
+        auth_headers: dict[str, str],
+        test_database: Database,
+        test_user: User,
+    ) -> None:
+        """A program or planner chat open on another device must hear of new
+        messages (Dec 2026: a program chat open on the desktop never showed a
+        message sent from the phone), but never joins the sidebar list."""
+        cursor = test_database.get_sync_cursor()
+        program = test_database.get_or_create_program_conversation(
+            "sports", test_user.id, "pushups"
+        )
+        test_database.add_message(program.id, "user", "from the phone")
+        last = test_database.add_message(program.id, "assistant", "noted")
+
+        data = self._cursor_sync(client, auth_headers, cursor)
+
+        assert data["conversations"] == []
+        assert data["other_changes"] == [
+            {"id": program.id, "message_count": 2, "last_message_id": last.id}
+        ]
+
     def test_cursor_sync_pages(
         self,
         client: FlaskClient,

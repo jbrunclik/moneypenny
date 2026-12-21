@@ -54,6 +54,26 @@ for (const screen of SCREENS) {
       await phone.close();
     });
 
+    test('a message sent from another device shows up on the next sync', async ({ page, request }) => {
+      await openScreen(page, request, screen.hash);
+      // The page's own first GET creates the planner; one from here racing it
+      // could create a second (see the planner test in sync-other-device.spec.ts)
+      if (screen.hash.includes('planner')) {
+        await expect(page.locator('#planner-dashboard:not(:has(.loading-line))')).toBeVisible({ timeout: 10000 });
+      }
+      const { id } = (await (await request.get(screen.api)).json()) as { id: string };
+      await request.post(`/api/conversations/${id}/chat/batch`, { data: { message: 'From the phone' } });
+      await expect
+        .poll(
+          async () => {
+            await page.evaluate(() => (window as unknown as { __testIncrementalSync: () => Promise<void> }).__testIncrementalSync());
+            return page.locator('.message.user', { hasText: 'From the phone' }).count();
+          },
+          { timeout: 10000 }
+        )
+        .toBe(1);
+    });
+
     test('a failed send is resent on its own after a reload', async ({ page, request }) => {
       await openScreen(page, request, screen.hash);
       await page.route(CHAT_ENDPOINTS, (route) => route.abort('failed'));

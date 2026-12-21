@@ -202,6 +202,14 @@ class SyncConversationResponse(ResponseModel):
     )
 
 
+class OpenOnlyChangeResponse(ResponseModel):
+    """A changed conversation outside the chat list (planner, program, agent)."""
+
+    id: str
+    message_count: int
+    last_message_id: str | None
+
+
 class SyncResponse(ResponseModel):
     """Response from sync endpoint."""
 
@@ -214,6 +222,11 @@ class SyncResponse(ResponseModel):
         ..., description="Conversations permanently deleted since the cursor (empty on a full sync)"
     )
     has_more: bool = Field(..., description="More changes after cursor - sync again")
+    other_changes: list[OpenOnlyChangeResponse] = Field(
+        ...,
+        description="Changed planner, program and agent chats: never listed, merged when open"
+        " (empty on a full sync)",
+    )
     projects_version: str = Field(
         default="", description="Changes when the user's projects do - reload them then"
     )

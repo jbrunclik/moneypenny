@@ -14906,6 +14906,37 @@
         "title": "GoogleCalendarAuthUrlResponse",
         "type": "object"
       },
+      "SyncResponse.OpenOnlyChangeResponse": {
+        "description": "A changed conversation outside the chat list (planner, program, agent).",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "message_count": {
+            "title": "Message Count",
+            "type": "integer"
+          },
+          "last_message_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Message Id"
+          }
+        },
+        "required": [
+          "id",
+          "message_count",
+          "last_message_id"
+        ],
+        "title": "OpenOnlyChangeResponse",
+        "type": "object"
+      },
       "SyncResponse.SyncConversationResponse": {
         "description": "Conversation summary for sync endpoint.",
         "properties": {
@@ -15062,6 +15093,14 @@
             "title": "Has More",
             "type": "boolean"
           },
+          "other_changes": {
+            "description": "Changed planner, program and agent chats: never listed, merged when open (empty on a full sync)",
+            "items": {
+              "$ref": "#/components/schemas/SyncResponse.OpenOnlyChangeResponse"
+            },
+            "title": "Other Changes",
+            "type": "array"
+          },
           "projects_version": {
             "default": "",
             "description": "Changes when the user's projects do - reload them then",
@@ -15075,6 +15114,7 @@
           "cursor",
           "removed_ids",
           "has_more",
+          "other_changes",
           "projects_version"
         ],
         "title": "SyncResponse",

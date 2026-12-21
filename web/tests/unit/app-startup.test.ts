@@ -557,28 +557,24 @@ describe('app startup (signed in)', () => {
       ]);
     });
 
-    it('handle planner delete/reset/update only while the planner is open (live state)', () => {
+    it('handle planner delete/reset only while the planner is open (live state)', () => {
       const cb = syncCallbacks();
       vi.mocked(mergeExternalChanges).mockClear();
       calls.length = 0;
       cb.onPlannerDeleted?.();
       cb.onPlannerReset?.();
-      cb.onPlannerExternalUpdate?.(1);
       expect(calls).toEqual([]);
 
       useStore.setState({ isPlannerView: true, currentConversation: conv({ id: 'planner' }) });
       cb.onPlannerDeleted?.();
       cb.onPlannerReset?.();
-      cb.onPlannerExternalUpdate?.(1);
       expect(calls).toEqual([
         'toast.info',
         'leavePlannerView',
         'pushEmptyHash',
         'toast.info',
         'navigateToPlanner',
-        'mergeExternalChanges',
       ]);
-      expect(mergeExternalChanges).toHaveBeenCalledWith('planner');
     });
 
     it('merge agent conversation updates only for an agent conversation', () => {

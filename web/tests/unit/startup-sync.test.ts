@@ -121,9 +121,7 @@ describe('sync callbacks', () => {
   it('reacts to planner changes only while the planner is open', () => {
     callbacks().onPlannerDeleted();
     callbacks().onPlannerReset();
-    callbacks().onPlannerExternalUpdate(3);
     expect(toast.info).not.toHaveBeenCalled();
-    expect(mergeExternalChanges).not.toHaveBeenCalled();
 
     // Live state, not a snapshot from startup
     useStore.setState({ isPlannerView: true });
@@ -132,8 +130,6 @@ describe('sync callbacks', () => {
     expect(pushEmptyHash).toHaveBeenCalled();
     callbacks().onPlannerReset();
     expect(navigateToPlanner).toHaveBeenCalled();
-    callbacks().onPlannerExternalUpdate(3);
-    expect(mergeExternalChanges).toHaveBeenCalledWith('c1');
     expect(toast.info).toHaveBeenCalledTimes(2);
   });
 

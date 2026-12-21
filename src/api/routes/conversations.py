@@ -462,6 +462,7 @@ def sync_conversations(user: User, query: SyncQuery) -> dict[str, Any]:
         "server_time": server_time,
         "cursor": cursor,
         "removed_ids": [],
+        "other_changes": [],
         "has_more": False,
         "projects_version": db.projects_version(user.id),
     }

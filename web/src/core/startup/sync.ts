@@ -62,14 +62,6 @@ function onPlannerReset(): void {
   }
 }
 
-function onPlannerExternalUpdate(): void {
-  // New messages added to planner in another tab/device: merge in place
-  const live = useStore.getState();
-  if (live.isPlannerView && live.currentConversation) {
-    void mergeExternalChanges(live.currentConversation.id);
-  }
-}
-
 function onAgentConversationExternalUpdate(): void {
   // New messages added to agent conversation in another tab/device:
   // merge in place
@@ -98,7 +90,6 @@ const SYNC_CALLBACKS: SyncManagerCallbacks = {
   },
   onPlannerDeleted,
   onPlannerReset,
-  onPlannerExternalUpdate,
   onAgentConversationExternalUpdate,
 };
 
