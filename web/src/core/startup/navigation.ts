@@ -8,7 +8,7 @@ import { handleAgentEditById, handleStandingRun, leaveAgentsView, navigateToAgen
 import { setScreenReopener, setViewLeavers } from '../conversation';
 import { setAgentHeaderActions } from '../conversation-switch';
 import { leaveProjectView } from '../projects';
-import { navigateToLanguageProgram } from '../language';
+import { leaveLanguageView, navigateToLanguageProgram } from '../language';
 import { navigateToPlanner } from '../planner';
 import { leaveSportsView, navigateToSportsProgram } from '../sports';
 import { useStore } from '../../state/store';
@@ -21,6 +21,7 @@ export function initNavigation(): void {
   setViewLeavers({
     agents: () => leaveAgentsView(false),
     sports: leaveSportsView,
+    language: leaveLanguageView,
     project: () => leaveProjectView(false),
   });
   // A reload of the open chat re-opens its program's or the planner's page

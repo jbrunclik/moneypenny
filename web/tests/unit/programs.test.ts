@@ -318,7 +318,15 @@ describe('program chat', () => {
     resolve(conversationResponse([message('m1')]));
     await pending;
     expect(h.messages.renderMessages).not.toHaveBeenCalled();
-    expect(useStore.getState().currentConversation).toBeNull();
+    // Only its loading placeholder was ever current, never the late chat
+    expect(useStore.getState().currentConversation?.id).toBe('language-loading');
+  });
+
+  it('a send while the chat loads is refused: its placeholder is current, not the chat shown before', () => {
+    useStore.getState().setCurrentConversation({ id: 'before', title: 'Before', model: 'm', created_at: '', updated_at: '' });
+    h.api.getConversation.mockReturnValue(new Promise(() => undefined));
+    void navigateToLanguageProgram('de');
+    expect(useStore.getState().currentConversation?.id).toBe('language-loading');
   });
 });
 

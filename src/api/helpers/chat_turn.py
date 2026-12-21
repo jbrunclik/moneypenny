@@ -32,6 +32,7 @@ from src.agent.deep_research.plan import (
     start_plan,
     typed_start_plan,
 )
+from src.agent.filtered_messages import hide_filtered
 from src.agent.gemini_files import attach_gemini_file_uris
 from src.agent.guidance import with_guidance
 from src.agent.history import enrich_history
@@ -51,7 +52,6 @@ from src.agent.tools import (
 from src.agent.turn_usage import TokenTotals, collecting_model_usage
 from src.api.errors import raise_conflict_error, raise_not_found_error, raise_validation_error
 from src.api.helpers.conversation_facts import load_turn_facts
-from src.api.helpers.filtered_messages import hide_filtered
 from src.api.helpers.lost_actions import pop_lost_actions_note
 from src.api.helpers.turn_steering import discard_dead_placeholders, running_turn_id
 from src.api.schemas.chat import ChatRequest, DeepResearchStart

@@ -9,6 +9,15 @@ export function isTempConversation(convId: string | undefined): boolean {
 }
 
 /**
+ * The placeholder a screen makes current while its chat loads
+ * (`planner-loading`, `sports-loading`, `language-loading`): no chat yet,
+ * so nothing may be sent to it - nor to the chat shown before.
+ */
+export function isLoadingPlaceholder(convId: string | undefined): boolean {
+  return convId?.endsWith('-loading') ?? false;
+}
+
+/**
  * The composer draft slot of a project's page: text typed there before any
  * chat exists (drafts are keyed by conversation id; this key never is one).
  */

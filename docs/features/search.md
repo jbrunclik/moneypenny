@@ -109,6 +109,15 @@ a trigger deleting a message's embedding whenever the message is deleted (every 
 one message, a truncation, a conversation, the trash purge). Trashed conversations keep
 theirs until the purge, so a restored chat is found by meaning again.
 
+### Which chats search covers
+
+The planner and program chats are never found (Dec 21 2026, the maintainer's call): the
+word index's triggers skip them, and the meaning search (`get_message_rows_for_ids`) and
+`recent_conversations` filter them with `SEARCHABLE_CHAT_SQL`
+(`conversation_rows.py`) - before, the agent's `search_conversations` found them by
+meaning but never by words. A scheduled agent's runs stay findable by meaning, ranked
+below the family's chats and labelled "(scheduled agent)".
+
 ### Deduplication
 
 The search index could contain duplicate entries due to trigger timing (migration 0067 removed them and keys each message to one row; titles are re-keyed on rename). Deduplication is handled in Python after fetching from the database because FTS5's `bm25()` and `snippet()` functions don't work with `GROUP BY`.

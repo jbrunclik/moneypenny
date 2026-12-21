@@ -9,6 +9,13 @@ from src.db.models.dataclasses import Conversation
 from src.db.models.helpers import build_cursor
 from src.db.models.timestamps import from_db, from_db_or_none
 
+# A chat search may find (alias c): not the planner or a program chat (Dec 21
+# 2026 - the word index's triggers skip them too). Agent chats stay findable
+# by meaning: the search tool finds a scheduled agent's runs, labelled.
+SEARCHABLE_CHAT_SQL = """(c.is_planning = 0 OR c.is_planning IS NULL)
+  AND (c.is_sports = 0 OR c.is_sports IS NULL)
+  AND (c.is_language = 0 OR c.is_language IS NULL)"""
+
 _PREVIEW_MAX_CHARS = 120
 
 _MD_PATTERNS = (

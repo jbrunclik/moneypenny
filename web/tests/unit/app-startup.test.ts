@@ -240,6 +240,7 @@ vi.mock('@/core/sports', () => ({
 vi.mock('@/core/language', () => ({
   navigateToLanguage: h.recAsync('navigateToLanguage'),
   navigateToLanguageProgram: h.recAsync('navigateToLanguageProgram'),
+  leaveLanguageView: vi.fn(),
 }));
 vi.mock('@/core/library', () => ({ navigateToLibrary: h.recAsync('navigateToLibrary') }));
 vi.mock('@/core/projects', () => ({
@@ -406,10 +407,11 @@ describe('app startup (signed in)', () => {
 
   it('hands conversation selection every view leaver, keeping the main area for agents', () => {
     const [leavers] = argsOf('setViewLeavers') as [Record<string, () => void>];
-    expect(Object.keys(leavers).sort()).toEqual(['agents', 'project', 'sports']);
+    expect(Object.keys(leavers).sort()).toEqual(['agents', 'language', 'project', 'sports']);
 
     leavers.agents?.();
     leavers.sports?.();
+    leavers.language?.();
     leavers.project?.();
 
     expect(argsOf('leaveAgentsView')).toEqual([false]);

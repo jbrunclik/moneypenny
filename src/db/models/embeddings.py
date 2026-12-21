@@ -14,6 +14,7 @@ from collections.abc import Collection
 from typing import TYPE_CHECKING, Any
 
 from src.config import Config
+from src.db.models.conversation_rows import SEARCHABLE_CHAT_SQL
 from src.db.models.timestamps import to_db
 from src.utils.clock import utc_now
 from src.utils.embeddings import embed_text, pack_vector
@@ -175,7 +176,8 @@ class EmbeddingsMixin:
         """Resolve message ids to (message_id, conversation_id, content,
         created_at, conversation_title), scoped to the user's conversations.
 
-        Used to render semantic search hits; ids whose message or conversation
+        Used to render semantic search hits, never from the planner or a
+        program chat; ids whose message or conversation
         no longer exists simply drop out (a trashed conversation keeps its
         embeddings until the purge), and so do messages outside
         ``[after, before)``.
@@ -191,7 +193,7 @@ class EmbeddingsMixin:
                 f"""SELECT m.id, m.conversation_id, m.content, m.created_at, c.title
                     FROM messages m
                     JOIN conversations c ON c.id = m.conversation_id
-                    WHERE c.user_id = ? AND c.deleted_at IS NULL
+                    WHERE c.user_id = ? AND c.deleted_at IS NULL AND {SEARCHABLE_CHAT_SQL}
                       AND (? IS NULL OR m.created_at >= ?)
                       AND (? IS NULL OR m.created_at < ?)
                       AND m.id IN ({placeholders})""",  # placeholders only

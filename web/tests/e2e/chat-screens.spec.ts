@@ -135,6 +135,57 @@ test('a compacted program chat shows where its summary ends, as any chat does', 
   await expect(page.locator('.message.message--compacted')).toHaveCount(20);
 });
 
+for (const [route, leave] of [
+  ['the planner', (page: Page) => page.evaluate(() => { window.location.hash = '#/planner'; })],
+  ['New Chat', (page: Page) => page.locator('#new-chat-btn').click()],
+] as const) {
+  test(`leaving a Language program for ${route} takes its quick-actions bar along`, async ({ page, request }) => {
+    await request.post('/test/set-language-programs', {
+      data: { programs: [{ id: 'de', name: 'German', emoji: '🇩🇪', created_at: '2026-01-01T00:00:00', quick_actions: [{ id: 'qa1', label: 'Drill', prompt: 'Drill me' }] }] },
+    });
+    await request.post('/test/set-planner-integrations', { data: { todoist: true, calendar: false } });
+    await page.goto('/#/language/de');
+    await expect(page.locator('body.has-quick-actions')).toHaveCount(1, { timeout: 15000 });
+
+    await leave(page);
+
+    await expect(page.locator('body.has-quick-actions')).toHaveCount(0);
+  });
+}
+
+test('a message typed while a program chat opens goes nowhere, not to the chat shown before', async ({ page, request }) => {
+  const seeded = await request.post('/test/seed', {
+    data: { conversations: [{ title: 'Before', messages: [{ role: 'user', content: 'q?' }, { role: 'assistant', content: 'a!' }] }] },
+  });
+  const [beforeId] = (await seeded.json()).conversation_ids as string[];
+  await request.post('/test/set-sports-programs', { data: { programs: PROGRAMS } });
+  await page.goto(`/#/conversations/${beforeId}`);
+  await expect(page.locator('.message.assistant', { hasText: 'a!' })).toBeVisible();
+
+  // The program's chat is slow to arrive
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/api/sports/pushups/conversation', async (route) => {
+    await held;
+    await route.continue();
+  });
+  const sends: string[] = [];
+  page.on('request', (r) => {
+    if (/\/chat\/(stream|batch)/.test(r.url())) sends.push(r.url());
+  });
+  await page.evaluate(() => { window.location.hash = '#/sports/pushups'; });
+  await expect(page.locator('.programs-page')).toBeVisible();
+  await page.fill('#message-input', 'Typed too early');
+  await page.keyboard.press('Enter');
+  // Refused, and said so
+  await expect(page.getByText('The chat is still loading. Try again in a moment.')).toBeVisible();
+  release();
+
+  expect(sends).toEqual([]);
+  const before = (await (await request.get(`/api/conversations/${beforeId}`)).json()) as { messages: { content: string }[] };
+  expect(before.messages.map((m) => m.content)).toEqual(['q?', 'a!']);
+});
+
 test('a message deleted on another device leaves the program chat on its own page', async ({ page, request }) => {
   await openScreen(page, request, '/#/sports/pushups');
   const { id } = (await (await request.get('/api/sports/pushups/conversation')).json()) as { id: string };

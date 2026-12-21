@@ -11,6 +11,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
 from src.config import Config
+from src.db.models.conversation_rows import SEARCHABLE_CHAT_SQL
 from src.db.models.dataclasses import RecentConversation, SearchResult
 from src.db.models.timestamps import from_db, from_db_or_none, to_db
 from src.utils.logging import get_logger
@@ -184,21 +185,22 @@ class SearchMixin:
         """Conversations with a message in ``[after, before)``, newest activity first.
 
         Each comes with its first user message (cut to 200 chars) so a list
-        answers "what did we talk about yesterday"; trashed ones are left out.
+        answers "what did we talk about yesterday"; trashed ones are left out,
+        and so are the planner and program chats.
         """
         after_db = to_db(after) if after else None
         before_db = to_db(before) if before else None
         with self._pool.get_connection() as conn:
             rows = self._execute_with_timing(
                 conn,
-                """
+                f"""
                 SELECT c.id, c.title, MAX(m.created_at) AS last_at,
                        (SELECT u.content FROM messages u
                          WHERE u.conversation_id = c.id AND u.role = 'user'
                          ORDER BY u.created_at LIMIT 1) AS first_user
                 FROM conversations c
                 JOIN messages m ON m.conversation_id = c.id
-                WHERE c.user_id = ? AND c.deleted_at IS NULL
+                WHERE c.user_id = ? AND c.deleted_at IS NULL AND {SEARCHABLE_CHAT_SQL}
                   AND (? IS NULL OR m.created_at >= ?)
                   AND (? IS NULL OR m.created_at < ?)
                 GROUP BY c.id

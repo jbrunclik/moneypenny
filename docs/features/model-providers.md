@@ -137,7 +137,7 @@ production `.env`, never in the repo.
   saying the safety filter blocked it, not "please try again". The blocked
   user message is recorded (kv `filtered_messages`, "Content-filtered message
   recorded") and later turns send a placeholder in its place, so the chat is
-  not blocked for good (`src/api/helpers/filtered_messages.py`). A reply the
+  not blocked for good (`src/agent/filtered_messages.py`; scheduled agent runs hide them too). A reply the
   provider ends early (`normalized_finish_reason` `length`, `content_filter` or
   `refusal`, on both providers) gets "_(The AI provider cut this reply off: ...)_"
   and logs `Reply cut short by the provider`; a Responses `refusal` block counts

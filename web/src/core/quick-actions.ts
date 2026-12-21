@@ -69,6 +69,7 @@ export interface QuickActionsContext {
 // UI-local (F2): the composer's quick-action mode and slash menu
 let current: QuickActionsContext | null = null;
 let unsubscribeStore: (() => void) | null = null;
+let unsubscribeView: (() => void) | null = null;
 let mode: { action: QuickAction } | null = null;
 let slash: { items: QuickAction[]; index: number } | null = null;
 
@@ -370,6 +371,15 @@ export function initQuickActions(): void {
       // A finished turn may have applied a setup card (a typed yes): re-read the actions
       const convId = useStore.getState().currentConversation?.id;
       if (convId && previous.has(convId) && !requests.has(convId)) void reloadQuickActions();
+    }
+  );
+  // Leaving the program by any route (planner, a sidebar chat, New Chat)
+  // takes its bar along - not only the program's own Back
+  unsubscribeView?.();
+  unsubscribeView = useStore.subscribe(
+    (state) => (state.isSportsView ? 'sports' : state.isLanguageView ? 'language' : null),
+    (programView) => {
+      if (current && programView !== current.namespace) unmountQuickActionsBar();
     }
   );
   document.addEventListener('message:save-quick-action', (e) => {

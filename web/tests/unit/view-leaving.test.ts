@@ -16,6 +16,7 @@ const m = vi.hoisted(() => ({
   leaveSportsView: vi.fn(),
   navigateToSportsProgram: vi.fn(),
   navigateToLanguageProgram: vi.fn(),
+  leaveLanguageView: vi.fn(),
   navigateToPlanner: vi.fn(),
   leaveProjectView: vi.fn(),
   getConversation: vi.fn(),
@@ -31,7 +32,7 @@ vi.mock('@/core/agents', () => ({
   openSettings: vi.fn(() => Promise.resolve()),
 }));
 vi.mock('@/core/sports', () => ({ leaveSportsView: m.leaveSportsView, navigateToSportsProgram: m.navigateToSportsProgram }));
-vi.mock('@/core/language', () => ({ navigateToLanguageProgram: m.navigateToLanguageProgram }));
+vi.mock('@/core/language', () => ({ navigateToLanguageProgram: m.navigateToLanguageProgram, leaveLanguageView: m.leaveLanguageView }));
 vi.mock('@/core/planner', () => ({ navigateToPlanner: m.navigateToPlanner }));
 vi.mock('@/core/projects', () => ({ leaveProjectView: m.leaveProjectView, moveChatFromMenu: vi.fn() }));
 vi.mock('@/core/conversation-switch', () => ({
@@ -115,6 +116,15 @@ describe('opening a conversation from a feature view', () => {
     useStore.setState({ conversations: [], currentConversation: null });
     useStore.getState().setActiveView('chat');
     m.getConversation.mockImplementation((id: string) => Promise.resolve(detail(id)));
+  });
+
+  it('selecting one leaves the language view, as it does the sports view', async () => {
+    useStore.getState().setActiveView('language');
+
+    await selectConversation('c1');
+
+    expect(m.leaveLanguageView).toHaveBeenCalled();
+    expectChatView();
   });
 
   it('selecting one leaves the agents view without clearing the main area', async () => {

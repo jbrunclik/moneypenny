@@ -395,6 +395,18 @@ class TestRecentConversations:
             c.conversation_id for c in test_database.recent_conversations(uid, None, None, 10)
         ] == [mine]
 
+    def test_leaves_out_planner_and_program_chats(self, test_database: Database) -> None:
+        """Search never covers the planner or program chats (Dec 21 2026), as the word index."""
+        uid = _user(test_database)
+        program = test_database.get_or_create_program_conversation("sports", uid, "pushups")
+        test_database.add_message(program.id, "user", "trénink")
+        planner = test_database.get_or_create_planner_conversation(uid)
+        test_database.add_message(planner.id, "user", "plán")
+        mine = _chat(test_database, uid, "Můj", "můj chat")
+        assert [
+            c.conversation_id for c in test_database.recent_conversations(uid, None, None, 10)
+        ] == [mine]
+
 
 class TestReviewMinors:
     """Deferred minors from the Nov 16 2026 review."""

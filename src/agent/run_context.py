@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from src.agent.conversation_compaction import build_compacted_history
+from src.agent.filtered_messages import hide_filtered
 from src.agent.history import enrich_history
 from src.agent.permissions import run_permissions
 from src.agent.tools.request_approval import (
@@ -110,7 +111,9 @@ def run_history(item: ScheduledItem, conversation_id: str) -> list[dict[str, Any
     """
     if item.fresh_context:
         return []
-    messages = db.get_messages(conversation_id)
+    # A message the provider's filter blocked would block every run, as it
+    # would every chat turn (chat_turn.py hides them the same way)
+    messages = hide_filtered(item.user_id, conversation_id, db.get_messages(conversation_id))
     return build_compacted_history(item.user_id, conversation_id, enrich_history(messages))
 
 

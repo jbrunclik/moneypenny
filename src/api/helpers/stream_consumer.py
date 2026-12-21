@@ -15,9 +15,9 @@ import time
 from collections.abc import Generator
 from typing import TYPE_CHECKING, Any
 
+from src.agent.filtered_messages import record_filtered
 from src.agent.retry import is_content_filter_error, is_provider_overloaded
 from src.api.errors import CONTENT_FILTERED_MESSAGE, PROVIDER_OVERLOADED_MESSAGE
-from src.api.helpers.filtered_messages import record_filtered
 from src.api.helpers.lost_actions import record_lost_actions
 from src.config import Config
 from src.db.models import db

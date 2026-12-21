@@ -16,7 +16,7 @@ import httpx
 import openai
 from flask.testing import FlaskClient
 
-from src.api.helpers.filtered_messages import FILTERED_PLACEHOLDER
+from src.agent.filtered_messages import FILTERED_PLACEHOLDER
 from src.db.models import Conversation
 
 _OK = ("Sure.", [], {"input_tokens": 1, "output_tokens": 1}, [])
@@ -70,3 +70,25 @@ def test_other_failures_keep_the_message(
 
     history = agent.chat_batch.call_args.kwargs["history"]
     assert "book the dentist" in json.dumps([m["content"] for m in history])
+
+
+def test_an_agent_run_does_not_resend_a_blocked_message(
+    app: Any, test_database: Any, test_user: Any
+) -> None:
+    """A scheduled run sends the chat's history too: a message the filter
+    blocked in the agent chat went out again on every run (Dec 21 2026)."""
+    from src.agent.filtered_messages import record_filtered
+    from src.agent.run_context import run_history
+
+    chat = test_database.create_standing_chat(test_user.id, "Coach", fresh_context=False)
+    blocked = test_database.add_message(chat.conversation_id, "user", "the blocked words")
+    test_database.add_message(chat.conversation_id, "assistant", "noted")
+    record_filtered(test_user.id, chat.conversation_id, blocked.id)
+
+    import dataclasses
+
+    history = run_history(dataclasses.replace(chat.job, fresh_context=False), chat.conversation_id)
+
+    sent = json.dumps(history)
+    assert "the blocked words" not in sent
+    assert FILTERED_PLACEHOLDER in sent

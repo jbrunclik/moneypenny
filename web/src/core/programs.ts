@@ -186,6 +186,10 @@ async function openProgram(config: ProgramAreaConfig, programId: string): Promis
   const navToken = store.startNavigation();
   cleanupPreviousConversation(`${namespace}-loading`);
   store.setActiveView(namespace);
+  // Its placeholder until the chat arrives: a send meanwhile is refused,
+  // not posted to the chat shown before (messaging.ts isSendBlocked)
+  const now = new Date().toISOString();
+  store.setCurrentConversation(asConversation(title, { id: `${namespace}-loading`, model: 'fast', created_at: now, updated_at: now }));
   config.setCurrentProgram(programId);
   config.setHash(programId);
   ensureInputAreaVisible();

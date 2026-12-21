@@ -155,6 +155,7 @@ export function trackViewedAgentConversation(
 interface ViewLeavers {
   agents: () => void;
   sports: () => void;
+  language: () => void;
   project: () => void;
 }
 // UI-local (F2): injected by startup (F1)
@@ -187,7 +188,7 @@ export function setScreenReopener(reopen: () => boolean): void {
 }
 
 /**
- * Leave any special view (planner, agents, storage, sports) before a
+ * Leave any special view (planner, agents, storage, sports, language) before a
  * conversation takes over the main area.
  */
 function leaveSpecialViewsForChat(): void {
@@ -203,6 +204,9 @@ function leaveSpecialViewsForChat(): void {
   }
   if (store.isSportsView) {
     leaveView('sports');
+  }
+  if (store.isLanguageView) {
+    leaveView('language');
   }
   if (store.isProjectView) {
     leaveView('project');

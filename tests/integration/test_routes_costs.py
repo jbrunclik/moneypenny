@@ -277,6 +277,35 @@ class TestGetConversationCompaction:
             "summary": "Earlier: hotels",
         }
 
+    def test_reports_an_agent_chats_compaction_like_any_chat(
+        self,
+        client: FlaskClient,
+        auth_headers: dict[str, str],
+        test_database: Database,
+        test_user: User,
+    ) -> None:
+        """Agent chats use the shared compaction (the old destructive one is
+        gone); the chip said "inactive" for them whatever was summarized."""
+        from src.agent.conversation_compaction import KV_NAMESPACE
+
+        chat = test_database.create_standing_chat(test_user.id, "Briefing", fresh_context=False)
+        self._add_messages(test_database, chat.conversation_id, 20)
+        test_database.kv_set(
+            test_user.id,
+            KV_NAMESPACE,
+            chat.conversation_id,
+            json.dumps({"summary": "Earlier runs", "covered_count": 12, "generation": 1}),
+        )
+
+        response = client.get(
+            f"/api/conversations/{chat.conversation_id}/compaction", headers=auth_headers
+        )
+
+        assert response.status_code == 200
+        data = json.loads(response.data)
+        assert data["active"] is True
+        assert data["summarized_count"] == 12
+
     def test_inactive_without_summary(
         self,
         client: FlaskClient,

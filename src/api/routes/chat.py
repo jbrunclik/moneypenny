@@ -18,6 +18,7 @@ from src.agent.cancellation import (
     request_stop,
     request_stop_by_client_id,
 )
+from src.agent.filtered_messages import record_filtered
 from src.agent.interjection import clear_interjection, pop_interjection
 from src.agent.retry import is_content_filter_error, is_provider_overloaded
 from src.api.errors import (
@@ -39,7 +40,6 @@ from src.api.helpers.chat_turn import (
     recording_lost_usage,
     refuse_if_read_only,
 )
-from src.api.helpers.filtered_messages import record_filtered
 from src.api.helpers.stream_resume import stream_resume_events
 from src.api.helpers.turn_steering import (
     can_steer,

@@ -218,3 +218,18 @@ class TestMessageRowBounds:
             test_user.id, [old, new], before=datetime(2026, 11, 5, tzinfo=UTC)
         )
         assert [r[0] for r in rows] == [old]
+
+    def test_never_resolves_planner_or_program_chats(
+        self, test_database: Database, test_user: User
+    ) -> None:
+        """Planner and program messages are embedded but never search hits, as
+        in the word index; an agent's runs stay findable (labelled)."""
+        _, (regular,) = _conv_with(test_database, test_user, "in a chat")
+        program = test_database.get_or_create_program_conversation("sports", test_user.id, "p")
+        coach = test_database.add_message(program.id, "user", "in a program").id
+        agent = test_database.create_standing_chat(test_user.id, "Agent")
+        run = test_database.add_message(agent.conversation_id, "assistant", "in an agent").id
+
+        rows = test_database.get_message_rows_for_ids(test_user.id, [regular, coach, run])
+
+        assert [r[0] for r in rows] == [regular, run]

@@ -42,7 +42,7 @@ import { stopResearchCountdowns } from '../components/messages/research-offer';
 
 import { createConversation } from './conversation';
 import { renderChatHeaderForConversation } from './conversation-header';
-import { isTempConversation } from '../utils/conversation-id';
+import { isLoadingPlaceholder, isTempConversation } from '../utils/conversation-id';
 import {
   addOutboxEntry,
   getOutboxEntry,
@@ -103,14 +103,14 @@ export function registerComposerHook(hook: ComposerHook | null): void {
 // ============ Message Sending ============
 
 /**
- * Whether the current conversation cannot take a new message right now
- * (the planner still loading). Toasts the reason.
+ * Whether the current conversation cannot take a new message right now (a
+ * planner or program chat still loading: its placeholder is current).
+ * Toasts the reason.
  */
 function isSendBlocked(store: StoreState): boolean {
-  // If planner is still loading (placeholder conversation), block sending
-  if (store.currentConversation?.id === 'planner-loading') {
-    log.warn('Cannot send message while planner is loading');
-    toast.info('The planner is still loading. Try again in a moment.');
+  if (isLoadingPlaceholder(store.currentConversation?.id)) {
+    log.warn('Cannot send while a chat is loading', { placeholder: store.currentConversation?.id });
+    toast.info('The chat is still loading. Try again in a moment.');
     return true;
   }
   return false;
