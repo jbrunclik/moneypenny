@@ -562,7 +562,6 @@ export type JobRunsListResponse = Schemas['JobRunsListResponse'];
 
 export type RunJobResponse = Schemas['RunJobResponse'];
 
-export type JobConversationSyncResponse = Schemas['JobConversationSyncResponse'];
 
 /** The job list: every scheduled item and standing job (GET /api/jobs) */
 export type JobsOverviewResponse = Schemas['JobsOverviewResponse'];

@@ -30,7 +30,6 @@ vi.mock('@/api/jobs', () => ({
       jobs_waiting: 0,
       jobs_with_errors: 0,
     }),
-    syncConversation: vi.fn(),
   },
 }));
 
@@ -40,7 +39,6 @@ import { SyncManager } from '@/sync/SyncManager';
 import type { StreamRecoveryHooks, SyncManagerCallbacks, SyncNotifier } from '@/sync/sync-state';
 import { conversations as conversationsApi } from '@/api/conversations';
 import { planner as plannerApi } from '@/api/planner';
-import { jobs as agentsApi } from '@/api/jobs';
 import { attemptRecovery, cancelRecovery, hasPendingRecovery, markStreamForRecovery } from '@/core/stream-recovery';
 
 // The notifier core/startup passes in (the UI's toast)
@@ -1661,83 +1659,6 @@ describe('SyncManager', () => {
       await syncManager.incrementalSync();
 
       expect(callbacks.onPlannerDeleted).toHaveBeenCalledTimes(1);
-    });
-  });
-
-  describe('agent conversation sync', () => {
-    const mockAgentSync = (): ReturnType<typeof vi.fn> =>
-      agentsApi.syncConversation as unknown as ReturnType<typeof vi.fn>;
-
-    function agentAt(count: number): void {
-      mockAgentSync().mockResolvedValue({
-        conversation: { id: 'agent-conv', message_count: count },
-        server_time: new Date().toISOString(),
-      });
-    }
-
-    beforeEach(async () => {
-      callbacks.onAgentConversationExternalUpdate = vi.fn();
-      syncManager = new SyncManager(callbacks, RECOVERY, toast);
-      await syncManager.start();
-    });
-
-    it('does not poll without a viewed agent', async () => {
-      await syncManager.incrementalSync();
-
-      expect(mockAgentSync()).not.toHaveBeenCalled();
-    });
-
-    it('reports new messages beyond the baseline, then moves the baseline', async () => {
-      syncManager.setViewedAgent('agent-1', 3);
-      agentAt(5);
-
-      await syncManager.incrementalSync();
-      await syncManager.incrementalSync();
-
-      expect(mockAgentSync()).toHaveBeenCalledWith('agent-1');
-      expect(callbacks.onAgentConversationExternalUpdate).toHaveBeenCalledTimes(1);
-      expect(callbacks.onAgentConversationExternalUpdate).toHaveBeenCalledWith(5);
-    });
-
-    it('takes the first poll as the baseline when none was given', async () => {
-      syncManager.setViewedAgent('agent-1');
-      agentAt(5);
-
-      await syncManager.incrementalSync();
-
-      expect(callbacks.onAgentConversationExternalUpdate).not.toHaveBeenCalled();
-    });
-
-    it('skips the poll while the open conversation streams', async () => {
-      useStore.setState({ currentConversation: createConversation('agent-conv', 'Agent', 3) });
-      syncManager.setViewedAgent('agent-1', 3);
-      syncManager.setConversationStreaming('agent-conv', true);
-      agentAt(5);
-
-      await syncManager.incrementalSync();
-
-      expect(mockAgentSync()).not.toHaveBeenCalled();
-    });
-
-    it("this device's own turn moves the agent baseline", async () => {
-      useStore.setState({ currentConversation: createConversation('agent-conv', 'Agent', 3) });
-      syncManager.setViewedAgent('agent-1', 3);
-      syncManager.setLocalMessageCount('agent-conv', 5);
-      agentAt(5);
-
-      await syncManager.incrementalSync();
-
-      expect(callbacks.onAgentConversationExternalUpdate).not.toHaveBeenCalled();
-    });
-
-    it('stops polling once the agent view is left', async () => {
-      syncManager.setViewedAgent('agent-1', 3);
-      syncManager.setViewedAgent(null);
-      agentAt(5);
-
-      await syncManager.incrementalSync();
-
-      expect(mockAgentSync()).not.toHaveBeenCalled();
     });
   });
 

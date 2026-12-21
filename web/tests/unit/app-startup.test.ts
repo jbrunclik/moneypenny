@@ -576,17 +576,6 @@ describe('app startup (signed in)', () => {
         'navigateToPlanner',
       ]);
     });
-
-    it('merge agent conversation updates only for an agent conversation', () => {
-      const cb = syncCallbacks();
-      vi.mocked(mergeExternalChanges).mockClear();
-      useStore.setState({ currentConversation: conv({ id: 'plain' }) });
-      cb.onAgentConversationExternalUpdate?.(1);
-      expect(mergeExternalChanges).not.toHaveBeenCalled();
-      useStore.setState({ currentConversation: conv({ id: 'agent', is_agent: true }) });
-      cb.onAgentConversationExternalUpdate?.(1);
-      expect(mergeExternalChanges).toHaveBeenCalledWith('agent');
-    });
   });
 
   describe('auth:login reloads data for the route in the hash, before sync starts', () => {

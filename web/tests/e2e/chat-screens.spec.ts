@@ -135,6 +135,24 @@ test('a compacted program chat shows where its summary ends, as any chat does', 
   await expect(page.locator('.message.message--compacted')).toHaveCount(20);
 });
 
+test('a message deleted on another device leaves the program chat on its own page', async ({ page, request }) => {
+  await openScreen(page, request, '/#/sports/pushups');
+  const { id } = (await (await request.get('/api/sports/pushups/conversation')).json()) as { id: string };
+  await request.post(`/api/conversations/${id}/chat/batch`, { data: { message: 'From the phone' } });
+  const sync = () => page.evaluate(() => (window as unknown as { __testIncrementalSync: () => Promise<void> }).__testIncrementalSync());
+  await expect.poll(async () => { await sync(); return page.locator('.message.user').count(); }, { timeout: 10000 }).toBe(1);
+
+  // The phone deletes the message (history rewritten: the merge re-renders)
+  const conv = (await (await request.get('/api/sports/pushups/conversation')).json()) as { messages: { id: string; content: string }[] };
+  const fromPhone = conv.messages.find((m) => m.content === 'From the phone');
+  expect((await request.delete(`/api/messages/${fromPhone!.id}`)).ok()).toBe(true);
+  await expect.poll(async () => { await sync(); return page.locator('.message.user').count(); }, { timeout: 10000 }).toBe(0);
+
+  // Still the program's page, not the plain chat view
+  expect(page.url()).toContain('#/sports/pushups');
+  await expect(page.getByRole('button', { name: 'More program actions' })).toBeVisible();
+});
+
 test('a long program chat opens on its newest page and loads older ones on scroll, as any chat does', async ({ page, request }) => {
   await request.post('/test/set-sports-programs', { data: { programs: PROGRAMS } });
   const messages = Array.from({ length: 120 }, (_, i) => ({ role: i % 2 === 0 ? 'user' : 'assistant', content: `Message number ${i + 1}` }));

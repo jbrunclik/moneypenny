@@ -117,8 +117,10 @@ vi.mock('@/core/agents', () => ({
   leaveAgentsView: vi.fn(),
   openSettings: m.openSettings,
 }));
-vi.mock('@/core/sports', () => ({ leaveSportsView: vi.fn() }));
-vi.mock('@/core/conversation', () => ({ setViewLeavers: vi.fn() }));
+vi.mock('@/core/sports', () => ({ leaveSportsView: vi.fn(), navigateToSportsProgram: vi.fn() }));
+vi.mock('@/core/language', () => ({ navigateToLanguageProgram: vi.fn() }));
+vi.mock('@/core/planner', () => ({ navigateToPlanner: vi.fn() }));
+vi.mock('@/core/conversation', () => ({ setViewLeavers: vi.fn(), setScreenReopener: vi.fn() }));
 
 import { useStore } from '@/state/store';
 import { switchToConversation } from '@/core/conversation-switch';

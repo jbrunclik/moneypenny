@@ -6536,56 +6536,6 @@
         "summary": "A watcher or recurring check drafted as a full agent (Make an agent)."
       }
     },
-    "/api/jobs/{job_id}/conversation/sync": {
-      "get": {
-        "parameters": [
-          {
-            "in": "path",
-            "name": "job_id",
-            "schema": {
-              "type": "string"
-            },
-            "required": true
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/JobConversationSyncResponse"
-                }
-              }
-            },
-            "description": "Successful response"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPError"
-                }
-              }
-            },
-            "description": "Not found"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPError"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          }
-        },
-        "tags": [
-          "Jobs"
-        ],
-        "summary": "The standing chat's message count and updated_at, for live sync."
-      }
-    },
     "/api/language/{program}/conversation": {
       "get": {
         "parameters": [
@@ -21765,53 +21715,6 @@
           "replaces_item_id"
         ],
         "title": "AgentDraftResponse",
-        "type": "object"
-      },
-      "JobConversationSyncResponse.JobConversationSyncData": {
-        "description": "A standing chat's conversation state.",
-        "properties": {
-          "message_count": {
-            "title": "Message Count",
-            "type": "integer"
-          },
-          "updated_at": {
-            "format": "date-time",
-            "title": "Updated At",
-            "type": "string"
-          }
-        },
-        "required": [
-          "message_count",
-          "updated_at"
-        ],
-        "title": "JobConversationSyncData",
-        "type": "object"
-      },
-      "JobConversationSyncResponse": {
-        "description": "Polling a standing chat's conversation for changes.",
-        "properties": {
-          "conversation": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/JobConversationSyncResponse.JobConversationSyncData"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null
-          },
-          "server_time": {
-            "format": "date-time",
-            "title": "Server Time",
-            "type": "string"
-          }
-        },
-        "required": [
-          "conversation",
-          "server_time"
-        ],
-        "title": "JobConversationSyncResponse",
         "type": "object"
       },
       "LanguageConversationResponse.MessagesPaginationResponse": {

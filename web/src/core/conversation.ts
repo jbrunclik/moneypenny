@@ -43,7 +43,6 @@ import { setCurrentConversationForBlobs } from '../utils/thumbnail-blob-urls';
 import { pushEmptyHash } from '../router/deeplink';
 import { DEFAULT_CONVERSATION_TITLE } from '../types/api';
 import type { Conversation, ConversationDetailResponse, Message } from '../types/api';
-import { getSyncManager } from '../sync/SyncManager';
 import { renderChatHeaderForConversation } from './conversation-header';
 import { switchToConversation } from './conversation-switch';
 import { showUnavailableChat } from './unavailable-chat';
@@ -138,19 +137,14 @@ export function markAgentViewedAndRefresh(agentId: string): void {
 /**
  * Agent bookkeeping shared by every path that opens a conversation
  * (selectConversation AND the deep-link loader used by push-notification
- * taps): track the agent for sync and reset the server-side unread state.
+ * taps): reset the server-side unread state.
  * Skipping this on any open path leaves last_viewed_at stale, so the
  * unread badge persists on every device.
  */
 export function trackViewedAgentConversation(
-  response: { is_agent?: boolean; job_id?: string | null; message_pagination: { total_count: number } }
+  response: { is_agent?: boolean; job_id?: string | null }
 ): void {
-  if (response.is_agent && response.job_id) {
-    getSyncManager()?.setViewedAgent(response.job_id, response.message_pagination.total_count);
-    markAgentViewedAndRefresh(response.job_id);
-  } else {
-    getSyncManager()?.setViewedAgent(null);
-  }
+  if (response.is_agent && response.job_id) markAgentViewedAndRefresh(response.job_id);
 }
 
 /**
@@ -176,6 +170,20 @@ function leaveView(view: keyof ViewLeavers): void {
     return;
   }
   viewLeavers[view]();
+}
+
+/**
+ * Re-opens the screen that shows the open chat inside a page of its own (a
+ * program, the planner), set at startup like the leavers. Returns false
+ * when an ordinary chat is open. A reload there must re-open that page:
+ * the ordinary path swapped it for the plain chat view and its address
+ * (Dec 2026, once program chats got other devices' edits merged).
+ */
+// UI-local (F2): injected by startup (F1)
+let reopenOwnScreen: (() => boolean) | null = null;
+
+export function setScreenReopener(reopen: () => boolean): void {
+  reopenOwnScreen = reopen;
 }
 
 /**
@@ -411,6 +419,7 @@ function addTempConversation(projectId: string | null): { conv: Conversation; pe
  */
 export async function reloadCurrentConversation(conversationId: string): Promise<void> {
   if (isTempConversation(conversationId)) return;
+  if (useStore.getState().currentConversation?.id === conversationId && reopenOwnScreen?.()) return;
 
   try {
     const response = await conversations.get(conversationId);
@@ -475,9 +484,6 @@ export function createConversation(
 
   // Leave any special view before creating new conversation
   leaveSpecialViewsForChat();
-
-  // Clear any tracked agent since we're starting a new conversation
-  getSyncManager()?.setViewedAgent(null);
 
   // Clear any pending conversation load - user clicked "New Chat"
   pendingConversationId = null;

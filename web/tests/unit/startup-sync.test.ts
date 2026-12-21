@@ -132,12 +132,4 @@ describe('sync callbacks', () => {
     expect(navigateToPlanner).toHaveBeenCalled();
     expect(toast.info).toHaveBeenCalledTimes(2);
   });
-
-  it('merges an agent conversation’s new messages only when one is open', () => {
-    callbacks().onAgentConversationExternalUpdate(3);
-    expect(mergeExternalChanges).not.toHaveBeenCalled();
-    useStore.setState({ currentConversation: { ...CONV, is_agent: true } });
-    callbacks().onAgentConversationExternalUpdate(3);
-    expect(mergeExternalChanges).toHaveBeenCalledWith('c1');
-  });
 });

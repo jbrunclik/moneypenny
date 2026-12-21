@@ -7,7 +7,7 @@
  * bfcache, back online) and this device's own message counts. What a sync
  * response changes lives in the modules beside it:
  * - change-log-merge / full-sync-merge / summary-merge - applying responses
- * - planner-sync, agent-conversation-sync, command-center-sync - side views
+ * - planner-sync, command-center-sync - side views
  * - sync-state - the shared per-conversation state; read-reporting
  */
 
@@ -21,7 +21,6 @@ import {
 } from '../config';
 import { type StreamRecoveryHooks, SyncState, type SyncManagerCallbacks, type SyncNotifier } from './sync-state';
 import { PlannerSync } from './planner-sync';
-import { AgentConversationSync } from './agent-conversation-sync';
 import { syncCommandCenter } from './command-center-sync';
 import { applyDeferredState } from './summary-merge';
 import { applyFullSync } from './full-sync-merge';
@@ -49,7 +48,6 @@ export class SyncManager {
   private readonly recovery: StreamRecoveryHooks;
   private readonly state: SyncState;
   private readonly planner: PlannerSync;
-  private readonly agentConversation: AgentConversationSync;
 
   /**
    * Lock to prevent concurrent sync operations.
@@ -70,7 +68,6 @@ export class SyncManager {
     this.recovery = recovery;
     this.state = new SyncState(callbacks, notifier, recovery.cancel);
     this.planner = new PlannerSync(callbacks);
-    this.agentConversation = new AgentConversationSync(this.state);
     this.handleVisibilityChange = this.handleVisibilityChange.bind(this);
     this.handlePageShow = this.handlePageShow.bind(this);
     this.handleOnline = this.handleOnline.bind(this);
@@ -153,7 +150,6 @@ export class SyncManager {
     this.stopped = true;
     this.isSyncing = false;
     this.planner.clear();
-    this.agentConversation.clear();
   }
 
   /**
@@ -289,9 +285,6 @@ export class SyncManager {
       // Additionally sync planner if user has integrations
       await this.planner.sync();
 
-      // Sync agent conversation if viewing one
-      await this.agentConversation.sync();
-
       // Sync command center to keep badges updated
       await syncCommandCenter();
     } catch (error) {
@@ -322,7 +315,6 @@ export class SyncManager {
   markConversationRead(convId: string, messageCount: number): void {
     log.debug('Marking conversation as read', { convId, messageCount });
 
-    // Also moves the agent view's baseline when that view is open
     this.applyLocalCount(convId, messageCount);
     reportRead(this.state, convId, messageCount);
     useStore.getState().updateConversation(convId, {
@@ -375,8 +367,6 @@ export class SyncManager {
    * Take the server's exact message count after this device's own turn as
    * the baseline. Guessing +2 drifted (regenerate/continue change the count
    * by 0/+1), and the inflated baseline hid the other device's next messages.
-   * The agent view tracks its own baseline - bump it too,
-   * or this device's own messages there read as "new from another device".
    */
   setLocalMessageCount(convId: string, count: number): void {
     this.applyLocalCount(convId, count);
@@ -386,14 +376,10 @@ export class SyncManager {
     reportRead(this.state, convId, isCurrent ? count : count - 1);
   }
 
-  /** The local baseline (+ the agent view's baseline), no read report. */
+  /** The local baseline, no read report. */
   private applyLocalCount(convId: string, count: number): void {
     this.state.localMessageCounts.set(convId, count);
-    const store = useStore.getState();
-    store.updateConversation(convId, { messageCount: count });
-
-    if (store.currentConversation?.id !== convId) return;
-    this.agentConversation.noteOwnCount(count);
+    useStore.getState().updateConversation(convId, { messageCount: count });
   }
 
   /**
@@ -529,14 +515,6 @@ export class SyncManager {
   /** The planner view loaded (see PlannerSync.noteLoaded). */
   notePlannerLoaded(): void {
     this.planner.noteLoaded();
-  }
-
-  /**
-   * Set the agent being viewed for sync tracking.
-   * Call this when entering/leaving an agent conversation.
-   */
-  setViewedAgent(agentId: string | null, messageCount?: number): void {
-    this.agentConversation.setViewedAgent(agentId, messageCount);
   }
 }
 

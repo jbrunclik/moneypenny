@@ -24,7 +24,6 @@ from src.api.rate_limiting import rate_limit_conversations
 from src.api.schemas.common import StatusResponse
 from src.api.schemas.jobs import (
     CreateJobRequest,
-    JobConversationSyncResponse,
     JobDetailResponse,
     JobRunsListResponse,
     JobsOverviewResponse,
@@ -35,7 +34,6 @@ from src.api.validation import validate_request
 from src.auth.admin import check_slot_allowed
 from src.auth.jwt_auth import require_auth
 from src.db.models import StandingChat, User, db
-from src.utils.clock import to_api, utc_now
 from src.utils.logging import get_logger
 
 logger = get_logger(__name__)
@@ -193,21 +191,6 @@ def mark_job_viewed(user: User, job_id: str) -> dict[str, Any]:
     if not db.mark_standing_viewed(job_id, user.id):
         raise_not_found_error("Job")
     return {"status": "viewed"}
-
-
-@api.route("/jobs/<job_id>/conversation/sync", methods=["GET"])
-@api.output(JobConversationSyncResponse)
-@api.doc(responses=[401, 404])
-@require_auth
-def sync_job_conversation(user: User, job_id: str) -> dict[str, Any]:
-    """The standing chat's message count and updated_at, for live sync."""
-    chat = _standing_chat(user, job_id)
-    conv_data = db.get_conversation_with_message_count(chat.conversation_id)
-    conversation = None
-    if conv_data:
-        conv, message_count = conv_data
-        conversation = {"message_count": message_count, "updated_at": to_api(conv.updated_at)}
-    return {"conversation": conversation, "server_time": to_api(utc_now())}
 
 
 @api.route("/jobs/<job_id>/run", methods=["POST"])

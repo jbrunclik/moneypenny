@@ -202,17 +202,3 @@ class JobDetailResponse(ResponseModel):
     has_pending_approval: bool = False
     unread_count: int = 0
     last_run_status: str | None = None
-
-
-class JobConversationSyncData(ResponseModel):
-    """A standing chat's conversation state."""
-
-    message_count: int
-    updated_at: Timestamp
-
-
-class JobConversationSyncResponse(ResponseModel):
-    """Polling a standing chat's conversation for changes."""
-
-    conversation: JobConversationSyncData | None = None
-    server_time: Timestamp

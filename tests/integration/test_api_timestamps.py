@@ -94,7 +94,6 @@ def test_endpoints_send_instants_with_an_offset(
         "/api/search?q=Hello",
         f"/api/jobs/{seeded['agent']}",
         f"/api/jobs/{seeded['agent']}/runs",
-        f"/api/jobs/{seeded['agent']}/conversation/sync",
         "/api/approvals",
         "/api/jobs",
         "/api/memories",
@@ -111,4 +110,4 @@ def test_endpoints_send_instants_with_an_offset(
             if not _API_INSTANT.match(value):
                 offending.append(f"{path} {where} = {value!r}")
     assert offending == []
-    assert seen > 30  # the walk found the timestamps it is meant to check
+    assert seen > 25  # the walk found the timestamps it is meant to check

@@ -14,6 +14,9 @@ const m = vi.hoisted(() => ({
   renderMessages: vi.fn(),
   leaveAgentsView: vi.fn(),
   leaveSportsView: vi.fn(),
+  navigateToSportsProgram: vi.fn(),
+  navigateToLanguageProgram: vi.fn(),
+  navigateToPlanner: vi.fn(),
   leaveProjectView: vi.fn(),
   getConversation: vi.fn(),
   log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
@@ -27,7 +30,9 @@ vi.mock('@/core/agents', () => ({
   handleStandingRun: vi.fn(() => Promise.resolve()),
   openSettings: vi.fn(() => Promise.resolve()),
 }));
-vi.mock('@/core/sports', () => ({ leaveSportsView: m.leaveSportsView }));
+vi.mock('@/core/sports', () => ({ leaveSportsView: m.leaveSportsView, navigateToSportsProgram: m.navigateToSportsProgram }));
+vi.mock('@/core/language', () => ({ navigateToLanguageProgram: m.navigateToLanguageProgram }));
+vi.mock('@/core/planner', () => ({ navigateToPlanner: m.navigateToPlanner }));
 vi.mock('@/core/projects', () => ({ leaveProjectView: m.leaveProjectView, moveChatFromMenu: vi.fn() }));
 vi.mock('@/core/conversation-switch', () => ({
   switchToConversation: vi.fn(),
@@ -74,7 +79,7 @@ vi.mock('@/components/MessageInput', () => ({
 vi.mock('@/components/ModelSelector', () => ({ renderModelDropdown: vi.fn() }));
 
 import { useStore } from '@/state/store';
-import { createConversation, selectConversation } from '@/core/conversation';
+import { createConversation, reloadCurrentConversation, selectConversation } from '@/core/conversation';
 import { initNavigation } from '@/core/startup/navigation';
 import { setActiveConversation } from '@/components/Sidebar';
 
@@ -331,5 +336,45 @@ describe('leaving a feature view before startup wired the leavers', () => {
     expect(m.leaveSportsView).not.toHaveBeenCalled();
     expect(m.log.debug).toHaveBeenCalledWith('View leavers not set', { view: 'sports' });
     expect(freshStore.getState().isSportsView).toBe(false);
+  });
+});
+
+describe('reloading the open chat of a page of its own', () => {
+  beforeAll(() => {
+    initNavigation();
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useStore.getState().setActiveView('chat');
+    useStore.setState({ currentConversation: { id: 'prog', title: 'Push-ups', model: 'm', created_at: '', updated_at: '' } });
+    m.getConversation.mockImplementation((id: string) => Promise.resolve(detail(id)));
+  });
+
+  it("re-opens the program's page instead of the plain chat view", async () => {
+    useStore.getState().setActiveView('sports');
+    useStore.getState().setSportsCurrentProgram('pushups');
+
+    await reloadCurrentConversation('prog');
+
+    expect(m.navigateToSportsProgram).toHaveBeenCalledWith('pushups');
+    expect(m.getConversation).not.toHaveBeenCalled();
+  });
+
+  it("re-opens the planner's page", async () => {
+    useStore.getState().setActiveView('planner');
+
+    await reloadCurrentConversation('prog');
+
+    expect(m.navigateToPlanner).toHaveBeenCalled();
+    expect(m.getConversation).not.toHaveBeenCalled();
+  });
+
+  it('reloads an ordinary chat as before', async () => {
+    await reloadCurrentConversation('prog');
+
+    expect(m.getConversation).toHaveBeenCalledWith('prog');
+    expect(m.navigateToSportsProgram).not.toHaveBeenCalled();
+    expect(m.navigateToPlanner).not.toHaveBeenCalled();
   });
 });

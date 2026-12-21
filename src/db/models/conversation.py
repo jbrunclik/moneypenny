@@ -284,33 +284,3 @@ class ConversationMixin:
             ).fetchone()
 
             return row[0] if row else 0
-
-    def get_conversation_with_message_count(
-        self, conversation_id: str
-    ) -> tuple[Conversation, int] | None:
-        """Get a conversation with its message count.
-
-        Used for sync operations on specific conversations (e.g., agent conversations).
-
-        Args:
-            conversation_id: The conversation ID
-
-        Returns:
-            Tuple of (Conversation, message_count) or None if not found
-        """
-        with self._pool.get_connection() as conn:
-            row = self._execute_with_timing(
-                conn,
-                """SELECT c.*,
-                          COUNT(m.id) as message_count
-                   FROM conversations c
-                   LEFT JOIN messages m ON m.conversation_id = c.id
-                   WHERE c.id = ? AND c.deleted_at IS NULL
-                   GROUP BY c.id""",
-                (conversation_id,),
-            ).fetchone()
-
-            if not row:
-                return None
-
-            return (self._row_to_conversation(row), int(row["message_count"]))

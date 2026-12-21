@@ -147,7 +147,6 @@ user_id)` ([tools/__init__.py](../../src/agent/tools/__init__.py)) binds the run
 | `/api/jobs/<id>/run` | POST | Run now (refused while running, held or awaiting approval) |
 | `/api/jobs/<id>/runs` | GET | Run history |
 | `/api/jobs/<id>/viewed` | POST | Mark its chat as viewed |
-| `/api/jobs/<id>/conversation/sync` | GET | Poll its chat for changes |
 | `/api/approvals` | GET | Runs waiting on their card (`job_id`, `job_name`, `conversation_id` + the card) |
 | `/api/proposals/<id>/approve` | POST | Approve a run's card (`{"choice": 1}` = Always allow) - see [proposals](proposals.md) |
 | `/api/proposals/<id>/decline` | POST | Not now: the run ends |

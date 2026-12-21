@@ -206,6 +206,19 @@ test('the planner merges messages from another device in place', async ({ page, 
   await expect(page.locator('#planner-dashboard[data-kept="1"]')).toHaveCount(1);
 });
 
+test('an open agent chat merges messages from another device in place', async ({ page, request }) => {
+  const seed = await request.post('/test/seed-agent-with-approval', { data: { name: 'Synced Agent' } });
+  const { conversation_id: convId } = (await seed.json()) as { conversation_id: string };
+  await page.goto(`/#/conversations/${convId}`);
+  await expect(page.locator('.message').first()).toBeVisible({ timeout: 10000 });
+
+  await request.post(`/api/conversations/${convId}/chat/batch`, { data: { message: 'Asked from the phone' } });
+  // The change log reports the agent chat like the planner's and a program's
+  await poll(page);
+
+  await expect(page.locator('.message.user').last()).toContainText('Asked from the phone');
+});
+
 test.describe('unread state shared across devices', () => {
   test('a chat read on another device loses its badge here', async ({ page, request }) => {
     // The other device adds a turn: unread here

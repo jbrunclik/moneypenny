@@ -6,7 +6,6 @@
  */
 import type {
   CreateJobRequest,
-  JobConversationSyncResponse,
   JobDetail,
   JobRunsListResponse,
   JobsOverviewResponse,
@@ -58,10 +57,5 @@ export const jobs = {
   /** A standing job's recent runs. */
   async runs(jobId: string): Promise<JobRunsListResponse> {
     return requestWithRetry<JobRunsListResponse>(`/api/jobs/${jobId}/runs`);
-  },
-
-  /** The standing chat's message count and updated_at, for live sync. */
-  async syncConversation(jobId: string): Promise<JobConversationSyncResponse> {
-    return requestWithRetry<JobConversationSyncResponse>(`/api/jobs/${jobId}/conversation/sync`);
   },
 };

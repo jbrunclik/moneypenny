@@ -170,7 +170,6 @@ class TestTrashedHiddenEverywhere:
     def test_get_conversation_returns_none(self, test_database: Database, test_user: User) -> None:
         conv_id = self._trashed(test_database, test_user)
         assert test_database.get_conversation(conv_id, test_user.id) is None
-        assert test_database.get_conversation_with_message_count(conv_id) is None
 
     def test_listings_exclude_trashed(self, test_database: Database, test_user: User) -> None:
         conv_id = self._trashed(test_database, test_user)

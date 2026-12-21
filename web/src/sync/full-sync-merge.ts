@@ -4,9 +4,8 @@
  * loaded part of the list but aren't in it (new, continued or restored on
  * another device).
  *
- * Note: The sync endpoint only returns regular conversations - planner and autonomous
- * agent conversations are filtered out at the backend (is_planning=0, is_agent=0).
- * They have separate sync mechanisms (PlannerSync, AgentConversationSync).
+ * Note: The sync only lists regular conversations - planner, program and agent
+ * chats come in the change log's other_changes (change-log-merge.ts).
  */
 
 import { useStore, type AppState } from '../state/store';

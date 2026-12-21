@@ -62,15 +62,6 @@ function onPlannerReset(): void {
   }
 }
 
-function onAgentConversationExternalUpdate(): void {
-  // New messages added to agent conversation in another tab/device:
-  // merge in place
-  const currentConv = useStore.getState().currentConversation;
-  if (currentConv?.is_agent) {
-    void mergeExternalChanges(currentConv.id);
-  }
-}
-
 const SYNC_CALLBACKS: SyncManagerCallbacks = {
   onConversationsUpdated: () => {
     renderConversationsList();
@@ -90,7 +81,6 @@ const SYNC_CALLBACKS: SyncManagerCallbacks = {
   },
   onPlannerDeleted,
   onPlannerReset,
-  onAgentConversationExternalUpdate,
 };
 
 /**

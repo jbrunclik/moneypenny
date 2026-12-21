@@ -7369,62 +7369,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/jobs/{job_id}/conversation/sync": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The standing chat's message count and updated_at, for live sync. */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    job_id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Successful response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["JobConversationSyncResponse"];
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["HTTPError"];
-                    };
-                };
-                /** @description Not found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["HTTPError"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/language/{program}/conversation": {
         parameters: {
             query?: never;
@@ -16321,32 +16265,6 @@ export interface components {
             fresh_context: boolean;
             /** Replaces Item Id */
             replaces_item_id: string;
-        };
-        /**
-         * JobConversationSyncData
-         * @description A standing chat's conversation state.
-         */
-        "JobConversationSyncResponse.JobConversationSyncData": {
-            /** Message Count */
-            message_count: number;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-        };
-        /**
-         * JobConversationSyncResponse
-         * @description Polling a standing chat's conversation for changes.
-         */
-        JobConversationSyncResponse: {
-            /** @default null */
-            conversation: components["schemas"]["JobConversationSyncResponse.JobConversationSyncData"] | null;
-            /**
-             * Server Time
-             * Format: date-time
-             */
-            server_time: string;
         };
         /**
          * MessagesPaginationResponse

@@ -21,8 +21,6 @@ export interface SyncManagerCallbacks {
   onPlannerDeleted?: () => void;
   /** Called when the planner conversation was reset in another tab */
   onPlannerReset?: () => void;
-  /** Called when an agent conversation has new messages from another tab/device */
-  onAgentConversationExternalUpdate?: (messageCount: number) => void;
   /** Called when another device moved chats into or out of the archive / trash (reload those lists) */
   onArchiveOrTrashChanged?: (lists: { archive: boolean; trash: boolean }) => void;
   /** Called when the user's projects changed (shared, renamed, left...) - reload them */
