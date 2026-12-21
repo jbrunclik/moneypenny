@@ -1291,6 +1291,17 @@ a.document-name:hover {
     padding-top: var(--space-12);
 }
 
+/* Where mermaid lays a diagram out before it is drawn (utils/mermaid.ts):
+   laid out like a body-level block, so text measures the same, but never seen
+   (visibility, not display: mermaid measures the labels) */
+.mermaid-draft-host {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    visibility: hidden;
+    pointer-events: none;
+}
+
 /* A drawn mermaid diagram (utils/mermaid.ts): the code stays for Copy, hidden */
 .code-block-wrapper--diagram > pre,
 .code-block-wrapper--diagram > .code-language {

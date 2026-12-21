@@ -131,6 +131,14 @@ A ```` ```mermaid ```` code block in an answer renders as an SVG diagram
   light and dark themes.
 - A block that doesn't parse stays the code block it was; the source stays in
   the DOM (hidden) so the copy button still copies it.
+- **Never call `mermaid.render` without a container.** Mermaid lays the
+  diagram out in a visible draft, appended to `<body>` by default. That draft
+  flashed at the window's top-left corner, behind the sidebar, whenever a
+  chat with a diagram opened (Dec 2026; found from a DevTools Performance
+  trace with screenshots; a per-frame DOM check in the console missed it).
+  `renderOutOfSight` gives each drawing its own `.mermaid-draft-host`, laid
+  out but `visibility: hidden`. It is one host per drawing because mermaid
+  empties the host it is given.
 
 ## Math (KaTeX)
 

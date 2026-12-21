@@ -64,6 +64,25 @@ function themeVariables(): Record<string, string | boolean> {
   return variables;
 }
 
+/**
+ * Mermaid lays a diagram out in a draft of its own, appended to <body> unless
+ * it is given a container: that draft showed for a moment at the window's
+ * top-left corner, behind the sidebar, whenever a chat with a diagram opened
+ * (Dec 2026). It goes into a hidden host instead, one per drawing: mermaid
+ * empties the host it is given, which would wipe another drawing under way.
+ */
+async function renderOutOfSight(mermaid: MermaidApi, id: string, source: string): Promise<{ svg: string }> {
+  const host = document.createElement('div');
+  host.className = 'mermaid-draft-host';
+  host.setAttribute('aria-hidden', 'true');
+  document.body.append(host);
+  try {
+    return await mermaid.render(id, source, host);
+  } finally {
+    host.remove();
+  }
+}
+
 /** Draw every not-yet-drawn mermaid block inside an element. */
 export async function renderMermaidIn(element: HTMLElement): Promise<void> {
   const blocks = [...element.querySelectorAll<HTMLElement>(BLOCK_SELECTOR)];
@@ -84,7 +103,7 @@ export async function renderMermaidIn(element: HTMLElement): Promise<void> {
     wrapper.dataset.mermaid = 'pending';
     try {
       counter += 1;
-      const { svg } = await mermaid.render(`mermaid-${counter}`, code.textContent ?? '');
+      const { svg } = await renderOutOfSight(mermaid, `mermaid-${counter}`, code.textContent ?? '');
       const diagram = document.createElement('div');
       diagram.className = 'mermaid-diagram';
       // Diagram source is model output: sanitize again on top of mermaid's strict mode

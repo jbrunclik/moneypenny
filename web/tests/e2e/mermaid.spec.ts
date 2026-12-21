@@ -25,6 +25,31 @@ test.describe('Mermaid diagrams', () => {
     await expect(page.locator('.message.assistant .mermaid-diagram svg')).toBeVisible({ timeout: 15000 });
   });
 
+  test("drawing a diagram never shows mermaid's draft on screen", async ({ page, request }) => {
+    // Mermaid lays a diagram out in a draft element of its own (id "d" + the
+    // render id): appended to <body>, it flashed at the window's top-left
+    // corner, behind the sidebar, whenever a chat with a diagram opened
+    await page.addInitScript(() => {
+      const drafts: boolean[] = [];
+      (window as unknown as { mermaidDrafts: boolean[] }).mermaidDrafts = drafts;
+      new MutationObserver((records) => {
+        for (const record of records) {
+          for (const node of record.addedNodes) {
+            if (!(node instanceof HTMLElement) || !node.id.startsWith('dmermaid-')) continue;
+            const r = node.getBoundingClientRect();
+            const onScreen = r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight;
+            drafts.push(onScreen && getComputedStyle(node).visibility !== 'hidden');
+          }
+        }
+      }).observe(document, { childList: true, subtree: true });
+    });
+    await reply(page, request, DIAGRAM);
+    await expect(page.locator('.message.assistant .mermaid-diagram svg')).toBeVisible({ timeout: 15000 });
+    const drafts = await page.evaluate(() => (window as unknown as { mermaidDrafts: boolean[] }).mermaidDrafts);
+    expect(drafts.length).toBeGreaterThan(0);
+    expect(drafts.filter(Boolean)).toHaveLength(0);
+  });
+
   test('an invalid diagram stays a code block', async ({ page, request }) => {
     await reply(page, request, '```mermaid\nthis is not a diagram ->->\n```');
     await expect(page.locator('.message.assistant .code-block-wrapper[data-mermaid="failed"]')).toHaveCount(1, { timeout: 15000 });
