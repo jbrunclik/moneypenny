@@ -32,7 +32,6 @@ vi.mock('@/components/ScrollToBottom', () => ({ showNewMessagesPill: vi.fn() }))
 vi.mock('@/sync/SyncManager', () => ({ getSyncManager: () => ({ markConversationRead: vi.fn() }) }));
 vi.mock('@/core/conversation', () => ({ markAgentViewedAndRefresh: vi.fn(), reloadCurrentConversation: vi.fn() }));
 vi.mock('@/core/stream-resume', () => ({ followRemoteStream: vi.fn() }));
-vi.mock('@/utils/programmatic-scroll', () => ({ repinToBottom: vi.fn() }));
 
 import { useStore } from '@/state/store';
 import { mergeExternalChanges } from '@/core/remote-merge';

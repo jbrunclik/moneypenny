@@ -1,16 +1,13 @@
 import {
-  cancelSmoothScroll,
   forgetUserScrollIntent,
   getElementById,
   isScrolledToBottom,
   noteUserScrollIntent,
-  scrollToBottom,
-  stopMomentumScroll,
   userScrolledSince,
 } from '../utils/dom';
 import { scrollOwner } from '../utils/scroll-owner';
 import { CHEVRON_DOWN_ICON, setIcon } from '../utils/icons';
-import { beginProgrammaticScroll, endProgrammaticScroll } from '../utils/programmatic-scroll';
+import { programmaticScrollToBottom } from '../utils/programmatic-scroll';
 import { SCROLL_BUTTON_SHOW_THRESHOLD_PX } from '../config';
 import { onVerticalScrollInput } from '../utils/scroll-gesture';
 import { onMessagesScroll } from '../utils/scroll-manager';
@@ -26,24 +23,12 @@ const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home
 // Returns a promise that resolves when any async work is done
 let onBeforeScrollToBottom: (() => Promise<void>) | null = null;
 
-// Optional callback fired synchronously when the user taps the button
-// (streaming registers this to re-arm follow mode before the scroll starts)
-let onJumpToBottom: (() => void) | null = null;
-
 /**
  * Set a callback that runs before scroll-to-bottom action.
  * Useful for loading remaining messages when in a partial view.
  */
 export function setBeforeScrollToBottomCallback(callback: (() => Promise<void>) | null): void {
   onBeforeScrollToBottom = callback;
-}
-
-/**
- * Register a synchronous handler for scroll-button taps.
- * Pass null to unregister.
- */
-export function setOnJumpToBottom(callback: (() => void) | null): void {
-  onJumpToBottom = callback;
 }
 
 /**
@@ -94,35 +79,26 @@ export function initScrollToBottom(): void {
     }
     // Scrolled away while the rest of the chat loaded: that is the newer wish
     if (userScrolledSince(tappedAt)) return;
-    // Let interested parties (streaming follow mode) re-arm synchronously
-    // before the smooth scroll starts
-    onJumpToBottom?.();
-    // Ours, not the user's
-    const token = beginProgrammaticScroll();
-    stopMomentumScroll(messagesContainer);
     // The tap is the user's newest intent: the flick before it is not them
-    // scrolling up during this jump (after stopMomentumScroll, which checks it)
+    // scrolling up during this jump
     forgetUserScrollIntent();
-    scrollToBottom(messagesContainer, true, () => endProgrammaticScroll(token), { ignoreMomentum: true });
+    programmaticScrollToBottom(messagesContainer, true);
   };
   scrollButton.addEventListener('click', () => {
     void jumpToBottom().catch((error: unknown) => log.error('Failed to jump to the bottom', { error }));
   });
 
   // The user touching, wheeling or key-scrolling the list takes over from any
-  // smooth scroll of ours (send glide, this button's own animation, image
-  // re-pins). Those only aborted on a >5px deviation, so a press-and-hold or
-  // a drag along with the glide was fought for up to 600ms.
+  // animated move of ours (the send glide, this button's own).
   // touchmove, not touchstart: a tap (copy, an action button) mid-glide must
   // not stop it short of the top
   const takeOver = (): void => {
     noteUserScrollIntent();
-    cancelSmoothScroll();
     scrollOwner(messagesContainer)?.takeOver();
   };
   onVerticalScrollInput(messagesContainer, takeOver);
   // A mouse press may be a scrollbar drag: an upward move after it is the
-  // user's (smooth scrolls ignore upward drift with no input - momentum)
+  // user's
   messagesContainer.addEventListener('pointerdown', (event) => {
     if (event.pointerType === 'mouse') noteUserScrollIntent();
   });

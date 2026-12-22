@@ -48,7 +48,7 @@ the test's setup, never in the baseline. Root-caused examples (Sep 2026):
   that lasts exactly one SSE chunk is invisible on WebKit - put a later chunk
   inside the window you assert on.
 - **Scroll tests must send input** (Oct 2026): since only real input counts as
-  the user (see [Scroll Behavior](../ui/scroll-behavior.md#outside-forces-oct-10-2026-ios)),
+  the user (see [Scroll Behavior](../ui/scroll-behavior.md#outside-forces-ios)),
   a bare `scrollTo` reads as layout - the image chase re-pinned "the user" who
   had scrolled up, depending on timing. Dispatch a `wheel` on `#messages` first.
 - **A synthetic wheel does nothing on macOS WebKit** (Nov 2026, Playwright
@@ -111,8 +111,8 @@ by guessing):
 - **Image-load scroll yanked a reader who was at the top** - on WebKit a
   five-message chat is only ~155px scrollable, below the 200px "near
   bottom" tolerance, so scrollTop 0 still counted as "at bottom" when the
-  scheduled scroll fired late. The genuine-scroll-up guard in
-  `image-load-scroll.ts` now runs before that tolerance.
+  scheduled scroll fired late. (That scroll is gone since Dec 2026: the
+  scroll session follows only a reader who is at the end.)
 - **Throughput-bound assertions** - the read-from-start test streamed a
   400-line answer (2400 tokens, one DOM re-render each) and asserted
   mid-stream; it now uses a short viewport so 80 lines are "taller than the

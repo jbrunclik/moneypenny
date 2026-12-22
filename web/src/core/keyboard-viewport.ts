@@ -5,13 +5,9 @@
  * keyboard OVERLAYS the page instead of resizing it - the newest messages
  * and the streaming tail can hide behind the keyboard. This module measures
  * the keyboard overlap via visualViewport, exposes it as --keyboard-inset
- * (consumed by base.css to shrink the layout above the keyboard), and
- * re-pins the messages scroll to the bottom when the user was following.
+ * (consumed by base.css to shrink the layout above the keyboard). The scroll
+ * session keeps the reader's place as the list shrinks.
  */
-import { holdTurnAnchor, isAtTurnAnchor, isTurnAnchored } from '../components/messages/turn-anchor';
-import { getElementById, isScrolledToBottom, isSmoothScrolling, userScrolledSince } from '../utils/dom';
-import { repinToBottom } from '../utils/programmatic-scroll';
-import { checkScrollButtonVisibility } from '../components/ScrollToBottom';
 import { createLogger } from '../utils/logger';
 import { kbDebug } from './keyboard/debug-overlay';
 import { measureKeyboardInset, trueViewportHeight } from './keyboard/metrics';
@@ -73,36 +69,8 @@ function resetStrayWindowScroll(currentInset: number, inset: number): void {
   }
 }
 
-/** An inset change on a turn sitting on its anchor (see update below). */
-function holdAnchorThroughInsetChange(
-  container: HTMLDivElement,
-  keyboardJustOpened: boolean,
-  signal: AbortSignal
-): void {
-  // Opening or closing: re-fit the reservation, back onto the anchor
-  const heldAt = performance.now();
-  requestAnimationFrame(() => holdTurnAnchor(container, 'keyboard'));
-  if (keyboardJustOpened) {
-    for (const delay of [150, 350, 600]) {
-      setTimeout(() => {
-        // The user scrolling right after focusing owns the position
-        // ...and a send glide in flight lands on its own (a hold jumped
-        // it to the end, its next frame pulled it back)
-        if (!signal.aborted && isTurnAnchored() && !userScrolledSince(heldAt) && !isSmoothScrolling()) {
-          holdTurnAnchor(container, 'keyboard-delayed');
-        }
-      }, delay);
-    }
-  }
-}
-
-/** After an inset change with the keyboard up (see update below). */
-function settleWithKeyboardUp(
-  container: HTMLDivElement | null,
-  wasAtBottom: boolean,
-  keyboardJustOpened: boolean,
-  signal: AbortSignal
-): void {
+/** The keyboard just opened: undo iOS's pan and redraw the caret where the input is now. */
+function resetPanAndCaret(): void {
   requestAnimationFrame(() => {
     // Standalone-PWA caret bug: iOS pans the layout viewport to reveal
     // a focused bottom input BEFORE our height shrink reflows content
@@ -111,43 +79,18 @@ function settleWithKeyboardUp(
     // longer needs it) and re-assert the selection to force a redraw.
     // Only on the OPEN transition - re-running on later geometry
     // fluctuations would fight in-progress user gestures.
-    if (keyboardJustOpened) {
-      window.scrollTo(0, 0);
-      const active = document.activeElement;
-      if (
-        active instanceof HTMLTextAreaElement ||
-        (active instanceof HTMLInputElement && typeof active.selectionStart === 'number')
-      ) {
-        const { selectionStart, selectionEnd } = active;
-        if (selectionStart !== null && selectionEnd !== null) {
-          active.setSelectionRange(selectionStart, selectionEnd);
-        }
+    window.scrollTo(0, 0);
+    const active = document.activeElement;
+    if (
+      active instanceof HTMLTextAreaElement ||
+      (active instanceof HTMLInputElement && typeof active.selectionStart === 'number')
+    ) {
+      const { selectionStart, selectionEnd } = active;
+      if (selectionStart !== null && selectionEnd !== null) {
+        active.setSelectionRange(selectionStart, selectionEnd);
       }
     }
-
-    if (container && wasAtBottom) {
-      // Layout has settled - keep the newest content above the keyboard
-      repinToBottom(container);
-      checkScrollButtonVisibility();
-    }
   });
-
-  // The kb-open padding change (setSettlePoller/toggle above) and the
-  // composer-height ResizeObserver both reflow the list AFTER the rAF
-  // above, growing padding-bottom and un-pinning a bottom-scrolled list -
-  // the newest message drifts up, leaving a gap above the composer with
-  // the keyboard open. Re-assert the bottom across the settle window, unless
-  // the user scrolled or sent meanwhile: the position is theirs then.
-  if (keyboardJustOpened && container && wasAtBottom) {
-    const pinnedAt = performance.now();
-    for (const delay of [150, 350, 600]) {
-      setTimeout(() => {
-        if (signal.aborted || isTurnAnchored() || userScrolledSince(pinnedAt)) return;
-        repinToBottom(container);
-        checkScrollButtonVisibility();
-      }, delay);
-    }
-  }
 }
 
 export function initKeyboardViewportPinning(): void {
@@ -192,18 +135,6 @@ export function initKeyboardViewportPinning(): void {
     if (inset === currentInset) return;
     const keyboardJustOpened = currentInset === 0 && inset > 0;
 
-    // Capture follow state BEFORE the layout shrinks (afterwards the
-    // distance-from-bottom already includes the lost height)
-    const container = getElementById<HTMLDivElement>('messages');
-    // A send-to-top turn sits at its reserved bottom, so "at the bottom" is
-    // true for it too - but it must stay anchored, not be pinned (pinning
-    // pushed it under the header by the keyboard height)
-    const atAnchor = container ? isAtTurnAnchor(container) : false;
-    // Anchored but not (yet) on the anchor - a send glide in flight, or the
-    // user reading elsewhere in the turn: never bottom-pin (that cancelled the
-    // glide and left the turn low); the list's resize observer re-fits it
-    const wasAtBottom = container && !isTurnAnchored() ? isScrolledToBottom(container) : false;
-
     currentInset = inset;
     document.documentElement.style.setProperty('--keyboard-inset', `${inset}px`);
     // CSS hook for space reclaim while the keyboard covers the bottom
@@ -211,15 +142,9 @@ export function initKeyboardViewportPinning(): void {
     document.documentElement.classList.toggle('kb-open', inset > 0);
     setPanGuard(inset > 0);
     setSettlePoller(inset > 0);
-    log.debug('Keyboard inset changed', { inset, wasAtBottom });
+    log.debug('Keyboard inset changed', { inset });
 
-    if (atAnchor && container) {
-      holdAnchorThroughInsetChange(container, keyboardJustOpened, signal);
-    }
-
-    if (inset > 0) {
-      settleWithKeyboardUp(container, wasAtBottom, keyboardJustOpened, signal);
-    }
+    if (keyboardJustOpened) resetPanAndCaret();
   };
 
   // The settle poller re-runs this instance's update while the keyboard

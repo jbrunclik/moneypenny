@@ -80,32 +80,6 @@ test('a tap while the list still coasts from a flick reaches the bottom', async 
   await expect(page.locator('.scroll-to-bottom')).toBeHidden();
 });
 
-test('the button appears when content grows below without a scroll', async ({ page, request }) => {
-  test.skip(process.env.SCROLL_ENGINE !== 'old', 'the session engine follows late content at the end');
-  const messages = Array.from({ length: 20 }, (_, i) => ({
-    role: i % 2 ? 'assistant' : 'user',
-    content: `Message ${i + 1} ` + 'lorem ipsum '.repeat(30),
-  }));
-  await request.post('/test/seed', { data: { conversations: [{ title: 'Long', messages }] } });
-  await page.goto('/');
-  await openSidebar(page);
-  await page.locator('.conversation-item-wrapper', { hasText: 'Long' }).click();
-  await expect(page.locator('#messages .message').last()).toBeVisible();
-  await scrollSettled(page);
-  await expect(page.locator('.scroll-to-bottom')).toBeHidden();
-
-  // A reply's late content (a diagram, the actions row) lands below: the
-  // distance to the bottom grows but nothing scrolls
-  await page.evaluate(() => {
-    const last = [...document.querySelectorAll<HTMLElement>('#messages .message')].pop()!;
-    const block = document.createElement('div');
-    block.style.height = '600px';
-    last.querySelector('.message-content')!.appendChild(block);
-  });
-
-  await expect(page.locator('.scroll-to-bottom')).toBeVisible({ timeout: 2000 });
-});
-
 test('the button does not blink just above the bottom threshold', async ({ page, request }) => {
   // Oct 11 2026 (iPhone): the button blinked at frame rate. It is an in-flow
   // sibling of the list (sticky, margin-top -52px), so showing it changed the

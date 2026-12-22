@@ -1,12 +1,10 @@
 /**
  * Who decides where the message list stands.
  *
- * With the session engine (components/scroll-session) one owner does: the
- * functions that used to move the list hand it a command instead, and the
- * ones that corrected the position after a layout change do nothing, because
- * the owner corrects every change itself. Without an owner they all work as
- * they did before. Registered here so that utils/ can ask without importing
- * the engine.
+ * One owner does (components/scroll-session): the rest of the app hands it a
+ * command to move the list, and never corrects the position after a layout
+ * change, because the owner corrects every change itself. Registered here so
+ * that utils/ can ask without importing the engine.
  */
 export type RevealBlock = 'start' | 'center' | 'nearest';
 
@@ -42,7 +40,7 @@ export function setScrollOwner(list: HTMLElement, owner: ScrollOwner): void {
   current = { list, owner };
 }
 
-/** The owner of the message list's position, if one is on (and `element` is that list). */
+/** The owner of the message list's position (null before startup, or when `element` is another list). */
 export function scrollOwner(element?: Element | null): ScrollOwner | null {
   if (!current || (element && element !== current.list)) return null;
   return current.owner;

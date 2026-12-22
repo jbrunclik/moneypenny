@@ -215,7 +215,7 @@ silently at times - then it waits again). A failure must still hold
 poller, with no event in between. Pinch zoom (`scale !== 1`) skips. It only
 reads: `measureKeyboardInset()`, `isStandaloneDisplay()` (core/keyboard/metrics.ts)
 and `isTouchActive()` (core/keyboard/touch-guard.ts), the applied `--keyboard-inset`, `turnAnchorDrift()`
-from turn-anchor.ts, and the `bottom-done`/`glide-done` scroll diagnostics
+from turn-anchor.ts, and the `glide-done` scroll diagnostic
 (`addScrollDebugListener` in utils/dom.ts). It never writes a style or
 scrolls. It runs on iOS (`isIOS()`) or a coarse pointer only.
 
@@ -225,7 +225,7 @@ scrolls. It runs on iOS (`isIOS()`) or a coarse pointer only.
 | `stranded_pan` (`keyboard-open`, `keyboard-closed`) | the window stays scrolled with no finger down (the pan reset missed it) | 1px |
 | `inset_mismatch` (`stuck`, `missing`, `off`) | the applied `--keyboard-inset` differs from the unified formula for the settled viewport. `stuck`: left after the keyboard closed; `missing`: a keyboard the inset missed | 4px (`LAYOUT_INSET_TOLERANCE_PX`) |
 | `anchor_drift` (`keyboard-open`, `keyboard-close`) | the view rested on an anchored turn (at a settled check or when the send glide ended), the keyboard opened or closed, no user scroll since, no glide running, and the view ended off the anchor | 8px (`LAYOUT_ANCHOR_DRIFT_TOLERANCE_PX`) |
-| `scroll_bottom_miss` (`short`) | a smooth scroll to the bottom ended (`bottom-done`) more than the tolerance short, and 600ms later the list is still short (no user input, no anchored turn, no other scroll) | 24px (`LAYOUT_SCROLL_BOTTOM_TOLERANCE_PX`) |
+| `scroll_bottom_miss` (`short`) | a glide to the end finished (`glide-done` while the list follows; blind Dec 17-22 2026, it listened for the old engine's event) more than the tolerance short, and 600ms later the list is still short (no user input, no anchored turn, no other scroll) | 24px (`LAYOUT_SCROLL_BOTTOM_TOLERANCE_PX`) |
 
 The composer tolerance is a first guess: the pill's size varies by device and
 iOS version. If one device reports a steady `composer_gap` of the same size,
@@ -319,34 +319,7 @@ window.visualViewport.addEventListener('resize', () => {
 
 ### 8. Orientation Change Scroll Position
 
-Device orientation changes cause layout reflows that can lose scroll position. The `initOrientationChangeHandler()` in [../../web/src/components/messages/orientation.ts](../../web/src/components/messages/orientation.ts) saves scroll position as a percentage before orientation change and restores it after layout settles. Also handles resize events as a fallback for devices that don't fire `orientationchange`.
-
-```typescript
-function initOrientationChangeHandler() {
-  let savedScrollPercentage: number | null = null;
-
-  const saveScrollPosition = () => {
-    const { scrollTop, scrollHeight, clientHeight } = messagesContainer;
-    savedScrollPercentage = scrollTop / (scrollHeight - clientHeight);
-  };
-
-  const restoreScrollPosition = () => {
-    if (savedScrollPercentage !== null) {
-      const { scrollHeight, clientHeight } = messagesContainer;
-      messagesContainer.scrollTop = savedScrollPercentage *
-                                     (scrollHeight - clientHeight);
-      savedScrollPercentage = null;
-    }
-  };
-
-  window.addEventListener('orientationchange', () => {
-    saveScrollPosition();
-    requestAnimationFrame(() => {
-      requestAnimationFrame(restoreScrollPosition);
-    });
-  });
-}
-```
+Rotating the device reflows the list. The [scroll session](scroll-behavior.md#the-scroll-session) sees the resize and keeps its place: the end of the chat, the held turn, or the text being read.
 
 ### 9. Auto-Focus Causes Viewport Jumping
 
@@ -420,9 +393,8 @@ per `[kbN]` build ([admin.md](../features/admin.md#device-checks)).
    way lets its correction land mid-motion. Then **scroll slowly up and down**: the step ends by itself
    after three measured corrections (up to 25 s). Meanwhile the check's
    panel shrinks to one line that lets touches through (it used to cover most of the list
-   and take the flicks). Both count the corrections of the scroll engine
-   that runs (until Dec 17 2026 only the old one's, so with "New scrolling" on they
-   were always skipped).
+   and take the flicks). Both count the scroll session's
+   corrections.
 5. The summary reads e.g. "8/8 passed"; **Close** returns to the admin page,
    where the run is listed ("[kb19] 8/8 passed - standalone - iOS 26.1 -
    today 14:32"); expand it for every scenario's numbers.
@@ -436,7 +408,7 @@ one left by a crashed run (app killed mid-run) is purged by the next run.
 | Environment | always (standalone, UA summary, inner / visual / true viewport heights, safe-area insets, `[kbN]`, app version) |
 | Long conversation opens at the bottom | distance to the bottom <= 2px, no window pan (scrollY, visualViewport.offsetTop <= 1px) |
 | Send-to-top anchors the turn | a local user message + the batch loader (`showLoadingIndicator`, which anchors like a real send; nothing is sent): the turn's top within 3px of `scroll-padding-top`, `isTurnAnchored()`, no pan |
-| Keyboard opens (tap) | after the settle: `--keyboard-inset` equals the [unified formula](#5-pwa-keyboard-scroll-miscalculation) within 2px; composer-to-keyboard gap (keyboard top = vvH + saT) equals the accessory allowance (50 standalone, 0 tab) within 6px; no pan; the anchored turn moved <= 4px (the note says where it ended relative to the anchor line). Diagnostics stored with it: the list's scrollTop, clientHeight, turn-space reservation, scroll-padding-top and `--composer-height` before/after, `anchored_after` / `at_anchor_after`, `anchor_drift_px`, `anchor_expected_top_px` (0, or minus the offset for a message taller than the band), `turn_from_anchor_px`, and which anchor holds ran (`holds_keyboard`, `holds_keyboard_delayed`, `holds_composer`, `holds_resize`, `resize_refits`, `resize_retargets`) |
+| Keyboard opens (tap) | after the settle: `--keyboard-inset` equals the [unified formula](#5-pwa-keyboard-scroll-miscalculation) within 2px; composer-to-keyboard gap (keyboard top = vvH + saT) equals the accessory allowance (50 standalone, 0 tab) within 6px; no pan; the anchored turn moved <= 4px (the note says where it ended relative to the anchor line). Diagnostics stored with it: the list's scrollTop, clientHeight, turn-space reservation, scroll-padding-top and `--composer-height` before/after, `anchored_after` / `at_anchor_after`, `anchor_drift_px`, `anchor_expected_top_px` (0, or minus the offset for a message taller than the band), `turn_from_anchor_px` |
 | Scroll-to-bottom button with the keyboard up | the button shows after scrolling to the top; its tap ends within 2px of the bottom; composer gap as above; no pan |
 | Keyboard closes (tap) | inset 0, `kb-open` gone, `#app` as tall as the true viewport and the composer flush with its bottom (1px), no pan |
 | Older messages load during a flick (gesture) | every position correction the prepended page made landed: `utils/scroll-writes.ts` checks each one-shot `scrollTop` write on the next frame (landed = closer to its target than to where it was, both moved on by the measured coast - speed times the time to the check - so a fast coast is not taken for a drop, Dec 20 2026). Stored: `writes`, `verified`, `mid_motion`, `dropped`, `max_miss_px`, the last write's `from/target/actual`, `older_loaded`. Skipped when no older page loaded. |
@@ -446,9 +418,9 @@ Both gesture steps count `mid_motion`: corrections made while the list was
 still moving (a scroll of its own, not a write's echo, within
 `SCROLL_WRITE_MOVING_MS`, 100 ms, or in one of the last two frames, which a slow page's long frames need - CI's WebKit; `trackScrollMotion` in `utils/scroll-writes.ts`).
 iOS drops writes only mid-coast, so a pass with none is **skipped - not
-tested**, not passed (Dec 20 2026). A drop the session engine made up once the list rested
-(`retries_landed`, [scroll-behavior.md](scroll-behavior.md#the-session-engine-the-default))
-passes, with a note saying how many. Under the session engine the artifact
+tested**, not passed (Dec 20 2026). A drop the scroll session made up once the list rested
+(`retries_landed`, [scroll-behavior.md](scroll-behavior.md#the-scroll-session))
+passes, with a note saying how many. The artifact
 step judges pixels, not drops: it fails only on what is still owed when the
 list has rested (`owed_px` - `paid_px`, `DEVICE_CHECK_UNPAID_TOLERANCE_PX`) or
 on a make-up that was dropped too. The artifact grows and shrinks in turn, so
@@ -460,9 +432,9 @@ fails with how many scroll events came and how far they moved it
 (`travel_after_px`, `height_changes_after`): a reader still scrolling, or a
 list that moves by itself. It also says where
 making up stopped, if it did: `retries` (tried), `owed_booked` (drops the
-engine booked; `_idle`: with no scroll counted yet), `rests` (`rests_idle`)
+session booked; `_idle`: with no scroll counted yet), `rests` (`rests_idle`)
 and `pays`, plus `scrolls_after` (scroll events once the scrolling ended) and
-`trace`: each engine event with its time in tenths of a second since the step
+`trace`: each session event with its time in tenths of a second since the step
 began (`o` booked, `c` rest check, `r` rest, `p` paid, `e` a command, `|` the
 scrolling ended, `.` the step ended).
 
@@ -549,7 +521,6 @@ The conversation cost display below the input area has `min-height: 16px` and is
 
 **Components:**
 - [../../web/src/components/MessageInput.ts](../../web/src/components/MessageInput.ts) - iOS detection, keyboard handling
-- [../../web/src/components/messages/orientation.ts](../../web/src/components/messages/orientation.ts) - Orientation change handling
 - [../../web/src/components/Sidebar.ts](../../web/src/components/Sidebar.ts) - Conversation swipe actions
 
 **Styles:**

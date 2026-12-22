@@ -5,7 +5,7 @@
  * particularly focusing on the fix for switching between conversations
  * of different lengths with lazy-loaded images.
  */
-import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { useStore } from '@/state/store';
 import type { Message, User } from '@/types/api';
 
@@ -23,18 +23,6 @@ vi.mock('@/api/costs', () => ({
 const scrollToBottomMock = vi.fn();
 const observeThumbnailMock = vi.fn();
 
-// Mock scrollToBottom to track calls (don't call actual since jsdom doesn't support scrollTo)
-vi.mock('@/utils/dom', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/utils/dom')>();
-  return {
-    ...actual,
-    scrollToBottom: (...args: Parameters<typeof actual.scrollToBottom>) => {
-      scrollToBottomMock(...args);
-      // Don't call actual - jsdom doesn't implement scrollTo
-    },
-  };
-});
-
 // Mock observeThumbnail to track image observations
 vi.mock('@/components/messages/thumbnail-loader', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/components/messages/thumbnail-loader')>();
@@ -49,7 +37,8 @@ vi.mock('@/components/messages/thumbnail-loader', async (importOriginal) => {
 // Import after mocks are set up
 import { renderMessages, addMessageToUI, removeRenderedMessagesFrom } from '@/components/messages';
 import { ensureKatex } from '@/utils/markdown';
-import { enableScrollOnImageLoad, disableScrollOnImageLoad } from '@/components/messages/image-load-scroll';
+import { setScrollOwner } from '@/utils/scroll-owner';
+import { fakeScrollOwner } from '../unit/scroll-session/fake-owner';
 
 // Helper to create mock message
 function createMessage(
@@ -124,11 +113,7 @@ describe('Messages - renderMessages', () => {
     resetStore();
     scrollToBottomMock.mockClear();
     observeThumbnailMock.mockClear();
-    disableScrollOnImageLoad();
-  });
-
-  afterEach(() => {
-    disableScrollOnImageLoad();
+    setScrollOwner(document.getElementById('messages')!, fakeScrollOwner({ follow: scrollToBottomMock }));
   });
 
   describe('scroll behavior', () => {
@@ -174,7 +159,6 @@ describe('Messages - renderMessages', () => {
         createMessage('2', 'Nice image!', 'assistant'),
       ];
 
-      enableScrollOnImageLoad();
       renderMessages(messages);
 
       // Wait for requestAnimationFrame callbacks to complete
@@ -182,8 +166,7 @@ describe('Messages - renderMessages', () => {
         expect(scrollToBottomMock).toHaveBeenCalled();
       });
 
-      // Should ALWAYS scroll to bottom first (this is the fix)
-      // The scroll-on-image-load system handles subsequent scrolls after images load
+      // The scroll session keeps the end in view as the images load
       // Should observe thumbnails for lazy-loaded images
       expect(observeThumbnailMock).toHaveBeenCalled();
     });
@@ -221,16 +204,12 @@ describe('Messages - renderMessages', () => {
         }
       }
 
-      enableScrollOnImageLoad();
       renderMessages(messages);
 
       // Wait for requestAnimationFrame callbacks to complete
       await vi.waitFor(() => {
         expect(scrollToBottomMock).toHaveBeenCalled();
       });
-
-      // Should ALWAYS scroll to bottom first (the key fix)
-      // This ensures images at the bottom become visible, triggering IntersectionObserver
     });
   });
 

@@ -10,7 +10,6 @@ import type { ProgramNamespace } from '../api/programs';
 import { toast } from '../components/Toast';
 import { setActiveConversation, closeSidebar } from '../components/Sidebar';
 import { renderMessages, updateChatTitle } from '../components/messages';
-import { enableScrollOnImageLoad } from '../components/messages/image-load-scroll';
 import { renderModelDropdown } from '../components/ModelSelector';
 import { checkScrollButtonVisibility } from '../components/ScrollToBottom';
 import { getElementById } from '../utils/dom';
@@ -81,7 +80,6 @@ async function startSession(): Promise<void> {
 
 /** The program chat's history, drawn as any chat's (an empty one waits for the coach). */
 function renderConversation(messages: Message[]): void {
-  enableScrollOnImageLoad();
   renderMessages(messages, { welcome: false });
 }
 

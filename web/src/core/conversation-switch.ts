@@ -34,7 +34,6 @@ import {
 } from '../components/MessageInput';
 import { renderModelDropdown } from '../components/ModelSelector';
 import { getElementById } from '../utils/dom';
-import { enableScrollOnImageLoad } from '../components/messages/image-load-scroll';
 import { setCurrentConversationForBlobs } from '../utils/thumbnail-blob-urls';
 import { setConversationHash } from '../router/deeplink';
 import type { Conversation } from '../types/api';
@@ -272,9 +271,6 @@ export function switchToConversation(conv: Conversation, totalMessageCount?: num
 
   // Update URL hash for deep linking (skips temp conversations automatically)
   setConversationHash(conv.id);
-
-  // Enable scroll-to-bottom for images that load after initial render
-  enableScrollOnImageLoad();
 
   renderMessages(conv.messages || []);
 

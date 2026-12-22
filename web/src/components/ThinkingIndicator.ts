@@ -10,9 +10,7 @@
  */
 import { CHEVRON_RIGHT_ICON, createIconElement } from '../utils/icons';
 import { createElement } from '../utils/dom';
-import { beginProgrammaticScroll, endProgrammaticScroll } from '../utils/programmatic-scroll';
 import { scrollOwner } from '../utils/scroll-owner';
-import { writeScrollTop } from '../utils/scroll-writes';
 import { toolRowForDetail } from '../utils/tool-trace';
 import type { ThinkingState, ThinkingTraceItem } from '../types/api';
 import { createThinkingDetails, stepIcon, stepLabel, type ThinkingDetails } from './thinking-details';
@@ -83,14 +81,7 @@ function keepingInPlace(element: HTMLElement, edge: 'top' | 'bottom', change: ()
   const before = element.getBoundingClientRect()[edge];
   change();
   const moved = element.getBoundingClientRect()[edge] - before;
-  if (!list || Math.abs(moved) < 1) return;
-  const owner = scrollOwner(list);
-  if (owner) {
-    owner.shiftBy(moved);
-    return;
-  }
-  endProgrammaticScroll(beginProgrammaticScroll());
-  writeScrollTop(list, list.scrollTop + moved, 'thinking-toggle');
+  if (list && Math.abs(moved) >= 1) scrollOwner(list)?.shiftBy(moved);
 }
 
 function setOpen(container: HTMLElement, view: View, open: boolean): void {

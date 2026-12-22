@@ -9,13 +9,12 @@ import { renderMemoryNote } from './memory-note';
 import { asReleaseCard } from './release-card';
 import { useStore } from '../../state/store';
 import { resetTurnAnchor } from './turn-anchor';
-import { createElement, getElementById, scrollToBottom, clearElement, setSanitizedHtml } from '../../utils/dom';
+import { createElement, getElementById, clearElement, setSanitizedHtml } from '../../utils/dom';
 import { renderMarkdown, highlightAllCodeBlocks } from '../../utils/markdown';
 import { renderMermaidIn } from '../../utils/mermaid';
 import { linkify } from '../../utils/linkify';
 import { observeThumbnail, setDeferImageObservation } from './thumbnail-loader';
-import { countVisibleImagesForScroll } from './image-load-scroll';
-import { beginProgrammaticScroll, endProgrammaticScroll } from '../../utils/programmatic-scroll';
+import { programmaticScrollToBottom } from '../../utils/programmatic-scroll';
 import { checkScrollButtonVisibility, clearNewMessagesPill } from '../ScrollToBottom';
 import { createWelcomeMessage } from '../WelcomeMessage';
 import { AI_AVATAR, CLOCK_ICON, PLAY_ICON, ROBOT_ICON, createIconElement, setIcon, type IconHtml } from '../../utils/icons';
@@ -107,32 +106,20 @@ function scheduleScrollToBottom(container: HTMLElement, from: number): void {
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
       if (container.scrollTop < from - SCROLLED_AWAY_PX) return;
-      const token = beginProgrammaticScroll();
-      scrollToBottom(container);
-      requestAnimationFrame(() => {
-        endProgrammaticScroll(token);
-      });
+      programmaticScrollToBottom(container);
     });
   });
 }
 
-/**
- * Schedule image observation after layout settles.
- * Counts visible images first, then starts observing in the next tick.
- */
+/** Observe the list's images once it stands where it should (after the scroll above). */
 function scheduleImageObservation(container: HTMLElement): void {
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
-      countVisibleImagesForScroll();
-
-      // Observe in next tick to prevent IntersectionObserver from firing before count
-      setTimeout(() => {
-        setDeferImageObservation(false);
-        const images = container.querySelectorAll<HTMLImageElement>(
-          'img[data-message-id][data-file-index]:not([src])'
-        );
-        images.forEach((img) => observeThumbnail(img));
-      }, 0);
+      setDeferImageObservation(false);
+      const images = container.querySelectorAll<HTMLImageElement>(
+        'img[data-message-id][data-file-index]:not([src])'
+      );
+      images.forEach((img) => observeThumbnail(img));
     });
   });
 }
@@ -143,7 +130,6 @@ function scheduleImageObservation(container: HTMLElement): void {
 function scheduleFinalScrollCheck(): void {
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
-      countVisibleImagesForScroll();
       checkScrollButtonVisibility();
     });
   });
@@ -187,7 +173,7 @@ export function renderMessages(messages: Message[], options: RenderMessagesOptio
 
   clearElement(container);
 
-  // Defer observation until after we count visible images
+  // Observed once the list stands at its place (scheduleImageObservation)
   setDeferImageObservation(true);
 
   messages.forEach((msg) => addMessageToUI(msg, container));
@@ -203,9 +189,7 @@ export function renderMessages(messages: Message[], options: RenderMessagesOptio
     // At the end before the first paint: left for the frames below, the chat
     // painted at its top and then jumped (Dec 2026). They still run, for what
     // lays out late.
-    const token = beginProgrammaticScroll();
-    scrollToBottom(container);
-    endProgrammaticScroll(token);
+    programmaticScrollToBottom(container);
     scheduleScrollToBottom(container, container.scrollTop);
   }
 

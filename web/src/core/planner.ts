@@ -13,7 +13,6 @@ import {
   setPlannerActive,
 } from '../components/Sidebar';
 import { renderMessages } from '../components/messages';
-import { disableScrollOnImageLoad } from '../components/messages/image-load-scroll';
 import { renderModelDropdown } from '../components/ModelSelector';
 import { checkScrollButtonVisibility } from '../components/ScrollToBottom';
 import { getElementById, clearElement, createElement } from '../utils/dom';
@@ -120,8 +119,7 @@ function renderPlannerContent(
   dashboard: PlannerDashboard,
   messages: Message[]
 ): void {
-  // The history as any chat's, staying at the top (no image-load scroll either)
-  disableScrollOnImageLoad();
+  // The history as any chat's, staying at the top
   renderMessages(messages, { welcome: false, skipScrollToBottom: true });
   // The dashboard heads the list, and the planner opens on it
   messagesContainer.prepend(createDashboardElement(dashboard, dashboardActions));

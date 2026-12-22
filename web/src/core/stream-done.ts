@@ -24,8 +24,7 @@ import { updateConversationTitle } from './conversation-actions';
 import { updateConversationCost } from './toolbar';
 import { clearPendingRecovery } from './stream-recovery';
 import type { StreamingState } from './stream-session';
-import { handleImageScrollAfterMessage, settleAnchoredReply } from './response-scroll';
-import { isTurnAnchored, finishTurn } from '../components/messages/turn-anchor';
+import { loadImagesInView } from './response-scroll';
 
 const log = createLogger('messaging');
 
@@ -101,16 +100,13 @@ export function doneContentToRender(eventContent: string | undefined, streamedCo
   return eventContent.trim() === streamedContent.trim() ? null : eventContent;
 }
 
-/**
- * Finalize the streaming bubble with the saved message. Returns whether the
- * user was following the stream (at the bottom) when it finished.
- */
+/** Finalize the streaming bubble with the saved message. */
 function finalizeDoneBubble(
   event: StreamDoneEvent,
   state: StreamingState,
   convId: string,
   messageEl: HTMLElement
-): boolean {
+): void {
   // Render the saved text when it differs from what streamed: lost SSE token
   // events (connection issues, iOS Safari quirks)
   const content = doneContentToRender(event.content, state.fullContent);
@@ -124,7 +120,7 @@ function finalizeDoneBubble(
     updateStreamingMessage(messageEl, content);
   }
 
-  const wasFollowing = finalizeStreamingMessage(
+  finalizeStreamingMessage(
     messageEl,
     event.id ?? '',
     event.created_at ?? new Date().toISOString(),
@@ -151,26 +147,6 @@ function finalizeDoneBubble(
   if (reason) {
     const wrapper = messageEl.querySelector<HTMLElement>('.message-content-wrapper');
     if (wrapper) appendStoppedEarlyNote(wrapper, reply.id, reason);
-  }
-  return wasFollowing;
-}
-
-/**
- * Settle the scroll once the stream is done. An anchored (send-to-top) turn
- * stays where it is - no jump at the end; a stream the user followed to the
- * bottom stays at the bottom.
- */
-function scrollAfterDone(event: StreamDoneEvent, messageEl: HTMLElement, wasFollowing: boolean): void {
-  const messagesContainer = getElementById<HTMLDivElement>('messages');
-  if (!messagesContainer) return;
-  log.info('Streaming done scroll decision', { wasFollowing, anchored: isTurnAnchored() });
-
-  if (!wasFollowing && isTurnAnchored()) {
-    settleAnchoredReply(messagesContainer, messageEl);
-  } else {
-    // Followed to the bottom (stays pinned), or the user scrolled away
-    finishTurn(messagesContainer);
-    handleImageScrollAfterMessage(messageEl, event.files);
   }
 }
 
@@ -228,8 +204,10 @@ export async function handleStreamDone(
     return;
   }
 
-  const wasFollowing = finalizeDoneBubble(event, state, convId, messageEl);
-  scrollAfterDone(event, messageEl, wasFollowing);
+  finalizeDoneBubble(event, state, convId, messageEl);
+  // The end of a reply moves nothing (the scroll session holds the place)
+  const messagesContainer = getElementById<HTMLDivElement>('messages');
+  if (messagesContainer) loadImagesInView(messagesContainer, messageEl);
 
   updateConversationTitle(convId, event.title);
   // Same window as the batch path: the stream is done, so a follow-up sent

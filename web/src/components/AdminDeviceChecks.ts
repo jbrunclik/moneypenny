@@ -8,9 +8,7 @@ import { admin } from '../api/admin';
 import type { DeviceCheckRun } from '../types/api';
 import { createElement } from '../utils/dom';
 import { createLogger } from '../utils/logger';
-import { isSessionEngineOn, setSessionEngine } from '../utils/scroll-engine';
 import { createDisclosure } from './Disclosure';
-import { switchRow } from './form-parts';
 import { createLoadingLine } from './PageParts';
 
 const log = createLogger('components/AdminDeviceChecks');
@@ -95,22 +93,6 @@ export function renderDeviceCheckRuns(runs: readonly DeviceCheckRun[], now = new
   return createElement('ul', { class: 'device-check-runs' }, runs.map((run) => runItem(run, now)));
 }
 
-/** The way back to the old scroll engine, on this device only, until daily use proves the new one. */
-function scrollEngineRow(): HTMLElement {
-  const { element, input } = switchRow(
-    'scroll-engine',
-    isSessionEngineOn(),
-    'New scrolling',
-    'On for everyone. Turn it off only on this device; the app restarts to switch.'
-  );
-  input.addEventListener('change', () => {
-    setSessionEngine(input.checked);
-    log.info('Scroll engine switched', { session: input.checked });
-    location.reload();
-  });
-  return element;
-}
-
 /** The fold: what the checks are and the run button, then the history once loaded. */
 export function createDeviceChecksFold(onRun: () => void): HTMLElement {
   const run = createElement('button', { type: 'button', class: 'btn btn-secondary btn-sm device-check-run-btn' }, [
@@ -124,7 +106,6 @@ export function createDeviceChecksFold(onRun: () => void): HTMLElement {
       createElement('p', { class: 'field-hint' }, [
         'Scripted layout checks run in this app on this device; the keyboard steps ask for taps. On the iPhone, run them from the installed app.',
       ]),
-      scrollEngineRow(),
       run,
       history,
     ],

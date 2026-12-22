@@ -2,15 +2,13 @@
  * One-shot scroll position writes that are checked on the next frame.
  *
  * iOS may ignore a `scrollTop` write while the list still coasts from a
- * flick (TODO "Scroll: iOS dropped writes"). These writes keep the reader's
- * place when content above them changes height - a prepended page, an image
- * or an artifact growing, a thinking line opened or closed - so a dropped one
- * shows as a jump. This only measures (counts per source, read by the
- * device checks); it never retries, which could fight a real user scroll.
+ * flick (TODO "Scroll: iOS dropped writes"). The scroll session's writes keep
+ * the reader's place when content above them changes height - a prepended
+ * page, an image or an artifact growing - so a dropped one shows as a jump.
+ * This only measures (counts read by the device checks) and tells the
+ * session, which makes a drop up once the list rests.
  */
 import { SCROLL_WRITE_MIN_VERIFY_PX, SCROLL_WRITE_MOVING_MS } from '../config';
-
-export type ScrollWriteSource = 'pagination-prepend' | 'image-growth' | 'artifact-resize' | 'thinking-toggle' | 'session';
 
 interface LastWrite {
   fromPx: number;
@@ -37,18 +35,8 @@ export interface ScrollWriteStats {
   last: LastWrite | null;
 }
 
-const SOURCES: readonly ScrollWriteSource[] = [
-  'pagination-prepend',
-  'image-growth',
-  'artifact-resize',
-  'thinking-toggle',
-  'session',
-];
-
-function emptyStats(): Record<ScrollWriteSource, ScrollWriteStats> {
-  return Object.fromEntries(
-    SOURCES.map((source) => [source, { writes: 0, verified: 0, midMotion: 0, retries: 0, retriesLanded: 0, dropped: 0, maxMissPx: 0, last: null }])
-  ) as Record<ScrollWriteSource, ScrollWriteStats>;
+function emptyStats(): ScrollWriteStats {
+  return { writes: 0, verified: 0, midMotion: 0, retries: 0, retriesLanded: 0, dropped: 0, maxMissPx: 0, last: null };
 }
 
 // UI-local (F2): per-page measurement counters, read by the device checks; never app state
@@ -112,13 +100,6 @@ function isMoving(container: HTMLElement): boolean {
   return performance.now() - at <= SCROLL_WRITE_MOVING_MS || (count !== undefined && count.now - count.moved <= 2);
 }
 
-/**
- * Set `container.scrollTop` to `target` and check on the next frame whether
- * it landed: it did when the position is closer to the (reachable) target
- * than to where it was. A list that coasts on meanwhile moves both by the
- * same distance, its measured speed times the time since the write, so a
- * fast coast is not taken for a drop.
- */
 export interface ScrollWriteOptions {
   /** Told on the next frame when the write did not land: what it was meant to move is still owed */
   onDropped?: () => void;
@@ -126,10 +107,16 @@ export interface ScrollWriteOptions {
   isRetry?: boolean;
 }
 
+/**
+ * Set `container.scrollTop` to `target` and check on the next frame whether
+ * it landed: it did when the position is closer to the (reachable) target
+ * than to where it was. A list that coasts on meanwhile moves both by the
+ * same distance, its measured speed times the time since the write, so a
+ * fast coast is not taken for a drop.
+ */
 export function writeScrollTop(
   container: HTMLElement,
   target: number,
-  source: ScrollWriteSource,
   options: ScrollWriteOptions = {}
 ): void {
   const from = container.scrollTop;
@@ -141,7 +128,7 @@ export function writeScrollTop(
   // The coast measured after this starts from where the write put the list
   if (lastSample.has(container)) lastSample.set(container, { at: writtenAt, top: container.scrollTop });
   compensationPx += target - from;
-  const entry = stats[source];
+  const entry = stats;
   entry.writes++;
   if (options.isRetry) entry.retries++;
   const reachable = Math.max(0, Math.min(target, container.scrollHeight - container.clientHeight));
@@ -173,8 +160,8 @@ export function scrollCompensationPx(): number {
   return compensationPx;
 }
 
-/** A snapshot of the counts per source (the device checks diff two of them). */
-export function scrollWriteStats(): Record<ScrollWriteSource, ScrollWriteStats> {
+/** A snapshot of the counts (the device checks diff two of them). */
+export function scrollWriteStats(): ScrollWriteStats {
   return structuredClone(stats);
 }
 

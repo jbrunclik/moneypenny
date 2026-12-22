@@ -4,16 +4,16 @@
 
 import { clearReplyFailed } from './reply-failed';
 import { renderFeedbackButton } from './feedback';
-import { createElement, getElementById, isScrolledToBottom, scrollDebug, setSanitizedHtml } from '../../utils/dom';
+import { createElement, getElementById, scrollDebug, setSanitizedHtml } from '../../utils/dom';
 import { updateLatestAssistantMarker } from './render';
 import { renderMarkdown, highlightAllCodeBlocks } from '../../utils/markdown';
 import { renderMermaidIn } from '../../utils/mermaid';
 import { highlightLiveCodeBlocks } from './live-highlight';
 import { programmaticScrollToBottom } from '../../utils/programmatic-scroll';
+import { scrollOwner } from '../../utils/scroll-owner';
 import { checkScrollButtonVisibility, setStreamingPausedIndicator } from '../ScrollToBottom';
 import { AI_AVATAR, createIconElement } from '../../utils/icons';
 import { createLogger } from '../../utils/logger';
-import { STREAMING_SCROLL_THRESHOLD_PX } from '../../config';
 import {
   createThinkingIndicator,
   updateThinkingIndicator,
@@ -31,7 +31,7 @@ import {
   getStreamingContext,
   setStreamingContext,
 } from './streaming-context';
-import { autoScrollForStreaming, setupStreamingScrollListener } from './stream-follow';
+import { autoScrollForStreaming } from './stream-follow';
 import { clearStreamingRetryStatus } from './stream-progress';
 import type { Source, GeneratedImage, FileMetadata, ThinkingState } from '../../types/api';
 
@@ -63,8 +63,6 @@ export function addStreamingMessage(
     element: messageEl,
     thinkingIndicator,
     thinkingState,
-    shouldAutoScroll: false,
-    scrollListenerCleanup: null,
     conversationId,
     hasReplyText: false,
   });
@@ -77,10 +75,6 @@ export function addStreamingMessage(
   // further up - leave the view alone (the pill offers the new content)
   if (anchor) anchorTurn(container, turnEl, messageEl);
   logThinkingBarPosition(thinkingIndicator);
-
-  // Set up scroll listener to detect user scroll during streaming
-  // This allows interrupting auto-scroll when scrolling up and resuming when scrolling back to bottom
-  setupStreamingScrollListener(container);
 
   // Update button visibility after adding message and scrolling
   requestAnimationFrame(() => {
@@ -154,7 +148,7 @@ function logThinkingBarPosition(bar: HTMLElement): void {
       barBot: Math.round(r.bottom),
       pillTop: pill ? Math.round(pill.top) : null,
       gap: pill ? Math.round(pill.top - r.bottom) : null,
-      follow: getStreamingContext()?.shouldAutoScroll ?? null,
+      follow: scrollOwner()?.isFollowing() ?? null,
     });
   };
   requestAnimationFrame(() => snap('bar@0'));
@@ -183,16 +177,11 @@ export function restoreStreamingMessage(conversationId: string, content: string,
   const messageEl = createStreamingBubble(thinkingIndicator);
   renderRestoredContent(messageEl, thinkingIndicator, content);
 
-  // Check if user is at bottom BEFORE adding the message
-  const wasAtBottom = isScrolledToBottom(container, STREAMING_SCROLL_THRESHOLD_PX);
-
   // Store context for updates
   setStreamingContext({
     element: messageEl,
     thinkingIndicator,
     thinkingState: restoredThinkingState,
-    shouldAutoScroll: wasAtBottom,
-    scrollListenerCleanup: null,
     conversationId,
     hasReplyText: content.trim() !== '',
   });
@@ -203,9 +192,6 @@ export function restoreStreamingMessage(conversationId: string, content: string,
 
   container.appendChild(messageEl);
   programmaticScrollToBottom(container);
-
-  // Set up scroll listener
-  setupStreamingScrollListener(container);
 
   // Update button visibility
   requestAnimationFrame(() => {
@@ -321,15 +307,10 @@ export function updateStreamingMessage(
     );
   }
 
-  // Auto-scroll if user was at bottom when streaming started
   autoScrollForStreaming();
 }
 
-/**
- * Finalize streaming message.
- * @returns Whether the user was following (auto-scroll was active) when streaming ended.
- *          Returns false if user had scrolled away during streaming.
- */
+/** Finalize streaming message. */
 export function finalizeStreamingMessage(
   messageEl: HTMLElement,
   messageId: string,
@@ -339,7 +320,7 @@ export function finalizeStreamingMessage(
   files?: FileMetadata[] | null,
   role: 'user' | 'assistant' = 'assistant',
   language?: string | null
-): boolean {
+): void {
   // The text still waiting for a frame is drawn, never dropped (review: the
   // end of a reply was lost)
   flushStreamingUpdate(messageEl);
@@ -347,8 +328,7 @@ export function finalizeStreamingMessage(
 
   clearStreamingRetryStatus();
 
-  // Capture whether user was following before cleaning up context
-  const wasFollowing = endStreamingContext(messageEl);
+  endStreamingContext(messageEl);
 
   finishContent(messageEl, messageId, files);
 
@@ -377,8 +357,6 @@ export function finalizeStreamingMessage(
   requestAnimationFrame(() => {
     checkScrollButtonVisibility();
   });
-
-  return wasFollowing;
 }
 
 /** The bubble is a final message now: no streaming class, live region or cursor. */
@@ -396,32 +374,22 @@ function markMessageFinal(messageEl: HTMLElement, messageId: string): void {
 
 /**
  * Finalize the thinking indicator and clean up the streaming context, if it
- * is this message's. Returns whether the user was following.
+ * is this message's.
  */
-function endStreamingContext(messageEl: HTMLElement): boolean {
-  let wasFollowing = false;
+function endStreamingContext(messageEl: HTMLElement): void {
   // Finalize thinking indicator and clean up streaming context
   const context = getStreamingContext();
   if (context && context.element === messageEl) {
-    // Capture auto-scroll state before cleanup
-    wasFollowing = context.shouldAutoScroll;
-
     finalizeThinkingIndicator(
       context.thinkingIndicator,
       context.thinkingState
     );
-    // Clean up scroll listener
-    if (context.scrollListenerCleanup) {
-      context.scrollListenerCleanup();
-    }
-
     // Ensure the streaming paused indicator is cleared
     setStreamingPausedIndicator(false);
 
     // Clear the context
     setStreamingContext(null);
   }
-  return wasFollowing;
 }
 
 /** The final text: highlighted code, diagrams and the generated files. */

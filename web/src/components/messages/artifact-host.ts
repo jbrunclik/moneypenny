@@ -17,8 +17,6 @@ import {
 } from '../../config';
 import type { ArtifactRef, SendExtras } from '../../types/api';
 import { createLogger } from '../../utils/logger';
-import { scrollOwner } from '../../utils/scroll-owner';
-import { writeScrollTop } from '../../utils/scroll-writes';
 
 const log = createLogger('artifacts');
 
@@ -93,18 +91,7 @@ async function initFrame(entry: Entry): Promise<void> {
 function applyHeight(entry: Entry, reported: number): void {
   const cap = Math.round((window.innerHeight * ARTIFACT_MAX_HEIGHT_VH) / 100);
   const height = Math.max(ARTIFACT_MIN_HEIGHT_PX, Math.min(Math.ceil(reported), cap));
-  const before = entry.frame.getBoundingClientRect();
-  const container = entry.frame.closest<HTMLElement>('#messages');
-  // Read before the resize: WebKit clamps scrollTop as soon as the content
-  // above shrinks, and correcting from the clamped value moved a list at the
-  // bottom up by the shrink a second time
-  const topBefore = container?.scrollTop ?? 0;
   entry.frame.style.height = `${height}px`;
-  // A frame above the viewport changing height would shift what the user
-  // is reading: move the scroll position by the same amount
-  if (container && !scrollOwner(container) && before.bottom <= container.getBoundingClientRect().top) {
-    writeScrollTop(container, topBefore + height - before.height, 'artifact-resize');
-  }
   entry.callbacks.onHeight?.(height);
 }
 

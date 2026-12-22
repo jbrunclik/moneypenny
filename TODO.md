@@ -8,7 +8,6 @@ Every item with a date, in date order (add a line here when an item gets one):
 
 | Due | Item |
 |---|---|
-| ~Dec 24 | Scroll session engine: compare the jump reports, then remove the old code |
 | Dec 27 | orjson: fixed release out? (not muted, the audit stays red until then) |
 | ~Dec 30 | Grounding: weekly flagged share, after two full weeks of checks |
 | ~Jan 2 | Helium as Fast: cost and time per turn against Hydrogen |
@@ -95,12 +94,12 @@ In this order, unless a date above comes first.
 
 ### 5. Redesign and UI
 
-- [ ] **Scroll session engine** ([how it works](docs/ui/scroll-behavior.md#the-session-engine-the-default)) - on for everyone since Dec 17 2026, with a way back per device. The maintainer's iPhone passed all 8 device checks on Dec 17 2026. Around Dec 24 2026 compare `kbN-session` with `kbN` in the layout reports and ask the family; then make it the only engine and delete the old code. After that, steadier streaming: finished blocks of a reply stay in the DOM while it streams.
+- [ ] **Steadier streaming** - finished blocks of a reply stay in the DOM while it streams, instead of being drawn again with each update.
 - [ ] **Design QA (Astra, Dec 18 2026)** - a polish pass over 205 screens (full list in the Astra harness output, `qa-*.json`). Settled Dec 19 2026: chats keep opening at the end of a tall last reply, Jump to latest stays floating, the header "ghost text" was a capture artifact ([visual.md](docs/testing/visual.md#dark-theme)); the touch targets, sheet close, sparkle, planner links, quiz preview, Select all (it trashed project chats), the wording batch and the dark-glass dividers are fixed; the due-date split, the raw tool name, App data keys and Job not found came from demo fixtures. The layout and look batch (13 items) shipped Dec 20 2026 after an Astra before/after check. Left:
   - **PDF zoom on phones** - the page has `user-scalable=no`. Zoom needs lazy page rendering first: all up to 100 pages render up front, and crisp 3× canvases on a phone are ~27 MB each.
 - [ ] **White strip beside an artifact in dark Safari on a Mac** (Dec 17 2026) - only with scrollbars always shown (a mouse): WebKit paints the frame's scrollbar room white.
 - [ ] **iPhone session** (last `device_check_runs` on builds from Oct 26 - Nov 10 2026, all passing) - on the current build, home-screen app; then after each iOS-facing change:
-  1. **Confirm the make-up a couple more times.** iOS drops a `scrollTop` write while the list coasts (Dec 20 2026, `[kb21]`-`[kb25]`: 1-3 of 3 artifact corrections each run, the whole 240px; the flick's always landed). The session engine books each drop and moves the list by what is still owed once it rests ([scroll-behavior.md](docs/ui/scroll-behavior.md#the-session-engine-the-default)); the artifact step judges the pixels still owed and waits up to 15 s for stillness. `[kb26]`, Dec 20 2026: 8/8, 2 dropped (480px) paid at the first rest and landed; the list coasted 3472px over ~5.5 s after the scrolling with no height change (the reader's own momentum, not the list moving by itself). Two more passing runs: done. The content still jumps by the resize while the list coasts, until it rests: left as is (the maintainer, Dec 20 2026: does not matter in practice). Not covered: the instant `programmaticScrollToBottom`.
+  1. **Confirm the make-up a couple more times.** iOS drops a `scrollTop` write while the list coasts (Dec 20 2026, `[kb21]`-`[kb25]`: 1-3 of 3 artifact corrections each run, the whole 240px; the flick's always landed). The scroll session books each drop and moves the list by what is still owed once it rests ([scroll-behavior.md](docs/ui/scroll-behavior.md#the-scroll-session)); the artifact step judges the pixels still owed and waits up to 15 s for stillness. `[kb26]`, Dec 20 2026: 8/8, 2 dropped (480px) paid at the first rest and landed; the list coasted 3472px over ~5.5 s after the scrolling with no height change (the reader's own momentum, not the list moving by itself). Two more passing runs: done. The content still jumps by the resize while the list coasts, until it rests: left as is (the maintainer, Dec 20 2026: does not matter in practice). Not covered: the instant `programmaticScrollToBottom`.
   2. **Two layout reports to explain**: `composer_gap` (Nov 11), `anchor_drift: keyboard-open` (Nov 26).
 
 ## Dated checks

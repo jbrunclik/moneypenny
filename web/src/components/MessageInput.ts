@@ -1,6 +1,4 @@
-import { createElement, getElementById, autoResizeTextarea, clearElement, isScrolledToBottom } from '../utils/dom';
-import { repinToBottom } from '../utils/programmatic-scroll';
-import { holdTurnAnchor, isAtTurnAnchor, isTurnAnchored } from './messages/turn-anchor';
+import { createElement, getElementById, autoResizeTextarea, clearElement } from '../utils/dom';
 import { getFileIcon, CLOSE_ICON, SEND_ICON, STOP_ICON, createIconButton, createIconElement, setIcon } from '../utils/icons';
 import { useStore } from '../state/store';
 import type { FileUpload } from '../types/api';
@@ -172,58 +170,6 @@ export function initMessageInput(onSend: () => void, onStop?: () => void): void 
 
   // Clipboard paste handler for images
   input.addEventListener('paste', handlePaste);
-
-  // iOS PWA keyboard fix: scroll the messages container when keyboard opens
-  // iOS Safari in PWA mode miscalculates the scroll position when keyboard opens,
-  // causing the cursor to appear below the input initially. We scroll the messages
-  // container to ensure the input area is visible above the keyboard.
-  if (isIOSPWA() && window.visualViewport) {
-    const viewport = window.visualViewport;
-    let lastHeight = viewport.height;
-    let lastVisibilityChangeTime = 0;
-
-    // Track visibility changes to avoid triggering on background/foreground transitions
-    // When PWA goes to background and returns, visualViewport resize may fire
-    document.addEventListener('visibilitychange', () => {
-      lastVisibilityChangeTime = Date.now();
-    });
-
-    const handleViewportChange = () => {
-      // Ignore viewport changes within 500ms of visibility change
-      // This prevents false keyboard detection on background/foreground transitions
-      const timeSinceVisibilityChange = Date.now() - lastVisibilityChangeTime;
-      if (timeSinceVisibilityChange < 500) {
-        lastHeight = viewport.height;
-        return;
-      }
-
-      // Only act when viewport shrinks (keyboard opening) and input is focused
-      const currentHeight = viewport.height;
-      const keyboardOpening = currentHeight < lastHeight;
-      lastHeight = currentHeight;
-
-      if (keyboardOpening && document.activeElement === input) {
-        // Only a reader already at the bottom gets re-pinned: pinning
-        // unconditionally yanked anyone reading further up (or a send-to-top
-        // turn) down whenever the keyboard opened. Measured before the
-        // layout settles.
-        const messagesContainer = getElementById('messages');
-        const atAnchor = messagesContainer ? isAtTurnAnchor(messagesContainer) : false;
-        // (an anchored turn is never bottom-pinned - mid-glide included)
-        const wasAtBottom = messagesContainer && !isTurnAnchored() ? isScrolledToBottom(messagesContainer) : false;
-        // Use requestAnimationFrame to wait for layout to settle
-        requestAnimationFrame(() => {
-          if (messagesContainer && atAnchor) {
-            holdTurnAnchor(messagesContainer, 'input'); // a send-to-top turn stays anchored
-          } else if (messagesContainer && wasAtBottom) {
-            repinToBottom(messagesContainer);
-          }
-        });
-      }
-    };
-
-    viewport.addEventListener('resize', handleViewportChange);
-  }
 
   // Global keydown listener for hardware keyboard users on iOS/iPad
   // Allows typing anywhere to focus the input without needing to tap it first

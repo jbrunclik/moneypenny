@@ -7,10 +7,8 @@
  * above it. The composer grows with multi-line input, so a static value
  * won't do - a ResizeObserver keeps the variable in sync.
  */
-import { getElementById, isScrolledToBottom, scrollDebug, userScrolledSince } from '../utils/dom';
+import { scrollDebug } from '../utils/dom';
 import { scrollOwner } from '../utils/scroll-owner';
-import { repinToBottom } from '../utils/programmatic-scroll';
-import { holdTurnAnchor, isAtTurnAnchor, isTurnAnchored, refreshTurnSpace } from '../components/messages/turn-anchor';
 import { createLogger } from '../utils/logger';
 
 const log = createLogger('composer-height');
@@ -32,13 +30,6 @@ export function initComposerHeight(): void {
   if (!inputArea) return;
 
   const publish = (): void => {
-    // Capture follow state BEFORE the variable (and thus the list's
-    // padding-bottom) changes.
-    const messages = getElementById<HTMLDivElement>('messages');
-    const wasAtBottom = messages ? isScrolledToBottom(messages) : false;
-    const seenAt = performance.now();
-    const atAnchor = messages ? isAtTurnAnchor(messages) : false;
-
     // The list only needs to clear the VISIBLE composer pill, not the full
     // .input-area box - that box has a transparent gradient scrim / padding
     // above the pill (content is meant to fade THROUGH it), so measuring the
@@ -54,30 +45,11 @@ export function initComposerHeight(): void {
     if (prev !== next) {
       document.documentElement.style.setProperty('--composer-height', next);
       log.debug('Composer height changed', { height: h });
-      scrollDebug('composer', { h, prev, anchored: isTurnAnchored(), atAnchor });
+      scrollDebug('composer', { h, prev });
 
-      // The list's padding-bottom is bound to --composer-height. Growing it
-      // (initial measure after load, keyboard-open padding change, multi-line
-      // input) pushes the newest message UP, un-pinning a bottom-scrolled
-      // list and leaving a gap above the composer. Re-pin if we were
-      // following the conversation. Shrinking never un-pins, and the biggest
-      // shrink is the composer being HIDDEN by a non-chat view (Storage,
-      // Agents): re-pinning there raced the view's own render and dropped
-      // the user at the bottom of a page that had just scrolled to the top.
-      scrollOwner(messages)?.reconcile();
-      const grew = h > (parseInt(prev, 10) || 0);
-      if (messages && isTurnAnchored()) {
-        // Send-to-top owns the position: re-fit the reserved space instead,
-        // and keep a view that sat on the anchor there (a shrink clamped it)
-        if (atAnchor) holdTurnAnchor(messages, 'composer');
-        else refreshTurnSpace(messages);
-      } else if (grew && wasAtBottom && messages) {
-        // The re-pin waits a frame: if the user scrolled in it, wasAtBottom
-        // is stale and re-pinning yanked them back down (E2E scroll log)
-        requestAnimationFrame(() => {
-          if (!userScrolledSince(seenAt)) repinToBottom(messages);
-        });
-      }
+      // The room below the thread changed, the list's own size did not: no
+      // observer of the scroll session sees it
+      scrollOwner()?.reconcile();
     }
   };
 

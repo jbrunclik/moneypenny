@@ -5,7 +5,6 @@
 import { getElementById } from '../../utils/dom';
 import { onMessagesScroll, offMessagesScroll } from '../../utils/scroll-manager';
 import { observeThumbnail } from './thumbnail-loader';
-import { beginProgrammaticScroll, endProgrammaticScroll } from '../../utils/programmatic-scroll';
 import { conversations } from '../../api/conversations';
 import { useStore } from '../../state/store';
 import { createLogger } from '../../utils/logger';
@@ -19,8 +18,6 @@ import { refreshVersionBadges } from './artifacts';
 import { addMessageToUI, getRenderGeneration, lockOlderQuizBlocks } from './render';
 import { applyCompactionMarkers } from '../CompactionIndicator';
 import type { Message } from '../../types/api';
-import { scrollOwner } from '../../utils/scroll-owner';
-import { writeScrollTop } from '../../utils/scroll-writes';
 
 const log = createLogger('messages');
 
@@ -135,11 +132,6 @@ async function loadOlderMessages(conversationId: string, container: HTMLElement)
   const generation = getRenderGeneration();
   const load = ++olderLoadSeq;
 
-  // Record the scroll height BEFORE the loader goes in: it is removed again
-  // (finally) before the compensation below runs, so measuring with it
-  // included left the content shifted by the loader's height for good
-  const previousScrollHeight = container.scrollHeight;
-
   // Show loading indicator at top
   showOlderMessagesLoader(container);
 
@@ -176,23 +168,8 @@ async function loadOlderMessages(conversationId: string, container: HTMLElement)
     // Update store with new messages prepended
     store.prependMessages(conversationId, result.messages, result.pagination);
 
-    // Prepend messages to the UI
-    const prepended = prependMessagesToUI(result.messages, container);
-
-    // Restore scroll position so the user stays at the same place
-    // After prepending, scrollHeight increases, so we need to adjust scrollTop
-    // We also need to track image loads and re-adjust after images load to prevent drift
-    if (!scrollOwner(container)) requestAnimationFrame(() => {
-      const newScrollHeight = container.scrollHeight;
-      const scrollHeightDiff = newScrollHeight - previousScrollHeight;
-      const targetScrollTop = container.scrollTop + scrollHeightDiff;
-      endProgrammaticScroll(beginProgrammaticScroll()); // ours, not the user's scroll
-      writeScrollTop(container, targetScrollTop, 'pagination-prepend');
-
-      // Track images in the prepended batch and re-adjust scroll position after they load
-      // This prevents scroll drift when lazy-loaded images change the scrollHeight
-      trackPrependedImagesForScrollAdjustment(container, prepended);
-    });
+    // Prepend messages to the UI (the scroll session keeps the reader's place)
+    prependMessagesToUI(result.messages, container);
 
     log.info('Loaded older messages', {
       conversationId,
@@ -251,9 +228,8 @@ function hideOlderMessagesLoader(): void {
  * @param messages - Messages to prepend (should be in chronological order, oldest first)
  * @param container - The messages container element
  */
-function prependMessagesToUI(messages: Message[], container: HTMLElement): HTMLElement[] {
-  if (messages.length === 0) return [];
-  const prepended: HTMLElement[] = [];
+function prependMessagesToUI(messages: Message[], container: HTMLElement): void {
+  if (messages.length === 0) return;
 
   // Find the first message element (skip loaders/welcome messages)
   const firstMessage = container.querySelector('.message');
@@ -267,7 +243,6 @@ function prependMessagesToUI(messages: Message[], container: HTMLElement): HTMLE
     const messageEl = tempContainer.firstElementChild;
 
     if (messageEl instanceof HTMLElement) {
-      prepended.push(messageEl);
       if (firstMessage) {
         // Insert before the first existing message
         container.insertBefore(messageEl, firstMessage);
@@ -293,48 +268,6 @@ function prependMessagesToUI(messages: Message[], container: HTMLElement): HTMLE
   applyCompactionMarkers(container);
 
   log.debug('Prepended messages to UI', { count: messages.length });
-  return prepended;
-}
-
-/**
- * Keep the reading position while images in the prepended page load: each
- * image that grows ABOVE the viewport pushes the content the user is reading
- * down by exactly its own growth, so add that to scrollTop.
- *
- * Per image, not per scrollHeight: comparing against the container's height
- * from when the page loaded also counted everything that grew since - a
- * streamed reply, images below the viewport - and threw the list down by
- * all of it. Only the prepended page's images are tracked (the whole list's
- * lazy images used to be, src-less ones included).
- */
-function trackPrependedImagesForScrollAdjustment(container: HTMLElement, prepended: HTMLElement[]): void {
-  let pendingLoads = 0;
-
-  prepended.forEach((messageEl) => {
-    messageEl.querySelectorAll<HTMLImageElement>('img[data-message-id][data-file-index]').forEach((img) => {
-      if (img.complete && img.naturalHeight > 0) return; // already laid out
-      const heightBefore = img.offsetHeight;
-      const onSettled = (): void => {
-        requestAnimationFrame(() => {
-          // A conversation switch detached it - never touch the new list
-          if (!img.isConnected) return;
-          const growth = img.offsetHeight - heightBefore;
-          const aboveViewport = img.getBoundingClientRect().top < container.getBoundingClientRect().top;
-          if (growth !== 0 && aboveViewport) {
-            endProgrammaticScroll(beginProgrammaticScroll()); // ours, not the user's scroll
-            writeScrollTop(container, container.scrollTop + growth, 'image-growth');
-          }
-        });
-      };
-      pendingLoads++;
-      img.addEventListener('load', onSettled, { once: true });
-      img.addEventListener('error', onSettled, { once: true });
-    });
-  });
-
-  if (pendingLoads > 0) {
-    log.debug('Tracking prepended images for scroll adjustment', { pendingLoads });
-  }
 }
 
 // =============================================================================

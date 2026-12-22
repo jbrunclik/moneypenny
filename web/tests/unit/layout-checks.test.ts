@@ -33,6 +33,8 @@ vi.mock('@/utils/dom', async (importOriginal) => ({
 import { reportLayoutCheck } from '@/core/error-reporting';
 import { initLayoutChecks, stopLayoutChecks } from '@/core/layout-checks';
 import { scrollDebug } from '@/utils/dom';
+import { setScrollOwner } from '@/utils/scroll-owner';
+import { fakeScrollOwner } from './scroll-session/fake-owner';
 
 const report = vi.mocked(reportLayoutCheck);
 const SETTLED_MS = LAYOUT_CHECK_SETTLE_MS + LAYOUT_CHECK_CONFIRM_MS;
@@ -107,7 +109,7 @@ describe('composer and keyboard', () => {
     composerBottom = 520;
     await vi.advanceTimersByTimeAsync(SETTLED_MS);
     expect(sent()).toEqual([
-      expect.objectContaining({ invariant: 'composer_gap', shape: 'overlap', build_marker: expect.stringMatching(/^kb\d+-session$/) }),
+      expect.objectContaining({ invariant: 'composer_gap', shape: 'overlap', build_marker: expect.stringMatching(/^kb\d+$/) }),
     ]);
     expect(sent()[0]?.measurements).toMatchObject({ vv_height: 450, keyboard_inset: 350, composer_bottom: 520, deviation: -70 });
   });
@@ -279,17 +281,20 @@ describe('anchored turn', () => {
 });
 
 describe('scroll to the bottom', () => {
+  let following = true;
   function setList(gap: number): void {
     const list = document.getElementById('messages');
     if (!list) throw new Error('no list');
     Object.defineProperty(list, 'scrollHeight', { value: 2000, configurable: true });
     Object.defineProperty(list, 'clientHeight', { value: 500, configurable: true });
     Object.defineProperty(list, 'scrollTop', { value: 1500 - gap, configurable: true });
+    following = true;
+    setScrollOwner(list, fakeScrollOwner({ isFollowing: () => following }));
   }
 
   it('reports a scroll that finished short of the bottom', async () => {
     setList(300);
-    scrollDebug('bottom-done', { top: 1200, gap: 300 });
+    scrollDebug('glide-done', { top: 1200, wanted: 1500 });
     await vi.advanceTimersByTimeAsync(LAYOUT_CHECK_CONFIRM_MS);
     expect(sent()).toEqual([expect.objectContaining({ invariant: 'scroll_bottom_miss', shape: 'short' })]);
     expect(sent()[0]?.measurements.deviation).toBe(300);
@@ -297,10 +302,19 @@ describe('scroll to the bottom', () => {
 
   it('stays quiet when it landed, or the user took over', async () => {
     setList(0);
-    scrollDebug('bottom-done', { top: 1500, gap: 0 });
+    scrollDebug('glide-done', { top: 1500, wanted: 1500 });
     setList(300);
-    ctl.userScrolled = true;
-    scrollDebug('bottom-done', { top: 1200, gap: 300 });
+    scrollDebug('glide-done', { top: 1200, wanted: 1500 });
+    following = false; // scrolled away before the re-check
+    await vi.advanceTimersByTimeAsync(LAYOUT_CHECK_CONFIRM_MS);
+    expect(report).not.toHaveBeenCalled();
+  });
+
+  it('stays quiet when the glide went to a message, not to the end', async () => {
+    setList(300);
+    following = false;
+    scrollDebug('glide-done', { top: 1200, wanted: 1200 });
+    following = true;
     await vi.advanceTimersByTimeAsync(LAYOUT_CHECK_CONFIRM_MS);
     expect(report).not.toHaveBeenCalled();
   });

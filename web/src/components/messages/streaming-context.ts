@@ -1,6 +1,6 @@
 /**
- * The reply streaming on screen: its element, thinking state and follow
- * flag, shared by the streaming modules.
+ * The reply streaming on screen: its element and thinking state, shared by
+ * the streaming modules.
  */
 import { setStreamingPausedIndicator } from '../ScrollToBottom';
 import type { StreamingMessageContext } from './types';
@@ -20,7 +20,7 @@ export function setStreamingContext(context: StreamingMessageContext | null): vo
 }
 
 /**
- * Clean up streaming context and scroll listener.
+ * Clean up the streaming context.
  * Called when streaming ends (success or error).
  */
 export function cleanupStreamingContext(conversationId?: string): void {
@@ -30,12 +30,7 @@ export function cleanupStreamingContext(conversationId?: string): void {
   if (conversationId !== undefined && currentStreamingContext && currentStreamingContext.conversationId !== conversationId) {
     return;
   }
-  if (currentStreamingContext) {
-    if (currentStreamingContext.scrollListenerCleanup) {
-      currentStreamingContext.scrollListenerCleanup();
-    }
-    currentStreamingContext = null;
-  }
+  currentStreamingContext = null;
   // Always clear the streaming paused indicator when streaming ends
   setStreamingPausedIndicator(false);
 }

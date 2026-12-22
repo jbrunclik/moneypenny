@@ -65,7 +65,7 @@ System design and architectural decisions:
 ### UI (`ui/`)
 User interface patterns and implementations:
 
-- **[scroll-behavior.md](ui/scroll-behavior.md)** - Complex scroll scenarios, programmatic scroll wrapper, streaming auto-scroll, race condition fixes, cursor-based pagination
+- **[scroll-behavior.md](ui/scroll-behavior.md)** - The scroll session (one owner of the list's position), moving the list from other code, send-to-top, iOS pitfalls, cursor-based pagination
 - **[mobile-and-pwa.md](ui/mobile-and-pwa.md)** - iOS Safari gotchas (9 documented issues), touch gestures, PWA viewport fixes
 - **[components.md](ui/components.md)** - Component structure, event delegation, DOM helpers, popup escape handler, adding components, chat header and compaction indicator, routing race prevention (navigation token)
 - **[design-system.md](ui/design-system.md)** - CSS file layout and cascade order, design tokens (color, spacing, type, motion, z-index), light/dark themes, glass materials
@@ -146,7 +146,7 @@ When working on a specific area:
 ### For Debugging
 
 Common debugging scenarios:
-- **Scroll issues**: See [Scroll Behavior](ui/scroll-behavior.md) - 25+ documented scenarios
+- **Scroll issues**: See [Scroll Behavior](ui/scroll-behavior.md) - what happens when, and who moves the list
 - **Mobile/PWA issues**: See [Mobile and PWA](ui/mobile-and-pwa.md) - iOS Safari gotchas
 - **Authentication errors**: See [Authentication](architecture/authentication.md) - Error codes and handling
 - **Database performance**: See [Database](architecture/database.md) - Slow query logging, indexes

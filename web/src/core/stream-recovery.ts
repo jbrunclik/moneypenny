@@ -9,7 +9,6 @@
  * 4. Update UI with recovered content or show error
  */
 
-import { settleTurnFor } from './response-scroll';
 import { conversations as conversationsApi } from '../api/conversations';
 import { ApiError } from '../api/http';
 import { useStore } from '../state/store';
@@ -29,8 +28,7 @@ import {
   addMessageToUI,
   lockOlderQuizBlocks,
 } from '../components/messages';
-import { getElementById, isScrolledToBottom } from '../utils/dom';
-import { repinToBottom } from '../utils/programmatic-scroll';
+import { getElementById } from '../utils/dom';
 import type { Message } from '../types/api';
 import { updateConversationTitle } from './conversation-actions';
 import { updateConversationCost } from './toolbar';
@@ -497,7 +495,6 @@ async function refreshPlaceholderTitle(convId: string): Promise<void> {
 
 /** The recovered turn is over: clean up streaming state, then refresh the title and cost. */
 async function endRecoveredTurn(convId: string): Promise<void> {
-  settleTurnFor(convId);
   cleanupStreamingContext(convId);
   const store = useStore.getState();
   if (store.streamingConversationId === convId) store.setStreamingConversation(null);
@@ -520,8 +517,6 @@ function renderRecoveredInDom(
   content: string,
   recovered: Message | null
 ): void {
-  // Measured before the recovered content changes the height
-  const wasAtBottom = isScrolledToBottom(container);
   // Try to find the element by ID first (most reliable), then fall back to class selectors
   // The ID is set on the streaming element when we receive expected_assistant_message_id
   const existingEl =
@@ -538,10 +533,6 @@ function renderRecoveredInDom(
     addMessageToUI(recovered, container);
     lockOlderQuizBlocks(container);
   }
-
-  // Keep a reader who was at the bottom there; never yank one who
-  // scrolled up (the anchored send-to-top view included)
-  if (wasAtBottom) repinToBottom(container);
 }
 
 /**
@@ -591,8 +582,7 @@ function markStreamingMessageAsIncomplete(convId: string): void {
   }
 
   // Clean up streaming state
-  settleTurnFor(convId);
-    cleanupStreamingContext(convId);
+  cleanupStreamingContext(convId);
   const store = useStore.getState();
   if (store.streamingConversationId === convId) store.setStreamingConversation(null);
   store.removeActiveRequest(convId);

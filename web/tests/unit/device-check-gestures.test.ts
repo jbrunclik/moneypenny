@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GESTURE_SCENARIOS } from '@/core/device-checks/gesture-scenarios';
 import type { DeviceCheckContext } from '@/core/device-checks/scenarios';
-import { setScrollOwner, type ScrollOwner } from '@/utils/scroll-owner';
+import { scrollDebug } from '@/utils/dom';
 import { _resetScrollWriteStats, writeScrollTop } from '@/utils/scroll-writes';
 import { DEVICE_CHECK_ARTIFACT_TIMEOUT_MS } from '@/config';
 
@@ -65,30 +65,30 @@ describe('gesture steps', () => {
     const running = artifact!.run(ctx);
     // A correction during the countdown that the browser ignored (jsdom keeps scrollTop at 0)
     await vi.advanceTimersByTimeAsync(1500);
-    writeScrollTop(container, 400, 'artifact-resize');
+    // - and the session never got to make up
+    writeScrollTop(container, 400, { onDropped: () => scrollDebug('session-owed', { px: 400, gesture: true }) });
     await vi.advanceTimersByTimeAsync(DEVICE_CHECK_ARTIFACT_TIMEOUT_MS + 10_000);
     const outcome = await running;
 
     expect(ctx.texts[0]).toBe('Scroll slowly up and down, until this ends');
     expect(ctx.texts).toContain('(hidden)');
     expect(outcome.status).toBe('failed');
-    expect(outcome.measurements).toMatchObject({ verified: 1, dropped: 1 });
+    expect(outcome.measurements).toMatchObject({ verified: 1, dropped: 1, owed_px: 400, paid_px: 0 });
   });
 
-  it('counts the corrections of the engine that runs', async () => {
+  it('counts the corrections made while the list moves', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance', 'requestAnimationFrame'] });
     const container = document.getElementById('messages')!;
     container.innerHTML = '<div class="artifact-card"><iframe></iframe></div>';
     Object.defineProperty(container, 'scrollHeight', { value: 5000 });
     Object.defineProperty(container, 'clientHeight', { value: 800 });
     container.scrollTop = 0;
-    setScrollOwner(container, {} as ScrollOwner);
     const running = artifact!.run(context(container));
     await vi.advanceTimersByTimeAsync(1500);
     for (const top of [400, 800, 400]) {
       container.scrollTop += 7; // the reader's own scroll, just before
       container.dispatchEvent(new Event('scroll'));
-      writeScrollTop(container, top, 'session');
+      writeScrollTop(container, top);
       await vi.advanceTimersByTimeAsync(50); // checked on the next frame
     }
     // Three are enough: it ends long before its limit
@@ -107,7 +107,7 @@ describe('gesture steps', () => {
     const running = artifact!.run(context(container));
     await vi.advanceTimersByTimeAsync(1500);
     for (const top of [400, 800, 400]) {
-      writeScrollTop(container, top, 'artifact-resize');
+      writeScrollTop(container, top);
       await vi.advanceTimersByTimeAsync(500);
     }
     await vi.advanceTimersByTimeAsync(5000);

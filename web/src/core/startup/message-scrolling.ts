@@ -1,15 +1,13 @@
 /**
- * Scrolling the message list: scroll-to-bottom, the turn anchor, the top bar
- * that hides while reading, and restoring the position on rotation.
+ * Scrolling the message list: the scroll session that owns its position, the
+ * jump button, and the top bar that hides while reading.
  */
 import { initHeaderHide } from '../../components/header-hide';
 import { initScrollToBottom, setBeforeScrollToBottomCallback } from '../../components/ScrollToBottom';
 import {
-  initOrientationChangeHandler,
   cleanupNewerMessagesScrollListener,
   loadAllRemainingNewerMessages,
 } from '../../components/messages';
-import { initTurnAnchorResizeHold } from '../../components/messages/turn-anchor';
 import { initScrollSession } from '../../components/scroll-session';
 import { useStore } from '../../state/store';
 import { createLogger } from '../../utils/logger';
@@ -43,10 +41,6 @@ export function initMessageScrolling(): void {
   // First: it decides who the rest asks
   if (messagesList) initScrollSession(messagesList);
   initScrollToBottom();
-  if (messagesList) {
-    initTurnAnchorResizeHold(messagesList);
-    initHeaderHide(messagesList);
-  }
+  if (messagesList) initHeaderHide(messagesList);
   setBeforeScrollToBottomCallback(loadRemainingNewerMessages);
-  initOrientationChangeHandler();
 }

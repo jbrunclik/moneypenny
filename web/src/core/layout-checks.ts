@@ -17,11 +17,11 @@
  * The numbers and the keyboard model come from keyboard/metrics.ts, shared
  * with the keyboard handling and the on-device runner (core/device-checks/).
  */
-import { layoutBuildMarker } from '../utils/scroll-engine';
 import type { LayoutCheckDetail } from '../api/client-errors';
 import { isIOS } from '../components/MessageInput';
 import { isTurnAnchored, turnAnchorDrift } from '../components/messages/turn-anchor';
 import {
+  KEYBOARD_BUILD_MARKER,
   LAYOUT_ANCHOR_DRIFT_TOLERANCE_PX,
   LAYOUT_CHECK_CONFIRM_MS,
   LAYOUT_CHECK_SETTLE_MS,
@@ -32,6 +32,7 @@ import {
   LAYOUT_SCROLL_BOTTOM_TOLERANCE_PX,
 } from '../config';
 import { addScrollDebugListener, distanceFromBottom, isSmoothScrolling, userScrolledSince } from '../utils/dom';
+import { scrollOwner } from '../utils/scroll-owner';
 import { reportLayoutCheck } from './error-reporting';
 import {
   appliedKeyboardInset,
@@ -184,7 +185,7 @@ function report(viewport: VisualViewport, violation: Violation): void {
   const delivered = reportLayoutCheck({
     invariant: violation.invariant,
     shape: violation.shape,
-    build_marker: layoutBuildMarker(),
+    build_marker: KEYBOARD_BUILD_MARKER,
     standalone: isStandaloneDisplay(),
     ios_version: iosVersion(),
     measurements: rounded,
@@ -242,15 +243,15 @@ function onLayoutEvent(viewport: VisualViewport): void {
   armSettle(viewport);
 }
 
-/** A scroll to the bottom said it finished: it should have landed there. */
-function checkScrollBottom(viewport: VisualViewport, gapAtDone: unknown, signal: AbortSignal): void {
-  if (typeof gapAtDone !== 'number' || gapAtDone <= LAYOUT_SCROLL_BOTTOM_TOLERANCE_PX) return;
-  const doneAt = performance.now();
+/** A glide to the latest finished: it should have landed there. */
+function checkScrollBottom(viewport: VisualViewport, signal: AbortSignal): void {
+  const list = messagesList();
+  if (!list || !scrollOwner()?.isFollowing() || distanceFromBottom(list) <= LAYOUT_SCROLL_BOTTOM_TOLERANCE_PX) return;
   setTimeout(() => {
     const container = messagesList();
     if (!container || signal.aborted) return;
-    // An anchored turn, the user, or another scroll owns the position now
-    if (isTurnAnchored() || userScrolledSince(doneAt) || isSmoothScrolling()) return;
+    // The user, or another scroll, owns the position now
+    if (!scrollOwner()?.isFollowing() || isSmoothScrolling()) return;
     const gap = distanceFromBottom(container);
     if (gap <= LAYOUT_SCROLL_BOTTOM_TOLERANCE_PX) return;
     report(viewport, { invariant: 'scroll_bottom_miss', shape: 'short', measurements: { deviation: gap } });
@@ -275,11 +276,12 @@ export function initLayoutChecks(): void {
   window.addEventListener('scroll', onEvent, { passive: true, signal });
   document.addEventListener('focusin', onEvent, { signal });
   document.addEventListener('focusout', onEvent, { signal });
-  const removeListener = addScrollDebugListener((event, data) => {
-    if (event === 'bottom-done') checkScrollBottom(viewport, data.gap, signal);
+  const removeListener = addScrollDebugListener((event) => {
+    if (event !== 'glide-done') return;
+    checkScrollBottom(viewport, signal);
     // A send glide just put the view on its anchored turn: no viewport event
     // marks that moment, and the anchor rule needs it
-    if (event === 'glide-done') session.settled = { ...session.settled, anchorRestAt: remember().anchorRestAt };
+    session.settled = { ...session.settled, anchorRestAt: remember().anchorRestAt };
   });
   signal.addEventListener('abort', removeListener);
   session.settled = remember();

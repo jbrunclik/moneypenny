@@ -62,12 +62,10 @@ vi.mock('@/components/ScrollToBottom', () => ({
   }),
 }));
 vi.mock('@/components/messages', () => ({
-  initOrientationChangeHandler: vi.fn(),
   cleanupNewerMessagesScrollListener: vi.fn(),
   loadAllRemainingNewerMessages: vi.fn(async () => undefined),
 }));
 vi.mock('@/components/header-hide', () => ({ initHeaderHide: vi.fn() }));
-vi.mock('@/components/messages/turn-anchor', () => ({ initTurnAnchorResizeHold: vi.fn() }));
 
 // message-ui
 vi.mock('@/components/ClaimCard', () => ({ initClaimCard: vi.fn() }));
@@ -123,7 +121,6 @@ import { deleteMessage } from '@/core/conversation-actions';
 import { speakMessageInternal } from '@/core/tts';
 import { cleanupNewerMessagesScrollListener, loadAllRemainingNewerMessages } from '@/components/messages';
 import { initHeaderHide } from '@/components/header-hide';
-import { initTurnAnchorResizeHold } from '@/components/messages/turn-anchor';
 import { renderQuizBlock, setQuizSender } from '@/components/QuizBlock';
 import { setQuizRenderer } from '@/utils/markdown';
 import { initClaimCard } from '@/components/ClaimCard';
@@ -186,13 +183,12 @@ describe('initMessageEvents', () => {
 });
 
 describe('initMessageScrolling', () => {
-  it('holds the turn anchor on the message list', () => {
+  it('gives the message list its owner and the hiding top bar', () => {
     const list = document.createElement('div');
     list.id = 'messages';
     document.body.appendChild(list);
     initMessageScrolling();
     expect(initScrollSession).toHaveBeenCalledWith(list);
-    expect(initTurnAnchorResizeHold).toHaveBeenCalledWith(list);
     expect(initHeaderHide).toHaveBeenCalledWith(list);
     list.remove();
   });

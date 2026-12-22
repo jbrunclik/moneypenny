@@ -36,7 +36,6 @@ const m = vi.hoisted(() => ({
   restoreDraftForConversation: vi.fn(),
   shouldAutoFocusInput: vi.fn(() => false),
   renderModelDropdown: vi.fn(),
-  enableScrollOnImageLoad: vi.fn(),
   setCurrentConversationForBlobs: vi.fn(),
   setConversationHash: vi.fn(),
   markConversationRead: vi.fn(),
@@ -89,9 +88,6 @@ vi.mock('@/components/MessageInput', () => ({
   flushComposerDraft: vi.fn(),
 }));
 vi.mock('@/components/ModelSelector', () => ({ renderModelDropdown: m.renderModelDropdown }));
-vi.mock('@/components/messages/image-load-scroll', () => ({
-  enableScrollOnImageLoad: m.enableScrollOnImageLoad,
-}));
 vi.mock('@/utils/thumbnail-blob-urls', () => ({
   setCurrentConversationForBlobs: m.setCurrentConversationForBlobs,
 }));

@@ -93,13 +93,9 @@ vi.mock('@/components/ScrollToBottom', () => ({
   setBeforeScrollToBottomCallback: h.rec('setBeforeScrollToBottomCallback'),
 }));
 vi.mock('@/components/header-hide', () => ({ initHeaderHide: h.rec('initHeaderHide') }));
-vi.mock('@/components/messages/turn-anchor', () => ({
-  initTurnAnchorResizeHold: h.rec('initTurnAnchorResizeHold'),
-}));
 vi.mock('@/components/messages', () => ({
   renderMessages: h.rec('renderMessages'),
   updateChatTitle: h.rec('updateChatTitle'),
-  initOrientationChangeHandler: h.rec('initOrientationChangeHandler'),
   showConversationLoader: h.rec('showConversationLoader'),
   cleanupOlderMessagesScrollListener: h.rec('cleanupOlderMessagesScrollListener'),
   cleanupNewerMessagesScrollListener: h.rec('cleanupNewerMessagesScrollListener'),
@@ -309,10 +305,8 @@ const COMPONENT_STEPS = [
   'initScheduleIndicator',
   'initAgents',
   'initScrollToBottom',
-  'initTurnAnchorResizeHold',
   'initHeaderHide',
   'setBeforeScrollToBottomCallback',
-  'initOrientationChangeHandler',
   'initKeyboardViewportPinning',
   'initComposerHeight',
   'initQuickActions',

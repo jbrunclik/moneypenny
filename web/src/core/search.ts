@@ -15,7 +15,6 @@ import {
   setupNewerMessagesScrollListener,
 } from '../components/messages';
 import { getElementById, revealInList } from '../utils/dom';
-import { disableScrollOnImageLoad } from '../components/messages/image-load-scroll';
 import { getSyncManager } from '../sync/SyncManager';
 import { SEARCH_HIGHLIGHT_DURATION_MS, SEARCH_RESULT_MESSAGES_LIMIT } from '../config';
 
@@ -82,7 +81,6 @@ export async function openAtMessage(convId: string, messageId: string | null): P
 export function goToMessageAfterOpen(messageId: string): void {
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
-      disableScrollOnImageLoad(); // the opening follows its images to the end
       void scrollToAndHighlightMessage(messageId);
     });
   });
@@ -170,11 +168,6 @@ async function scrollToAndHighlightMessage(messageId: string): Promise<void> {
       // We use the total_count from pagination, which represents ALL messages in the conversation,
       // not just the subset we loaded around the target.
       getSyncManager()?.markConversationRead(currentConversation.id, response.pagination.total_count);
-
-      // IMPORTANT: Disable scroll-on-image-load BEFORE rendering.
-      // We want to scroll to the target message, not to the bottom.
-      // renderMessages() normally enables scroll-on-image-load, but we need to override that.
-      disableScrollOnImageLoad();
 
       // Re-render messages with skipScrollToBottom: true
       // This prevents the default scroll-to-bottom behavior so we can scroll to the target instead

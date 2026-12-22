@@ -469,16 +469,7 @@ test.describe('Messages Pagination', () => {
       await held;
       await route.continue();
     });
-    // Where the topmost message sits in the content (not on screen): the
-    // loader shifts it by its own height (and the list's gap) while it shows
     await scrollSettled(page);
-    const contentY = (): Promise<number> =>
-      page.evaluate(() => {
-        const c = document.getElementById('messages')!;
-        const el = c.querySelector<HTMLElement>('.message')!;
-        return el.getBoundingClientRect().top - c.getBoundingClientRect().top + c.scrollTop;
-      });
-    const baseY = await contentY();
 
     // Near the top (the scroll handler starts the load), then wheel the rest
     // of the way like a user while the page is held
@@ -498,13 +489,11 @@ test.describe('Messages Pagination', () => {
       .toBe(0);
     await scrollSettled(page);
 
-    // What the user reads now, less the loader's shift that goes with it
-    // (the session engine keeps the text still through that too)
-    const loaderShift = process.env.SCROLL_ENGINE !== 'old' ? 0 : (await contentY()) - baseY;
-    const anchor = await page.evaluate((shift) => {
+    // What the user reads now
+    const anchor = await page.evaluate(() => {
       const el = document.querySelector<HTMLElement>('#messages .message')!;
-      return { text: el.textContent!.trim().slice(0, 40), top: el.getBoundingClientRect().top - shift };
-    }, loaderShift);
+      return { text: el.textContent!.trim().slice(0, 40), top: el.getBoundingClientRect().top };
+    });
 
     release();
     await expect.poll(() => page.locator('.message').count(), { timeout: 10000 }).toBeGreaterThan(initialCount);

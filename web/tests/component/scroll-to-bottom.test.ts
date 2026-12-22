@@ -1,23 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/utils/dom', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/utils/dom')>()),
-  scrollToBottom: vi.fn(),
-  cancelSmoothScroll: vi.fn(),
-  noteUserScrollIntent: vi.fn(),
-}));
-
-import { cancelSmoothScroll, scrollToBottom } from '@/utils/dom';
 import {
   checkScrollButtonVisibility,
   clearNewMessagesPill,
   initScrollToBottom,
   setBeforeScrollToBottomCallback,
-  setOnJumpToBottom,
   setStreamingPausedIndicator,
   showNewMessagesPill,
 } from '@/components/ScrollToBottom';
 import { SCROLL_BUTTON_SHOW_THRESHOLD_PX } from '@/config';
+import { setScrollOwner } from '@/utils/scroll-owner';
+import { fakeScrollOwner } from '../unit/scroll-session/fake-owner';
+
+const owner = fakeScrollOwner();
 
 const button = () => document.querySelector<HTMLButtonElement>('.scroll-to-bottom')!;
 const messages = () => document.getElementById('messages')!;
@@ -31,16 +26,16 @@ function scrolledUp(below: number): void {
 
 async function tap(): Promise<void> {
   button().click();
-  await vi.waitFor(() => expect(scrollToBottom).toHaveBeenCalled());
+  await vi.waitFor(() => expect(owner.follow).toHaveBeenCalled());
 }
 
 describe('ScrollToBottom', () => {
   beforeEach(() => {
     document.body.innerHTML = '<div class="main"><div id="messages"></div><div id="composer"></div></div>';
-    vi.mocked(scrollToBottom).mockClear();
-    vi.mocked(cancelSmoothScroll).mockClear();
+    vi.mocked(owner.follow).mockReset();
+    vi.mocked(owner.takeOver).mockClear();
+    setScrollOwner(messages(), owner);
     setBeforeScrollToBottomCallback(null);
-    setOnJumpToBottom(null);
     initScrollToBottom();
   });
 
@@ -60,26 +55,25 @@ describe('ScrollToBottom', () => {
     expect(button().classList.contains('hidden')).toBe(true);
   });
 
-  it('a tap loads the rest first, re-arms follow mode, then smooth-scrolls', async () => {
+  it('a tap loads the rest first, then glides to the end and follows it', async () => {
     const order: string[] = [];
     setBeforeScrollToBottomCallback(async () => {
       order.push('load');
     });
-    setOnJumpToBottom(() => order.push('jump'));
-    vi.mocked(scrollToBottom).mockImplementation(() => {
-      order.push('scroll');
+    vi.mocked(owner.follow).mockImplementation(() => {
+      order.push('follow');
     });
 
     await tap();
 
-    expect(order).toEqual(['load', 'jump', 'scroll']);
-    expect(vi.mocked(scrollToBottom).mock.calls[0]![1]).toBe(true);
+    expect(order).toEqual(['load', 'follow']);
+    expect(owner.follow).toHaveBeenCalledWith(true, expect.any(Function));
   });
 
   it('still scrolls when loading the rest fails', async () => {
     setBeforeScrollToBottomCallback(() => Promise.reject(new Error('offline')));
     await tap();
-    expect(scrollToBottom).toHaveBeenCalledOnce();
+    expect(owner.follow).toHaveBeenCalledOnce();
   });
 
   it('ignores a second tap while the first still loads', async () => {
@@ -90,10 +84,10 @@ describe('ScrollToBottom', () => {
     button().click();
     button().click();
     finish();
-    await vi.waitFor(() => expect(scrollToBottom).toHaveBeenCalled());
+    await vi.waitFor(() => expect(owner.follow).toHaveBeenCalled());
 
     expect(load).toHaveBeenCalledOnce();
-    expect(scrollToBottom).toHaveBeenCalledOnce();
+    expect(owner.follow).toHaveBeenCalledOnce();
   });
 
   it('turns into the New messages pill until the user reaches the bottom', () => {
@@ -121,9 +115,9 @@ describe('ScrollToBottom', () => {
     expect(button().classList.contains('streaming-paused')).toBe(false);
   });
 
-  it('a wheel or scroll key takes over from our smooth scroll, typing does not', () => {
+  it('a wheel or scroll key takes over from the owner, typing does not', () => {
     // Earlier tests' inits left document key listeners too: compare counts
-    const calls = () => vi.mocked(cancelSmoothScroll).mock.calls.length;
+    const calls = () => vi.mocked(owner.takeOver).mock.calls.length;
     messages().dispatchEvent(new WheelEvent('wheel'));
     expect(calls()).toBe(1);
 

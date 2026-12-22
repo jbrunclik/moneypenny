@@ -294,9 +294,6 @@ export const THUMBNAIL_POLL_MAX_ATTEMPTS = 5;
 /** Delay after programmatic scroll to reset the flag (ensures scroll events fired) */
 export const SCROLL_PROGRAMMATIC_RESET_DELAY_MS = 150;
 
-/** Distance from bottom to consider user "scrolled away" from bottom */
-export const SCROLL_USER_DETECTION_THRESHOLD_PX = 200;
-
 /** Phones: the top bar hides once the user has scrolled this far down a chat */
 export const HEADER_HIDE_AFTER_PX = 16;
 
@@ -306,15 +303,6 @@ export const HEADER_SHOW_AFTER_PX = 32;
 /** ...and stays this close to the start, where hiding it would only show a gap */
 export const HEADER_HIDE_TOP_ZONE_PX = 140;
 
-/** Grace period after enabling scroll mode to ignore false positives */
-export const SCROLL_MODE_GRACE_PERIOD_MS = 500;
-
-/** Delay between retry attempts for checking if images are loaded */
-export const IMAGE_LOAD_RETRY_DELAY_MS = 300;
-
-/** Maximum retry attempts for image load checking */
-export const IMAGE_LOAD_MAX_RETRY_ATTEMPTS = 3;
-
 /** IntersectionObserver root margin for lazy loading */
 export const INTERSECTION_OBSERVER_ROOT_MARGIN = '50px';
 
@@ -322,25 +310,12 @@ export const INTERSECTION_OBSERVER_ROOT_MARGIN = '50px';
 export const INTERSECTION_OBSERVER_THRESHOLD = 0.1;
 
 /**
- * Default threshold for isScrolledToBottom checks. Kept equal to
- * SCROLL_USER_DETECTION_THRESHOLD_PX so every "is the user following?"
- * decision (streaming follow, scroll button, post-send repositioning,
- * image-load scrolls) agrees - divergent thresholds made the same scroll
- * position count as "following" in one code path and not in another.
- * @alias
+ * Farther than this from the bottom, the user has scrolled away from it. One
+ * value for every "is the user at the end?" decision (scroll button, batch
+ * replies, notices): divergent thresholds made the same scroll position count
+ * as "following" in one code path and not in another.
  */
-export const SCROLL_BOTTOM_THRESHOLD_PX = SCROLL_USER_DETECTION_THRESHOLD_PX;
-
-/**
- * Unified threshold for streaming auto-scroll detection.
- * Used consistently across:
- * - addStreamingMessage: Initial "at bottom" check
- * - setupStreamingScrollListener: Re-enable auto-scroll detection
- * - autoScrollForStreaming: Pause detection
- * - restoreStreamingMessage: Restored state "at bottom" check
- * @alias
- */
-export const STREAMING_SCROLL_THRESHOLD_PX = SCROLL_USER_DETECTION_THRESHOLD_PX;
+export const SCROLL_BOTTOM_THRESHOLD_PX = 200;
 
 /** A smooth scroll takes this long at least and at most, by distance */
 export const SMOOTH_SCROLL_MIN_MS = 300;
@@ -349,11 +324,8 @@ export const SMOOTH_SCROLL_MAX_MS = 600;
 /** How long a glide keeps re-writing a target the browser didn't take */
 export const SMOOTH_SCROLL_LAND_MAX_MS = 500;
 
-/** Session engine: no scroll event for this long means the list is at rest (iOS sends one a frame while it coasts) */
+/** Scroll session: no scroll event for this long means the list is at rest (iOS sends one a frame while it coasts) */
 export const SCROLL_SETTLE_MS = 150;
-
-/** Debounce delay for re-enabling streaming auto-scroll when user scrolls back to bottom */
-export const STREAMING_SCROLL_RESUME_DEBOUNCE_MS = 150;
 
 /** Distance from bottom to show scroll-to-bottom button */
 export const SCROLL_BUTTON_SHOW_THRESHOLD_PX = 200;
@@ -371,11 +343,10 @@ export const RESPONSE_JUMP_MIN_VIEWPORT_RATIO = 0.9;
 export const TURN_REPLY_MIN_VISIBLE_PX = 160;
 
 /**
- * A paused stream resumes following only once the user is back within this
- * distance of the real bottom. Tight on purpose: right after a send-to-top
- * the view already sits at the (reserved) bottom, so the 200px follow
- * threshold re-armed following on any small scroll and the view then chased
- * the reply down.
+ * The list follows again only once the user is back within this distance of
+ * the real end. Tight on purpose: after a send-to-top the view is already
+ * close to it, so the 200px threshold would follow after any small scroll and
+ * chase the reply down.
  */
 export const STREAMING_RESUME_THRESHOLD_PX = 16;
 
@@ -400,7 +371,7 @@ export const KEYBOARD_STANDALONE_ACCESSORY_PX = 50;
  * overlay and sent with layout-check reports. Bump it whenever iterating on
  * keyboard-viewport.ts, so a screenshot or report names its bundle.
  */
-export const KEYBOARD_BUILD_MARKER = 'kb26';
+export const KEYBOARD_BUILD_MARKER = 'kb27';
 
 // =============================================================================
 // Layout checks (core/layout-checks.ts; docs/ui/mobile-and-pwa.md)
@@ -750,7 +721,7 @@ export const DEVICE_CHECK_GAP_TOLERANCE_PX = 6;
 export const DEVICE_CHECK_PAN_TOLERANCE_PX = 1;
 /** How far an anchored turn may move while the keyboard opens */
 export const DEVICE_CHECK_TURN_MOVE_TOLERANCE_PX = 4;
-/** What a scroll correction may still owe when its step ends (the session engine's SAME_PLACE_PX) */
+/** What a scroll correction may still owe when its step ends (the scroll session's SAME_PLACE_PX) */
 export const DEVICE_CHECK_UNPAID_TOLERANCE_PX = 4;
 /** Layout flushness (#app vs viewport, composer vs #app bottom) */
 export const DEVICE_CHECK_LAYOUT_TOLERANCE_PX = 1;

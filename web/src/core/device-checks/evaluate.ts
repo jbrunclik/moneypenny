@@ -179,7 +179,7 @@ export interface ScrollWritesMeasure {
   /** Writes that made up for a dropped one once the list rested, and landed */
   retriesLanded: number;
   maxMissPx: number;
-  /** Make-ups tried; with `unpaidPx`, from the session engine, which owes by the pixel */
+  /** Make-ups tried; given with `unpaidPx` */
   retries?: number;
   /** What the dropped corrections still owe at the end: a grow and a shrink both dropped owe nothing */
   unpaidPx?: number;

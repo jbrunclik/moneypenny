@@ -1,15 +1,11 @@
 /**
- * Starting the scroll session: which engine this device runs, and everything
- * that can change where the list should stand.
+ * Starting the scroll session: the list's one owner, and everything that can
+ * change where the list should stand.
  */
 import { useStore } from '../../state/store';
-import { createLogger } from '../../utils/logger';
-import { isSessionEngineOn } from '../../utils/scroll-engine';
 import { onMessagesScroll } from '../../utils/scroll-manager';
 import { setScrollOwner } from '../../utils/scroll-owner';
 import { ScrollSession } from './session';
-
-const log = createLogger('scroll-session');
 
 /** Reconcile whenever the list, one of its messages, or their number changes. */
 function watchLayout(list: HTMLElement, session: ScrollSession): void {
@@ -32,9 +28,8 @@ function watchLayout(list: HTMLElement, session: ScrollSession): void {
   }).observe(list, { childList: true });
 }
 
-/** Give the list one owner, if this device has the engine on. Call before anything else moves it. */
+/** Give the list its owner. Call before anything else moves it. */
 export function initScrollSession(list: HTMLElement): void {
-  if (!isSessionEngineOn()) return;
   const session = new ScrollSession(list);
   setScrollOwner(list, session);
   onMessagesScroll('scroll-session', () => session.onScroll());
@@ -50,5 +45,4 @@ export function initScrollSession(list: HTMLElement): void {
   useStore.subscribe((state, previous) => {
     if (state.isPlannerView !== previous.isPlannerView || state.isProjectView !== previous.isProjectView) session.reset();
   });
-  log.info('Scroll session on');
 }

@@ -1,24 +1,18 @@
 /**
- * Scroll handling once an assistant response has finished rendering
- * (streaming done or batch reply). Anchored (send-to-top) turns stay put;
- * a followed stream stays at the bottom; an unanchored batch reply jumps to
- * the top of a long answer. Never fight a user who scrolled away.
+ * What happens once an assistant response has finished rendering. The scroll
+ * session keeps a streamed or anchored (send-to-top) turn where it is; an
+ * unanchored batch reply jumps to the top of a long answer. Never fight a
+ * user who scrolled away.
  */
 
 import { RESPONSE_JUMP_MIN_VIEWPORT_RATIO } from '../config';
 import { checkScrollButtonVisibility } from '../components/ScrollToBottom';
-import { finishTurn } from '../components/messages/turn-anchor';
-import { useStore } from '../state/store';
-import { getElementById, isScrolledToBottom } from '../utils/dom';
-import { enableScrollOnImageLoad } from '../components/messages/image-load-scroll';
 import { getThumbnailObserver, observeThumbnail } from '../components/messages/thumbnail-loader';
 import {
   isProgrammaticScrollActive,
   programmaticScrollToBottom,
   programmaticScrollToElementTop,
-  repinToBottom,
 } from '../utils/programmatic-scroll';
-import { hasTrackedRequestFor } from './active-requests';
 
 /**
  * Watch for a USER scroll between now and a deferred (rAF) scroll of ours.
@@ -48,38 +42,6 @@ function watchForUserScroll(container: HTMLElement): () => boolean {
     container.removeEventListener('scroll', onScroll);
     return scrolled;
   };
-}
-
-/**
- * Handle scroll-to-bottom for lazy-loaded images after message completion.
- */
-export function handleImageScrollAfterMessage(
-  messageEl: HTMLElement,
-  files: Array<{ type: string; previewUrl?: string }> | null | undefined
-): void {
-  const messagesContainer = getElementById<HTMLDivElement>('messages');
-  if (!messagesContainer || !files) return;
-
-  const hasImagesToLoad = files.some((f) => f.type.startsWith('image/') && !f.previewUrl);
-  const wasAtBottom = isScrolledToBottom(messagesContainer);
-
-  if (hasImagesToLoad && wasAtBottom) {
-    enableScrollOnImageLoad();
-    repinToBottom(messagesContainer);
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        triggerVisibleImageObservation(messageEl, messagesContainer);
-        checkScrollButtonVisibility();
-      });
-    });
-  } else {
-    if (wasAtBottom) {
-      repinToBottom(messagesContainer);
-    }
-    requestAnimationFrame(() => {
-      checkScrollButtonVisibility();
-    });
-  }
 }
 
 /**
@@ -114,13 +76,8 @@ function isShortResponse(messageEl: HTMLElement, container: HTMLElement): boolea
   return messageEl.offsetHeight <= container.clientHeight * RESPONSE_JUMP_MIN_VIEWPORT_RATIO;
 }
 
-/**
- * A reply finished in an anchored (send-to-top) turn the user didn't
- * re-follow: the view is already on the turn, so nothing moves - only start
- * the images now in view and refresh the scroll button.
- */
-export function settleAnchoredReply(messagesContainer: HTMLElement, messageEl: HTMLElement): void {
-  finishTurn(messagesContainer);
+/** A reply finished and nothing moves: start the images now in view and refresh the scroll button. */
+export function loadImagesInView(messagesContainer: HTMLElement, messageEl: HTMLElement): void {
   requestAnimationFrame(() => {
     triggerVisibleImageObservation(messageEl, messagesContainer);
     checkScrollButtonVisibility();
@@ -174,19 +131,4 @@ export function scrollToBatchReply(
     }
     checkScrollButtonVisibility();
   });
-}
-
-/**
- * A turn of `convId` ended in any way (done, stop, error, recovery, a
- * resumed batch giving up): end it in the list too if that conversation is on
- * screen. Only a normal done used to - a stopped or failed turn without a
- * reply left the list switched to the anchored layout.
- */
-export function settleTurnFor(convId: string): void {
-  if (useStore.getState().currentConversation?.id !== convId) return;
-  // A newer turn started meanwhile (a follow-up while this one's cleanup
-  // still ran): the anchor is its now
-  if (hasTrackedRequestFor(convId)) return;
-  const container = document.getElementById('messages');
-  if (container) finishTurn(container);
 }

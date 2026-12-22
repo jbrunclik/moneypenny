@@ -3,14 +3,8 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { cleanupComposerHeight, initComposerHeight } from '@/core/composer-height';
-import { repinToBottom } from '@/utils/programmatic-scroll';
-import { isScrolledToBottom, noteUserScrollIntent } from '@/utils/dom';
-
-vi.mock('@/utils/programmatic-scroll', () => ({ repinToBottom: vi.fn() }));
-vi.mock('@/utils/dom', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/utils/dom')>();
-  return { ...actual, isScrolledToBottom: vi.fn() };
-});
+import { setScrollOwner, type ScrollOwner } from '@/utils/scroll-owner';
+import { fakeScrollOwner } from './scroll-session/fake-owner';
 
 function getVar(): string {
   return document.documentElement.style.getPropertyValue('--composer-height');
@@ -54,10 +48,11 @@ describe('composer height', () => {
   });
 });
 
-describe('composer height re-pin', () => {
+describe('composer height and the message list', () => {
   let inputArea: HTMLDivElement;
   let rect: { top: number; bottom: number; height: number };
   let resizeCallback: (() => void) | null;
+  let owner: ScrollOwner;
 
   beforeEach(() => {
     document.body.innerHTML = '<div id="messages"></div><div class="input-area"></div>';
@@ -76,12 +71,8 @@ describe('composer height re-pin', () => {
         disconnect(): void {}
       }
     );
-    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
-      cb(0);
-      return 0;
-    });
-    vi.mocked(isScrolledToBottom).mockReturnValue(true);
-    vi.mocked(repinToBottom).mockClear();
+    owner = fakeScrollOwner();
+    setScrollOwner(document.getElementById('messages')!, owner);
   });
 
   afterEach(() => {
@@ -89,51 +80,18 @@ describe('composer height re-pin', () => {
     vi.unstubAllGlobals();
   });
 
-  it('re-pins a bottom-scrolled list when the composer grows', () => {
-    initComposerHeight(); // the initial measure (0 -> 72) re-pins too
-    vi.mocked(repinToBottom).mockClear();
-    rect = { top: 0, bottom: 120, height: 120 };
-    resizeCallback?.();
-    expect(getVar()).toBe('120px');
-    expect(repinToBottom).toHaveBeenCalledTimes(1);
-  });
-
-  it('does not re-pin when the composer shrinks or is hidden by a non-chat view', () => {
-    // Storage/Agents hide the composer; re-pinning here raced the view's own
-    // render and dropped the user at the bottom of a page that starts at the top
+  it('tells the list its room changed, only when it did', () => {
     initComposerHeight();
-    vi.mocked(repinToBottom).mockClear();
-    rect = { top: 0, bottom: 0, height: 0 };
-    resizeCallback?.();
-    expect(getVar()).toBe('0px');
-    expect(repinToBottom).not.toHaveBeenCalled();
-  });
+    vi.mocked(owner.reconcile).mockClear();
+    resizeCallback?.(); // same height
+    expect(owner.reconcile).not.toHaveBeenCalled();
 
-  it('does not re-pin when the list was not following the bottom', () => {
-    vi.mocked(isScrolledToBottom).mockReturnValue(false);
-    initComposerHeight();
-    vi.mocked(repinToBottom).mockClear();
     rect = { top: 0, bottom: 120, height: 120 };
+    vi.mocked(owner.reconcile).mockImplementation(() => {
+      // The new height is in place by then: it is what the list measures
+      expect(getVar()).toBe('120px');
+    });
     resizeCallback?.();
-    expect(repinToBottom).not.toHaveBeenCalled();
-  });
-
-  it('does not re-pin when the user scrolled before the deferred re-pin ran', () => {
-    // The growth is seen at the bottom, the re-pin waits a frame, and the
-    // user scrolls up in that frame: re-pinning then yanked them back down
-    // (E2E scroll log, Oct 24: wheel at 3228ms, this re-pin at 3241ms)
-    initComposerHeight();
-    vi.mocked(repinToBottom).mockClear();
-    let now = 1000;
-    vi.spyOn(performance, 'now').mockImplementation(() => now);
-    const frames: FrameRequestCallback[] = [];
-    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => frames.push(cb));
-    rect = { top: 0, bottom: 120, height: 120 };
-    resizeCallback?.();
-    now += 5;
-    noteUserScrollIntent();
-    now += 5;
-    frames.forEach((cb) => cb(0));
-    expect(repinToBottom).not.toHaveBeenCalled();
+    expect(owner.reconcile).toHaveBeenCalledTimes(1);
   });
 });

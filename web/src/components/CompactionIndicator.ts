@@ -14,13 +14,11 @@
  * - a popup with the depth stats and the summary text the model sees
  */
 
-import { scrollOwner } from '../utils/scroll-owner';
-import { beginProgrammaticScroll, endProgrammaticScroll } from '../utils/programmatic-scroll';
 import { costs } from '../api/costs';
 import { COMPACTION_DEEP_GENERATION } from '../config';
 import { useStore } from '../state/store';
 import type { ConversationCompactionResponse } from '../types/api';
-import { createElement, getElementById, isScrolledToBottom, setSanitizedHtml } from '../utils/dom';
+import { createElement, getElementById, setSanitizedHtml } from '../utils/dom';
 import { COMPACTION_ICON, setIcon } from '../utils/icons';
 import { renderMarkdown } from '../utils/markdown';
 import type { SheetAction } from './ActionSheet';
@@ -156,21 +154,11 @@ function buildDivider(status: ConversationCompactionResponse): HTMLElement {
   return divider;
 }
 
-/** First message whose bottom edge is below the container's top edge */
-function findScrollAnchor(container: HTMLElement): HTMLElement | null {
-  const top = container.getBoundingClientRect().top;
-  for (const el of container.querySelectorAll<HTMLElement>('.message')) {
-    if (el.getBoundingClientRect().bottom > top) return el;
-  }
-  return null;
-}
-
 /**
  * Clear the divider and dimming, then mark the open conversation's boundary
- * again. Returns whether there was a divider before or after.
+ * again.
  */
-function replaceCompactionMarkers(container: HTMLElement): boolean {
-  const hadDivider = container.querySelector(`.${DIVIDER_CLASS}`) !== null;
+function replaceCompactionMarkers(container: HTMLElement): void {
   container.querySelectorAll(`.${DIVIDER_CLASS}`).forEach((el) => el.remove());
   container.querySelectorAll(`.${COMPACTED_CLASS}`).forEach((el) => {
     el.classList.remove(COMPACTED_CLASS);
@@ -180,52 +168,21 @@ function replaceCompactionMarkers(container: HTMLElement): boolean {
   const boundary = status?.boundary_message_id
     ? container.querySelector<HTMLElement>(`.message[data-message-id="${status.boundary_message_id}"]`)
     : null;
-  if (!status || !boundary) return hadDivider;
+  if (!status || !boundary) return;
   for (const el of container.querySelectorAll<HTMLElement>('.message')) {
     el.classList.add(COMPACTED_CLASS);
     if (el === boundary) break;
   }
   boundary.after(buildDivider(status));
-  return true;
 }
 
 /**
  * Place the divider after the boundary message and dim everything up to it.
- *
- * Idempotent - safe to call after any (re-)render.
- *
- * @param options.preserveScroll - #messages opts out of browser scroll
- *   anchoring (overflow-anchor: none), so inserting or moving the divider
- *   shifts the visible content. When set, the position is restored: pinned to
- *   the bottom if the user was following, otherwise kept on the first visible
- *   message. Callers that already manage scroll around their own DOM changes
- *   (full render, pagination prepend) leave it off.
+ * Idempotent - safe to call after any (re-)render. The scroll session keeps
+ * the reader's place when the divider goes in or moves.
  */
-export function applyCompactionMarkers(
-  container: HTMLElement | null = getElementById('messages'),
-  options: { preserveScroll?: boolean } = {}
-): void {
-  if (!container) return;
-  // The session engine keeps the place through any change above it
-  const preserve = (options.preserveScroll ?? false) && !scrollOwner(container);
-  // Really at the bottom, not the 200px "following" zone: a send-to-top turn
-  // sits at its reserved bottom, and a reply that ran a little past the
-  // screen was yanked down to its end by the pin below
-  const wasAtBottom = preserve && isScrolledToBottom(container, 1);
-  const anchor = preserve && !wasAtBottom ? findScrollAnchor(container) : null;
-  const anchorTop = anchor?.getBoundingClientRect().top ?? 0;
-
-  // No divider before or after: nothing moved, so leave the scroll alone
-  // (this runs after every turn)
-  if (!replaceCompactionMarkers(container)) return;
-
-  if (wasAtBottom) {
-    endProgrammaticScroll(beginProgrammaticScroll()); // ours, not the user's scroll
-    container.scrollTop = container.scrollHeight;
-  } else if (anchor) {
-    endProgrammaticScroll(beginProgrammaticScroll()); // ours, not the user's scroll
-    container.scrollTop += anchor.getBoundingClientRect().top - anchorTop;
-  }
+export function applyCompactionMarkers(container: HTMLElement | null = getElementById('messages')): void {
+  if (container) replaceCompactionMarkers(container);
 }
 
 /**
@@ -236,7 +193,7 @@ export async function updateCompactionIndicator(convId: string | null): Promise<
   if (!convId) {
     currentStatus = null;
     renderChip();
-    applyCompactionMarkers(undefined, { preserveScroll: true });
+    applyCompactionMarkers();
     return;
   }
 
@@ -253,5 +210,5 @@ export async function updateCompactionIndicator(convId: string | null): Promise<
   if (useStore.getState().currentConversation?.id !== convId) return;
   currentStatus = status;
   renderChip();
-  applyCompactionMarkers(undefined, { preserveScroll: true });
+  applyCompactionMarkers();
 }

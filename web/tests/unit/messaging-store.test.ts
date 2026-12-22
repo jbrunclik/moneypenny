@@ -98,10 +98,6 @@ vi.mock('@/components/messages/thumbnail-loader', () => ({
   observeThumbnail: vi.fn(),
 }));
 
-vi.mock('@/components/messages/image-load-scroll', () => ({
-  enableScrollOnImageLoad: vi.fn(),
-}));
-
 vi.mock('@/utils/programmatic-scroll', () => ({
   isProgrammaticScrollActive: vi.fn(() => false),
   programmaticScrollToBottom: vi.fn(),

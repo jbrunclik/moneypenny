@@ -388,7 +388,7 @@ A message send used to be pure optimism: a DOM-only bubble, no store entry, noth
 
 ### Auto-Scroll
 
-Scroll behavior during and after a turn (follow threshold, streaming pause, end-of-turn repositioning, mobile keyboard) is documented in [Scroll Behavior](../ui/scroll-behavior.md#auto-scroll-rules-aug-2026-audit).
+Scroll behavior during and after a turn (follow threshold, streaming pause, end-of-turn repositioning, mobile keyboard) is documented in [Scroll Behavior](../ui/scroll-behavior.md).
 
 ## Force Tools System
 
@@ -511,7 +511,7 @@ The send path is split by responsibility in `web/src/core/`:
 | [send-delivery.ts](../../web/src/core/send-delivery.ts), [outbox.ts](../../web/src/core/outbox.ts) | Delivery state (`confirmDelivery`, `markSendFailed`, auto-retry claim) and the persisted outbox |
 | [active-requests.ts](../../web/src/core/active-requests.ts) | AbortControllers per in-flight request (stop button, logout) |
 | [rerun.ts](../../web/src/core/rerun.ts) | Actions on already-sent messages (below) |
-| [response-scroll.ts](../../web/src/core/response-scroll.ts), [thinking-state.ts](../../web/src/core/thinking-state.ts) | End-of-turn scroll (`settleTurnFor`: every turn end), per-stream thinking trace |
+| [response-scroll.ts](../../web/src/core/response-scroll.ts), [thinking-state.ts](../../web/src/core/thinking-state.ts) | After a reply: images in view, the batch reply's jump; per-stream thinking trace |
 
 **Reading aids** ([reading.spec.ts](../../web/tests/e2e/reading.spec.ts)):
 

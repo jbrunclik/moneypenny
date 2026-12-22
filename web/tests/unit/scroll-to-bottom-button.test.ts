@@ -1,11 +1,12 @@
 /**
  * The scroll-to-bottom button: a tap is the user's newest scroll intent, so
  * the flick before it no longer counts as them scrolling. It used to: inside
- * the 1.5s momentum window the image-load guard took the coast left over from
- * that flick, during the button's own jump, for the user scrolling up and
- * cancelled the jump - the button did nothing (CI flake, Nov 2026).
+ * the 1.5s momentum window the coast left over from that flick, during the
+ * button's own jump, was taken for the user scrolling up and cancelled the
+ * jump - the button did nothing (CI flake, Nov 2026).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeScrollOwner } from './scroll-session/fake-owner';
 
 type Dom = typeof import('@/utils/dom');
 type Button = typeof import('@/components/ScrollToBottom');
@@ -60,13 +61,14 @@ describe('scroll-to-bottom button', () => {
   it('a scroll away while the rest of the chat loads cancels the jump', async () => {
     let loaded = (): void => {};
     button.setBeforeScrollToBottomCallback(() => new Promise<void>((resolve) => (loaded = resolve)));
-    const jumped = vi.fn();
-    button.setOnJumpToBottom(jumped);
+    const owner = fakeScrollOwner();
+    (await import('@/utils/scroll-owner')).setScrollOwner(document.getElementById('messages')!, owner);
     await tap();
     now += 50;
     document.getElementById('messages')!.dispatchEvent(new Event('wheel'));
     loaded();
     for (let i = 0; i < 5; i++) await Promise.resolve();
-    expect(jumped).not.toHaveBeenCalled();
+    expect(owner.takeOver).toHaveBeenCalled();
+    expect(owner.follow).not.toHaveBeenCalled();
   });
 });

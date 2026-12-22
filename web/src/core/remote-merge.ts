@@ -26,7 +26,6 @@ import { getSyncManager } from '../sync/SyncManager';
 import type { Message } from '../types/api';
 import { getElementById, isScrolledToBottom } from '../utils/dom';
 import { createLogger } from '../utils/logger';
-import { repinToBottom } from '../utils/programmatic-scroll';
 import { scrollOwner } from '../utils/scroll-owner';
 import { compareTimestamps } from '../utils/timestamps';
 import { markAgentViewedAndRefresh, reloadCurrentConversation } from './conversation';
@@ -182,11 +181,7 @@ async function mergeOnce(convId: string): Promise<void> {
     log.info('Merged messages from another device', { conversationId: convId, count: toRender.length });
     updateLatestAssistantMarker(container);
     lockOlderQuizBlocks(container);
-    if (wasAtBottom) {
-      repinToBottom(container, true);
-    } else {
-      showNewMessagesPill();
-    }
+    if (!wasAtBottom) showNewMessagesPill();
   }
   getSyncManager()?.markConversationRead(convId, response.message_pagination.total_count);
   // An agent conversation's new messages are now on screen: viewed (the

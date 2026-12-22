@@ -169,17 +169,6 @@ describe('message pagination', () => {
       expect(ui.applyCompactionMarkers).toHaveBeenCalledWith(container);
     });
 
-    it('keeps the reading position by the height the prepended page added', async () => {
-      openConversation('c1', ['m3', 'm4'], { has_older: true, older_cursor: 'o' });
-      api.getMessages.mockResolvedValue({ messages: [msg('m1'), msg('m2')], pagination: page() });
-      setupOlderMessagesScrollListener('c1');
-
-      await scrollTo(50);
-
-      await vi.waitFor(() => expect(domIds(container)).toHaveLength(4));
-      expect(scrollTop).toBe(50 + 2 * ROW_HEIGHT_PX);
-    });
-
     it('shows a loader at the top while the page loads, and removes it after', async () => {
       openConversation('c1', ['m3'], { has_older: true, older_cursor: 'o' });
       const load = deferred<Page>();

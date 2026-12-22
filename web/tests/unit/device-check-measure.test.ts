@@ -4,6 +4,7 @@
  * handling writes.
  */
 import { afterEach, describe, expect, it } from 'vitest';
+import { RESERVE_PROPERTY } from '@/components/scroll-session/measure';
 import {
   DeviceCheckAbortedError,
   listSnapshot,
@@ -78,9 +79,7 @@ describe('list snapshot (the keyboard-open diagnostics)', () => {
     box(list, { clientHeight: 490 });
     Object.defineProperty(list, 'scrollTop', { configurable: true, writable: true, value: 7668.04 });
     list.style.scrollPaddingTop = '130px';
-    const reply = list.appendChild(document.createElement('div'));
-    reply.setAttribute('data-turn-space', '');
-    box(reply, { offsetHeight: 160 });
+    list.style.setProperty(RESERVE_PROPERTY, '160px');
     document.documentElement.style.setProperty('--composer-height', '103px');
 
     const snapshot = listSnapshot(list);

@@ -1,27 +1,59 @@
 /**
- * Programmatic-scroll tokens and the scroll wrappers that hold a token while they scroll.
+ * Programmatic scrolls: the owner of the list is told where to go, and its
+ * scroll events count as ours until shortly after it arrived.
  */
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  beginProgrammaticScroll,
-  endProgrammaticScroll,
   isProgrammaticScrollActive,
   programmaticScrollToBottom,
+  programmaticScrollToElementTop,
+  programmaticScrollToPosition,
 } from '@/utils/programmatic-scroll';
+import { setScrollOwner } from '@/utils/scroll-owner';
+import { fakeScrollOwner } from './scroll-session/fake-owner';
 
-describe('programmatic scroll markers', () => {
+describe('programmatic scroll', () => {
+  let list: HTMLElement;
+  /** Ends each scroll, in the order they were started */
+  let done: (() => void)[];
+
   beforeEach(() => {
     vi.useFakeTimers();
+    list = document.createElement('div');
+    done = [];
   });
 
   afterEach(() => {
+    vi.runOnlyPendingTimers(); // tokens left over
     vi.useRealTimers();
   });
 
-  it('a token holds the flag until shortly after it ends', () => {
-    const token = beginProgrammaticScroll();
+  function owned(): ReturnType<typeof fakeScrollOwner> {
+    const owner = fakeScrollOwner({
+      follow: vi.fn((_smooth, onDone) => void done.push(onDone!)),
+      goTo: vi.fn((_target, _block, _smooth, onDone) => void done.push(onDone!)),
+    });
+    setScrollOwner(list, owner);
+    return owner;
+  }
+
+  it('tells the owner where to go', () => {
+    const owner = owned();
+    const target = document.createElement('div');
+    programmaticScrollToBottom(list);
+    programmaticScrollToElementTop(list, target);
+    programmaticScrollToPosition(list, 120, false);
+    expect(owner.follow).toHaveBeenCalledWith(false, expect.any(Function));
+    expect(owner.goTo).toHaveBeenNthCalledWith(1, target, 'start', true, expect.any(Function));
+    expect(owner.goTo).toHaveBeenNthCalledWith(2, 120, 'start', false, expect.any(Function));
+  });
+
+  it('counts as ours until shortly after it ends', () => {
+    owned();
+    programmaticScrollToBottom(list, true);
+    vi.advanceTimersByTime(500);
     expect(isProgrammaticScrollActive()).toBe(true);
-    endProgrammaticScroll(token);
+    done[0]!();
     // Its scroll events dispatch a frame later and still count as ours
     expect(isProgrammaticScrollActive()).toBe(true);
     vi.advanceTimersByTime(200);
@@ -29,65 +61,28 @@ describe('programmatic scroll markers', () => {
   });
 
   it('overlapping scrolls do not end each other early', () => {
-    // The reserved-space release ending while the send glide still ran used
-    // to clear the single flag and expose the glide's last frames
-    const glide = beginProgrammaticScroll();
-    const release = beginProgrammaticScroll();
-    endProgrammaticScroll(release);
+    owned();
+    programmaticScrollToBottom(list, true);
+    programmaticScrollToPosition(list, 0);
+    done[1]!();
     vi.advanceTimersByTime(500);
     expect(isProgrammaticScrollActive()).toBe(true);
-    endProgrammaticScroll(glide);
+    done[0]!();
     vi.advanceTimersByTime(200);
     expect(isProgrammaticScrollActive()).toBe(false);
   });
 
-  it('a token that is never ended expires instead of muting user scrolls forever', () => {
-    beginProgrammaticScroll();
+  it('one that never ends expires instead of muting user scrolls forever', () => {
+    owned();
+    programmaticScrollToBottom(list, true);
     vi.advanceTimersByTime(3100);
     expect(isProgrammaticScrollActive()).toBe(false);
   });
-});
 
-describe('programmaticScrollToBottom', () => {
-  function scroller(scrollTop: number, scrollHeight: number, clientHeight: number): HTMLElement {
-    const el = document.createElement('div');
-    Object.defineProperty(el, 'scrollHeight', { value: scrollHeight, configurable: true });
-    Object.defineProperty(el, 'clientHeight', { value: clientHeight, configurable: true });
-    Object.defineProperty(el, 'scrollTop', { value: scrollTop, writable: true, configurable: true });
-    el.scrollTo = vi.fn();
-    return el;
-  }
-
-  beforeEach(() => {
-    vi.useFakeTimers();
-  });
-
-  afterEach(() => {
-    vi.advanceTimersByTime(1000); // drain any pending marker reset
-    vi.useRealTimers();
-  });
-
-  it('marks a programmatic scroll while scrolling a list that is not at the bottom', () => {
-    const el = scroller(0, 1000, 500);
-    programmaticScrollToBottom(el);
-    expect(el.scrollTo).toHaveBeenCalled();
-    expect(isProgrammaticScrollActive()).toBe(true);
-    vi.advanceTimersByTime(200);
-    expect(isProgrammaticScrollActive()).toBe(false);
-  });
-
-  it('does not open a programmatic window when the list is already pinned to the bottom', () => {
-    // A no-op scrollTo fires no scroll event; a lingering flag would only
-    // swallow the next genuine user scroll (Storage page header auto-hide flake)
-    const el = scroller(500, 1000, 500);
-    programmaticScrollToBottom(el);
-    expect(el.scrollTo).not.toHaveBeenCalled();
-    expect(isProgrammaticScrollActive()).toBe(false);
-  });
-
-  it('treats an empty container (nothing to scroll) as already pinned', () => {
-    const el = scroller(0, 300, 300);
-    programmaticScrollToBottom(el);
+  it('does nothing for a list without an owner', () => {
+    const owner = owned();
+    programmaticScrollToBottom(document.createElement('div'));
+    expect(owner.follow).not.toHaveBeenCalled();
     expect(isProgrammaticScrollActive()).toBe(false);
   });
 });

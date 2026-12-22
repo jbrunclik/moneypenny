@@ -32,10 +32,6 @@ export interface StreamingMessageContext {
   element: HTMLElement;
   thinkingIndicator: HTMLElement;
   thinkingState: ThinkingState;
-  /** Whether to auto-scroll during streaming - dynamically updated based on user scroll */
-  shouldAutoScroll: boolean;
-  /** Scroll listener cleanup function */
-  scrollListenerCleanup: (() => void) | null;
   /** Conversation ID this streaming context belongs to */
   conversationId: string;
   /**

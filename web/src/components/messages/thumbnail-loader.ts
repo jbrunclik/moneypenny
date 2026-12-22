@@ -1,8 +1,7 @@
 /**
  * Thumbnail lazy loading: an IntersectionObserver hands images that scroll
  * into view to a concurrency-limited fetch queue, which sets a blob URL and
- * marks the image loaded or errored. The image-load scroll mode listens in
- * through setThumbnailLoadHooks.
+ * marks the image loaded or errored.
  */
 import { files } from '../../api/files';
 import { createLogger } from '../../utils/logger';
@@ -18,30 +17,11 @@ const loadingQueue: Array<() => Promise<void>> = [];
 // UI-local (F2): the fetch queue's concurrency and deferral
 let activeFetches = 0;
 
-// Flag to defer image observation until after counting
-// Used in renderMessages() to prevent IntersectionObserver from firing before we count
+// While a list is drawn, its images are not observed until it stands where it
+// should: the ones passed on the way are not fetched
 let deferImageObservation = false;
 
-/** Callbacks into the image-load scroll mode (see image-load-scroll.ts). */
-export interface ThumbnailLoadHooks {
-    /** A visible image is about to be fetched. */
-    onLoadStart: (img: HTMLImageElement) => void;
-    /** A fetched image finished loading - or failed (`isError`). */
-    onLoadEnd: (isError: boolean) => void;
-}
-
-// UI-local (F2): injected by startup (F1)
-let loadHooks: ThumbnailLoadHooks | null = null;
-
-/** Register the callbacks fired around each thumbnail load. */
-export function setThumbnailLoadHooks(hooks: ThumbnailLoadHooks): void {
-    loadHooks = hooks;
-}
-
-/**
- * Set flag to defer image observation until after counting.
- * Used in renderMessages() to prevent IntersectionObserver from firing before we count.
- */
+/** Hold back observing new images (renderMessages observes them itself afterwards). */
 export function setDeferImageObservation(defer: boolean): void {
     deferImageObservation = defer;
 }
@@ -94,9 +74,6 @@ function loadVisibleThumbnail(img: HTMLImageElement): void {
     const fileIndex = img.dataset.fileIndex;
 
     if (messageId && fileIndex) {
-        // Let the image-load scroll mode count this load
-        loadHooks?.onLoadStart(img);
-
         queueLoad(() => loadThumbnail(img, messageId, fileIndex));
     }
 
@@ -128,9 +105,6 @@ async function loadThumbnail(img: HTMLImageElement, messageId: string, fileIndex
         img.classList.remove('loading');
         img.classList.add('loaded');
 
-        // The image-load scroll mode may scroll now
-        loadHooks?.onLoadEnd(false);
-
         revokeWhenRemoved(img, messageId, url);
     } catch (error) {
         log.error('Failed to load thumbnail', { error });
@@ -142,9 +116,6 @@ async function loadThumbnail(img: HTMLImageElement, messageId: string, fileIndex
         }
         img.classList.remove('loading');
         img.classList.add('error');
-
-        // A failed load counts as done too (same path as success)
-        loadHooks?.onLoadEnd(true);
     }
 }
 

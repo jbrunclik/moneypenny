@@ -9,10 +9,9 @@
  * A reader at the bottom stays at the bottom; one reading higher up keeps
  * their line when the banner above them comes or goes.
  */
-import { getElementById, isScrolledToBottom, userScrolledSince } from '../utils/dom';
+import { getElementById, isScrolledToBottom } from '../utils/dom';
 import { scrollOwner } from '../utils/scroll-owner';
-import { repinToBottom } from '../utils/programmatic-scroll';
-import { holdTurnAnchor, isAtTurnAnchor, isTurnAnchored, refreshTurnSpace } from '../components/messages/turn-anchor';
+import { isTurnAnchored } from '../components/messages/turn-anchor';
 import { createLogger } from '../utils/logger';
 
 const log = createLogger('notice-insets');
@@ -55,19 +54,11 @@ function readPx(name: string): number {
 }
 
 /** Keep the reader's place once the spacers changed (see composer-height). */
-function keepPlace(messages: HTMLElement, wasAtBottom: boolean, atAnchor: boolean, topMoved: number, seenAt: number): void {
-  scrollOwner(messages)?.reconcile();
-  if (isTurnAnchored()) {
-    if (atAnchor) holdTurnAnchor(messages, 'resize');
-    else refreshTurnSpace(messages);
-  } else if (wasAtBottom) {
-    // A frame later, unless the user scrolled in it (as the composer does)
-    requestAnimationFrame(() => {
-      if (!userScrolledSince(seenAt)) repinToBottom(messages);
-    });
-  } else if (topMoved !== 0 && messages.scrollTop > 0) {
-    scrollOwner(messages)?.shiftBy(topMoved);
-  }
+function keepPlace(messages: HTMLElement, wasAtBottom: boolean, topMoved: number): void {
+  const owner = scrollOwner(messages);
+  owner?.reconcile();
+  if (isTurnAnchored() || wasAtBottom) return;
+  if (topMoved !== 0 && messages.scrollTop > 0) owner?.shiftBy(topMoved);
 }
 
 function publish(): void {
@@ -78,13 +69,11 @@ function publish(): void {
 
   const messages = getElementById<HTMLDivElement>('messages');
   const wasAtBottom = messages ? isScrolledToBottom(messages) : false;
-  const atAnchor = messages ? isAtTurnAnchor(messages) : false;
-  const seenAt = performance.now();
 
   document.documentElement.style.setProperty('--notice-top', `${top}px`);
   document.documentElement.style.setProperty('--notice-bottom', `${bottom}px`);
   log.debug('Notice insets changed', { top, bottom });
-  if (messages) keepPlace(messages, wasAtBottom, atAnchor, top - prevTop, seenAt);
+  if (messages) keepPlace(messages, wasAtBottom, top - prevTop);
 }
 
 /** Watch the toast stack and the banner's place; call after initToast. */

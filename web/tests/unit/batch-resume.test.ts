@@ -5,17 +5,15 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
-const { waitForReplyTo, showLoadingIndicator, hideLoadingIndicator, settleTurnFor, incrementLocalMessageCount } =
+const { waitForReplyTo, showLoadingIndicator, hideLoadingIndicator, incrementLocalMessageCount } =
   vi.hoisted(() => ({
     waitForReplyTo: vi.fn<(convId: string, messageId: string) => Promise<boolean>>(),
     showLoadingIndicator: vi.fn(),
     hideLoadingIndicator: vi.fn(),
-    settleTurnFor: vi.fn(),
     incrementLocalMessageCount: vi.fn(),
   }));
 vi.mock('@/core/reply-wait', () => ({ waitForReplyTo }));
 vi.mock('@/components/messages', () => ({ showLoadingIndicator, hideLoadingIndicator }));
-vi.mock('@/core/response-scroll', () => ({ settleTurnFor }));
 vi.mock('@/sync/SyncManager', () => ({ getSyncManager: () => ({ incrementLocalMessageCount }) }));
 
 import { resumeInflightBatchIfAny } from '@/core/batch-resume';
@@ -134,7 +132,6 @@ describe('batch resume', () => {
       expect(waitForReplyTo).toHaveBeenCalledWith('c1', 'm1');
       expect(incrementLocalMessageCount).toHaveBeenCalledWith('c1', 1);
       expect(hideLoadingIndicator).toHaveBeenCalled();
-      expect(settleTurnFor).toHaveBeenCalledWith('c1');
       expect(hasInflightBatch('c1')).toBe(false);
     });
 
@@ -153,7 +150,6 @@ describe('batch resume', () => {
       waitForReplyTo.mockResolvedValue(true);
       await resumeInflightBatchIfAny('c1', [msg('m1', 'user')]);
       expect(hideLoadingIndicator).not.toHaveBeenCalled();
-      expect(settleTurnFor).not.toHaveBeenCalled();
     });
 
     it('a second resume while already waiting does not poll twice', async () => {

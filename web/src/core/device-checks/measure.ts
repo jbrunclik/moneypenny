@@ -5,6 +5,7 @@
  * telemetry (core/layout-checks.ts), so all three read the same numbers.
  */
 import { windowScrollY } from '../keyboard/metrics';
+import { RESERVE_PROPERTY } from '../../components/scroll-session/measure';
 import { DEVICE_CHECK_SETTLE_MS, DEVICE_CHECK_SETTLE_TIMEOUT_MS } from '../../config';
 import type { PanMeasure } from './evaluate';
 
@@ -117,13 +118,9 @@ export function scrollPaddingTop(container: HTMLElement): number {
   return parseFloat(getComputedStyle(container).scrollPaddingTop) || 0;
 }
 
-/** The send-to-top reservation's height (the [data-turn-space] reply), 0 without one. */
+/** The room the scroll session keeps below a sent message's reply, 0 without one. */
 function turnSpaceHeight(container: HTMLElement): number {
-  let total = 0;
-  container.querySelectorAll<HTMLElement>('[data-turn-space]').forEach((el) => {
-    total += el.offsetHeight;
-  });
-  return total;
+  return parseFloat(container.style.getPropertyValue(RESERVE_PROPERTY)) || 0;
 }
 
 /** The applied --composer-height (composer-height.ts writes it on <html>). */

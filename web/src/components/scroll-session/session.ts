@@ -375,7 +375,7 @@ export class ScrollSession implements ScrollOwner {
   private write(y: number, options: ScrollWriteOptions = {}): void {
     // Whole px: some browsers round, and would be written to again each time
     const reachable = Math.round(Math.max(0, Math.min(y, this.list.scrollHeight - this.list.clientHeight)));
-    if (this.list.scrollTop !== reachable) writeScrollTop(this.list, reachable, 'session', options);
+    if (this.list.scrollTop !== reachable) writeScrollTop(this.list, reachable, options);
     this.seen.top = this.list.scrollTop;
   }
 

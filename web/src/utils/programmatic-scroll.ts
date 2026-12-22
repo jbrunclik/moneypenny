@@ -1,9 +1,8 @@
 /**
  * Programmatic scrolls of #messages: tokens that mark our own scrolls so
- * scroll listeners never read them as the user's, the stream-follow marker,
- * and scroll wrappers that hold a token for the scroll's duration.
+ * scroll listeners never read them as the user's, and the commands to the
+ * list's owner (scroll-owner.ts) that hold a token for the scroll's duration.
  */
-import { scrollToBottom, scrollToElementTop, scrollToPosition, type SmoothScrollOptions } from './dom';
 import { scrollOwner } from './scroll-owner';
 import { SCROLL_PROGRAMMATIC_RESET_DELAY_MS } from '../config';
 
@@ -23,7 +22,7 @@ const PROGRAMMATIC_SCROLL_TOKEN_MAX_MS = 3000;
  * Start a programmatic scroll. Pass the returned token to
  * endProgrammaticScroll when the scroll (animation included) is done.
  */
-export function beginProgrammaticScroll(): number {
+function beginProgrammaticScroll(): number {
     const token = ++nextProgrammaticScrollToken;
     programmaticScrollTokens.add(token);
     window.setTimeout(() => programmaticScrollTokens.delete(token), PROGRAMMATIC_SCROLL_TOKEN_MAX_MS);
@@ -34,7 +33,7 @@ export function beginProgrammaticScroll(): number {
  * End a programmatic scroll - after a short delay, so the scroll events it
  * caused (dispatched a frame later) still count as ours.
  */
-export function endProgrammaticScroll(token: number): void {
+function endProgrammaticScroll(token: number): void {
     window.setTimeout(() => programmaticScrollTokens.delete(token), SCROLL_PROGRAMMATIC_RESET_DELAY_MS);
 }
 
@@ -46,63 +45,28 @@ export function isProgrammaticScrollActive(): boolean {
     return programmaticScrollTokens.size > 0;
 }
 
-/**
- * Perform a programmatic scroll to bottom that won't trigger user scroll detection.
- * This is a convenience wrapper that handles the markers automatically.
- * @param element The element to scroll
- * @param smooth Whether to use smooth scrolling
- */
-export function programmaticScrollToBottom(element: HTMLElement, smooth = false): void {
-    // Already pinned: scrollTo() is a no-op and fires no scroll event, so
-    // don't open a "programmatic" window - it would only swallow a genuine
-    // user scroll that lands inside it (e.g. the composer hiding on the
-    // Storage page re-pinned an empty list right before the user scrolled,
-    // and that scroll was ignored).
-    if (!scrollOwner(element) && element.scrollHeight - element.scrollTop - element.clientHeight < 1) {
-        return;
-    }
+/** Go to the latest and follow it from there. */
+export function programmaticScrollToBottom(list: HTMLElement, smooth = false): void {
+    const owner = scrollOwner(list);
+    if (!owner) return;
     const token = beginProgrammaticScroll();
-    // Held until the animation actually ends (finished, aborted or cancelled)
-    scrollToBottom(element, smooth, () => endProgrammaticScroll(token));
+    // Held until the animation actually ends (finished or cancelled)
+    owner.follow(smooth, () => endProgrammaticScroll(token));
 }
 
-/**
- * Stay at the bottom after something changed the layout or added content. The
- * session engine does that by itself, for a reader who is following.
- */
-export function repinToBottom(element: HTMLElement, smooth = false): void {
-    if (!scrollOwner(element)) programmaticScrollToBottom(element, smooth);
+/** Put an element's top at the top of the readable area. */
+export function programmaticScrollToElementTop(list: HTMLElement, target: HTMLElement, smooth = true): void {
+    goTo(list, target, smooth);
 }
 
-/**
- * Perform a programmatic scroll to element top that won't trigger user scroll detection.
- * This is a convenience wrapper that handles the markers automatically.
- * @param container The scrollable container
- * @param targetElement The element to scroll to (its top will be at the top of the viewport)
- * @param smooth Whether to use smooth scrolling (default: true)
- */
-export function programmaticScrollToElementTop(
-    container: HTMLElement,
-    targetElement: HTMLElement,
-    smooth = true
-): void {
-    const token = beginProgrammaticScroll();
-    scrollToElementTop(container, targetElement, smooth, () => endProgrammaticScroll(token));
+/** Go to an absolute position. */
+export function programmaticScrollToPosition(list: HTMLElement, top: number, smooth = true): void {
+    goTo(list, top, smooth);
 }
 
-/**
- * Programmatic scroll to an absolute position (see programmaticScrollToElementTop).
- */
-export function programmaticScrollToPosition(
-    container: HTMLElement,
-    targetTop: number,
-    smooth = true,
-    options: SmoothScrollOptions = {},
-    onDone?: () => void
-): void {
+function goTo(list: HTMLElement, target: HTMLElement | number, smooth: boolean): void {
+    const owner = scrollOwner(list);
+    if (!owner) return;
     const token = beginProgrammaticScroll();
-    scrollToPosition(container, targetTop, smooth, () => {
-        endProgrammaticScroll(token);
-        onDone?.();
-    }, options);
+    owner.goTo(target, 'start', smooth, () => endProgrammaticScroll(token));
 }

@@ -66,7 +66,6 @@ export {
 } from './pagination';
 
 // Orientation
-export { initOrientationChangeHandler } from './orientation';
 export { appendStoppedEarlyNote } from './stopped-early';
 export { setMemoryNote } from './memory-note';
 export { decorateProposals } from './proposal-card';

@@ -1,7 +1,7 @@
 /**
  * Characterization of core/keyboard-viewport.ts: every write the module
  * makes (style properties, the kb-open class, window scrolls, the caret
- * nudge, pan-guard listeners, anchor holds, bottom pins), with the
+ * nudge, pan-guard listeners), with the
  * fake-timer time it happened at, for each branch of the update loop.
  *
  * The iOS keyboard code can only be verified on a real iPhone, so a
@@ -10,36 +10,11 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const ctl = {
-  atAnchor: false,
-  anchored: false,
-  atBottom: true,
-  userScrolled: false,
-  gliding: false,
-};
 const trace: string[] = [];
 let t0 = 0;
 function rec(entry: string): void {
   trace.push(`${Date.now() - t0} ${entry}`);
 }
-
-vi.mock('@/components/messages/turn-anchor', () => ({
-  holdTurnAnchor: () => rec('holdTurnAnchor'),
-  isAtTurnAnchor: () => ctl.atAnchor,
-  isTurnAnchored: () => ctl.anchored,
-}));
-vi.mock('@/utils/programmatic-scroll', () => ({
-  repinToBottom: () => rec('repinToBottom'),
-}));
-vi.mock('@/components/ScrollToBottom', () => ({
-  checkScrollButtonVisibility: () => rec('checkScrollButtonVisibility'),
-}));
-vi.mock('@/utils/dom', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/utils/dom')>()),
-  isScrolledToBottom: () => ctl.atBottom,
-  isSmoothScrolling: () => ctl.gliding,
-  userScrolledSince: () => ctl.userScrolled,
-}));
 
 class MockVisualViewport extends EventTarget {
   height = 800;
@@ -56,7 +31,6 @@ describe('keyboard viewport write trace', () => {
 
   beforeEach(async () => {
     vi.useFakeTimers();
-    Object.assign(ctl, { atAnchor: false, anchored: false, atBottom: true, userScrolled: false, gliding: false });
     trace.length = 0;
     localStorage.removeItem('kbdebug');
     document.body.innerHTML = '<div id="messages"></div><textarea id="message-input"></textarea>';
@@ -144,7 +118,7 @@ describe('keyboard viewport write trace', () => {
     `);
   });
 
-  it('keyboard opens and closes while following the bottom', async () => {
+  it('keyboard opens, changes height and closes', async () => {
     kv.initKeyboardViewportPinning();
     textarea.value = 'hello';
     textarea.focus();
@@ -168,132 +142,14 @@ describe('keyboard viewport write trace', () => {
         "0 add touchmove {"passive":false}",
         "16 window.scrollTo [0,0]",
         "16 setSelectionRange 3,3",
-        "16 repinToBottom",
-        "16 checkScrollButtonVisibility",
-        "150 repinToBottom",
-        "150 checkScrollButtonVisibility",
-        "350 repinToBottom",
-        "350 checkScrollButtonVisibility",
-        "600 repinToBottom",
-        "600 checkScrollButtonVisibility",
         "1000 -- vv resize 540",
         "1000 setProperty --keyboard-inset=260px",
         "1000 toggle kb-open true",
-        "1008 repinToBottom",
-        "1008 checkScrollButtonVisibility",
         "2000 -- vv resize 800",
         "2000 setProperty --keyboard-inset=0px",
         "2000 toggle kb-open false",
         "2000 remove touchmove",
         "2000 -- focusout",
-      ]
-    `);
-  });
-
-  it('keyboard opens while the reader is up the list', async () => {
-    ctl.atBottom = false;
-    kv.initKeyboardViewportPinning();
-    textarea.focus();
-    resize(500);
-    await settle();
-    expect(trace).toMatchInlineSnapshot(`
-      [
-        "0 setProperty --app-vh=800px",
-        "0 -- vv resize 500",
-        "0 setProperty --keyboard-inset=300px",
-        "0 toggle kb-open true",
-        "0 add touchmove {"passive":false}",
-        "16 window.scrollTo [0,0]",
-        "16 setSelectionRange 0,0",
-      ]
-    `);
-  });
-
-  it('keyboard opens on an anchored turn sitting on its anchor', async () => {
-    ctl.atAnchor = true;
-    ctl.anchored = true;
-    kv.initKeyboardViewportPinning();
-    textarea.focus();
-    resize(500);
-    await settle();
-    resize(800);
-    textarea.blur();
-    document.dispatchEvent(new Event('focusout'));
-    await settle();
-    expect(trace).toMatchInlineSnapshot(`
-      [
-        "0 setProperty --app-vh=800px",
-        "0 -- vv resize 500",
-        "0 setProperty --keyboard-inset=300px",
-        "0 toggle kb-open true",
-        "0 add touchmove {"passive":false}",
-        "16 holdTurnAnchor",
-        "16 window.scrollTo [0,0]",
-        "16 setSelectionRange 0,0",
-        "150 holdTurnAnchor",
-        "350 holdTurnAnchor",
-        "600 holdTurnAnchor",
-        "1000 -- vv resize 800",
-        "1000 setProperty --keyboard-inset=0px",
-        "1000 toggle kb-open false",
-        "1000 remove touchmove",
-        "1008 holdTurnAnchor",
-      ]
-    `);
-  });
-
-  it('delayed anchor holds yield to a user scroll, a glide, and an un-anchored turn', async () => {
-    ctl.atAnchor = true;
-    ctl.anchored = true;
-    kv.initKeyboardViewportPinning();
-    textarea.focus();
-    resize(500);
-    await settle(200);
-    ctl.userScrolled = true; // 350ms hold skipped
-    await settle(200);
-    ctl.userScrolled = false;
-    ctl.gliding = true; // 600ms hold skipped
-    await settle(600);
-    resize(800);
-    textarea.blur();
-    document.dispatchEvent(new Event('focusout'));
-    await settle(50);
-    ctl.gliding = false;
-    ctl.anchored = false; // turn released before the holds
-    textarea.focus();
-    resize(500);
-    await settle();
-    expect(trace).toMatchInlineSnapshot(`
-      [
-        "0 setProperty --app-vh=800px",
-        "0 -- vv resize 500",
-        "0 setProperty --keyboard-inset=300px",
-        "0 toggle kb-open true",
-        "0 add touchmove {"passive":false}",
-        "16 holdTurnAnchor",
-        "16 window.scrollTo [0,0]",
-        "16 setSelectionRange 0,0",
-        "150 holdTurnAnchor",
-        "1000 -- vv resize 800",
-        "1000 setProperty --keyboard-inset=0px",
-        "1000 toggle kb-open false",
-        "1000 remove touchmove",
-        "1008 holdTurnAnchor",
-        "1050 -- vv resize 500",
-        "1050 setProperty --keyboard-inset=300px",
-        "1050 toggle kb-open true",
-        "1050 add touchmove {"passive":false}",
-        "1056 holdTurnAnchor",
-        "1056 window.scrollTo [0,0]",
-        "1056 setSelectionRange 0,0",
-        "1056 repinToBottom",
-        "1056 checkScrollButtonVisibility",
-        "1200 repinToBottom",
-        "1200 checkScrollButtonVisibility",
-        "1400 repinToBottom",
-        "1400 checkScrollButtonVisibility",
-        "1650 repinToBottom",
-        "1650 checkScrollButtonVisibility",
       ]
     `);
   });
@@ -313,8 +169,6 @@ describe('keyboard viewport write trace', () => {
         "0 add touchmove {"passive":false}",
         "16 window.scrollTo [0,0]",
         "16 setSelectionRange 0,0",
-        "16 repinToBottom",
-        "16 checkScrollButtonVisibility",
       ]
     `);
   });
@@ -351,15 +205,11 @@ describe('keyboard viewport write trace', () => {
         "0 toggle kb-open true",
         "0 add touchmove {"passive":false}",
         "16 window.scrollTo [0,0]",
-        "16 repinToBottom",
-        "16 checkScrollButtonVisibility",
         "50 -- vv resize 800",
         "50 setProperty --keyboard-inset=0px",
         "50 toggle kb-open false",
         "50 remove touchmove",
         "100 -- vv resize 400",
-        "150 repinToBottom",
-        "150 checkScrollButtonVisibility",
         "150 -- vv resize 800",
         "250 -- vv resize 680",
         "250 -- focusin",
@@ -368,8 +218,6 @@ describe('keyboard viewport write trace', () => {
         "256 add touchmove {"passive":false}",
         "272 window.scrollTo [0,0]",
         "272 setSelectionRange 0,0",
-        "272 repinToBottom",
-        "272 checkScrollButtonVisibility",
       ]
     `);
   });
@@ -407,15 +255,7 @@ describe('keyboard viewport write trace', () => {
         "16 window.scrollTo [0,0]",
         "16 window.scrollTo [0,0]",
         "16 setSelectionRange 0,0",
-        "16 repinToBottom",
-        "16 checkScrollButtonVisibility",
         "50 -- touchstart",
-        "150 repinToBottom",
-        "150 checkScrollButtonVisibility",
-        "350 repinToBottom",
-        "350 checkScrollButtonVisibility",
-        "600 repinToBottom",
-        "600 checkScrollButtonVisibility",
         "750 -- touchend",
         "900 window.scrollTo [0,0]",
         "1150 -- vv scroll",
@@ -441,18 +281,10 @@ describe('keyboard viewport write trace', () => {
         "0 add touchmove {"passive":false}",
         "16 window.scrollTo [0,0]",
         "16 setSelectionRange 0,0",
-        "16 repinToBottom",
-        "16 checkScrollButtonVisibility",
         "50 -- silent close",
         "150 setProperty --keyboard-inset=0px",
         "150 toggle kb-open false",
         "150 remove touchmove",
-        "150 repinToBottom",
-        "150 checkScrollButtonVisibility",
-        "350 repinToBottom",
-        "350 checkScrollButtonVisibility",
-        "600 repinToBottom",
-        "600 checkScrollButtonVisibility",
       ]
     `);
   });
@@ -491,7 +323,7 @@ describe('keyboard viewport write trace', () => {
     await settle(50);
     window.dispatchEvent(new Event('scroll'));
     const overlay = [...document.body.children].find((el) => el instanceof HTMLDivElement && el.style.zIndex === '99999');
-    const text = (overlay?.textContent ?? '').replace(/\[kb\d+-session\]/, '[kbN]');
+    const text = (overlay?.textContent ?? '').replace(/\[kb\d+\]/, '[kbN]');
     localStorage.removeItem('kbdebug');
     expect(text).toMatchInlineSnapshot(`
       "inH=800 vvH=500 vvTop=0 scale=1 active=TEXTAREA

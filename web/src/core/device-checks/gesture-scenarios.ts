@@ -17,11 +17,9 @@ import {
   LOAD_OLDER_MESSAGES_THRESHOLD_PX,
 } from '../../config';
 import { addScrollDebugListener } from '../../utils/dom';
-import { scrollOwner } from '../../utils/scroll-owner';
 import {
   scrollWriteStats,
   trackScrollMotion,
-  type ScrollWriteSource,
   type ScrollWriteStats,
 } from '../../utils/scroll-writes';
 import { evaluateScrollWrites } from './evaluate';
@@ -31,12 +29,7 @@ import type { DeviceCheckContext, DeviceCheckScenario, ScenarioOutcome } from '.
 const ARTIFACT_SHORT_PX = 124;
 const ARTIFACT_TALL_PX = 364;
 
-/** Who corrects the position here: the session engine makes every correction under its own name. */
-function corrector(container: HTMLElement, source: ScrollWriteSource): ScrollWriteSource {
-  return scrollOwner(container) ? 'session' : source;
-}
-
-/** The change in one source's counts between two snapshots. */
+/** The change in the counts between two snapshots. */
 function delta(before: ScrollWriteStats, after: ScrollWriteStats): ScrollWriteStats {
   return {
     writes: after.writes - before.writes,
@@ -66,15 +59,14 @@ function writeMeasurements(d: ScrollWriteStats): DeviceCheckMeasurements {
   };
 }
 
-/** Judge the corrections one source made during the gesture. */
+/** Judge the corrections made during the gesture. */
 function judge(
-  source: ScrollWriteSource,
   before: ScrollWriteStats,
   extra: DeviceCheckMeasurements,
   noWritesNote: string,
   unpaidPx?: number
 ): ScenarioOutcome {
-  const d = delta(before, scrollWriteStats()[source]);
+  const d = delta(before, scrollWriteStats());
   const measurements = { ...writeMeasurements(d), ...extra };
   if (d.verified === 0) return { status: 'skipped', measurements, notes: [noWritesNote] };
   const verdict = evaluateScrollWrites(unpaidPx === undefined ? d : { ...d, unpaidPx });
@@ -90,7 +82,7 @@ function judge(
   return { status: verdict.status, measurements, notes: verdict.status === 'passed' ? madeUp : verdict.failures };
 }
 
-/** Letters of the step's timeline (`trace`): what the session engine did, and when. */
+/** Letters of the step's timeline (`trace`): what the scroll session did, and when. */
 const TRACE_CODES: Record<string, string> = {
   'session-owed': 'o',
   'session-rest-check': 'c',
@@ -102,7 +94,7 @@ const TRACE_MAX_CHARS = 200;
 
 /**
  * Where making up a dropped correction stops, if it does: how many the
- * session engine booked (and how many of those with no scroll counted yet),
+ * scroll session booked (and how many of those with no scroll counted yet),
  * how often the list came to rest (with no scroll counted) and paid. The
  * trace lists each of those with its time in tenths of a second since the
  * step began; `|` marks the end of the scrolling. After it, the scroll
@@ -194,8 +186,7 @@ const olderMessagesFlick: DeviceCheckScenario = {
     // A couple of screens from the top: one hard flick coasts into the load threshold
     ctx.container.scrollTop = LOAD_OLDER_MESSAGES_THRESHOLD_PX + 2 * ctx.container.clientHeight;
     await settle(ctx);
-    const source = corrector(ctx.container, 'pagination-prepend');
-    const before = scrollWriteStats()[source];
+    const before = scrollWriteStats();
     const stopTracking = trackScrollMotion(ctx.container);
     const instruction = ctx.instruct('Flick towards older messages, and keep scrolling while they load');
     const loadedIds = (): number => useStore.getState().getMessages(conversationId).length;
@@ -210,7 +201,6 @@ const olderMessagesFlick: DeviceCheckScenario = {
       instruction.hide();
     }
     return judge(
-      source,
       before,
       { older_loaded: loaded },
       loaded ? 'older messages loaded, but nothing had to be corrected' : 'the top of the list was not reached in time'
@@ -251,8 +241,7 @@ const artifactResizeScroll: DeviceCheckScenario = {
     const offset = frame.getBoundingClientRect().bottom - ctx.container.getBoundingClientRect().top;
     ctx.container.scrollTop += offset + ctx.container.clientHeight;
     await settle(ctx);
-    const source = corrector(ctx.container, 'artifact-resize');
-    const before = scrollWriteStats()[source];
+    const before = scrollWriteStats();
     const makeUps = countMakeUps(ctx.container);
     const instruction = ctx.instruct('Scroll slowly up and down, until this ends');
     // First: the scroll that resizes the frame counts as motion for its correction
@@ -263,7 +252,7 @@ const artifactResizeScroll: DeviceCheckScenario = {
     try {
       try {
         await waitUntil(
-          () => scrollWriteStats()[source].verified - before.verified >= DEVICE_CHECK_ARTIFACT_CORRECTIONS,
+          () => scrollWriteStats().verified - before.verified >= DEVICE_CHECK_ARTIFACT_CORRECTIONS,
           DEVICE_CHECK_ARTIFACT_TIMEOUT_MS,
           ctx.signal
         );
@@ -285,9 +274,8 @@ const artifactResizeScroll: DeviceCheckScenario = {
       const note = `the list never stood still within ${seconds} s of the scrolling (${counts.scrolls_after} scroll events, ${counts.travel_after_px}px moved)`;
       return { status: 'failed', measurements: { ...counts, rested: false }, notes: [note] };
     }
-    // Only the session engine books what a drop owes; the old one has no make-up
-    const unpaidPx = source === 'session' ? Number(counts.owed_px) - Number(counts.paid_px) : undefined;
-    return judge(source, before, counts, 'the list did not move below the test card', unpaidPx);
+    const unpaidPx = Number(counts.owed_px) - Number(counts.paid_px);
+    return judge(before, counts, 'the list did not move below the test card', unpaidPx);
   },
 };
 

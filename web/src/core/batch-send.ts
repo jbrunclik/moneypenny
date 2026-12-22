@@ -30,8 +30,9 @@ import { updateConversationCost } from './toolbar';
 import { notifyTurnFinished } from './attention';
 import { hasTrackedRequestFor, trackRequest, untrackRequest } from './active-requests';
 import { confirmDelivery, markSendFailed } from './send-delivery';
-import { scrollToBatchReply, settleAnchoredReply, settleTurnFor } from './response-scroll';
-import { isTurnAnchored, reserveTurnSpace } from '../components/messages/turn-anchor';
+import { loadImagesInView, scrollToBatchReply } from './response-scroll';
+import { isTurnAnchored } from '../components/messages/turn-anchor';
+import { scrollOwner } from '../utils/scroll-owner';
 import { clearInflightBatch, persistInflightBatch } from './inflight-batches';
 import { answerUnreadSteering } from './steering';
 import { hasOpenProposals } from './proposal-sync';
@@ -126,24 +127,21 @@ function renderBatchReply(assistantMessage: Message): void {
     (f) => f.type.startsWith('image/') && !f.previewUrl
   ) ?? false;
 
-  // Send-to-top: the reply takes over the loader's reserved space in this
-  // same task (before any layout read would clamp the position) and the
-  // view stays on the turn
+  // Send-to-top: the reply takes the loader's place and the view stays on the turn
   if (isTurnAnchored()) {
     addMessageToUI(assistantMessage, messagesContainer, { animate: true });
     const replyEl = messagesContainer.querySelector<HTMLElement>(`[data-message-id="${assistantMessage.id}"]`);
+    // In this same task: the list was shorter between the loader and the reply,
+    // and WebKit reports that clamp as a scroll before any observer runs
+    scrollOwner(messagesContainer)?.reconcile();
     if (replyEl) {
-      reserveTurnSpace(messagesContainer, replyEl);
       decorateProposals(replyEl, assistantMessage, { live: true });
-      settleAnchoredReply(messagesContainer, replyEl);
+      loadImagesInView(messagesContainer, replyEl);
     }
     return;
   }
 
   const wasAtBottom = isScrolledToBottom(messagesContainer);
-  // Note: We intentionally don't call enableScrollOnImageLoad() here because
-  // we're using scroll-to-top-of-message behavior, not scroll-to-bottom.
-  // The scroll-on-image-load system is designed for bottom-scrolling.
   addMessageToUI(assistantMessage, messagesContainer, { animate: true });
   // A reply that just arrived: an explicitly requested research run counts down
   const messageEl = messagesContainer.querySelector<HTMLElement>(`[data-message-id="${assistantMessage.id}"]`);
@@ -257,7 +255,6 @@ function handleBatchSendError(error: unknown, convId: string, tempUserMessageId:
 /** Release the conversation's per-turn state; a failed turn ends here too (no-op after completeBatchTurn). */
 function endBatchTurn(convId: string): void {
   getSyncManager()?.setConversationStreaming(convId, false);
-  settleTurnFor(convId);
   useStore.getState().removeActiveRequest(convId);
   // Ensure upload progress is hidden (safety net)
   hideUploadProgress();

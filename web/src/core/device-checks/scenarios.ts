@@ -5,13 +5,11 @@
  * measures, and leaves the verdict to evaluate.ts. Add a scenario by adding
  * an entry; see `requires` for the keyboard steps.
  */
-import { layoutBuildMarker } from '../../utils/scroll-engine';
 import { addMessageToUI, showLoadingIndicator } from '../../components/messages';
 import {
   isAtTurnAnchor,
   isTurnAnchored,
   turnAnchorDrift,
-  turnAnchorEventCounts,
   turnAnchorExtra,
 } from '../../components/messages/turn-anchor';
 import { distanceFromBottom, isSmoothScrolling } from '../../utils/dom';
@@ -20,6 +18,7 @@ import type { DeviceCheckMeasurements, DeviceCheckStatus } from '../../types/api
 import {
   DEVICE_CHECK_KEYBOARD_APPEAR_MS,
   DEVICE_CHECK_SETTLE_TIMEOUT_MS,
+  KEYBOARD_BUILD_MARKER,
   KEYBOARD_INSET_MIN_PX,
 } from '../../config';
 import {
@@ -105,7 +104,7 @@ export function hasSoftwareKeyboard(): boolean {
 export function captureEnvironment(): DeviceCheckMeasurements {
   const g = keyboardGeometry();
   return {
-    build_marker: layoutBuildMarker(),
+    build_marker: KEYBOARD_BUILD_MARKER,
     app_version: document.getElementById('app')?.dataset.version ?? null,
     standalone: g.standalone,
     ua_summary: summarizeUserAgent(navigator.userAgent, navigator.platform, navigator.maxTouchPoints),
@@ -200,19 +199,6 @@ function keyboardMeasurements(): {
   };
 }
 
-/** Which anchor holds ran during the step (deltas of turn-anchor.ts's counters). */
-function anchorEventDeltas(before: ReturnType<typeof turnAnchorEventCounts>): Record<string, number> {
-  const after = turnAnchorEventCounts();
-  return {
-    holds_keyboard: after.keyboard - before.keyboard,
-    holds_keyboard_delayed: after['keyboard-delayed'] - before['keyboard-delayed'],
-    holds_composer: after.composer - before.composer,
-    holds_resize: after.resize - before.resize,
-    resize_refits: after['resize-refit'] - before['resize-refit'],
-    resize_retargets: after['resize-retarget'] - before['resize-retarget'],
-  };
-}
-
 /** The anchor's state after the keyboard opened: where the turn sits and why. */
 function anchorAfter(container: HTMLElement, turnEl: HTMLElement | null): DeviceCheckMeasurements {
   const drift = turnAnchorDrift(container);
@@ -235,7 +221,6 @@ const keyboardOpen: DeviceCheckScenario = {
     const turnEl = ctx.shared.turnEl?.isConnected ? ctx.shared.turnEl : null;
     const turnBefore = turnEl ? topInView(ctx.container, turnEl) : null;
     const listBefore = listSnapshot(ctx.container);
-    const eventsBefore = turnAnchorEventCounts();
     const input = composer();
     await ctx.askTap('Tap to open the keyboard', () => input?.focus());
     const shown = await waitUntil(
@@ -271,11 +256,10 @@ const keyboardOpen: DeviceCheckScenario = {
       safe_area_top: geometry.safeAreaTopPx,
       window_scroll_y: m.windowScrollY,
       viewport_offset_top: round(m.viewportOffsetTop),
-      // Diagnostics: why a turn moved (list geometry, anchor state, holds)
+      // Diagnostics: why a turn moved (list geometry, anchor state)
       ...snapshotMeasurements(listBefore, 'before'),
       ...snapshotMeasurements(listSnapshot(ctx.container), 'after'),
       ...anchor,
-      ...anchorEventDeltas(eventsBefore),
     });
   },
 };

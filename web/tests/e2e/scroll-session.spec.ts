@@ -1,6 +1,6 @@
 /**
- * The session scroll engine, switched on here whatever the suite runs with.
- * Every other spec runs on it too, unless SCROLL_ENGINE=old.
+ * The scroll session (components/scroll-session): the message list stays where
+ * the reader left it, or at the end, whatever changes around it.
  */
 import type { Page } from '@playwright/test';
 import { test, expect } from '../global-setup';
@@ -51,10 +51,6 @@ for (const [name, viewport] of [
 ] as const) {
   test.describe(`Scroll session (${name})`, () => {
     test.use({ viewport });
-
-    test.beforeEach(async ({ page }) => {
-      await page.addInitScript(() => localStorage.removeItem('scrollEngine'));
-    });
 
     test('follows the end through late content and a smaller window, until the user scrolls up', async ({ page }) => {
       await openLongChat(page);

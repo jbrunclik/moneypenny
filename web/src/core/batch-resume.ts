@@ -15,7 +15,6 @@ import type { Message } from '../types/api';
 import { getSyncManager } from '../sync/SyncManager';
 import { clearInflightBatch, readInflightBatch } from './inflight-batches';
 import { waitForReplyTo } from './reply-wait';
-import { settleTurnFor } from './response-scroll';
 
 const log = createLogger('messaging');
 
@@ -54,7 +53,6 @@ export async function resumeInflightBatchIfAny(convId: string, messages: Message
     clearInflightBatch(convId, entry.messageId);
     if (useStore.getState().currentConversation?.id === convId) {
       hideLoadingIndicator();
-      settleTurnFor(convId);
     }
   }
 }

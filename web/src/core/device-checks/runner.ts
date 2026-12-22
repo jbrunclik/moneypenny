@@ -4,7 +4,7 @@
  * registry, store the results, and put everything back. See
  * docs/superpowers/specs/2026-10-26-device-check-runner-design.md.
  */
-import { layoutBuildMarker } from '../../utils/scroll-engine';
+import { KEYBOARD_BUILD_MARKER } from '../../config';
 import { admin } from '../../api/admin';
 import { hideLoadingIndicator } from '../../components/messages';
 import {
@@ -120,7 +120,7 @@ function buildRun(results: DeviceCheckScenarioResult[], startedAt: string): Devi
   const environment = results.find((r) => r.id === 'environment')?.measurements ?? captureEnvironment();
   const appVersion = document.getElementById('app')?.dataset.version;
   return {
-    build_marker: layoutBuildMarker(),
+    build_marker: KEYBOARD_BUILD_MARKER,
     ...(appVersion !== undefined && { app_version: appVersion }),
     standalone: environment.standalone === true,
     ua_summary: summarizeUserAgent(navigator.userAgent, navigator.platform, navigator.maxTouchPoints),

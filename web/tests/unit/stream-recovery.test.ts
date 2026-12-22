@@ -52,11 +52,6 @@ vi.mock('@/components/messages', () => ({
 // Mock DOM utilities
 vi.mock('@/utils/dom', () => ({
   getElementById: vi.fn(),
-  isScrolledToBottom: vi.fn(() => true),
-}));
-
-vi.mock('@/utils/programmatic-scroll', () => ({
-  repinToBottom: vi.fn(),
 }));
 
 // Mock conversation/toolbar functions
@@ -98,8 +93,7 @@ import {
   cleanupStreamingContext,
   addMessageToUI,
 } from '@/components/messages';
-import { getElementById, isScrolledToBottom } from '@/utils/dom';
-import { repinToBottom } from '@/utils/programmatic-scroll';
+import { getElementById } from '@/utils/dom';
 
 // Helper to reset store state
 function resetStore() {
@@ -164,8 +158,6 @@ describe('stream-recovery', () => {
   const mockCleanupStreamingContext = cleanupStreamingContext as ReturnType<typeof vi.fn>;
   const mockAddMessageToUI = addMessageToUI as ReturnType<typeof vi.fn>;
   const mockGetElementById = getElementById as ReturnType<typeof vi.fn>;
-  const mockScrollToBottom = repinToBottom as ReturnType<typeof vi.fn>;
-  const mockIsScrolledToBottom = isScrolledToBottom as ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     resetStore();
@@ -756,7 +748,6 @@ describe('stream-recovery', () => {
       expect(mockFinalizeStreamingMessage).toHaveBeenCalled();
       // Should NOT add a new message
       expect(mockAddMessageToUI).not.toHaveBeenCalled();
-      expect(mockScrollToBottom).toHaveBeenCalledWith(mockContainer);
     });
 
     it('updates orphaned incomplete element in DOM when context is null', async () => {
@@ -839,24 +830,6 @@ describe('stream-recovery', () => {
         }),
         mockContainer
       );
-      expect(mockScrollToBottom).toHaveBeenCalledWith(mockContainer);
-    });
-
-    it('leaves a reader who scrolled up where they are', async () => {
-      markStreamForRecovery('conv-1', 'msg-123', 'partial', 'network');
-      const conv = createConversation('conv-1');
-      useStore.getState().addConversation(conv);
-      useStore.getState().setCurrentConversation(conv);
-      mockGetStreamingElement.mockReturnValue(null);
-      const mockContainer = document.createElement('div');
-      mockGetElementById.mockReturnValue(mockContainer);
-      mockGetMessage.mockResolvedValue(createMessage('msg-123', 'recovered content'));
-      mockIsScrolledToBottom.mockReturnValueOnce(false);
-
-      expect(await attemptRecovery('conv-1')).toBe(true);
-
-      expect(mockAddMessageToUI).toHaveBeenCalled();
-      expect(mockScrollToBottom).not.toHaveBeenCalled();
     });
 
     it('triggers sync to check for genuinely new messages', async () => {

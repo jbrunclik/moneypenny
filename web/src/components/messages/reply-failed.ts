@@ -6,7 +6,8 @@
 import { createElement, getElementById } from '../../utils/dom';
 import { createIconElement, WARNING_ICON } from '../../utils/icons';
 import { programmaticScrollToBottom } from '../../utils/programmatic-scroll';
-import { isTurnAnchored, reserveTurnSpace } from './turn-anchor';
+import { scrollOwner } from '../../utils/scroll-owner';
+import { isTurnAnchored } from './turn-anchor';
 
 const NOTE_CLASS = 'reply-failed';
 
@@ -30,11 +31,9 @@ export function showReplyFailed(text: string, onRetry: () => void): boolean {
     retry,
   ]);
   container.append(note);
-  if (isTurnAnchored()) {
-    // The question stays where it was read: the note takes the reply's room
-    reserveTurnSpace(container, note);
-  } else {
-    programmaticScrollToBottom(container);
-  }
+  // A sent question stays where it was read: the note takes the reply's room
+  // (in this same task, as the batch reply does)
+  if (isTurnAnchored()) scrollOwner(container)?.reconcile();
+  else programmaticScrollToBottom(container);
   return true;
 }

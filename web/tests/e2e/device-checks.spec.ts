@@ -76,30 +76,12 @@ for (const [name, viewport] of [
       await page.click('.device-check-fold > summary');
       const run = page.locator('#admin-tools .device-check-run');
       await expect(run).toHaveCount(1);
-      await expect(run.locator('summary')).toContainText(/\[kb\d+(-session)?\]/);
+      await expect(run.locator('summary')).toContainText(/\[kb\d+\]/);
       await expect(run.locator('summary')).toContainText('3/3 passed, 5 skipped');
       await expect(run.locator('summary')).toContainText('browser tab');
       await run.locator('summary').click();
       await expect(run.locator('.device-check-scenario').first()).toContainText('inner_height');
       await expect(run.locator('.device-check-scenario[data-status="passed"]')).toHaveCount(3);
-    });
-
-    test('the new scroll engine is switched off and on again for this device', async ({ page }) => {
-      test.skip(process.env.SCROLL_ENGINE === 'old', 'this run forces the old engine at every load');
-      await page.goto('/');
-      for (const [engine, isOn] of [
-        ['old', false],
-        [null, true],
-      ] as const) {
-        await openAdmin(page);
-        // The switch restarts the app, which then runs the chosen engine
-        await Promise.all([page.waitForEvent('load'), page.locator('#scroll-engine').click()]);
-        expect(await page.evaluate(() => localStorage.getItem('scrollEngine'))).toBe(engine);
-        await page.goto('/');
-        await openAdmin(page);
-        await expect(page.locator('#scroll-engine')).toBeChecked({ checked: isOn });
-        await page.goto('/');
-      }
     });
 
     test('Stop ends the run without storing it and still removes the fixture', async ({ page }) => {
@@ -120,71 +102,67 @@ for (const [name, viewport] of [
 }
 
 // The gesture steps, for real: a phone by its user agent, the finger a wheel
-for (const engine of ['old', 'session'] as const) {
-  test.describe(`Device check gestures (${engine} engine)`, () => {
-    test.use({
-      viewport: { width: 390, height: 844 },
-      userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148',
-    });
-
-    test('both measure the corrections made while the list moves', async ({ page }) => {
-      test.skip(engine === 'session' && process.env.SCROLL_ENGINE === 'old', 'this run forces the old engine');
-      test.slow(); // the whole suite of checks, two gestures included
-      if (engine === 'old') await page.addInitScript(() => localStorage.setItem('scrollEngine', 'old'));
-      await page.goto('/');
-      await openAdmin(page);
-      await page.click('.device-check-run-btn');
-      const card = page.locator('.device-check-card');
-      const row = (id: string): Locator => card.locator(`[data-check-id="${id}"]`);
-      await card.locator('.device-check-tap').click({ timeout: 30000 });
-
-      await expect(card).toHaveClass(/is-gesture/, { timeout: 30000 });
-      // The older page answers a second late, as over a slow link, and the list
-      // coasts on meanwhile - a frame-by-frame scroll in the page, so the timing
-      // does not hang on the test's round trips - so its correction lands while
-      // it moves (one made at rest reads "not tested")
-      let olderRequested = false;
-      await page.route(/\/api\/conversations\/[^/]+\/messages\?.*direction=older/, async (route) => {
-        olderRequested = true;
-        await page.evaluate(() => {
-          const list = document.getElementById('messages')!;
-          const w = window as unknown as { coasting: boolean };
-          w.coasting = true;
-          const tick = (): void => {
-            if (!w.coasting) return;
-            list.scrollTop += 2;
-            requestAnimationFrame(tick);
-          };
-          requestAnimationFrame(tick);
-        });
-        await new Promise((resolve) => setTimeout(resolve, 1000));
-        await route.continue();
-      });
-      await page.mouse.move(195, 400);
-      const flick = row('older-messages-flick');
-      // Up until the load starts; at the top the finger lets go (pushing on
-      // would undo the loader's own correction)
-      await expect(async () => {
-        const atTop = (await page.locator('#messages').evaluate((el) => el.scrollTop)) <= 0;
-        if (!olderRequested && !atTop) await page.mouse.wheel(0, -120);
-        expect(olderRequested).toBe(true);
-      }).toPass({ timeout: 30000 });
-      await expect(flick).not.toHaveAttribute('data-status', 'running', { timeout: 20000 });
-      await page.evaluate(() => ((window as unknown as { coasting: boolean }).coasting = false));
-      await expect(flick, (await flick.textContent()) ?? '').toHaveAttribute('data-status', 'passed');
-
-      await expect(card).toHaveClass(/is-gesture/, { timeout: 30000 });
-      // Scroll up and down until it asks to hold still, then let the list rest
-      const artifact = row('artifact-resize-scroll');
-      let direction = 1;
-      await expect(async () => {
-        if (!((await card.textContent()) ?? '').includes('Hold still')) {
-          await page.mouse.wheel(0, 150 * direction);
-          direction = -direction;
-        }
-        await expect(artifact).not.toHaveAttribute('data-status', 'running', { timeout: 500 });
-      }).toPass({ timeout: 40000 });
-      await expect(artifact, (await artifact.textContent()) ?? '').toHaveAttribute('data-status', 'passed');
-    });
+test.describe('Device check gestures', () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148',
   });
-}
+
+  test('both measure the corrections made while the list moves', async ({ page }) => {
+    test.slow(); // the whole suite of checks, two gestures included
+    await page.goto('/');
+    await openAdmin(page);
+    await page.click('.device-check-run-btn');
+    const card = page.locator('.device-check-card');
+    const row = (id: string): Locator => card.locator(`[data-check-id="${id}"]`);
+    await card.locator('.device-check-tap').click({ timeout: 30000 });
+
+    await expect(card).toHaveClass(/is-gesture/, { timeout: 30000 });
+    // The older page answers a second late, as over a slow link, and the list
+    // coasts on meanwhile - a frame-by-frame scroll in the page, so the timing
+    // does not hang on the test's round trips - so its correction lands while
+    // it moves (one made at rest reads "not tested")
+    let olderRequested = false;
+    await page.route(/\/api\/conversations\/[^/]+\/messages\?.*direction=older/, async (route) => {
+      olderRequested = true;
+      await page.evaluate(() => {
+        const list = document.getElementById('messages')!;
+        const w = window as unknown as { coasting: boolean };
+        w.coasting = true;
+        const tick = (): void => {
+          if (!w.coasting) return;
+          list.scrollTop += 2;
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      });
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      await route.continue();
+    });
+    await page.mouse.move(195, 400);
+    const flick = row('older-messages-flick');
+    // Up until the load starts; at the top the finger lets go (pushing on
+    // would undo the loader's own correction)
+    await expect(async () => {
+      const atTop = (await page.locator('#messages').evaluate((el) => el.scrollTop)) <= 0;
+      if (!olderRequested && !atTop) await page.mouse.wheel(0, -120);
+      expect(olderRequested).toBe(true);
+    }).toPass({ timeout: 30000 });
+    await expect(flick).not.toHaveAttribute('data-status', 'running', { timeout: 20000 });
+    await page.evaluate(() => ((window as unknown as { coasting: boolean }).coasting = false));
+    await expect(flick, (await flick.textContent()) ?? '').toHaveAttribute('data-status', 'passed');
+
+    await expect(card).toHaveClass(/is-gesture/, { timeout: 30000 });
+    // Scroll up and down until it asks to hold still, then let the list rest
+    const artifact = row('artifact-resize-scroll');
+    let direction = 1;
+    await expect(async () => {
+      if (!((await card.textContent()) ?? '').includes('Hold still')) {
+        await page.mouse.wheel(0, 150 * direction);
+        direction = -direction;
+      }
+      await expect(artifact).not.toHaveAttribute('data-status', 'running', { timeout: 500 });
+    }).toPass({ timeout: 40000 });
+    await expect(artifact, (await artifact.textContent()) ?? '').toHaveAttribute('data-status', 'passed');
+  });
+});
