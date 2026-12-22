@@ -364,6 +364,11 @@
     color: var(--text-primary);
 }
 
+.chat-header-project-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+}
+
 .chat-header-project-icon svg {
     width: 14px;
     height: 14px;
@@ -381,6 +386,11 @@
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
+}
+
+.conversation-project-icon {
+    display: inline-flex;
+    flex-shrink: 0;
 }
 
 .conversation-project-icon svg {

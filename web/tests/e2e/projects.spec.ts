@@ -3,7 +3,7 @@
  * page; the chat lives on the project page, not in the main list, and its
  * header links back to the project. Desktop and mobile.
  */
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { test, expect } from '../global-setup';
 import { rowAction } from './row-menu';
 import { appReady, serverReplySaved } from './waits';
@@ -21,6 +21,22 @@ async function seedChats(page: Page, titles: string[]): Promise<void> {
     },
   });
   expect(seeded.ok()).toBeTruthy();
+}
+
+/** How far an icon's middle sits from the middle of the text beside it. */
+async function iconOffsetPx(row: Locator): Promise<number> {
+  await expect(row).toBeVisible();
+  return row.evaluate((el) => {
+    const middle = (box: DOMRect): number => box.top + box.height / 2;
+    const texts = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    while (texts.nextNode()) {
+      if (texts.currentNode.textContent?.trim()) range.selectNodeContents(texts.currentNode);
+    }
+    const icon = el.querySelector('svg');
+    if (!icon) throw new Error('no icon in the row');
+    return Math.abs(middle(icon.getBoundingClientRect()) - middle(range.getBoundingClientRect()));
+  });
 }
 
 for (const viewport of [
@@ -247,6 +263,34 @@ for (const viewport of [
 
       const detail = await page.request.get(`/api/projects/${id}`);
       expect(((await detail.json()) as { instructions: string }).instructions).toBe('Metric units, prices in CZK');
+    });
+
+    test("the folder icon is centred on the project's name, in the list, the bar and the selection", async ({ page }) => {
+      const created = await page.request.post('/api/projects', { data: { name: 'Bikes' } });
+      const { id } = (await created.json()) as { id: string };
+      await seedChats(page, ['Winter tyres', 'Wallbox']);
+      const list = await page.request.get('/api/conversations');
+      const { conversations } = (await list.json()) as { conversations: { id: string; title: string }[] };
+      const tyres = conversations.find((c) => c.title === 'Winter tyres');
+      const filed = await page.request.put(`/api/conversations/${tyres?.id}/project`, { data: { project_id: id } });
+      expect(filed.ok()).toBeTruthy();
+      expect((await page.request.post(`/api/conversations/${tyres?.id}/pin`)).ok()).toBeTruthy();
+
+      await page.goto(`/#/projects/${id}`);
+      await appReady(page);
+      await openSidebar(page);
+      expect.soft(await iconOffsetPx(page.locator('#conversations-list .conversation-project'))).toBeLessThan(1);
+
+      await page.click('#user-menu-btn');
+      await page.click('#select-chats-btn');
+      expect.soft(await iconOffsetPx(page.locator('#selection-move'))).toBeLessThan(1);
+      expect.soft(await iconOffsetPx(page.locator('#selection-trash'))).toBeLessThan(1);
+      await page.click('#selection-cancel');
+
+      // The bar names the project in a chat; on phones only while the chat is new
+      if (viewport.name === 'desktop') await page.click(`#conversations-list [data-conv-id="${tyres?.id}"] .conversation-title`);
+      else await page.click('#new-chat-btn');
+      expect.soft(await iconOffsetPx(page.locator('#chat-header .chat-header-project'))).toBeLessThan(1);
     });
   });
 }

@@ -114,6 +114,12 @@ Cards are clickable containers that navigate to a detail view:
 
 **Reference**: `agents.css` (`.agent-card`, `.btn-icon`)
 
+**An icon beside text needs a flex box of its own.** `createIconElement` wraps the SVG in a
+plain span: without `display: inline-flex` the SVG sits on the text's baseline, 1.5-3px too
+high, even when the row around it is `align-items: center`. The same goes for a `.btn`
+holding an icon: only `.btn-primary` is flex by itself (Dec 22 2026: the folder icon by a
+project's name, and the Move buttons of the chat selection).
+
 ### Button Styles on Cards
 
 | Type | Class | Style | Use |
