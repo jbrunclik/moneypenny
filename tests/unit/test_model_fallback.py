@@ -8,7 +8,7 @@ from unittest.mock import MagicMock
 import httpx2
 import openai
 import pytest
-from langchain_core.messages import AIMessage, HumanMessage
+from langchain_core.messages import AIMessage, AIMessageChunk, HumanMessage
 
 from src.agent import chat_model
 from src.agent import chat_node as chat_node_module
@@ -345,6 +345,107 @@ def test_stream_forwards_the_fallback_note() -> None:
     )
 
     assert events == [{"type": "model_fallback", "to": "gemini-pro"}]
+
+
+def _used(content: str, input_tokens: int, output_tokens: int) -> dict[str, Any]:
+    total = input_tokens + output_tokens
+    return {
+        "content": content,
+        "usage_metadata": {
+            "input_tokens": input_tokens,
+            "output_tokens": output_tokens,
+            "total_tokens": total,
+        },
+    }
+
+
+_BEFORE_FALLBACK = {
+    "model": "gpt-6.3-astra",
+    "input_tokens": 1000,
+    "output_tokens": 100,
+    "cached_input_tokens": 0,
+    "cache_write_tokens": 0,
+}
+
+
+def test_a_streamed_turn_records_the_fallback() -> None:
+    """Dec 21 2026: the chunks don't carry chat_node's response_metadata, so
+    streamed fallbacks were saved and priced as the model that was down."""
+    from src.agent.stream_events import StreamEventProcessor
+
+    processor = StreamEventProcessor([])
+    node = {"langgraph_node": "chat"}
+    list(processor.process("messages", (AIMessageChunk(**_used("a", 1000, 100)), node)))
+    list(
+        processor.process(
+            "custom",
+            {
+                "type": "model_fallback",
+                "from": "gpt-6.3-astra",
+                "to": "fast",
+                "model": "gpt-6.1-terra",
+            },
+        )
+    )
+    list(processor.process("messages", (AIMessageChunk(**_used("b", 2000, 200)), node)))
+    usage = list(processor.finish(0.0))[-1]["usage_info"]
+
+    assert usage["model_fallback"] == "gpt-6.1-terra"
+    assert usage["before_fallback"] == _BEFORE_FALLBACK
+    assert usage["input_tokens"] == 3000
+
+
+def test_the_node_tells_the_stream_which_model_answers(monkeypatch: pytest.MonkeyPatch) -> None:
+    writer = MagicMock()
+    monkeypatch.setattr(chat_node_module, "get_stream_writer", lambda: writer)
+    primary = MagicMock()
+    primary.invoke.side_effect = RuntimeError(_PROD_503)
+    backup = MagicMock()
+    backup.invoke.return_value = AIMessage(content="answer")
+
+    chat_node(
+        _state(),
+        primary,
+        fallback=lambda: ("gpt-6.1-terra", backup),
+        model_name="gpt-6.3-astra",
+    )
+
+    event = writer.call_args.args[0]
+    assert (event["from"], event["model"]) == ("gpt-6.3-astra", "gpt-6.1-terra")
+
+
+def test_a_batch_turn_splits_its_tokens_at_the_fallback() -> None:
+    mark = {"model_fallback": "gpt-6.1-terra", "fallback_from": "gpt-6.3-astra"}
+    usage = batch_usage_info(
+        [
+            AIMessage(**_used("a", 1000, 100)),
+            AIMessage(**_used("b", 2000, 200), response_metadata=mark),
+        ],
+        10,
+    )
+
+    assert usage["model_fallback"] == "gpt-6.1-terra"
+    assert usage["before_fallback"] == _BEFORE_FALLBACK
+
+
+def test_calls_before_the_fallback_keep_their_models_price(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from src.services import costs
+
+    monkeypatch.setattr(costs, "db", MagicMock())
+    usage = {
+        "input_tokens": 3000,
+        "output_tokens": 300,
+        "before_fallback": _BEFORE_FALLBACK,
+    }
+
+    cost = costs.calculate_and_save_message_cost("m", "c", "u", "gpt-6.1-terra", usage, [], 5)
+
+    assert cost == pytest.approx(
+        costs.calculate_token_cost("gpt-6.3-astra", 1000, 100)
+        + costs.calculate_token_cost("gpt-6.1-terra", 2000, 200)
+    )
 
 
 def test_cost_is_priced_at_the_model_that_answered(monkeypatch: pytest.MonkeyPatch) -> None:

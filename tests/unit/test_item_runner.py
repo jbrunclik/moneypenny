@@ -699,6 +699,19 @@ def test_a_run_that_fell_back_records_it_on_the_delivered_turn(
     assert stored.model_fallback == "gemini-4-carbon"
 
 
+def test_a_run_that_fell_back_is_priced_at_the_model_that_answered(
+    db: Database, test_user: User, test_conversation: Conversation, fake_llm: type[FakeChatAgent]
+) -> None:
+    fake_llm.response = "Morning report"
+    fake_llm.usage_extra = {"model_fallback": "gemini-4-carbon"}
+    with patch("src.agent.item_runner.calculate_and_save_message_cost") as price:
+        outcome = run_model_item(_job(test_user, test_conversation), test_user)
+        assert outcome.record_cost is not None
+        outcome.record_cost("m1")
+
+    assert price.call_args.args[3] == "gemini-4-carbon"
+
+
 def test_a_run_on_its_own_model_records_no_fallback(
     db: Database,
     test_user: User,

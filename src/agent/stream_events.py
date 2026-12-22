@@ -9,6 +9,7 @@ turn's response text, tool results, messages and token usage.
 
 import time
 from collections.abc import Iterator
+from dataclasses import replace
 from typing import Any
 
 from langchain_core.messages import AIMessageChunk, BaseMessage, ToolMessage
@@ -22,7 +23,7 @@ from src.agent.content import (
 from src.agent.graph_state import CHAT_NODE_NAME
 from src.agent.streamed_calls import CallAssembler
 from src.agent.tool_display import TOOL_METADATA, extract_tool_detail
-from src.agent.turn_usage import TokenTotals, build_usage_info
+from src.agent.turn_usage import ModelFallback, TokenTotals, build_usage_info
 from src.utils.logging import get_logger
 
 logger = get_logger(__name__)
@@ -135,6 +136,8 @@ class StreamEventProcessor:
         self.first_token_at: float | None = None
         # Why the turn stopped early (chat_node writes it with the final reply)
         self.stopped_by: str | None = None
+        # The other model tier took over, and the tokens used until then
+        self.fallback: ModelFallback | None = None
         self.msg_context = MsgContextFilter()
 
     def process(self, mode: str, event: Any) -> Iterator[dict[str, Any]]:
@@ -150,7 +153,12 @@ class StreamEventProcessor:
                 # Turn budgets (chat_node._tell_the_stream): usage_info carries it
                 yield from self._turn_stop(event)
             elif isinstance(event, dict) and event.get("type") == "model_fallback":
-                # The other model tier took over (chat_node.chat_node); client notes it
+                # The other model tier took over (chat_node.chat_node); client notes
+                # it. The chunks don't carry the node's response_metadata.
+                if event.get("model"):
+                    self.fallback = ModelFallback(
+                        str(event["model"]), str(event.get("from")), replace(self.totals)
+                    )
                 yield {"type": "model_fallback", "to": event.get("to")}
             return
         # Guard clause: a non-tuple event must not fall through to the
@@ -398,6 +406,7 @@ class StreamEventProcessor:
             self.all_messages,
             round((time.monotonic() - turn_started) * 1000),
             stopped_by=self.stopped_by,
+            fallback=self.fallback,
         )
 
         # Final yield with all accumulated data

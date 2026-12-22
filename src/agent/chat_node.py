@@ -63,7 +63,12 @@ def _emit_model_fallback(from_model: str, to_model: str) -> None:
     """Tell the stream the other model tier is answering (client shows a note)."""
     try:
         get_stream_writer()(
-            {"type": "model_fallback", "from": from_model, "to": shown_model(to_model)}
+            {
+                "type": "model_fallback",
+                "from": from_model,
+                "to": shown_model(to_model),
+                "model": to_model,  # the id, for the turn's record
+            }
         )
     except Exception:
         logger.debug("No stream writer for model fallback", exc_info=True)
@@ -210,6 +215,7 @@ def chat_node(
     )
     if fallback_name and isinstance(response, AIMessage):
         response.response_metadata["model_fallback"] = fallback_name
+        response.response_metadata["fallback_from"] = model_name
 
     _log_response(response)
     # The turn's running cost, priced with the model that answered

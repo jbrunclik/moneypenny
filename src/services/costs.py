@@ -1,6 +1,7 @@
 """Cost calculation utilities for tracking LLM usage costs."""
 
 import json
+from collections.abc import Mapping
 from datetime import datetime
 from typing import Any
 
@@ -244,6 +245,18 @@ def calculate_deep_research_cost(usage_info: dict[str, Any]) -> float:
     )
 
 
+def _before_fallback_difference(model: str, usage_info: Mapping[str, object]) -> float:
+    """What to add to a turn priced at its fallback model: the calls made
+    before the fallback ran on the turn's own model, at that model's price."""
+    before = usage_info.get("before_fallback")
+    if not isinstance(before, dict):
+        return 0.0
+    tokens = {k: int(v) for k, v in before.items() if k != "model"}
+    return calculate_token_cost(str(before["model"]), **tokens) - calculate_token_cost(
+        model, **tokens
+    )
+
+
 def calculate_and_save_message_cost(
     message_id: str,
     conversation_id: str,
@@ -299,6 +312,7 @@ def calculate_and_save_message_cost(
         cached_input_tokens=cached_input_tokens,
         cache_write_tokens=int(usage_info.get("cache_write_tokens", 0)),
         tool_llm_cost=delegate_cost
+        + _before_fallback_difference(model, usage_info)
         + calculate_grounding_cost(usage_info)
         + calculate_freshness_cost(usage_info)
         + calculate_deep_research_cost(usage_info),

@@ -353,6 +353,10 @@ a PDF (it went to `create_file`). Artifact turns took 2-10 tool rounds
 artifact) - acceptable at this volume. No trigger: no "make this an
 artifact" action, no tightening of the prose list.
 
+Re-counted Dec 22 2026: 31 new artifacts in 718 turns since Dec 9 (4.3%), 2-4%
+in each week since Nov 23, so the drop did not last. Count them from the
+"Artifact created" journal lines: the table loses those of purged chats.
+
 ## Sizing across devices
 
 - Nothing about size is stored server-side; each device measures its own render.

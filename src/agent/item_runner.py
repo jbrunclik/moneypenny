@@ -273,7 +273,7 @@ def _chat(
             message_id,
             item.conversation_id,
             item.user_id,
-            chat_agent.model_name,
+            str(usage.get("model_fallback") or chat_agent.model_name),
             usage,
             tool_results,
             len(raw),

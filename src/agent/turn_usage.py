@@ -119,6 +119,44 @@ class TokenTotals:
         return self.input_tokens > 0 or self.output_tokens > 0
 
 
+@dataclass
+class ModelFallback:
+    """The other model tier took over mid-turn: ``before`` holds the tokens
+    the turn's own model used until then, which keep its price."""
+
+    model: str
+    from_model: str
+    before: TokenTotals
+
+    def usage(self) -> dict[str, object]:
+        """The usage_info entries (services/costs.py prices the split)."""
+        entries: dict[str, object] = {"model_fallback": self.model}
+        if self.before.any:
+            entries["before_fallback"] = {
+                "model": self.from_model,
+                "input_tokens": self.before.input_tokens,
+                "output_tokens": self.before.output_tokens,
+                "cached_input_tokens": self.before.cached_tokens,
+                "cache_write_tokens": self.before.cache_write_tokens,
+            }
+        return entries
+
+
+def _fallback_in(messages: list[BaseMessage]) -> ModelFallback | None:
+    """The fallback a batch turn's messages carry (chat_node.chat_node)."""
+    before = TokenTotals()
+    for message in messages:
+        if not isinstance(message, AIMessage):
+            continue
+        meta = message.response_metadata
+        if meta.get("model_fallback"):
+            return ModelFallback(
+                str(meta["model_fallback"]), str(meta.get("fallback_from")), before
+            )
+        before.add_from(message)
+    return None
+
+
 # Where a turn's model calls are timed: the graph config's configurable (a
 # delegate's or a deep-research subagent's own graph is not counted)
 MODEL_TIMING_KEY = "model_timing"
@@ -237,11 +275,13 @@ def build_usage_info(
     messages: list[BaseMessage],
     duration_ms: int,
     stopped_by: str | None = None,
+    fallback: ModelFallback | None = None,
 ) -> dict[str, Any]:
     """The usage_info dict returned with every ChatAgent turn.
 
-    stopped_by: the turn-budget stop the stream reported; a batch turn's
-    final reply carries it in its response_metadata instead.
+    stopped_by, fallback: the turn-budget stop and the model fallback the
+    stream reported; a batch turn's replies carry them in their
+    response_metadata instead.
     """
     tool_rounds, tool_call_count = tool_telemetry(messages)
     stopped = stopped_by or next(
@@ -266,16 +306,9 @@ def build_usage_info(
         "stopped_by": stopped,
     }
     # The other model tier answered (chat_node.chat_node): price the turn at it
-    fallback = next(
-        (
-            m.response_metadata["model_fallback"]
-            for m in messages
-            if isinstance(m, AIMessage) and m.response_metadata.get("model_fallback")
-        ),
-        None,
-    )
+    fallback = fallback or _fallback_in(messages)
     if fallback:
-        usage["model_fallback"] = fallback
+        usage.update(fallback.usage())
     return usage
 
 

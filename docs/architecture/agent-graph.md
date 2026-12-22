@@ -71,7 +71,10 @@ reruns the call on `other_model_tier()` - the other `MODELS` entry, built
 with the same tools - and stays on it for the
 rest of the turn (`AgentState.model_fallback`). The reply's `response_metadata` carries
 `model_fallback`, so `usage_info["model_fallback"]` prices the turn at the model that
-answered; the stream emits a `model_fallback` event and the batch response a
+answered, and `usage_info["before_fallback"]` keeps the calls made before the switch at the
+first model's price. A streamed turn takes both from the custom `model_fallback` event: the
+chunks don't carry the node's `response_metadata` (until Dec 22 2026 streamed fallbacks were
+saved and priced as the model that was down); the stream emits a `model_fallback` event and the batch response a
 `model_fallback` field. A scheduled run (a briefing, a watcher, a standing job) stores it
 on the turn it delivers too (`RunOutcome.model_fallback`, Dec 9 2026; before, those
 fallbacks never reached `messages.model_fallback`).
