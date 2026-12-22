@@ -129,7 +129,7 @@ describe('device check history', () => {
     const now = new Date(2026, 9, 26, 18, 0);
     expect(runTime(new Date(2026, 9, 26, 14, 32).toISOString(), now)).toBe('today 14:32');
     expect(runTime(new Date(2026, 9, 25, 9, 5).toISOString(), now)).toBe('yesterday 09:05');
-    expect(runTime(new Date(2026, 9, 20, 8, 0).toISOString(), now)).toBe('Oct 20 08:00');
+    expect(runTime(new Date(2026, 9, 20, 8, 0).toISOString(), now)).toBe('20 Oct 08:00');
   });
 
   it('shows one summary line per run and every scenario with its numbers', () => {

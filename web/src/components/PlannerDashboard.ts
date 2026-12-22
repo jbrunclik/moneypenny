@@ -129,7 +129,7 @@ function reservedTimes(days: PlannerDay[], now: Date): Agenda["reserved"] {
   for (const event of days.flatMap((day) => day.events)) {
     if (!event.task_id || !event.start || times.has(event.task_id) || isEventPast(event, now))
       continue;
-    const day = new Date(event.start).toLocaleDateString(undefined, { weekday: "short" });
+    const day = new Date(event.start).toLocaleDateString("en-GB", { weekday: "short" });
     times.set(event.task_id, {
       when: `${day} ${formatEventTime(event.start, event.end)}`,
       fits: !event.needs_change,
@@ -494,7 +494,7 @@ function healthSection(health: PlannerHealthSummary): HTMLElement | null {
   if (health.resting_hr != null) rows.push(["Resting heart rate", `${health.resting_hr} bpm`]);
   if (health.body_battery != null) rows.push(["Body Battery", String(health.body_battery)]);
   if (health.stress_avg != null) rows.push(["Stress", String(Math.round(health.stress_avg))]);
-  if (health.steps_today != null) rows.push(["Steps", health.steps_today.toLocaleString()]);
+  if (health.steps_today != null) rows.push(["Steps", health.steps_today.toLocaleString("en-GB")]);
   if (rows.length === 0) return null;
 
   const list = el(
@@ -543,7 +543,7 @@ function weatherBadge(day: PlannerDay): HTMLElement | null {
  * The time indicator ("Now" line) for today's section.
  */
 function timeIndicator(now: Date): HTMLElement {
-  const timeStr = now.toLocaleTimeString(undefined, {
+  const timeStr = now.toLocaleTimeString("en-GB", {
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
@@ -567,12 +567,12 @@ function isEventPast(event: PlannerEvent, now: Date): boolean {
 
 /** "16 Dec" */
 function shortDate(date: string | Date): string {
-  return new Date(date).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return new Date(date).toLocaleDateString("en-GB", { month: "short", day: "numeric" });
 }
 
 /** "Wed 16 Dec" */
 function shortDay(date: string | Date): string {
-  return `${new Date(date).toLocaleDateString(undefined, { weekday: "short" })} ${shortDate(date)}`;
+  return `${new Date(date).toLocaleDateString("en-GB", { weekday: "short" })} ${shortDate(date)}`;
 }
 
 /**
@@ -582,7 +582,7 @@ function formatEventTime(start?: string | null, end?: string | null): string {
   if (!start) return "";
 
   const startDate = new Date(start);
-  const startTime = startDate.toLocaleTimeString(undefined, {
+  const startTime = startDate.toLocaleTimeString("en-GB", {
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
@@ -591,7 +591,7 @@ function formatEventTime(start?: string | null, end?: string | null): string {
   if (!end) return startTime;
 
   const endDate = new Date(end);
-  const endTime = endDate.toLocaleTimeString(undefined, {
+  const endTime = endDate.toLocaleTimeString("en-GB", {
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,

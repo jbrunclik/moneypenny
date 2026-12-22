@@ -159,14 +159,12 @@ a.welcome-date:hover,
         );
 
         position: absolute;
-        right: var(--space-6);
+        /* The message box's column: insets, because a percentage would
+           count the room the list keeps for its scrollbar */
+        right: calc(var(--space-6) + var(--message-gutter));
         bottom: calc(var(--welcome-box-top) + var(--space-6));
-        left: var(--space-6);
-        /* The message box's column */
-        max-width: min(
-            var(--message-max-width),
-            100% - 2 * var(--space-6) - 2 * var(--message-gutter)
-        );
+        left: calc(var(--space-6) + var(--message-gutter));
+        max-width: var(--message-max-width);
         margin: 0 auto;
     }
 
@@ -201,7 +199,7 @@ a.welcome-date:hover,
 /* Beside the list's scrollbar, like the messages (layout.css) */
 @media (pointer: fine) and (min-width: 769px) {
     .welcome-message {
-        left: calc(var(--space-6) + var(--scrollbar-width));
+        left: calc(var(--space-6) + var(--message-gutter) + var(--scrollbar-width));
     }
 }
 

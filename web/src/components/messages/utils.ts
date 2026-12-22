@@ -4,40 +4,15 @@
 
 import { getElementById } from '../../utils/dom';
 import { createLogger } from '../../utils/logger';
+import { formatDayTime } from '../../utils/relative-time';
 import { updateChatHeaderTitle } from '../ChatHeader';
 
 const log = createLogger('messages');
 
-/**
- * Format a timestamp for display using system locale
- * Shows time for today, "Yesterday HH:MM" for yesterday, or locale date + time for older
- */
+/** When a message was sent: "09:05" today, else "Yesterday 23:30" or "Wed 10 Jun 12:00". */
 export function formatMessageTime(isoString: string): string {
-  const date = new Date(isoString);
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  // Calendar arithmetic, not -24h: a day next to a DST change is 23 or 25 hours
-  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
-  const messageDay = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-
-  const timeStr = date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
-
-  if (messageDay.getTime() === today.getTime()) {
-    return timeStr;
-  } else if (messageDay.getTime() === yesterday.getTime()) {
-    // Use Intl.RelativeTimeFormat for localized "yesterday"
-    const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
-    const yesterdayStr = rtf.formatToParts(-1, 'day').find(p => p.type === 'literal')?.value || 'Yesterday';
-    return `${yesterdayStr} ${timeStr}`;
-  } else {
-    // Full locale-aware date formatting
-    return date.toLocaleString(undefined, {
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  }
+  const { day, time } = formatDayTime(isoString);
+  return day === 'Today' ? time : `${day} ${time}`;
 }
 
 /** Update the title in the top bar. */

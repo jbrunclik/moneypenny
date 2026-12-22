@@ -62,7 +62,7 @@
 
 /* --- Offer editor -------------------------------------------------------- */
 
-/* Inline flow: a long context keeps the ✎ at its end, not on a line of its own */
+/* Inline flow: a long context keeps its Edit at its end, not on a line of its own */
 .research-offer__context {
     margin-top: var(--space-2);
 }
@@ -72,9 +72,8 @@
 }
 
 .research-offer__context .research-offer__context-edit {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+    /* 44px for a finger, one line in the text */
+    margin-block: calc((1lh - 44px) / 2);
     vertical-align: middle;
 }
 
@@ -100,8 +99,13 @@
     color: var(--text-muted);
 }
 
+/* The first line stands level with the 44px Remove button */
 .research-offer__item::before {
-    padding-top: var(--space-1);
+    padding-top: calc((44px - 1lh) / 2);
+}
+
+.research-offer__item textarea {
+    margin-top: calc((44px - 1lh) / 2 - var(--space-1) - 1px);
 }
 
 .research-offer textarea {
@@ -141,9 +145,12 @@
     outline: none;
 }
 
-/* ✕ and ✎: small glyphs with a 44px hit area */
+/* Remove and Edit: small icons with a 44px hit area */
 .research-offer__remove,
 .research-offer__context-edit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     flex: none;
     min-width: 44px;
     min-height: 44px;
@@ -153,6 +160,11 @@
     color: var(--text-muted);
     font: inherit;
     cursor: pointer;
+}
+
+:is(.research-offer__remove, .research-offer__context-edit) svg {
+    width: 16px;
+    height: 16px;
 }
 
 .research-offer__remove:hover,

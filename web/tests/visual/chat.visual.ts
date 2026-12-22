@@ -428,7 +428,7 @@ for (const [name, viewport] of [
       await pageSettled(page);
       await openMessageMenu(reply);
       // The time of day would change the baseline
-      await page.locator('.action-sheet-caption').evaluate((el) => (el.textContent = '12:00 PM'));
+      await page.locator('.action-sheet-caption').evaluate((el) => (el.textContent = '12:00'));
       await pageSettled(page);
       await expect(page).toHaveScreenshot(`reply-menu-${name}.png`);
     });

@@ -43,7 +43,7 @@ function evidenceRow(line: string): HTMLElement {
   if (!match) return createElement('li', {}, [createElement('q', {}, [line.replace(QUOTE_MARKS, '')])]);
   const [, y, m, d, said = ''] = match;
   const day = new Date(Number(y), Number(m) - 1, Number(d));
-  const label = day.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  const label = day.toLocaleDateString('en-GB', { month: 'short', day: 'numeric' });
   return createElement('li', {}, [
     createElement('time', { datetime: `${y}-${m}-${d}` }, [label]),
     createElement('q', {}, [said.trim().replace(QUOTE_MARKS, '')]),

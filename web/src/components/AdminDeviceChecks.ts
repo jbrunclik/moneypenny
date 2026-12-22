@@ -25,7 +25,7 @@ const STATUS_LABELS: Record<Scenario['status'], string> = {
 const MS_PER_DAY = 86_400_000;
 const pad = (n: number): string => String(n).padStart(2, '0');
 
-/** "today 14:32", "yesterday 09:05", "Oct 24 18:00" (local time). */
+/** "today 14:32", "yesterday 09:05", "24 Oct 18:00" (local time). */
 export function runTime(iso: string, now = new Date()): string {
   const at = new Date(iso);
   if (Number.isNaN(at.getTime())) return iso;
@@ -34,7 +34,7 @@ export function runTime(iso: string, now = new Date()): string {
   const days = Math.round((day(now) - day(at)) / MS_PER_DAY);
   if (days === 0) return `today ${clock}`;
   if (days === 1) return `yesterday ${clock}`;
-  return `${at.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} ${clock}`;
+  return `${at.toLocaleDateString('en-GB', { month: 'short', day: 'numeric' })} ${clock}`;
 }
 
 /** "3/3 passed, 3 skipped" */

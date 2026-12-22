@@ -120,6 +120,17 @@ high, even when the row around it is `align-items: center`. The same goes for a 
 holding an icon: only `.btn-primary` is flex by itself (Dec 22 2026: the folder icon by a
 project's name, and the Move buttons of the chat selection).
 
+**Details joined by "·" that may wrap.** Give every part a dot before it, pull the row left by
+the dot's width and cut that strip off with `clip-path` (`.knowledge-meta`, the planner's
+`.planner-item-source`): the first part of every line loses its dot, so none starts with one.
+
+**Dates, times and numbers are British English everywhere** ("Wed 25 Dec", "09:05",
+"4,197.50 Kč"): `utils/relative-time.ts`, or `'en-GB'` when no helper fits. The browser's own
+locale (`undefined`) mixed "12:00 PM" and "Dec 25" into a page that says "25 Dec".
+
+`web/tests/e2e/layout-details.spec.ts` measures these: fonts, edges, icons level with their text,
+nothing cut on a phone.
+
 ### Button Styles on Cards
 
 | Type | Class | Style | Use |

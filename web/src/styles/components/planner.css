@@ -557,7 +557,7 @@
         font-size: var(--font-size-sm);
     }
 
-    .planner-item-source {
+    .planner-item-event .planner-item-source {
         overflow: hidden;
         text-overflow: ellipsis;
     }
@@ -576,6 +576,28 @@
     .planner-item-task .planner-item-source {
         grid-row: 2;
         grid-column: 2;
+        flex-wrap: wrap;
+        gap: 0;
+        /* Each part has a dot before it; the first one's on every line is cut off */
+        margin-left: calc(-1 * var(--space-3));
+        clip-path: inset(0 0 0 var(--space-3));
+    }
+
+    .planner-item-task .planner-item-source > * {
+        position: relative;
+        max-width: 100%;
+        padding-left: var(--space-3);
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .planner-item-task .planner-item-source > *::before {
+        content: "·";
+        position: absolute;
+        left: 0;
+        width: var(--space-3);
+        text-align: center;
+        color: var(--text-muted);
     }
 
     .planner-item-task:has(.planner-item-plan) {

@@ -216,17 +216,17 @@ def format_cost(amount: float, currency: str = "USD") -> str:
         currency: Currency code
 
     Returns:
-        Formatted string (e.g., "$0.05" or "1.15 Kč")
+        Formatted string (e.g., "$0.05" or "1,234.50 Kč")
     """
     if currency == "USD":
-        return f"${amount:.4f}"
+        return f"${amount:,.4f}"
     if currency == "CZK":
-        return f"{amount:.2f} Kč"
+        return f"{amount:,.2f} Kč"
     if currency == "EUR":
-        return f"€{amount:.4f}"
+        return f"€{amount:,.4f}"
     if currency == "GBP":
-        return f"£{amount:.4f}"
-    return f"{amount:.4f} {currency}"
+        return f"£{amount:,.4f}"
+    return f"{amount:,.4f} {currency}"
 
 
 def calculate_deep_research_cost(usage_info: dict[str, Any]) -> float:

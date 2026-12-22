@@ -22,7 +22,7 @@ import { useStore } from '../../state/store';
 import { flashElement } from './action-row';
 import type { Proposal, ResearchPlan, ResearchRates } from '../../types/api';
 import { createElement } from '../../utils/dom';
-import { CHECK_ICON, SPARKLES_ICON, createIconElement } from '../../utils/icons';
+import { CHECK_ICON, CLOSE_ICON, EDIT_ICON, SPARKLES_ICON, createIconButton, createIconElement } from '../../utils/icons';
 
 const CARD_CLASS = 'research-offer';
 const DECLINE_LABEL = 'Not now';
@@ -105,7 +105,7 @@ function textarea(attributes: Record<string, string>, text: string): HTMLTextAre
 function item(text: string): HTMLLIElement {
   return createElement('li', { class: 'research-offer__item' }, [
     textarea({ rows: '1', maxlength: String(DEEP_RESEARCH_MAX_ITEM_CHARS), 'aria-label': 'Research question' }, text),
-    createElement('button', { type: 'button', class: 'research-offer__remove', 'aria-label': 'Remove question' }, ['✕']),
+    createIconButton({ class: 'research-offer__remove', 'aria-label': 'Remove question' }, CLOSE_ICON),
   ]);
 }
 
@@ -128,15 +128,13 @@ function editor(plan: ResearchPlan): HTMLElement[] {
         createElement('span', { class: 'research-offer__tag research-offer__tag--cost' }),
       ]),
     ]),
-    // Inline flow: the spaces between label, text and ✎ show
+    // Inline flow: the spaces between label, text and Edit show
     createElement('div', { class: 'research-offer__context' }, [
       createElement('span', { class: 'research-offer__label' }, ['Context:']),
       ' ',
       createElement('span', { class: 'research-offer__context-text' }, [plan.context]),
       ' ',
-      createElement('button', { type: 'button', class: 'research-offer__context-edit', 'aria-label': 'Edit context' }, [
-        '✎',
-      ]),
+      createIconButton({ class: 'research-offer__context-edit', 'aria-label': 'Edit context' }, EDIT_ICON),
       ' ',
       contextField,
     ]),

@@ -157,7 +157,8 @@
 }
 
 /* An action in words: a page's own (New program), or a jump within it */
-.chat-header-link {
+/* .btn comes later in main.css: its padding would win over a single class */
+.chat-header .chat-header-link {
     display: inline-flex;
     align-items: center;
     gap: var(--space-1-5);
@@ -344,7 +345,7 @@
         height: 44px;
     }
 
-    .chat-header-link {
+    .chat-header .chat-header-link {
         min-width: 44px;
         min-height: 44px;
         justify-content: center;

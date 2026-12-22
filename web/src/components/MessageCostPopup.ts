@@ -26,9 +26,9 @@ function messageCost(data: MessageCostResponse | null): HTMLElement[] {
     lead,
     detailRows([
       ["Model", value((d) => d.model)],
-      ["Input tokens", value((d) => d.input_tokens.toLocaleString())],
-      ["Output tokens", value((d) => d.output_tokens.toLocaleString())],
-      ["Total tokens", value((d) => (d.input_tokens + d.output_tokens).toLocaleString())],
+      ["Input tokens", value((d) => d.input_tokens.toLocaleString("en-GB"))],
+      ["Output tokens", value((d) => d.output_tokens.toLocaleString("en-GB"))],
+      ["Total tokens", value((d) => (d.input_tokens + d.output_tokens).toLocaleString("en-GB"))],
     ]),
   ];
 }

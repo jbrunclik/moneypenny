@@ -328,6 +328,7 @@ class TestFormatCost:
         """Format CZK amounts."""
         assert format_cost(1.15, "CZK") == "1.15 Kč"
         assert format_cost(23.50, "CZK") == "23.50 Kč"
+        assert format_cost(4197.5, "CZK") == "4,197.50 Kč"
 
     def test_format_eur(self) -> None:
         """Format EUR amounts."""

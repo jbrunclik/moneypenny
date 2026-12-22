@@ -124,7 +124,7 @@ const month = (year: number, m: number, total: number, count: number) => ({
   total,
   total_usd: total / 23,
   currency: 'CZK',
-  formatted: `${total.toFixed(2)} Kč`,
+  formatted: `${total.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Kč`,
   message_count: count,
 });
 
@@ -140,7 +140,7 @@ test.describe('Visual: Cost history', () => {
   const days = [42.1, 118.4, 9.8, 61].map((total, i) => ({
     date: `2026-12-${16 - i}`,
     total,
-    formatted: `${total.toFixed(2)} Kč`,
+    formatted: `${total.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Kč`,
   }));
   const history = [month(2026, 12, 231.3, 64), month(2026, 11, 1288.3, 402), month(2026, 10, 977.2, 318)];
 

@@ -26,7 +26,8 @@ export function formatRelativeTime(iso: string, now: Date = new Date()): string 
 export function groupForDate(iso: string, now: Date = new Date()): string {
   const date = new Date(iso);
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const startOfYesterday = new Date(startOfToday.getTime() - DAY_MS);
+  // Calendar arithmetic, not -24h: a day next to a DST change is 23 or 25 hours
+  const startOfYesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
   if (date >= startOfToday) return 'Today';
   if (date >= startOfYesterday) return 'Yesterday';
   if (date >= new Date(startOfToday.getTime() - 7 * DAY_MS)) return 'Previous 7 days';

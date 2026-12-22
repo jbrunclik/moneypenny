@@ -76,11 +76,22 @@
     font-size: var(--font-size-sm);
     line-height: 1.4;
     color: var(--text-secondary);
+    /* Each part has a dot before it; the first one's on every line is cut off */
+    margin-left: calc(-1 * var(--space-4));
+    clip-path: inset(0 0 0 var(--space-4));
 }
 
-.knowledge-meta > span + span::before {
+.knowledge-meta > span {
+    position: relative;
+    padding-left: var(--space-4);
+}
+
+.knowledge-meta > span::before {
     content: "·";
-    margin: 0 6px;
+    position: absolute;
+    left: 0;
+    width: var(--space-4);
+    text-align: center;
 }
 
 .knowledge-protected {
@@ -253,6 +264,11 @@
 
     .app-data-entries {
         padding-left: 0;
+    }
+
+    /* As tall as the group's name (.disclosure-summary) */
+    .app-data-group > .btn-icon {
+        min-height: 44px;
     }
 }
 

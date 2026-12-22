@@ -94,12 +94,15 @@ export function createLibraryPage(data: LibraryData, actions: LibraryActions): H
 /** The links to the sections, for the top bar; the one on screen is marked. */
 export function createLibraryTabs(): HTMLElement {
   const sections = Object.values(SECTIONS);
+  let picked: { id: string; distance: number } | null = null;
   const nav = createElement(
     'nav',
     { class: 'chat-header-tabs', 'aria-label': 'Library sections' },
     sections.map(({ id, label }) => {
       const tab = createElement('button', { type: 'button', class: 'chat-header-tab', 'data-section': id }, [label]);
       tab.addEventListener('click', () => {
+        picked = { id, distance: Infinity };
+        mark();
         const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         document.getElementById(id)?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
       });
@@ -109,12 +112,24 @@ export function createLibraryTabs(): HTMLElement {
   const mark = (): void => {
     const container = document.getElementById('messages');
     if (!container) return;
-    const line = container.getBoundingClientRect().top + container.clientHeight / 3;
-    const atEnd = container.scrollTop > 0 && container.scrollHeight - container.scrollTop - container.clientHeight < 2;
-    const passed = sections.filter(({ id }) => (document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) <= line);
-    const current = (atEnd ? sections.at(-1) : passed.at(-1)) ?? sections[0];
+    const inset = parseFloat(getComputedStyle(container).scrollPaddingTop) || 0;
+    const range = Math.max(0, container.scrollHeight - container.clientHeight);
+    const topOf = (id: string): number =>
+      (document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) - container.getBoundingClientRect().top;
+    // A picked section stays marked until the page moves away from it: a short
+    // page can't bring it to the top
+    if (picked) {
+      const target = Math.min(range, container.scrollTop + topOf(picked.id) - inset);
+      const distance = Math.abs(target - container.scrollTop);
+      picked = distance > picked.distance + 1 ? null : { id: picked.id, distance };
+    }
+    // The line a section must pass moves down with the page, so the first one
+    // is marked at the top and the last one at the end
+    const line = inset + (range > 0 ? container.scrollTop / range : 0) * (container.clientHeight - inset);
+    const passed = sections.filter(({ id }) => topOf(id) <= line + 1);
+    const current = picked?.id ?? (passed.at(-1) ?? sections[0])?.id;
     for (const tab of nav.children) {
-      if ((tab as HTMLElement).dataset.section === current?.id) tab.setAttribute('aria-current', 'location');
+      if ((tab as HTMLElement).dataset.section === current) tab.setAttribute('aria-current', 'location');
       else tab.removeAttribute('aria-current');
     }
   };

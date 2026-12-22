@@ -83,6 +83,11 @@
     background: var(--bg-control-hover);
 }
 
+/* At the end of a line its words, not its hover shape, meet the content's edge */
+:is(.page-section-head, .money-head, .admin-updated) > .btn-link {
+    margin-right: calc(-1 * var(--space-3));
+}
+
 .btn-link[hidden] {
     display: none;
 }

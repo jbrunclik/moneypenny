@@ -107,6 +107,14 @@
 @media (max-width: 768px) {
     .ledger th,
     .ledger td {
-        padding: var(--space-2);
+        padding: var(--space-2) var(--space-1);
+    }
+
+    .ledger :is(th, td):first-child {
+        padding-left: var(--space-2);
+    }
+
+    .ledger :is(th, td):last-child {
+        padding-right: var(--space-2);
     }
 }

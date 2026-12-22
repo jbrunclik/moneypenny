@@ -10,10 +10,6 @@ vi.mock('@/components/ChatHeader', () => ({ updateChatHeaderTitle }));
 
 import { formatMessageTime, updateChatTitle, updateUserMessageId } from '@/components/messages/utils';
 
-const timeOf = (d: Date) => d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
-// The localized word for "yesterday" in the runner's locale
-const YESTERDAY = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' }).format(-1, 'day');
-
 /**
  * The first local midnight in 2026 that follows a day which was not 24 hours
  * long (the day after a DST change), or null in a zone without DST.
@@ -36,24 +32,21 @@ describe('formatMessageTime', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 5, 15, 18, 0));
     const sent = new Date(2026, 5, 15, 9, 5);
-    expect(formatMessageTime(sent.toISOString())).toBe(timeOf(sent));
+    expect(formatMessageTime(sent.toISOString())).toBe('09:05');
   });
 
   it('prefixes the time with "yesterday" for a message from the previous day', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 5, 15, 8, 0));
     const sent = new Date(2026, 5, 14, 23, 30);
-    expect(formatMessageTime(sent.toISOString())).toBe(`${YESTERDAY} ${timeOf(sent)}`);
+    expect(formatMessageTime(sent.toISOString())).toBe('Yesterday 23:30');
   });
 
   it('shows a date for older messages', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 5, 15, 8, 0));
     const sent = new Date(2026, 5, 10, 12, 0);
-    const text = formatMessageTime(sent.toISOString());
-    expect(text).not.toBe(timeOf(sent));
-    expect(text).not.toContain(YESTERDAY);
-    expect(text).toContain('10');
+    expect(formatMessageTime(sent.toISOString())).toBe('Wed 10 Jun 12:00');
   });
 
   // "Yesterday" was once today's midnight minus 24 hours, which lands an hour
@@ -64,8 +57,8 @@ describe('formatMessageTime', () => {
     if (!dstMidnight) return;
     vi.useFakeTimers();
     vi.setSystemTime(new Date(dstMidnight.getTime() + 12 * 60 * 60 * 1000));
-    const sent = new Date(dstMidnight.getFullYear(), dstMidnight.getMonth(), dstMidnight.getDate() - 1, 12, 0);
-    expect(formatMessageTime(sent.toISOString())).toBe(`${YESTERDAY} ${timeOf(sent)}`);
+    const sent = new Date(dstMidnight.getFullYear(), dstMidnight.getMonth(), dstMidnight.getDate() - 1, 0, 30);
+    expect(formatMessageTime(sent.toISOString())).toBe('Yesterday 00:30');
   });
 });
 

@@ -46,6 +46,14 @@ body {
     color: var(--text-primary);
 }
 
+/* Browsers give form controls a font of their own */
+button,
+input,
+textarea,
+select {
+    font-family: inherit;
+}
+
 /* ============================================
    Utility Classes
    ============================================ */

@@ -7,7 +7,7 @@ import type { Page } from '@playwright/test';
 import { test, expect } from '../global-setup';
 import { pageSettled } from '../e2e/waits';
 
-const money = (usd: number) => ({ usd, formatted: `${(usd * 23).toFixed(2)} Kč` });
+const money = (usd: number) => ({ usd, formatted: `${(usd * 23).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Kč` });
 
 const OVERVIEW = {
   generated_at: '2026-10-25T15:00:00',

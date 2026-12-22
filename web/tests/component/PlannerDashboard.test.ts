@@ -149,6 +149,11 @@ describe("PlannerDashboard tasks", () => {
     expect(render(d).querySelector(".planner-item-priority")?.textContent).toBe("P1");
   });
 
+  it("writes dates as the rest of the app does, whatever the browser's language", () => {
+    const root = render(dashboard({ days: [day("2026-10-09", { day_name: "Today", tasks: [task] })] }));
+    expect(root.querySelector(".dashboard-day-title")?.textContent).toContain("Fri 9 Oct");
+  });
+
   it("lists overdue tasks first, in today, with their date", () => {
     const d = dashboard({
       days: [
@@ -175,7 +180,7 @@ describe("PlannerDashboard tasks", () => {
       "Pay rent",
     ]);
     expect(rows[0]!.dataset.overdue).toBe("true");
-    expect(rows[0]!.querySelector(".planner-item-due")!.textContent).toMatch(/^Overdue · .*7/);
+    expect(rows[0]!.querySelector(".planner-item-due")!.textContent).toMatch(/^Overdue · 7 Oct$/);
     expect(rows[1]!.querySelector(".planner-item-due")!.textContent).toBe("Due today");
   });
 
