@@ -140,7 +140,9 @@ class TestNoteStorage:
 
     def test_user_edit_and_decision_removal(self, test_database: Database, test_user: User) -> None:
         note = _create(test_database, test_user.id)
-        edited = test_database.edit_note(note.id, test_user.id, title="Lights", body="One room")
+        edited = test_database.edit_note(
+            note.id, test_user.id, title="Lights", body="One room", expected_body=note.body
+        )
         assert edited is not None
         assert (edited.title, edited.previous_body) == ("Lights", "Two rooms")
         assert test_database.delete_note_decision(note.decisions[0].id, test_user.id)

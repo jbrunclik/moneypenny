@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 from typing import TYPE_CHECKING
+from unittest.mock import patch
 
 import pytest
 
@@ -49,14 +50,18 @@ def test_edit(
 ) -> None:
     note = _add(test_database, test_user.id)
     response = client.patch(
-        f"/api/notes/{note.id}", headers=auth_headers, json={"title": "Lights\n", "body": " One "}
+        f"/api/notes/{note.id}",
+        headers=auth_headers,
+        json={"title": "Lights\n", "body": " One ", "expected_body": "Two rooms"},
     )
     assert response.status_code == 200
     body = response.get_json()
     assert (body["title"], body["body"], body["previous_body"]) == ("Lights", "One", "Two rooms")
 
 
-@pytest.mark.parametrize("body", [{}, {"title": "a"}, {"title": " ", "body": "b"}])
+@pytest.mark.parametrize(
+    "body", [{}, {"title": "a", "body": "b"}, {"title": " ", "body": "b", "expected_body": "b"}]
+)
 def test_edit_needs_a_title_and_text(
     client: FlaskClient,
     auth_headers: Headers,
@@ -67,6 +72,19 @@ def test_edit_needs_a_title_and_text(
     note = _add(test_database, test_user.id)
     response = client.patch(f"/api/notes/{note.id}", headers=auth_headers, json=body)
     assert response.status_code == 400
+
+
+def test_an_edit_never_overwrites_a_newer_text(
+    client: FlaskClient, auth_headers: Headers, test_user: User, test_database: Database
+) -> None:
+    note = _add(test_database, test_user.id)
+    patched = NoteWrite("patch", note_id=note.id, body="Three rooms")
+    test_database.apply_note_batch(test_user.id, None, [patched], max_entries=9, max_decisions=9)
+    edit = {"title": "Lights", "body": "Two rooms.", "expected_body": "Two rooms"}
+    response = client.patch(f"/api/notes/{note.id}", headers=auth_headers, json=edit)
+    assert response.status_code == 409
+    kept = test_database.get_note(note.id, test_user.id)
+    assert kept is not None and (kept.title, kept.body) == ("Lighting", "Three rooms")
 
 
 def test_delete_restore_and_the_cap(
@@ -91,7 +109,9 @@ def test_remove_a_decision(
 ) -> None:
     note = _add(test_database, test_user.id)
     url = f"/api/notes/decisions/{note.decisions[0].id}"
-    assert client.delete(url, headers=auth_headers).status_code == 200
+    with patch.object(type(test_database), "embed_and_store_async") as embed:
+        assert client.delete(url, headers=auth_headers).status_code == 200
+    assert "Local only" not in embed.call_args.args[-1]
     assert client.delete(url, headers=auth_headers).status_code == 404
 
 
@@ -102,7 +122,7 @@ def test_another_users_note_is_not_found(
     note = _add(test_database, other.id)
     test_database.delete_note(note.id, other.id)
     kept = _add(test_database, other.id)
-    edit = {"title": "x", "body": "y"}
+    edit = {"title": "x", "body": "y", "expected_body": "Two rooms"}
     assert client.patch(f"/api/notes/{kept.id}", headers=auth_headers, json=edit).status_code == 404
     assert client.delete(f"/api/notes/{kept.id}", headers=auth_headers).status_code == 404
     assert client.post(f"/api/notes/{note.id}/restore", headers=auth_headers).status_code == 404

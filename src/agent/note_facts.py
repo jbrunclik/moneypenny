@@ -20,8 +20,9 @@ _PROGRAM_KINDS = ("sports", "language")
 
 
 def note_text(note: Note) -> str:
-    """What a note is embedded and searched by."""
-    decisions = [f"{d.text} {d.why}" for d in note.decisions]
+    """What a note is embedded and searched by. The newest decisions come first:
+    an embedding reads only the start of a long text."""
+    decisions = [f"{d.text} {d.why}" for d in reversed(note.decisions)]
     return "\n".join([note.title, note.body, *decisions])
 
 
@@ -85,10 +86,17 @@ def _document(user_id: str, ref: str) -> Document | None:
     return live[found[0]] if len(found) == 1 else None
 
 
+def _cut(value: str) -> str:
+    limit = Config.NOTE_FACT_MAX_CHARS
+    return (
+        value if len(value) <= limit else f"{value[:limit]} [cut: {len(value)} characters in all]"
+    )
+
+
 def _program_facts(user_id: str, kind: str, program: str) -> list[str]:
     prefix = f"{program}:"
     return [
-        f"- {key.removeprefix(prefix)}: {value[: Config.NOTE_FACT_MAX_CHARS]}"
+        f"- {key.removeprefix(prefix)}: {_cut(value)}"
         for key, value in db.kv_list(user_id, kind, prefix)
         if key.startswith(prefix)  # LIKE reads "_" in an id as any character
     ]
@@ -104,10 +112,25 @@ def _project_facts(user_id: str, project_id: str) -> tuple[str, list[str]] | Non
     return project.name, [f"- {m.content}" for m in live]
 
 
-def current_facts(user_id: str, note: Note) -> str:
+def _joined(sections: list[tuple[str, list[str]]]) -> str:
+    """The sections as text, whole lines up to NOTE_FACTS_MAX_CHARS."""
+    out: list[str] = []
+    room = Config.NOTE_FACTS_MAX_CHARS
+    for name, lines in sections:
+        for i, line in enumerate(lines):
+            entry = f"{name}:\n{line}" if i == 0 else line
+            room -= len(entry)
+            if room < 0:
+                return "\n".join([*out, "[more facts were left out: too long to show here]"])
+            out.append(entry)
+    return "\n".join(out)
+
+
+def current_facts(user_id: str, note: Note, *, with_memories: bool) -> str:
     """The facts of a note's topic, read from their owners; "" when there are none."""
     today = local_today()
-    memories = {m.id: m for m in db.list_memories(user_id) if not m.expired(today)}
+    listed = db.list_memories(user_id) if with_memories else []
+    memories = {m.id: m for m in listed if not m.expired(today)}
     near = _similar(user_id, "memory", note_text(note), set(memories), Config.NOTE_MAX_MEMORIES)
     sections = [("Memory", [f"- {memories[ref].content}" for ref, _score in near])]
     for link in note.links:
@@ -122,4 +145,4 @@ def current_facts(user_id: str, note: Note) -> str:
                 sections.append(("Saved document", [line]))
         elif facts := _project_facts(user_id, ref):
             sections.append((f"Project {facts[0]}", facts[1]))
-    return "\n\n".join("\n".join([f"{name}:", *lines]) for name, lines in sections if lines)
+    return _joined(sections)

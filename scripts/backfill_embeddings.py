@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Backfill one embedding model's vectors for existing memories and messages.
+"""Backfill one embedding model's vectors for existing memories, messages and notes.
 
 Embeddings are stored per model (migration 0109): new writes embed with every
 available provider's model, so this covers rows written before a provider
@@ -8,7 +8,7 @@ it. Idempotent: only rows without a vector of that model are embedded.
 
 Usage:
     python scripts/backfill_embeddings.py --model text-embedding-3-small \
-        [--dry-run] [--kind memory|message]
+        [--dry-run] [--kind memory|message|note]
 """
 
 from __future__ import annotations
@@ -51,6 +51,13 @@ def _rows_missing_embeddings(
             LEFT JOIN embeddings e ON e.kind = 'memory' AND e.ref_id = m.id AND e.model = ?
             WHERE e.id IS NULL AND m.deleted_at IS NULL AND TRIM(m.content) != ''
         """
+    elif kind == "note":
+        # Embedded with its decisions: the text comes from the note (_note_text)
+        query = """
+            SELECT n.id, n.user_id, n.body FROM user_notes n
+            LEFT JOIN embeddings e ON e.kind = 'note' AND e.ref_id = n.id AND e.model = ?
+            WHERE e.id IS NULL AND n.deleted_at IS NULL
+        """
     else:
         query = """
             SELECT msg.id, c.user_id, msg.content FROM messages msg
@@ -59,6 +66,13 @@ def _rows_missing_embeddings(
             WHERE e.id IS NULL AND TRIM(msg.content) != ''
         """
     return [(row[0], row[1], row[2]) for row in conn.execute(query, (model,)).fetchall()]
+
+
+def _note_text(db: Database, note_id: str, user_id: str) -> str:
+    from src.agent.note_facts import note_text
+
+    note = db.get_note(note_id, user_id)
+    return note_text(note) if note else ""
 
 
 def backfill(
@@ -71,6 +85,8 @@ def backfill(
     for kind in kinds:
         rows = _rows_missing_embeddings(conn, kind, model)
         for i, (ref_id, user_id, content) in enumerate(rows, 1):
+            if kind == "note":
+                content = _note_text(db, ref_id, user_id)
             vec = embeddings.embed_text(content, model)
             if vec is None:
                 done.failed += 1
@@ -90,7 +106,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", required=True, help="the embedding model to backfill")
     parser.add_argument("--dry-run", action="store_true", help="only count, don't embed")
-    parser.add_argument("--kind", choices=["memory", "message"], help="limit to one kind")
+    parser.add_argument("--kind", choices=["memory", "message", "note"], help="limit to one kind")
     args = parser.parse_args()
 
     from src.config import Config
@@ -103,7 +119,7 @@ def main() -> int:
         print(f"Unknown embedding model {args.model!r}: one of {sorted(models)}")
         return 1
 
-    kinds = [args.kind] if args.kind else ["memory", "message"]
+    kinds = [args.kind] if args.kind else ["memory", "message", "note"]
     with sqlite3.connect(Config.DATABASE_PATH) as conn:
         for kind in kinds:
             missing = len(_rows_missing_embeddings(conn, kind, args.model))

@@ -3,11 +3,12 @@
  * decisions, read in a dialog; the user can correct the text there and
  * remove a wrong decision.
  */
+import { ApiError } from '../api/http';
 import { createElement, setSanitizedHtml } from '../utils/dom';
 import { DELETE_ICON, EDIT_ICON, HISTORY_ICON, createIconButton } from '../utils/icons';
 import { renderMarkdown } from '../utils/markdown';
 import { formatAgo, formatCalendarDay } from '../utils/relative-time';
-import type { Note } from '../types/api';
+import type { Note, NoteChange } from '../types/api';
 import { openDialog, type Dialog } from './Dialog';
 import { createKnowledgeSection, type KnowledgeKind, type SectionView } from './KnowledgeSection';
 import { showConfirm } from './Modal';
@@ -16,7 +17,7 @@ import { toast } from './Toast';
 export interface NoteActions {
   remove: (id: string) => Promise<unknown>;
   restore: (id: string) => Promise<unknown>;
-  save: (id: string, change: { title: string; body: string }) => Promise<Note>;
+  save: (id: string, change: NoteChange) => Promise<Note>;
   removeDecision: (id: string) => Promise<unknown>;
 }
 
@@ -26,6 +27,11 @@ const TITLE_MAX = 80;
 const BODY_MAX = 4000;
 
 type Replace = (next: Note) => void;
+
+/** 409: the note changed since it was shown, and the message says what to do */
+function saveFailed(error: unknown, fallback: string): void {
+  toast.error(error instanceof ApiError && error.status === 409 ? error.message : fallback);
+}
 
 function decisionRow(decision: Note['decisions'][number], onRemove: () => void): HTMLElement {
   const remove = createIconButton(
@@ -71,7 +77,11 @@ function showNote(note: Note, actions: NoteActions, replace: Replace, shown?: Di
     footer: [edit],
   };
   const dialog = shown ?? openDialog({ id: DIALOG_ID, ...content });
-  if (shown) shown.show(content);
+  if (shown) {
+    shown.show(content);
+    // The changed row took the focus, behind the dialog
+    edit.focus();
+  }
   edit.addEventListener('click', () => editNote(note, actions, replace, dialog));
 }
 
@@ -88,7 +98,7 @@ function editNote(note: Note, actions: NoteActions, replace: Replace, shown?: Di
   const dialog = shown ?? openDialog({ id: DIALOG_ID, ...content });
   if (shown) shown.show(content);
   save.addEventListener('click', () => {
-    const change = { title: title.value.trim(), body: body.value.trim() };
+    const change = { title: title.value.trim(), body: body.value.trim(), expected_body: note.body };
     error.textContent = change.title && change.body ? '' : 'A note needs a title and some text.';
     if (error.textContent) return;
     save.disabled = true;
@@ -98,9 +108,9 @@ function editNote(note: Note, actions: NoteActions, replace: Replace, shown?: Di
         replace(next);
         showNote(next, actions, replace, dialog);
       })
-      .catch(() => {
+      .catch((error: unknown) => {
         save.disabled = false;
-        toast.error('Couldn’t save this note. Try again.');
+        saveFailed(error, 'Couldn’t save this note. Try again.');
       });
   });
 }
@@ -113,14 +123,14 @@ function showPrevious(note: Note, actions: NoteActions, replace: Replace): void 
   restore.addEventListener('click', () => {
     restore.disabled = true;
     actions
-      .save(note.id, { title: note.title, body: note.previous_body ?? '' })
+      .save(note.id, { title: note.title, body: note.previous_body ?? '', expected_body: note.body })
       .then((next) => {
         replace(next);
         showNote(next, actions, replace, dialog);
       })
-      .catch(() => {
+      .catch((error: unknown) => {
         restore.disabled = false;
-        toast.error('Couldn’t restore this version. Try again.');
+        saveFailed(error, 'Couldn’t restore this version. Try again.');
       });
   });
 }

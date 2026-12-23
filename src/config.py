@@ -1256,6 +1256,7 @@ class Config:
     # Current facts shown with an opened note: memories, and one program value's length
     NOTE_MAX_MEMORIES: int = int(os.getenv("NOTE_MAX_MEMORIES", "8"))
     NOTE_FACT_MAX_CHARS: int = int(os.getenv("NOTE_FACT_MAX_CHARS", "1500"))
+    NOTE_FACTS_MAX_CHARS: int = int(os.getenv("NOTE_FACTS_MAX_CHARS", "12000"))
     # How long a new chat's first turn waits for the line naming its note
     NOTE_HINT_TIMEOUT_SECONDS: float = float(os.getenv("NOTE_HINT_TIMEOUT_SECONDS", "1.5"))
     # The similarity from which a first message is about a note, per embedding

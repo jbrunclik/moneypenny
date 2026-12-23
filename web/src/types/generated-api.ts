@@ -2222,6 +2222,15 @@ export interface paths {
                         "application/json": components["schemas"]["HTTPError"];
                     };
                 };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HTTPError"];
+                    };
+                };
                 /** @description Validation error */
                 422: {
                     headers: {
@@ -12711,6 +12720,11 @@ export interface components {
             title: string;
             /** Body */
             body: string;
+            /**
+             * Expected Body
+             * @description The text the edit started from; 409 if it changed
+             */
+            expected_body: string;
         };
         /**
          * PersonResponse

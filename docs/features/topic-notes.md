@@ -43,7 +43,9 @@ there, adds related memories, and tells the model they win over the note
 - **`open_note(id)`** - the note, its decisions and the current facts.
 
 None is bound in an anonymous chat. A job needs a grant; `manage_memory` brings the two
-reading tools, never the writing one.
+reading tools, never the writing one. A job without `search_memory` gets a note's linked
+program and project facts, but no memories. Links reach personal documents, not a
+project's.
 
 ## The first-message hint
 
@@ -62,7 +64,11 @@ A model without a measured cutoff gives no hint.
 The Notes section ([NoteSection.ts](../../web/src/components/NoteSection.ts),
 [routes/notes.py](../../src/api/routes/notes.py)) opens a note, edits its title and
 text, removes a wrong decision, brings back the text before the last change, deletes
-and restores.
+and restores. An edit names the text it started from and gets a 409 when the agent
+changed the note meanwhile.
+
+A note without a vector (a failed embedding call, a provider added later) is found by
+words only until its next change; `scripts/backfill_embeddings.py --kind note` fills it in.
 
 ## Settings
 
@@ -74,7 +80,7 @@ and restores.
 | `NOTES_SEARCH_MAX_RESULTS` | 8 | Notes a search lists |
 | `NOTE_TITLE_MAX_CHARS`, `NOTE_BODY_MAX_CHARS`, `NOTE_DECISION_MAX_CHARS` | 80, 4000, 500 | Text limits; `NoteSection.ts` repeats the first two |
 | `NOTE_MAX_DECISIONS` | 50 | Decisions per note |
-| `NOTE_MAX_MEMORIES`, `NOTE_FACT_MAX_CHARS` | 8, 1500 | Current facts `open_note` adds |
+| `NOTE_MAX_MEMORIES`, `NOTE_FACT_MAX_CHARS`, `NOTE_FACTS_MAX_CHARS` | 8, 1500, 12000 | Current facts `open_note` adds: memories, characters per program value, characters in all (a cut is marked) |
 | `NOTE_HINT_TIMEOUT_SECONDS` | 1.5 | Longest a turn waits for the hint |
 | `NOTE_HINT_MIN_SIMILARITY` | 0.65 | Hint cutoff on the Gemini embedding model |
 

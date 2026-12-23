@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Iterator
+from datetime import date
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
@@ -19,6 +20,7 @@ from src.agent.tools.context import set_conversation_context
 from src.config import Config
 from src.db.models import Database, use_database
 from src.db.models import base as db_base
+from src.db.models.notes import NewDecision, NoteWrite
 from src.utils.embeddings import pack_vector
 
 if TYPE_CHECKING:
@@ -203,3 +205,24 @@ def test_the_cut_off_follows_the_embedding_model(
 def _semantic(user_id: str, memory_id: str) -> list[str]:
     with patch.object(memory_tool, "embed_text", lambda text, model: [1.0, 0.0]):
         return memory_tool._semantic_ids(user_id, "what pet", {memory_id})
+
+
+def test_a_backfill_covers_notes_with_their_decisions(
+    database: Database, test_user: User, both_providers: None
+) -> None:
+    decision = NewDecision(date(2026, 12, 1), "Local only", "No cloud")
+    write = NoteWrite("create", title="Lighting", body="Two rooms", decisions=(decision,))
+    [note_id] = database.apply_note_batch(
+        test_user.id, None, [write], max_entries=9, max_decisions=9
+    )
+    asked: list[str] = []
+
+    def embed(text: str, model: str) -> list[float]:
+        asked.append(text)
+        return [1.0, 0.0]
+
+    with patch("src.utils.embeddings.embed_text", embed), database._pool.get_connection() as conn:
+        done = backfill_embeddings.backfill(conn, database, _OPENAI, ["note"])
+    assert done.embedded == 1
+    assert "Lighting" in asked[0] and "Local only" in asked[0]
+    assert _models(database, note_id) == {_OPENAI}

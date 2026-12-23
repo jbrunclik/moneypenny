@@ -83,7 +83,13 @@ class NotesMixin:
         with self._pool.get_connection() as conn:
             self._execute_with_timing(conn, "BEGIN IMMEDIATE")
             try:
-                ids = [self._write_note(conn, user_id, conversation_id, w) for w in writes]
+                ids = []
+                changed: set[str] = set()  # notes whose text this batch replaced already
+                for w in writes:
+                    first = w.note_id not in changed
+                    ids.append(self._write_note(conn, user_id, conversation_id, w, first))
+                    if w.body is not None:
+                        changed.add(w.note_id)
                 # On the batch's end state, so delete-one-add-one fits a full store
                 if any(w.action == "create" for w in writes):
                     self._check_note_cap(conn, user_id, max_entries)
@@ -95,9 +101,15 @@ class NotesMixin:
         return ids
 
     def _write_note(
-        self, conn: sqlite3.Connection, user_id: str, conversation_id: str | None, write: NoteWrite
+        self,
+        conn: sqlite3.Connection,
+        user_id: str,
+        conversation_id: str | None,
+        write: NoteWrite,
+        keep_previous: bool,
     ) -> str:
-        """One write of a batch (uncommitted); its note's id."""
+        """One write of a batch (uncommitted); its note's id. ``keep_previous``
+        is off for a note's later patches: the text before the batch is kept."""
         now = to_db(utc_now())
         note_id = write.note_id
         if write.action == "create":
@@ -121,7 +133,8 @@ class NotesMixin:
         elif write.action == "delete":
             self._require_changed(self._soft_delete(conn, note_id, user_id), note_id)
         else:
-            self._require_changed(self._update_note(conn, user_id, write, now), note_id)
+            changed = self._update_note(conn, user_id, write, now, keep_previous)
+            self._require_changed(changed, note_id)
         for decision in write.decisions:
             self._execute_with_timing(
                 conn,
@@ -141,7 +154,12 @@ class NotesMixin:
         return note_id
 
     def _update_note(
-        self, conn: sqlite3.Connection, user_id: str, write: NoteWrite, now: str
+        self,
+        conn: sqlite3.Connection,
+        user_id: str,
+        write: NoteWrite,
+        now: str,
+        keep_previous: bool = True,
     ) -> int:
         """Change a live note's given fields; the rows changed (uncommitted)."""
         sets, params = ["updated_at = ?"], [now]
@@ -149,10 +167,12 @@ class NotesMixin:
             sets.append("title = ?")
             params.append(write.title)
         if write.body is not None:
-            # The right side reads the row as it was before this update
-            sets.append("previous_body = CASE WHEN body = ? THEN previous_body ELSE body END")
+            if keep_previous:
+                # The right side reads the row as it was before this update
+                sets.append("previous_body = CASE WHEN body = ? THEN previous_body ELSE body END")
+                params.append(write.body)
             sets.append("body = ?")
-            params += [write.body, write.body]
+            params.append(write.body)
         if write.links is not None:
             sets.append("links = ?")
             params.append(json.dumps(list(write.links)))
@@ -263,9 +283,14 @@ class NotesMixin:
             "user_id = ? AND deleted_at IS NOT NULL ORDER BY deleted_at DESC", (user_id,)
         )
 
-    def edit_note(self, note_id: str, user_id: str, *, title: str, body: str) -> Note | None:
-        """The user's own correction; None when it is not a live note of theirs."""
-        write = NoteWrite("patch", note_id=note_id, title=title, body=body)
+    def edit_note(
+        self, note_id: str, user_id: str, *, title: str, body: str, expected_body: str
+    ) -> Note | None:
+        """The user's own correction of the text they were shown; None when the
+        note is not a live one of theirs or its text changed since."""
+        write = NoteWrite(
+            "patch", note_id=note_id, title=title, body=body, expected_body=expected_body
+        )
         with self._pool.get_connection() as conn:
             changed = self._update_note(conn, user_id, write, to_db(utc_now()))
             conn.commit()
@@ -294,17 +319,18 @@ class NotesMixin:
             conn.commit()
         return cursor.rowcount > 0
 
-    def delete_note_decision(self, decision_id: str, user_id: str) -> bool:
-        """Remove one decision the user says is wrong (for good)."""
+    def delete_note_decision(self, decision_id: str, user_id: str) -> str | None:
+        """Remove one decision the user says is wrong (for good); its note's id."""
         with self._pool.get_connection() as conn:
-            cursor = self._execute_with_timing(
+            row = self._execute_with_timing(
                 conn,
                 """DELETE FROM user_note_decisions WHERE id = ? AND note_id IN (
-                       SELECT id FROM user_notes WHERE user_id = ? AND deleted_at IS NULL)""",
+                       SELECT id FROM user_notes WHERE user_id = ? AND deleted_at IS NULL)
+                   RETURNING note_id""",
                 (decision_id, user_id),
-            )
+            ).fetchone()
             conn.commit()
-        return cursor.rowcount > 0
+        return str(row[0]) if row else None
 
     def touch_note_opened(self, note_id: str) -> None:
         """Record that the agent opened the note (are notes ever used?)."""

@@ -10,6 +10,7 @@ vi.mock('@/components/ActionSheet', () => ({ showActionSheet: sheet.show }));
 vi.mock('@/components/Modal', () => ({ showConfirm: vi.fn(() => Promise.resolve(true)) }));
 vi.mock('@/components/Toast', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
+import { ApiError } from '@/api/http';
 import { closeDialog } from '@/components/Dialog';
 import { showConfirm } from '@/components/Modal';
 import { createNoteSection } from '@/components/NoteSection';
@@ -59,8 +60,9 @@ describe('a note in the Library', () => {
     dialog().querySelector<HTMLInputElement>('[name=title]')!.value = 'New knives';
     button('Save').click();
     await vi.waitFor(() => expect(row().textContent).toContain('New knives'));
-    expect(actions.save).toHaveBeenCalledWith('n1', { title: 'New knives', body: NOTE.body });
+    expect(actions.save).toHaveBeenCalledWith('n1', { title: 'New knives', body: NOTE.body, expected_body: NOTE.body });
     expect(dialog().querySelector('.dialog-title')?.textContent).toBe('New knives');
+    expect(document.activeElement).toBe(button('Edit'));
   });
 
   it('keeps an empty note from being saved, and the text after a failure', async () => {
@@ -77,6 +79,10 @@ describe('a note in the Library', () => {
     await vi.waitFor(() => expect(toast.error).toHaveBeenCalled());
     expect(body.value).toBe('My text');
     expect(button('Save').disabled).toBe(false);
+
+    actions.save.mockRejectedValueOnce(new ApiError('This note changed meanwhile.', 409));
+    button('Save').click();
+    await vi.waitFor(() => expect(toast.error).toHaveBeenLastCalledWith('This note changed meanwhile.'));
   });
 
   it('brings back the text before the last change', async () => {
@@ -90,7 +96,7 @@ describe('a note in the Library', () => {
     expect(dialog().textContent).toContain('The old text');
     button('Restore this version').click();
     await vi.waitFor(() => expect(dialog().querySelector('.dialog-title')?.textContent).toBe('Knives'));
-    expect(actions.save).toHaveBeenCalledWith('n1', { title: 'Knives', body: 'The old text' });
+    expect(actions.save).toHaveBeenCalledWith('n1', { title: 'Knives', body: 'The old text', expected_body: NOTE.body });
   });
 
   it('removes a decision only after a yes', async () => {

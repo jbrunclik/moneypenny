@@ -28,11 +28,11 @@ describe('knowledge actions', () => {
   it('notes', () => {
     void noteActions.remove('n');
     void noteActions.restore('n');
-    void noteActions.save('n', { title: 't', body: 'b' });
+    void noteActions.save('n', { title: 't', body: 'b', expected_body: 'a' });
     void noteActions.removeDecision('d');
     expect(api.notes.delete).toHaveBeenCalledWith('n');
     expect(api.notes.restore).toHaveBeenCalledWith('n');
-    expect(api.notes.update).toHaveBeenCalledWith('n', { title: 't', body: 'b' });
+    expect(api.notes.update).toHaveBeenCalledWith('n', { title: 't', body: 'b', expected_body: 'a' });
     expect(api.notes.deleteDecision).toHaveBeenCalledWith('d');
   });
 

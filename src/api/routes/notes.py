@@ -44,6 +44,11 @@ def _serialize(note: Note) -> dict[str, object]:
     }
 
 
+def _embed(note: Note) -> None:
+    """Search and the first-message hint go by the note as it is now."""
+    db.embed_and_store_async(note.user_id, "note", note.id, note_text(note))
+
+
 @api.route("/notes", methods=["GET"])
 @api.output(NotesResponse)
 @require_auth
@@ -58,15 +63,20 @@ def list_notes(user: User) -> dict[str, object]:
 
 @api.route("/notes/<note_id>", methods=["PATCH"])
 @api.output(NoteResponse)
-@api.doc(responses=[400, 404])
+@api.doc(responses=[400, 404, 409])
 @require_auth
 @validate_request(UpdateNoteRequest)
 def update_note(user: User, data: UpdateNoteRequest, note_id: str) -> dict[str, object]:
     """Correct a note's title and text."""
-    note = db.edit_note(note_id, user.id, title=data.title, body=data.body)
-    if note is None:
+    current = db.get_note(note_id, user.id)
+    if current is None or current.deleted_at is not None:
         raise_not_found_error("Note")
-    db.embed_and_store_async(user.id, "note", note.id, note_text(note))
+    note = db.edit_note(
+        note_id, user.id, title=data.title, body=data.body, expected_body=data.expected_body
+    )
+    if note is None:
+        raise_conflict_error("This note changed meanwhile. Refresh the Library to see it.")
+    _embed(note)
     logger.info("Note edited by user", extra={"user_id": user.id, "note_id": note_id})
     return _serialize(note)
 
@@ -106,7 +116,10 @@ def restore_note(user: User, note_id: str) -> dict[str, str]:
 @require_auth
 def delete_note_decision(user: User, decision_id: str) -> dict[str, str]:
     """Remove one wrong decision from a note, for good."""
-    if not db.delete_note_decision(decision_id, user.id):
+    note_id = db.delete_note_decision(decision_id, user.id)
+    if note_id is None:
         raise_not_found_error("Decision")
+    if note := db.get_note(note_id, user.id):
+        _embed(note)
     logger.info("Note decision removed", extra={"user_id": user.id, "decision_id": decision_id})
     return {"status": "deleted"}

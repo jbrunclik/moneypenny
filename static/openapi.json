@@ -1758,6 +1758,16 @@
               }
             },
             "description": "Bad Request"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            },
+            "description": "Conflict"
           }
         },
         "tags": [
@@ -14427,11 +14437,17 @@
             "minLength": 1,
             "title": "Body",
             "type": "string"
+          },
+          "expected_body": {
+            "description": "The text the edit started from; 409 if it changed",
+            "title": "Expected Body",
+            "type": "string"
           }
         },
         "required": [
           "title",
-          "body"
+          "body",
+          "expected_body"
         ],
         "title": "UpdateNoteRequest",
         "type": "object"

@@ -19,7 +19,7 @@ from pydantic import BaseModel
 from src.agent.note_facts import current_facts, link_error, note_text, rank_notes
 from src.agent.tools.context import get_conversation_context
 from src.agent.tools.errors import tool_error
-from src.agent.tools.permission_check import check_autonomous_permission
+from src.agent.tools.permission_check import check_autonomous_permission, is_permitted
 from src.agent.tools.project_scope import chat_project_id
 from src.config import Config
 from src.db.models import Note, db
@@ -66,12 +66,28 @@ class _Batch:
     project_id: str | None
     notes: dict[str, Note]
     bodies: dict[str, str] = field(default_factory=dict)
+    titles: set[str] = field(default_factory=set)
 
     def resolve(self, ref: str) -> Note:
         found = matching_memory_ids(ref.strip(), self.notes)
         if len(found) != 1:
             raise _RejectedError(f"no single note with id={ref or '(missing)'}; use search_notes")
         return self.notes[found[0]]
+
+    def claim_title(self, title: str, note_id: str = "") -> None:
+        """Refuse a title another note has, also one this batch gives."""
+        key = title.casefold()
+        same = next(
+            (n for n in self.notes.values() if n.title.casefold() == key and n.id != note_id), None
+        )
+        if same:
+            raise _RejectedError(
+                f'"{same.title}" exists already (id={short_memory_id(same.id)}); '
+                "open it and update it"
+            )
+        if key in self.titles:
+            raise _RejectedError(f'"{title}" exists already in this batch; make it one note')
+        self.titles.add(key)
 
 
 def _checked(name: str, value: str, limit: int, *, required: bool = True) -> str:
@@ -130,11 +146,7 @@ def _links(op: NoteOp, batch: _Batch) -> tuple[str, ...] | None:
 
 def _plan_create(op: NoteOp, batch: _Batch) -> NoteWrite:
     title = _checked("title", " ".join(op.title.split()), Config.NOTE_TITLE_MAX_CHARS)
-    same = next((n for n in batch.notes.values() if n.title.casefold() == title.casefold()), None)
-    if same:
-        raise _RejectedError(
-            f'"{same.title}" exists already (id={short_memory_id(same.id)}); open it and update it'
-        )
+    batch.claim_title(title)
     return NoteWrite(
         "create",
         title=title,
@@ -160,9 +172,18 @@ def _plan_patch(op: NoteOp, batch: _Batch) -> NoteWrite:
         _checked("title", " ".join(op.title.split()), Config.NOTE_TITLE_MAX_CHARS, required=False)
         or None
     )
+    if title:
+        batch.claim_title(title, note.id)
     links = _links(op, batch)
     decisions = _decisions(op)
     body = expected = None
+    if op.new_text and not op.old_text:
+        raise _RejectedError(
+            "give old_text with new_text: to add text, take the last line as old_text and "
+            "repeat it in new_text before the addition"
+        )
+    if op.body:
+        raise _RejectedError("a patch takes old_text and new_text, not body")
     if op.old_text:
         expected = batch.bodies.get(note.id, note.body)
         body = batch.bodies[note.id] = _patched_body(op, expected)
@@ -181,6 +202,8 @@ def _plan_patch(op: NoteOp, batch: _Batch) -> NoteWrite:
 
 def _plan_decide(op: NoteOp, batch: _Batch) -> NoteWrite:
     note = batch.resolve(op.id)
+    if op.title or op.body or op.old_text or op.new_text or op.links is not None:
+        raise _RejectedError('"decide" only adds decisions; use "patch" to change the note too')
     decisions = _decisions(op)
     if not decisions:
         raise _RejectedError("missing 'decisions'")
@@ -258,7 +281,10 @@ def _run_batch(user_id: str, conversation_id: str | None, ops: list[NoteOp]) -> 
                 "conversation_id": conversation_id,
             },
         )
-        lines.append(f"{_DONE[write.action]} {short_memory_id(note_id)}")
+        line = f"{_DONE[write.action]} {short_memory_id(note_id)}"
+        if write.action == "patch" and write.links is not None:
+            line += f" (links now: {', '.join(write.links) or 'none'})"
+        lines.append(line)
     for note_id in dict.fromkeys(ids):
         _embed(user_id, note_id)
     return "\n".join(lines)
@@ -293,7 +319,8 @@ def manage_notes(operations: list[NoteOp]) -> str:
             - "create": title, body (where it stands: short markdown sections
               such as Situation, Ruled out, Open), optional decisions and links
             - "patch": id, old_text (an exact span of the body, matching once)
-              and new_text ("" removes it); or a new title or links
+              and new_text ("" removes it); or a new title, links (the whole
+              list, it replaces the old one) or decisions
             - "decide": id, decisions to add; a changed decision is a new one
               that says what it replaces
             - "delete": id (restorable for a while)
@@ -395,7 +422,10 @@ def open_note(id: str) -> str:
         },
     )
     changed = to_local(note.updated_at).strftime("%Y-%m-%d")
-    parts = [f"# {note.title}\nid={short_memory_id(note.id)}, changed {changed}", note.body]
+    head = f"# {note.title}\nid={short_memory_id(note.id)}, changed {changed}"
+    if note.links:
+        head += f", links: {', '.join(note.links)}"
+    parts = [head, note.body]
     if note.decisions:
         parts.append(
             "Decisions (true on their date):\n"
@@ -405,7 +435,7 @@ def open_note(id: str) -> str:
                 for d in note.decisions
             )
         )
-    if facts := current_facts(user_id, note):
+    if facts := current_facts(user_id, note, with_memories=is_permitted("search_memory")):
         parts.append(
             "Current facts, from where they are kept. Where the note differs, these are "
             f"right:\n{facts}"

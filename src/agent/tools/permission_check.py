@@ -84,6 +84,17 @@ def call_arguments(tool: BaseTool, scope: Mapping[str, object]) -> dict[str, obj
     return {name: scope[name] for name in tool.args if scope.get(name) is not None}
 
 
+def is_permitted(tool_name: str) -> bool:
+    """Whether this turn or job may use a tool, without calling it: for a tool
+    that also shows what another tool guards."""
+    from src.agent.run_context import get_job_context  # noqa: PLC0415 - cycle: run_context -> tools -> browser -> permission_check
+
+    context = get_job_context()
+    return context is None or (
+        check_tool_permission(context.permissions, tool_name, {}) != PermissionResult.BLOCKED
+    )
+
+
 def check_autonomous_permission(tool_name: str, tool_args: dict[str, Any]) -> str | None:
     """Check if a tool is allowed for the current autonomous agent - or, in a
     chat turn, hold a delete or archive on the turn's card.

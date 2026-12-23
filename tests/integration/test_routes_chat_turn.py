@@ -14,6 +14,7 @@ from src.agent.daily_briefing import SYSTEM_AGENT_PROMPTS, SYSTEM_TYPE_DAILY_BRI
 from src.agent.run_context import get_job_context
 from src.agent.tool_results import get_current_request_id
 from src.agent.tools.context import get_conversation_context, get_standing_namespace
+from src.config import Config
 from src.db.models import Database, User
 
 _USAGE = {"input_tokens": 10, "output_tokens": 5}
@@ -171,3 +172,39 @@ def test_batch_response_includes_code_output_files(
     assert [f["name"] for f in data["files"]] == ["plot.png"]
     # A files-only turn still gets visible text
     assert data["content"]
+
+
+def _agent_message(
+    client: FlaskClient, conv_id: str, headers: dict[str, str], **body: object
+) -> str:
+    """The text the agent got for a message whose note lookup finds something."""
+    with (
+        patch("src.agent.note_hint.find_hint", return_value="NOTE HINT"),
+        patch.object(Config, "EMBEDDINGS_ENABLED", True),
+        patch("src.api.helpers.chat_turn.ChatAgent") as agent_class,
+    ):
+        chat_batch = agent_class.return_value.chat_batch
+        chat_batch.return_value = ("ok", [], _USAGE, [])
+        response = client.post(
+            f"/api/conversations/{conv_id}/chat/batch",
+            headers=headers,
+            json={"message": "hi", **body},
+        )
+    assert response.status_code == 200, response.get_json()
+    return str(chat_batch.call_args)
+
+
+def test_a_related_note_is_named_on_the_first_message_only(
+    client: FlaskClient, auth_headers: dict[str, str], test_database: Database, test_user: User
+) -> None:
+    conv = test_database.create_conversation(test_user.id, "Chat")
+    assert "NOTE HINT" in _agent_message(client, conv.id, auth_headers)
+    assert "NOTE HINT" not in _agent_message(client, conv.id, auth_headers)
+
+
+def test_an_anonymous_chat_gets_no_note_hint(
+    client: FlaskClient, auth_headers: dict[str, str], test_database: Database, test_user: User
+) -> None:
+    conv = test_database.create_conversation(test_user.id, "Chat")
+    sent = _agent_message(client, conv.id, auth_headers, anonymous_mode=True)
+    assert "NOTE HINT" not in sent

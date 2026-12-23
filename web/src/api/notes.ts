@@ -1,7 +1,7 @@
 /**
  * Topic notes API.
  */
-import type { Note, NotesResponse } from '../types/api';
+import type { Note, NoteChange, NotesResponse } from '../types/api';
 import { request, requestWithRetry } from './http';
 
 export const notes = {
@@ -10,7 +10,7 @@ export const notes = {
     return requestWithRetry<NotesResponse>('/api/notes');
   },
 
-  async update(noteId: string, change: { title: string; body: string }): Promise<Note> {
+  async update(noteId: string, change: NoteChange): Promise<Note> {
     return request<Note>(`/api/notes/${noteId}`, { method: 'PATCH', body: JSON.stringify(change) });
   },
 

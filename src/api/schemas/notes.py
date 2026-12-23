@@ -44,6 +44,7 @@ class UpdateNoteRequest(RequestModel):
 
     title: str = Field(min_length=1, max_length=Config.NOTE_TITLE_MAX_CHARS)
     body: str = Field(min_length=1, max_length=Config.NOTE_BODY_MAX_CHARS)
+    expected_body: str = Field(description="The text the edit started from; 409 if it changed")
 
     @field_validator("title", "body")
     @classmethod

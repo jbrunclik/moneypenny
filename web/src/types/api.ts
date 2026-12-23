@@ -429,6 +429,9 @@ export type DocumentsResponse = Schemas['DocumentsResponse'];
 /** Where a lasting topic stands (`body`, markdown) and its dated decisions */
 export type Note = Schemas['NotesResponse.NoteResponse'];
 
+/** An edit names the text it started from: a newer one is never overwritten (409) */
+export type NoteChange = Schemas['UpdateNoteRequest'];
+
 /** Live and recently deleted notes, with the cap */
 export type NotesResponse = Schemas['NotesResponse'];
 

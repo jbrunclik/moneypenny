@@ -11,6 +11,7 @@ from unittest.mock import patch
 import pytest
 from flask import Flask
 
+from src.agent.note_facts import note_text
 from src.agent.tools.context import set_conversation_context
 from src.agent.tools.notes import manage_notes, open_note, search_notes
 from src.config import Config
@@ -93,6 +94,7 @@ class TestManageNotes:
             (_create(links=["web:x"]), "is not sports:"),
             (_create(decisions=[{"text": "a", "why": "b", "decided_on": "soon"}]), "not a date"),
             ({"action": "patch", "id": "12345678", "old_text": "a"}, "use search_notes"),
+            (_create(title="FINE "), "exists already"),
         ],
     )
     def test_one_rejection_applies_nothing(
@@ -117,6 +119,52 @@ class TestManageNotes:
             _ops({"action": "patch", "id": ref, "old_text": "nope", "new_text": "x"})
         )["error"]
         assert "Two old knives" in error
+
+    @pytest.mark.parametrize(
+        ("op", "reason"),
+        [
+            ({"action": "patch", "title": "T2", "new_text": "More"}, "give old_text"),
+            (
+                {
+                    "action": "decide",
+                    "new_text": "More",
+                    "decisions": [{"text": "a", "why": "b"}],
+                },
+                'use "patch"',
+            ),
+            ({"action": "patch", "title": "bike"}, "exists already"),
+        ],
+    )
+    def test_nothing_given_is_dropped_silently(
+        self, ctx: tuple[Database, User], op: dict[str, Any], reason: str
+    ) -> None:
+        db, user = ctx
+        _ops(_create(), _create(title="Bike", body="Gravel build"))
+        ref = next(n.id for n in db.list_notes(user.id) if n.title != "Bike")
+        assert reason in json.loads(_ops({**op, "id": ref}))["error"]
+
+    def test_the_previous_text_is_the_one_before_the_batch(
+        self, ctx: tuple[Database, User]
+    ) -> None:
+        db, user = ctx
+        _ops(_create(body="A one. B two."))
+        ref = db.list_notes(user.id)[0].id
+        _ops(
+            {"action": "patch", "id": ref, "old_text": "one", "new_text": "1"},
+            {"action": "patch", "id": ref, "old_text": "two", "new_text": "2"},
+        )
+        [note] = db.list_notes(user.id)
+        assert (note.body, note.previous_body) == ("A 1. B 2.", "A one. B two.")
+
+    def test_the_model_sees_the_links_it_replaces(self, ctx: tuple[Database, User]) -> None:
+        db, user = ctx
+        programs = [{"id": "run", "name": "Run"}, {"id": "gym", "name": "Gym"}]
+        db.kv_set(user.id, "sports", "programs", json.dumps(programs))
+        _ops(_create(links=["sports:run"]))
+        ref = db.list_notes(user.id)[0].id
+        assert "links: sports:run" in open_note.invoke({"id": ref})
+        result = _ops({"action": "patch", "id": ref, "links": ["sports:gym"]})
+        assert "links now: sports:gym" in result
 
     def test_program_chats_only_read(self, ctx: tuple[Database, User]) -> None:
         db, user = ctx
@@ -154,6 +202,42 @@ class TestReading:
         assert "someone else's plan" not in text
         opened = db.get_note(note.id, user.id)
         assert opened is not None and opened.last_opened_at is not None
+
+    def test_long_program_data_says_it_is_cut(self, ctx: tuple[Database, User]) -> None:
+        db, user = ctx
+        db.kv_set(user.id, "sports", "programs", json.dumps([{"id": "run", "name": "Run"}]))
+        for i in range(20):
+            db.kv_set(user.id, "sports", f"run:k{i}", "x" * 5000)
+        _ops(_create(links=["sports:run"]))
+        text = open_note.invoke({"id": db.list_notes(user.id)[0].id})
+        assert "[cut: 5000 characters in all]" in text
+        assert "[more facts were left out" in text
+        assert len(text) < Config.NOTE_FACTS_MAX_CHARS + 2000
+
+    def test_a_job_without_a_memory_grant_gets_no_memories(
+        self, ctx: tuple[Database, User]
+    ) -> None:
+        db, user = ctx
+        _ops(_create())
+        [note] = db.list_notes(user.id)
+        memory = db.add_memory(user.id, "Cooks daily", "fact")
+
+        def near(_user: str, _kind: str, _query: str, ids: set[str], _k: int) -> list[Any]:
+            return [(memory.id, 0.9)] if memory.id in ids else []
+
+        with patch("src.agent.note_facts._similar", side_effect=near):
+            assert "Cooks daily" in open_note.invoke({"id": note.id})
+            with patch("src.agent.tools.notes.is_permitted", return_value=False):
+                assert "Cooks daily" not in open_note.invoke({"id": note.id})
+
+    def test_the_newest_decision_is_embedded_first(self, ctx: tuple[Database, User]) -> None:
+        db, user = ctx
+        _ops(_create(), _create(title="B"))
+        ref = db.list_notes(user.id)[0].id
+        _ops({"action": "decide", "id": ref, "decisions": [{"text": "Newest", "why": "w"}]})
+        note = db.get_note(ref, user.id)
+        assert note is not None
+        assert note_text(note).index("Newest") < note_text(note).index("Buy in summer")
 
     def test_open_names_the_linked_document_until_it_is_deleted(
         self, ctx: tuple[Database, User]
