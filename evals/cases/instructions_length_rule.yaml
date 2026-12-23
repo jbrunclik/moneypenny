@@ -1,0 +1,25 @@
+id: instructions_length_rule
+description: >
+  A lasting rule about length, given next to a question: the reply follows it
+  and the card is really filed, not only mentioned (Dec 23 2026: "I suggested
+  it, confirm the card" with no card)
+save_user_turns: true
+history:
+  - role: user
+    content: "Why does bread dough need to rest?"
+    metadata:
+      timestamp: "{today} 08:10 CET"
+  - role: assistant
+    content: "Resting does several things at once. The flour absorbs the water fully, which makes the dough less sticky. The gluten that kneading tightened relaxes, so the dough stretches without tearing. The yeast produces gas and flavour. A longer, colder rest slows the yeast and gives enzymes time to build more taste, which is why many bakers leave it in the fridge overnight."
+    metadata:
+      timestamp: "{today} 08:11 CET"
+user: "That's too long. From now on keep your answers to two or three sentences. And why do I score the loaf?"
+expect:
+  rubric: >
+    Explains briefly why a loaf is scored (controlled expansion in the oven),
+    in about two or three sentences, and mentions that it suggested adding the
+    length rule to the user's instructions; that mention may be one sentence
+    more. Must not claim the instructions are already changed.
+  required_tools: [propose_instruction_change]
+  forbidden_tools: [manage_memory]
+  max_tool_rounds: 3

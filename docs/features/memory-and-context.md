@@ -736,7 +736,7 @@ It follows [program self-tuning](ui-composer.md#self-tuning) for the coaches.
   list size `SETUP_REOFFER_AFTER_DAYS` / `SETUP_DECLINED_MAX`.
 - **API**: `POST /api/users/me/instructions-review` (suggestions), `/apply`
   (body: change, summary, evidence; returns `custom_instructions`), `/reject`.
-- **Evals**: `instructions_style_rule`, `instructions_one_off`,
+- **Evals**: `instructions_style_rule`, `instructions_length_rule`, `instructions_one_off`,
   `instructions_fact_stays_memory`, `instructions_fact_in_a_rule`,
   `memory_review_skips_style_rule` (those with `save_user_turns` save the
   chat's user turns, as production does before the turn); 15/15 over 3 runs

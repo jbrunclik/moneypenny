@@ -124,7 +124,9 @@ translating, a single simple action. A lasting correction ("from now on",
 "always", "stop doing X") went `medium` on Nov 23 2026: at `low` the model
 sometimes said it had suggested the instructions card without calling
 `propose_instruction_change` (`instructions_style_rule` 5/10 at `low`, 10/10
-at `medium`, then 10/10 with the gate choosing `medium` itself). Single data
+at `medium`, then 10/10 with the gate choosing `medium` itself). It came back at
+`medium` on Helium (3/5 on Dec 23 2026), so the tool and the memory prompt now say the
+call itself makes the card: 30/30 over two cases. Single data
 actions stay `low`: the six Todoist/Calendar action cases called their tool on
 18/18 runs at `low`, and in production (Nov 9-23) replies claiming an action
 ("přidal", "added"...) without a data tool were as rare at `low` (6 of 449

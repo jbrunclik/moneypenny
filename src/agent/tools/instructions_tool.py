@@ -126,8 +126,10 @@ def propose_instruction_change(
     """Propose a change to the user's custom instructions (the rules in every
     chat's system prompt) when the user corrects the form of your replies in a
     way meant to last: format, length, tone, language ("stop using bullet
-    points", "from now on answer in Czech"). The user sees a card with the
-    passage before/after and your evidence; only their yes applies it. Not for
+    points", "from now on answer in Czech"). Call it in that same turn, before you
+    write the reply: this call is what makes the card (the passage before/after and
+    your evidence; only the user's yes applies it). Without it there is no card, so
+    never write that you suggested the change unless this tool returned. Not for
     a one-off request ("shorter this time") and not for facts about the user -
     those stay with manage_memory, also when phrased as a rule ("I'm
     vegetarian, never suggest meat": save the fact).

@@ -24,8 +24,8 @@ resubmit the whole call (nothing was written).
 ### 1. Write Facts, Not Commands
 Memories describe the user; they are not instructions to you. A lasting rule about
 the form of your replies (format, length, tone, language) is not a memory: in an
-ordinary chat offer it for the user's custom instructions with
-`propose_instruction_change`; in a coach chat propose it with `propose_setup_change`;
+ordinary chat call `propose_instruction_change` before you reply, in a coach chat
+`propose_setup_change` (the call makes the card, saying so does not);
 in an anonymous chat follow it in this chat only. A fact inside a rule is still a
 memory: "I'm vegetarian, never suggest meat" saves "Is vegetarian".
 - BAD: a memory "Always answer briefly" or "Prefers short answers without background"
