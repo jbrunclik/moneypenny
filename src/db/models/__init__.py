@@ -39,6 +39,8 @@ from src.db.models.dataclasses import (
     Message,
     MessageFeedback,
     MessagePagination,
+    Note,
+    NoteDecision,
     Project,
     ProjectSummary,
     Proposal,
@@ -72,6 +74,7 @@ from src.db.models.message import MessageMixin
 from src.db.models.message_feedback import MessageFeedbackMixin
 from src.db.models.message_files import MessageFileMixin
 from src.db.models.message_pagination import MessagePaginationMixin
+from src.db.models.notes import NotesMixin
 from src.db.models.planner import PlannerMixin
 from src.db.models.programs import ProgramConversationMixin
 from src.db.models.projects import ProjectMixin
@@ -107,6 +110,7 @@ class Database(
     MessageFileMixin,
     MemoryMixin,
     DocumentMixin,
+    NotesMixin,
     ProjectMixin,
     PlannerMixin,
     CacheMixin,
@@ -235,6 +239,8 @@ __all__ = [  # noqa: RUF022 - grouped by kind, not alphabetically
     "JobRun",
     "StandingChat",
     "PushSubscription",
+    "Note",
+    "NoteDecision",
     "Project",
     "ProjectSummary",
     "Proposal",

@@ -319,6 +319,36 @@ class Document:
 
 
 @dataclass
+class NoteDecision:
+    """A dated decision of a topic note: what, why, and what would change it."""
+
+    id: str
+    decided_on: date
+    text: str
+    why: str
+    revisit: str
+
+
+@dataclass
+class Note:
+    """A topic note: where a lasting topic stands, and its decisions, oldest first."""
+
+    id: str
+    user_id: str
+    title: str
+    body: str
+    links: list[str]
+    decisions: list[NoteDecision]
+    created_at: datetime
+    updated_at: datetime
+    # The text before the last change (any writer)
+    previous_body: str | None = None
+    source_conversation_id: str | None = None
+    deleted_at: datetime | None = None
+    last_opened_at: datetime | None = None
+
+
+@dataclass
 class Project:
     """A folder of chats with its own instructions, memory and documents.
     Members share those; each member's chats stay their own."""
