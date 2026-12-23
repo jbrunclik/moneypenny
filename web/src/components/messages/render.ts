@@ -6,6 +6,7 @@ import { clearReplyFailed } from './reply-failed';
 import { decorateFeedback } from './feedback';
 import { renderDeliveryLabel } from './delivery-label';
 import { renderMemoryNote } from './memory-note';
+import { showNoteChanges } from './note-changes';
 import { asReleaseCard } from './release-card';
 import { useStore } from '../../state/store';
 import { resetTurnAnchor } from './turn-anchor';
@@ -394,6 +395,8 @@ function renderContentWrapper(message: Message): HTMLDivElement {
   if (message.role === 'assistant' && message.memory_note) {
     contentWrapper.appendChild(renderMemoryNote(message.memory_note));
   }
+  // The topic notes this reply saved or changed
+  if (message.role === 'assistant') showNoteChanges(contentWrapper, message.note_changes);
   return contentWrapper;
 }
 

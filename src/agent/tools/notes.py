@@ -9,6 +9,7 @@ note, open_note returns it with the current facts from their owners
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Literal
@@ -16,7 +17,9 @@ from typing import Literal
 from langchain_core.tools import tool
 from pydantic import BaseModel
 
-from src.agent.note_facts import current_facts, link_error, note_text, rank_notes
+from src.agent.note_facts import current_facts, link_error, nearest_note, note_text, rank_notes
+from src.agent.note_hint import quoted_title
+from src.agent.note_uses import DONE_WORDS
 from src.agent.tools.context import get_conversation_context
 from src.agent.tools.errors import tool_error
 from src.agent.tools.permission_check import check_autonomous_permission, is_permitted
@@ -24,12 +27,16 @@ from src.agent.tools.project_scope import chat_project_id
 from src.config import Config
 from src.db.models import Note, db
 from src.db.models.notes import NewDecision, NoteWrite, NoteWriteError
+from src.services.model_provider import resolve
 from src.utils.clock import local_today, to_local
 from src.utils.logging import get_logger
 from src.utils.memory_ids import matching_memory_ids, short_memory_id
 from src.utils.threat_patterns import find_injection
 
 logger = get_logger(__name__)
+
+# Shorter title words (a, the, pro, do) say nothing about the topic
+_MIN_WORD_CHARS = 4
 
 
 class DecisionOp(BaseModel):
@@ -52,6 +59,7 @@ class NoteOp(BaseModel):
     new_text: str = ""
     links: list[str] | None = None
     decisions: list[DecisionOp] = []
+    separate_from: str = ""
 
 
 class _RejectedError(Exception):
@@ -144,13 +152,50 @@ def _links(op: NoteOp, batch: _Batch) -> tuple[str, ...] | None:
     return tuple(dict.fromkeys(links))
 
 
+def _title_words(title: str) -> set[str]:
+    return {w for w in re.findall(r"\w+", title.casefold()) if len(w) >= _MIN_WORD_CHARS}
+
+
+def _closest_note(batch: _Batch, title: str, body: str) -> Note | None:
+    """The note a new one may repeat: by meaning, else by a shared title word."""
+    notes = list(batch.notes.values())
+    near = None
+    try:
+        near = nearest_note(batch.user_id, f"{title}\n{body}", notes)
+        cutoff = Config.NOTE_HINT_SIMILARITY.get(resolve("embedding"))
+    except Exception:  # the title still tells
+        logger.warning("Closest note not looked up", exc_info=True)
+        cutoff = None
+    if near is not None and cutoff is not None:
+        return near[0] if near[1] >= cutoff else None
+    words = _title_words(title)
+    return next((n for n in notes if words & _title_words(n.title)), None)
+
+
+def _check_new_topic(op: NoteOp, batch: _Batch, title: str, body: str) -> None:
+    """Refuse a create that may repeat a note, once: similarity alone cannot tell
+    one topic from two (Dec 23 2026: different notes reach 0.81), so the agent
+    decides, and says so with separate_from."""
+    if op.separate_from.strip():
+        batch.resolve(op.separate_from)
+        return
+    if note := _closest_note(batch, title, body):
+        ref = short_memory_id(note.id)
+        raise _RejectedError(
+            f"{quoted_title(note.title)} (id={ref}) is close to this. Same topic: open that note "
+            f'and update it instead. Another topic: send the create again with separate_from="{ref}"'
+        )
+
+
 def _plan_create(op: NoteOp, batch: _Batch) -> NoteWrite:
     title = _checked("title", " ".join(op.title.split()), Config.NOTE_TITLE_MAX_CHARS)
     batch.claim_title(title)
+    body = _checked("body", op.body, Config.NOTE_BODY_MAX_CHARS)
+    _check_new_topic(op, batch, title, body)
     return NoteWrite(
         "create",
         title=title,
-        body=_checked("body", op.body, Config.NOTE_BODY_MAX_CHARS),
+        body=body,
         links=_links(op, batch),
         decisions=_decisions(op),
     )
@@ -222,7 +267,6 @@ _PLANNERS = {
     "decide": _plan_decide,
     "delete": _plan_delete,
 }
-_DONE = {"create": "CREATED", "patch": "UPDATED", "decide": "DECISION ADDED", "delete": "DELETED"}
 
 
 def _rejection(user_id: str, action: str, reason: str) -> str:
@@ -281,7 +325,7 @@ def _run_batch(user_id: str, conversation_id: str | None, ops: list[NoteOp]) -> 
                 "conversation_id": conversation_id,
             },
         )
-        line = f"{_DONE[write.action]} {short_memory_id(note_id)}"
+        line = f"{DONE_WORDS[write.action]} {short_memory_id(note_id)}"
         if write.action == "patch" and write.links is not None:
             line += f" (links now: {', '.join(write.links) or 'none'})"
         lines.append(line)
@@ -302,9 +346,14 @@ def manage_notes(operations: list[NoteOp]) -> str:
     lasting topic (a bike build, the home lighting, a financial plan), found
     later with search_notes.
 
-    Use it when the user asks to save or note down what a chat settled. A note
-    covers a topic, not a chat: search_notes first and update a note that
-    exists. Record what the user decided and their situation; mark a suggestion
+    The notes are yours to look after, without being asked: save one when the
+    user settles something on a topic they will come back to, update it when that
+    changes, merge two about one topic, delete one that no longer helps. Do it in
+    the reply where it was settled, not while options are still being weighed;
+    most chats need no note. Save too when the user asks. The app shows each
+    change under your reply, so do not describe it (confirm briefly if asked to
+    save). A note covers a topic, not a chat: search_notes first and update a
+    note that exists. Record what the user decided and their situation; mark a suggestion
     they did not take up as one. Two kinds stay useful long after a purchase:
     something installed at home (a note per thing, "Bathroom / shower": maker,
     model, dimensions, settings, spare parts, service steps and history), and a
@@ -317,7 +366,9 @@ def manage_notes(operations: list[NoteOp]) -> str:
     Args:
         operations: Each has an action:
             - "create": title, body (where it stands: short markdown sections
-              such as Situation, Ruled out, Open), optional decisions and links
+              such as Situation, Ruled out, Open), optional decisions and links;
+              separate_from only when a refusal named a close note and this is
+              another topic: that note's id
             - "patch": id, old_text (an exact span of the body, matching once)
               and new_text ("" removes it); or a new title, links (the whole
               list, it replaces the old one) or decisions

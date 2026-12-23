@@ -49,10 +49,12 @@ function decisionRow(decision: Note['decisions'][number], onRemove: () => void):
   ]);
 }
 
-function showNote(note: Note, actions: NoteActions, replace: Replace, shown?: Dialog): void {
+/** The note in a dialog; `replace` hears of each change made there. */
+export function showNote(note: Note, actions: NoteActions, replace: Replace = () => {}, shown?: Dialog): void {
   const text = createElement('div', { class: 'knowledge-note' });
   setSanitizedHtml(text, renderMarkdown(note.body));
   const edit = createElement('button', { type: 'button', class: 'btn btn-secondary' }, ['Edit']);
+  const previous = createElement('button', { type: 'button', class: 'btn btn-secondary' }, ['Previous version']);
   const removeDecision = async (id: string): Promise<void> => {
     if (!(await showConfirm({ title: 'Remove this decision?', message: 'It can’t be restored.', confirmLabel: 'Remove', danger: true }))) return;
     try {
@@ -74,7 +76,7 @@ function showNote(note: Note, actions: NoteActions, replace: Replace, shown?: Di
         ? [createElement('h4', { class: 'knowledge-decisions-title' }, ['Decisions']), createElement('ul', { class: 'page-list' }, decisions)]
         : []),
     ],
-    footer: [edit],
+    footer: note.previous_body ? [previous, edit] : [edit],
   };
   const dialog = shown ?? openDialog({ id: DIALOG_ID, ...content });
   if (shown) {
@@ -83,6 +85,7 @@ function showNote(note: Note, actions: NoteActions, replace: Replace, shown?: Di
     edit.focus();
   }
   edit.addEventListener('click', () => editNote(note, actions, replace, dialog));
+  previous.addEventListener('click', () => showPrevious(note, actions, replace, dialog));
 }
 
 function editNote(note: Note, actions: NoteActions, replace: Replace, shown?: Dialog): void {
@@ -115,11 +118,16 @@ function editNote(note: Note, actions: NoteActions, replace: Replace, shown?: Di
   });
 }
 
-function showPrevious(note: Note, actions: NoteActions, replace: Replace): void {
+function showPrevious(note: Note, actions: NoteActions, replace: Replace, shown?: Dialog): void {
   const text = createElement('div', { class: 'knowledge-note' });
   setSanitizedHtml(text, renderMarkdown(note.previous_body ?? ''));
   const restore = createElement('button', { type: 'button', class: 'btn btn-primary' }, ['Restore this version']);
-  const dialog = openDialog({ id: DIALOG_ID, title: 'Previous version', body: [text], footer: [restore] });
+  const content = { title: 'Previous version', body: [text], footer: [restore] };
+  const dialog = shown ?? openDialog({ id: DIALOG_ID, ...content });
+  if (shown) {
+    shown.show(content);
+    restore.focus();
+  }
   restore.addEventListener('click', () => {
     restore.disabled = true;
     actions

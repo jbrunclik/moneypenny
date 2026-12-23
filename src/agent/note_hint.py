@@ -56,7 +56,7 @@ class PendingHint:
         return self._line
 
 
-def _quoted(title: str) -> str:
+def quoted_title(title: str) -> str:
     """The title as one quoted line that cannot close or open a guidance block."""
     line = " ".join(title.split()).translate(str.maketrans("[]<>", "()()"))
     return json.dumps(line, ensure_ascii=False)
@@ -75,7 +75,9 @@ def find_hint(user_id: str, text: str) -> str | None:
         "Note hint",
         extra={"user_id": user_id, "note_id": note.id, "score": round(score, 3), "shown": shown},
     )
-    return _HINT.format(title=_quoted(note.title), id=short_memory_id(note.id)) if shown else None
+    return (
+        _HINT.format(title=quoted_title(note.title), id=short_memory_id(note.id)) if shown else None
+    )
 
 
 def start_note_hint(

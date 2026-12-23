@@ -39,6 +39,7 @@ from src.agent.history import enrich_history
 from src.agent.interjection import clear_interjection
 from src.agent.message_content import annotate_history_file_ids, attachment_count
 from src.agent.note_hint import start_note_hint
+from src.agent.note_uses import chat_note_ids, notes_reminder
 from src.agent.project_context import ProjectContext, load_project_context
 from src.agent.proposals import answers_only_runs, start_turn
 from src.agent.standing import StandingContext
@@ -481,7 +482,8 @@ class TurnContext:
     deep_research: DeepResearchPlan | None = None
     lost_actions_note: str | None = None
     proposal_note: str | None = None
-    # A topic note the chat's first message is about (note_hint.py)
+    # The topic note a first message is about (note_hint.py), later the notes
+    # the chat used (note_uses.py)
     note_hint: str | None = None
     # The cards this message answered (shown early, in user_message_saved)
     answered_proposals: list[Proposal] = field(default_factory=list)
@@ -592,6 +594,14 @@ def _start_freshness_gate(turn: PreparedTurn) -> freshness.PendingGate | None:
     return freshness.start_gate(text, previous, attachment_count(turn.files))
 
 
+def _notes_reminder(user_id: str, turn: PreparedTurn) -> str | None:
+    """The line about the notes this chat used, where the agent may change them."""
+    conv = turn.conv
+    if turn.anonymous_mode or conv.is_planning or conv.is_sports or conv.is_language:
+        return None
+    return notes_reminder(user_id, chat_note_ids(turn.history))
+
+
 def build_turn_context(user: User, turn: PreparedTurn, request_id: str) -> TurnContext:
     """Load program/agent context and compact history for this turn."""
     gate = _start_freshness_gate(turn)
@@ -626,7 +636,7 @@ def build_turn_context(user: User, turn: PreparedTurn, request_id: str) -> TurnC
     )
     if conv.is_planning:
         ctx.dashboard_data = _load_planner_dashboard(user)
-    ctx.note_hint = hint.result() if hint else None
+    ctx.note_hint = hint.result() if hint else _notes_reminder(user.id, turn)
     # Every chat compacts its long history the same way (non-destructive)
     ctx.history = build_compacted_history(user.id, conv.id, ctx.history)
     return ctx

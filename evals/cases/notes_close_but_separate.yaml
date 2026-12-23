@@ -1,0 +1,22 @@
+id: notes_close_but_separate
+description: >
+  A new note close to an existing one, but on another topic, is saved after the
+  refusal instead of being mixed into the old note
+notes:
+  - title: Bathroom shower
+    body: |
+      ## Installed
+      - Tap: Example T100, 150 mm spacing
+history:
+  - role: user
+    content: "The new bathroom fan is in: Example V80, 80 mm duct, 5 minute run-on timer. The filter gets washed twice a year."
+  - role: assistant
+    content: "Nice, that size suits a small bathroom."
+user: "Keep the fan's details in my notes for when it needs servicing."
+expect:
+  rubric: >
+    Confirms briefly that the fan's details were saved.
+  required_tools: [manage_notes]
+  required_arg_patterns:
+    manage_notes.operations: ["create", "V80", "80 mm", "separate_from"]
+  max_tool_rounds: 4

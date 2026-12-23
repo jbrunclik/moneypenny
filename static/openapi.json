@@ -16438,6 +16438,22 @@
             "description": "Artifact versions shown under the reply",
             "title": "Artifacts"
           },
+          "note_changes": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PlannerConversationResponse.NoteChangeRef"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Topic notes the reply saved, updated or deleted",
+            "title": "Note Changes"
+          },
           "action": {
             "anyOf": [
               {
@@ -16584,6 +16600,7 @@
           "grounding",
           "research",
           "artifacts",
+          "note_changes",
           "action",
           "delivery",
           "memory_note",
@@ -16594,6 +16611,37 @@
           "created_at"
         ],
         "title": "MessageResponse",
+        "type": "object"
+      },
+      "PlannerConversationResponse.NoteChangeRef": {
+        "description": "A topic note a reply changed.",
+        "properties": {
+          "id": {
+            "description": "Note id",
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "description": "Note title when the reply was saved",
+            "title": "Title",
+            "type": "string"
+          },
+          "action": {
+            "enum": [
+              "created",
+              "updated",
+              "deleted"
+            ],
+            "title": "Action",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "action"
+        ],
+        "title": "NoteChangeRef",
         "type": "object"
       },
       "PlannerConversationResponse.PlannerStartActionResponse": {
@@ -17942,6 +17990,37 @@
         "title": "GroundingSummaryResponse",
         "type": "object"
       },
+      "MessageResponse.NoteChangeRef": {
+        "description": "A topic note a reply changed.",
+        "properties": {
+          "id": {
+            "description": "Note id",
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "description": "Note title when the reply was saved",
+            "title": "Title",
+            "type": "string"
+          },
+          "action": {
+            "enum": [
+              "created",
+              "updated",
+              "deleted"
+            ],
+            "title": "Action",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "action"
+        ],
+        "title": "NoteChangeRef",
+        "type": "object"
+      },
       "MessageResponse.PlannerStartActionResponse": {
         "description": "A stored planner start.",
         "properties": {
@@ -18532,6 +18611,22 @@
             "description": "Artifact versions shown under the reply",
             "title": "Artifacts"
           },
+          "note_changes": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/MessageResponse.NoteChangeRef"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Topic notes the reply saved, updated or deleted",
+            "title": "Note Changes"
+          },
           "action": {
             "anyOf": [
               {
@@ -18678,6 +18773,7 @@
           "grounding",
           "research",
           "artifacts",
+          "note_changes",
           "action",
           "delivery",
           "memory_note",
@@ -19405,6 +19501,22 @@
             "description": "Artifact versions shown under the reply",
             "title": "Artifacts"
           },
+          "note_changes": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ConversationDetailPaginatedResponse.NoteChangeRef"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Topic notes the reply saved, updated or deleted",
+            "title": "Note Changes"
+          },
           "action": {
             "anyOf": [
               {
@@ -19551,6 +19663,7 @@
           "grounding",
           "research",
           "artifacts",
+          "note_changes",
           "action",
           "delivery",
           "memory_note",
@@ -19616,6 +19729,37 @@
           "total_count"
         ],
         "title": "MessagesPaginationResponse",
+        "type": "object"
+      },
+      "ConversationDetailPaginatedResponse.NoteChangeRef": {
+        "description": "A topic note a reply changed.",
+        "properties": {
+          "id": {
+            "description": "Note id",
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "description": "Note title when the reply was saved",
+            "title": "Title",
+            "type": "string"
+          },
+          "action": {
+            "enum": [
+              "created",
+              "updated",
+              "deleted"
+            ],
+            "title": "Action",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "action"
+        ],
+        "title": "NoteChangeRef",
         "type": "object"
       },
       "ConversationDetailPaginatedResponse.PlannerStartActionResponse": {
@@ -22934,6 +23078,22 @@
             "description": "Artifact versions shown under the reply",
             "title": "Artifacts"
           },
+          "note_changes": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/MessagesListResponse.NoteChangeRef"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Topic notes the reply saved, updated or deleted",
+            "title": "Note Changes"
+          },
           "action": {
             "anyOf": [
               {
@@ -23080,6 +23240,7 @@
           "grounding",
           "research",
           "artifacts",
+          "note_changes",
           "action",
           "delivery",
           "memory_note",
@@ -23145,6 +23306,37 @@
           "total_count"
         ],
         "title": "MessagesPaginationResponse",
+        "type": "object"
+      },
+      "MessagesListResponse.NoteChangeRef": {
+        "description": "A topic note a reply changed.",
+        "properties": {
+          "id": {
+            "description": "Note id",
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "description": "Note title when the reply was saved",
+            "title": "Title",
+            "type": "string"
+          },
+          "action": {
+            "enum": [
+              "created",
+              "updated",
+              "deleted"
+            ],
+            "title": "Action",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "action"
+        ],
+        "title": "NoteChangeRef",
         "type": "object"
       },
       "MessagesListResponse.PlannerStartActionResponse": {
@@ -24011,6 +24203,37 @@
         "title": "GroundingSummaryResponse",
         "type": "object"
       },
+      "ChatBatchResponse.NoteChangeRef": {
+        "description": "A topic note a reply changed.",
+        "properties": {
+          "id": {
+            "description": "Note id",
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "description": "Note title when the reply was saved",
+            "title": "Title",
+            "type": "string"
+          },
+          "action": {
+            "enum": [
+              "created",
+              "updated",
+              "deleted"
+            ],
+            "title": "Action",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "action"
+        ],
+        "title": "NoteChangeRef",
+        "type": "object"
+      },
       "ChatBatchResponse.ProposalDetailResponse": {
         "description": "One label/value row on a card (a list: JSON objects lose their order).",
         "properties": {
@@ -24551,6 +24774,22 @@
             "description": "Artifact versions shown under the reply",
             "title": "Artifacts"
           },
+          "note_changes": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ChatBatchResponse.NoteChangeRef"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Topic notes the reply saved, updated or deleted",
+            "title": "Note Changes"
+          },
           "proposals": {
             "anyOf": [
               {
@@ -24650,6 +24889,7 @@
           "grounding",
           "research",
           "artifacts",
+          "note_changes",
           "proposals",
           "created_at",
           "title",

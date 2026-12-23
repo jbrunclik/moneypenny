@@ -30,6 +30,7 @@ def row_to_message(row: sqlite3.Row) -> Message:
         research=_json_column(row, "research"),
         action=_json_column(row, "action"),
         artifacts=_json_column(row, "artifacts"),
+        topic_notes=_json_column(row, "topic_notes"),
         delivery=_json_column(row, "delivery"),
         memory_note=row["memory_note"],
         model_fallback=row["model_fallback"],

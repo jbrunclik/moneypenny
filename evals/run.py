@@ -146,6 +146,8 @@ class EvalCase:
     # Topic notes seeded before the case: [{title, body, decisions?: [{text,
     # why, decided_on}]}]; the case runs as its own user
     notes: list[dict[str, Any]] = field(default_factory=list)
+    # An earlier reply of the chat used them: the turn gets their reminder
+    notes_used: bool = False
     # The case's chat is filed under this project (seeded first): {name,
     # instructions?, memories?: [{content, category}], documents?: [as above],
     # shared?: true (a second synthetic member)}; the case runs as its own user
@@ -334,6 +336,7 @@ def load_cases(directory: Path) -> list[EvalCase]:
                     {str(k): str(v) for k, v in d.items()} for d in (data.get("documents") or [])
                 ],
                 notes=[dict(n) for n in (data.get("notes") or [])],
+                notes_used=bool(data.get("notes_used", False)),
                 project=dict(data.get("project") or {}),
                 artifacts=[
                     {"title": str(a["title"]), "html": str(a["html"])}
@@ -1146,14 +1149,16 @@ def _seed_proposals(case: EvalCase, user: Any, db: Any, conversation_id: str) ->
         )
 
 
-def _turn_text(case: EvalCase, conversation_id: str) -> str:
+def _turn_text(case: EvalCase, conversation_id: str, user_id: str, db: Any) -> str:
     """The user's message as the agent gets it: a typed answer to the seeded
     cards is resolved first and the outcome follows as guidance (chat_turn)."""
     from src.agent.guidance import with_guidance
+    from src.agent.note_uses import notes_reminder
     from src.agent.proposals import answer_and_note
 
     note = answer_and_note(conversation_id, case.user) if case.proposals else None
-    return with_guidance(case.user, [note])
+    used = [n.id for n in db.list_notes(user_id)] if case.notes_used else []
+    return with_guidance(case.user, [note, notes_reminder(user_id, used)])
 
 
 def _history_with_files(
@@ -1414,7 +1419,7 @@ def _agent_turn(
             )
         else:
             response, tool_results, usage, result_messages = agent.chat_batch(
-                text=_turn_text(case, conversation_id),
+                text=_turn_text(case, conversation_id, user.id, db),
                 files=_saved_attachments(case, db, conversation_id) or None,
                 history=history,
                 user_name="Eval User",

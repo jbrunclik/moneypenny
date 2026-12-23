@@ -363,9 +363,18 @@ a.welcome-date:hover,
 }
 
 /* "Memory updated: ..." under a reply the background memory review learned
-   from (messages/memory-note.ts) - quiet, a link to Memories */
+   from (messages/memory-note.ts) - quiet, a link to Memories; and the notes a
+   reply changed (messages/note-changes.ts), one line each */
+.message-note-changes {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.message-note-change,
 .message-memory-note {
-    display: inline-flex;
+    display: flex;
+    width: fit-content;
     align-items: center;
     gap: var(--space-1);
     margin-top: var(--space-2);
@@ -379,6 +388,7 @@ a.welcome-date:hover,
     text-align: left;
 }
 
+.message-note-change:hover,
 .message-memory-note:hover {
     color: var(--text-primary);
 }

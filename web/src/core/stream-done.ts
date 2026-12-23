@@ -10,6 +10,7 @@ import {
   appendStoppedEarlyNote,
   updateStreamingMessage,
   finalizeStreamingMessage,
+  showNoteChanges,
   getStreamingMessageElement,
   updateUserMessageId,
 } from '../components/messages';
@@ -58,6 +59,7 @@ export function assistantMessageFromDone(event: StreamDoneEvent, streamedContent
     ...(event.grounding !== undefined && { grounding: event.grounding }),
     ...(event.research !== undefined && { research: event.research }),
     ...(event.artifacts !== undefined && { artifacts: event.artifacts }),
+    ...(event.note_changes !== undefined && { note_changes: event.note_changes }),
     ...(event.proposals !== undefined && { proposals: event.proposals }),
   };
 }
@@ -143,11 +145,10 @@ function finalizeDoneBubble(
   decorateProposals(messageEl, reply, { live: true });
   // Shown live when the fallback happened; a resumed or followed stream learns it here
   if (event.model_fallback) showModelFallbackNote(messageEl, event.model_fallback);
+  const wrapper = messageEl.querySelector<HTMLElement>('.message-content-wrapper');
+  if (wrapper) showNoteChanges(wrapper, event.note_changes);
   const reason = event.stop_reason === 'user' ? 'user' : event.stopped_early ? 'budget' : null;
-  if (reason) {
-    const wrapper = messageEl.querySelector<HTMLElement>('.message-content-wrapper');
-    if (wrapper) appendStoppedEarlyNote(wrapper, reply.id, reason);
-  }
+  if (reason && wrapper) appendStoppedEarlyNote(wrapper, reply.id, reason);
 }
 
 /**

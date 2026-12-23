@@ -13789,6 +13789,12 @@ export interface components {
              */
             artifacts: components["schemas"]["PlannerConversationResponse.ArtifactRef"][] | null;
             /**
+             * Note Changes
+             * @description Topic notes the reply saved, updated or deleted
+             * @default null
+             */
+            note_changes: components["schemas"]["PlannerConversationResponse.NoteChangeRef"][] | null;
+            /**
              * Action
              * @description What a message sent on the user's behalf was
              * @default null
@@ -13833,6 +13839,27 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /**
+         * NoteChangeRef
+         * @description A topic note a reply changed.
+         */
+        "PlannerConversationResponse.NoteChangeRef": {
+            /**
+             * Id
+             * @description Note id
+             */
+            id: string;
+            /**
+             * Title
+             * @description Note title when the reply was saved
+             */
+            title: string;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "created" | "updated" | "deleted";
         };
         /**
          * PlannerStartActionResponse
@@ -14549,6 +14576,27 @@ export interface components {
             legacy: boolean | null;
         };
         /**
+         * NoteChangeRef
+         * @description A topic note a reply changed.
+         */
+        "MessageResponse.NoteChangeRef": {
+            /**
+             * Id
+             * @description Note id
+             */
+            id: string;
+            /**
+             * Title
+             * @description Note title when the reply was saved
+             */
+            title: string;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "created" | "updated" | "deleted";
+        };
+        /**
          * PlannerStartActionResponse
          * @description A stored planner start.
          */
@@ -14840,6 +14888,12 @@ export interface components {
              * @default null
              */
             artifacts: components["schemas"]["MessageResponse.ArtifactRef"][] | null;
+            /**
+             * Note Changes
+             * @description Topic notes the reply saved, updated or deleted
+             * @default null
+             */
+            note_changes: components["schemas"]["MessageResponse.NoteChangeRef"][] | null;
             /**
              * Action
              * @description What a message sent on the user's behalf was
@@ -15261,6 +15315,12 @@ export interface components {
              */
             artifacts: components["schemas"]["ConversationDetailPaginatedResponse.ArtifactRef"][] | null;
             /**
+             * Note Changes
+             * @description Topic notes the reply saved, updated or deleted
+             * @default null
+             */
+            note_changes: components["schemas"]["ConversationDetailPaginatedResponse.NoteChangeRef"][] | null;
+            /**
              * Action
              * @description What a message sent on the user's behalf was
              * @default null
@@ -15338,6 +15398,27 @@ export interface components {
              * @description Total number of messages in conversation
              */
             total_count: number;
+        };
+        /**
+         * NoteChangeRef
+         * @description A topic note a reply changed.
+         */
+        "ConversationDetailPaginatedResponse.NoteChangeRef": {
+            /**
+             * Id
+             * @description Note id
+             */
+            id: string;
+            /**
+             * Title
+             * @description Note title when the reply was saved
+             */
+            title: string;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "created" | "updated" | "deleted";
         };
         /**
          * PlannerStartActionResponse
@@ -17052,6 +17133,12 @@ export interface components {
              */
             artifacts: components["schemas"]["MessagesListResponse.ArtifactRef"][] | null;
             /**
+             * Note Changes
+             * @description Topic notes the reply saved, updated or deleted
+             * @default null
+             */
+            note_changes: components["schemas"]["MessagesListResponse.NoteChangeRef"][] | null;
+            /**
              * Action
              * @description What a message sent on the user's behalf was
              * @default null
@@ -17129,6 +17216,27 @@ export interface components {
              * @description Total number of messages in conversation
              */
             total_count: number;
+        };
+        /**
+         * NoteChangeRef
+         * @description A topic note a reply changed.
+         */
+        "MessagesListResponse.NoteChangeRef": {
+            /**
+             * Id
+             * @description Note id
+             */
+            id: string;
+            /**
+             * Title
+             * @description Note title when the reply was saved
+             */
+            title: string;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "created" | "updated" | "deleted";
         };
         /**
          * PlannerStartActionResponse
@@ -17592,6 +17700,27 @@ export interface components {
             legacy: boolean | null;
         };
         /**
+         * NoteChangeRef
+         * @description A topic note a reply changed.
+         */
+        "ChatBatchResponse.NoteChangeRef": {
+            /**
+             * Id
+             * @description Note id
+             */
+            id: string;
+            /**
+             * Title
+             * @description Note title when the reply was saved
+             */
+            title: string;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "created" | "updated" | "deleted";
+        };
+        /**
          * ProposalDetailResponse
          * @description One label/value row on a card (a list: JSON objects lose their order).
          */
@@ -17849,6 +17978,12 @@ export interface components {
              * @default null
              */
             artifacts: components["schemas"]["ChatBatchResponse.ArtifactRef"][] | null;
+            /**
+             * Note Changes
+             * @description Topic notes the reply saved, updated or deleted
+             * @default null
+             */
+            note_changes: components["schemas"]["ChatBatchResponse.NoteChangeRef"][] | null;
             /**
              * Proposals
              * @description The proposal cards this reply shows

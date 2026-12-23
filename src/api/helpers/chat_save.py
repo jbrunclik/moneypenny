@@ -23,6 +23,7 @@ from src.agent.content import (
 )
 from src.agent.deep_research.offer import extract_offer, file_offer_card
 from src.agent.grounding_check import GroundingResult
+from src.agent.note_uses import extract_note_uses
 from src.agent.tool_outputs import build_tool_outputs
 from src.agent.tool_results import (
     get_full_tool_results,
@@ -40,7 +41,7 @@ from src.api.helpers.memory_review_trigger import note_turn as note_memory_revie
 from src.api.helpers.project_notes import note_shared_project_writes
 from src.config import Config
 from src.db.models import Message, db
-from src.db.models.dataclasses import ArtifactShown, ClaimAnnotation, GroundingSummary
+from src.db.models.dataclasses import ArtifactShown, ClaimAnnotation, GroundingSummary, NoteShown
 from src.enums import MessageRole
 from src.services.costs import calculate_and_save_message_cost, convert_currency
 from src.services.model_provider import resolve
@@ -69,6 +70,7 @@ class _ReplyFields(TypedDict):
     research: dict[str, Any] | None
     artifacts: list[ArtifactShown] | None
     model_fallback: str | None
+    topic_notes: list[NoteShown] | None
 
 
 class SaveResult:
@@ -164,6 +166,7 @@ def _persist_assistant_message(
     research: dict[str, Any] | None = None,
     artifacts: list[ArtifactShown] | None = None,
     model_fallback: str | None = None,
+    topic_notes: list[NoteShown] | None = None,
 ) -> Message:
     """UPDATE the stream-start placeholder, or INSERT when it is gone/absent.
 
@@ -186,6 +189,7 @@ def _persist_assistant_message(
         "research": research,
         "artifacts": artifacts or None,
         "model_fallback": model_fallback,
+        "topic_notes": topic_notes or None,
     }
     if assistant_message_id:
         assistant_msg = db.update_message_content(assistant_message_id, content, **kwargs)
@@ -419,6 +423,7 @@ def save_message_to_db(
             research,
             artifacts,
             usage.get("model_fallback"),
+            extract_note_uses(result_messages, user_id),
         )
         # Stored: whatever fails from here on is logged and the rest still runs
         reply_id = assistant_msg.id

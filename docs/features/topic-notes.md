@@ -42,6 +42,15 @@ there, adds related memories, and tells the model they win over the note
 - **`search_notes(query)`** - words and meaning, best first.
 - **`open_note(id)`** - the note, its decisions and the current facts.
 
+The agent looks after the notes without being asked: it saves what the user settles on a
+lasting topic, updates it when that changes, merges and deletes. The `manage_notes`
+docstring says when; most chats need no note.
+
+A `create` close to an existing note is refused once, naming that note: by meaning
+(`NOTE_HINT_MIN_SIMILARITY`), or by a shared title word where there is no vector. The
+agent then updates that note, or repeats the create with `separate_from`. Similarity
+alone cannot decide: different notes of one user reach 0.81 (Dec 23 2026).
+
 None is bound in an anonymous chat. A job needs a grant; `manage_memory` brings the two
 reading tools, never the writing one. A job without `search_memory` gets a note's linked
 program and project facts, but no memories. Links reach personal documents, not a
@@ -58,6 +67,23 @@ The cutoff belongs to the embedding model. On `gemini-embedding-001`, 0.65 found
 right note for 22 of 25 chats and hinted wrongly in 2 of 34 (0.6: 23 and 11; 0.7: 16
 and 0). Those notes were written from the same chats, so real numbers will be lower.
 A model without a measured cutoff gives no hint.
+
+## A chat's notes stay in view
+
+A tool's result is gone by the next turn, so a note read in one reply was out of sight
+when the user settled something in the next. Each reply keeps the notes its turn used in
+`messages.topic_notes` (`{id, title, action}`, action `opened`, `created`, `updated` or
+`deleted`; [note_uses.py](../../src/agent/note_uses.py)). It does two things:
+
+- **The reminder**: every later turn of the chat gets one line of guidance naming the
+  last three notes it used and when to update them. Not in anonymous, planner, sports
+  and language chats.
+- **The line under the reply**: "Note updated: Bike cranks", like the memory line
+  (`note_changes` in the API, reading is not shown;
+  [note-changes.ts](../../web/src/components/messages/note-changes.ts)). A tap opens the
+  note over the chat, with "Previous version" to undo the last change.
+
+An agent's unattended runs save their messages elsewhere and get no line.
 
 ## Library
 
@@ -87,11 +113,11 @@ words only until its next change; `scripts/backfill_embeddings.py --kind note` f
 ## Measure
 
 Log lines: "Note written", "Note operation rejected", "Notes searched", "Note opened"
-(`other_chat`), "Note hint" (`score`, `shown`), "Note hint timed out", "Notes purged".
+(`other_chat`), "Note hint" (`score`, `shown`), "Note hint timed out", "Note reminder" (`note_ids`), "Notes purged".
 What to read from them is in [regular-review.md](../regular-review.md).
 
 ## Testing
 
-`test_notes_tool.py`, `test_note_hint.py`, `test_db_notes.py`, `test_routes_notes.py`,
-`note-section.test.ts`, `notes.spec.ts`, `library.visual.ts`, and the `notes_*` evals
-(cases seed notes with the `notes:` field).
+`test_notes_tool.py`, `test_note_hint.py`, `test_note_uses.py`, `test_db_notes.py`, `test_routes_notes.py`,
+`note-section.test.ts`, `note-changes.test.ts`, `notes.spec.ts`, `note-changes.spec.ts`, `library.visual.ts`, and the `notes_*` evals
+(cases seed notes with `notes:`; `notes_used: true` adds the reminder).

@@ -20,6 +20,7 @@ from src.db.models.dataclasses import (
     Message,
     MessageAction,
     MessageDelivery,
+    NoteShown,
 )
 from src.db.models.helpers import (
     delete_message_blobs,
@@ -276,6 +277,7 @@ class MessageMixin:
         artifacts: list[ArtifactShown] | None = None,
         delivery: MessageDelivery | None = None,
         model_fallback: str | None = None,
+        topic_notes: list[NoteShown] | None = None,
     ) -> Message:
         """Add a message to a conversation.
 
@@ -300,6 +302,7 @@ class MessageMixin:
             artifacts: Artifact versions shown under the reply ([{id, version, title}])
             delivery: The scheduled item that delivered this turn ({kind, label})
             model_fallback: The model that wrote the reply when it was the fallback
+            topic_notes: Topic notes the turn opened or changed ([{id, title, action}])
 
         Returns:
             The created Message
@@ -330,8 +333,8 @@ class MessageMixin:
         with self._pool.get_connection() as conn:
             self._execute_with_timing(
                 conn,
-                """INSERT INTO messages (id, conversation_id, role, content, files, sources, generated_images, language, created_at, tool_outputs, stop_reason, annotations, grounding, research, action, artifacts, delivery, model_fallback)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                """INSERT INTO messages (id, conversation_id, role, content, files, sources, generated_images, language, created_at, tool_outputs, stop_reason, annotations, grounding, research, action, artifacts, delivery, model_fallback, topic_notes)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (
                     msg_id,
                     conversation_id,
@@ -351,6 +354,7 @@ class MessageMixin:
                     _json_or_none(artifacts),
                     _json_or_none(delivery),
                     model_fallback,
+                    _json_or_none(topic_notes),
                 ),
             )
             # Update conversation's updated_at
@@ -383,6 +387,7 @@ class MessageMixin:
             artifacts=artifacts,
             delivery=delivery,
             model_fallback=model_fallback,
+            topic_notes=topic_notes,
         )
 
     def get_streaming_placeholder_id(
@@ -515,6 +520,7 @@ class MessageMixin:
         research: dict[str, Any] | None = None,
         artifacts: list[ArtifactShown] | None = None,
         model_fallback: str | None = None,
+        topic_notes: list[NoteShown] | None = None,
     ) -> Message | None:
         """Update an existing message's content fields.
 
@@ -535,6 +541,7 @@ class MessageMixin:
             research: Optional deep-research offer or run data
             artifacts: Artifact versions shown under the reply ([{id, version, title}])
             model_fallback: The model that wrote the reply when it was the fallback
+            topic_notes: Topic notes the turn opened or changed ([{id, title, action}])
 
         Returns:
             The updated Message, or None if the message no longer exists
@@ -552,7 +559,7 @@ class MessageMixin:
                 """UPDATE messages
                    SET content = ?, files = ?, sources = ?, generated_images = ?, language = ?,
                        tool_outputs = ?, stop_reason = ?, annotations = ?, grounding = ?,
-                       research = ?, artifacts = ?, model_fallback = ?
+                       research = ?, artifacts = ?, model_fallback = ?, topic_notes = ?
                    WHERE id = ?""",
                 (
                     content,
@@ -567,6 +574,7 @@ class MessageMixin:
                     _json_or_none(research),
                     _json_or_none(artifacts),
                     model_fallback,
+                    _json_or_none(topic_notes),
                     message_id,
                 ),
             )

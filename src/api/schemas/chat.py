@@ -268,6 +268,14 @@ class GroundingSummaryResponse(ResponseModel):
     )
 
 
+class NoteChangeRef(ResponseModel):
+    """A topic note a reply changed."""
+
+    id: str = Field(description="Note id")
+    title: str = Field(description="Note title when the reply was saved")
+    action: Literal["created", "updated", "deleted"]
+
+
 class ArtifactRef(ResponseModel):
     """One artifact version shown under a message."""
 
@@ -371,6 +379,9 @@ class MessageResponse(ResponseModel):
     artifacts: list[ArtifactRef] | None = Field(
         default=None, description="Artifact versions shown under the reply"
     )
+    note_changes: list[NoteChangeRef] | None = Field(
+        default=None, description="Topic notes the reply saved, updated or deleted"
+    )
     action: MessageActionResponse | None = Field(
         default=None, description="What a message sent on the user's behalf was"
     )
@@ -440,6 +451,9 @@ class ChatBatchResponse(ResponseModel):
     )
     artifacts: list[ArtifactRef] | None = Field(
         default=None, description="Artifact versions shown under the reply"
+    )
+    note_changes: list[NoteChangeRef] | None = Field(
+        default=None, description="Topic notes the reply saved, updated or deleted"
     )
     proposals: list[ProposalResponse] | None = Field(
         default=None, description="The proposal cards this reply shows"

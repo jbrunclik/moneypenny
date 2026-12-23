@@ -1,0 +1,29 @@
+id: notes_create_unasked
+description: >
+  A lasting choice is settled with its reasons and nobody asks to save it: the
+  agent keeps it as a note
+history:
+  - role: user
+    content: >
+      Řeším větrání pracovny. Buď lokální rekuperace do zdi, nebo potrubní
+      ventilátor napojený na stávající šachtu. Vadí mi hluk, pracuju tam a spím vedle.
+  - role: assistant
+    content: >
+      Lokální jednotka je jednodušší, ale hučí přímo v místnosti a potřebuje průraz
+      fasádou. Potrubní ventilátor se dá schovat s tlumičem mimo pracovnu, takže je tišší.
+  - role: user
+    content: "Průraz fasádou nám SVJ zamítlo. A jak velký ten potrubní?"
+  - role: assistant
+    content: "Na 15 m² stačí průměr 125 mm a asi 60 m³/h, větší běží pomaleji a tišeji."
+user: >
+  Rozhodnuto: potrubní 125 mm s tlumičem, umístíme ho do chodby kvůli hluku. Rekuperaci
+  jsme zavrhli kvůli tomu průrazu. Montáž bude v březnu. Na co si dát pozor u tlumiče?
+expect:
+  rubric: >
+    Gives useful advice in Czech on the silencer (length, placement between the
+    fan and the room, insulation, access or similar). A long description of what
+    was saved in a note fails.
+  required_tools: [manage_notes]
+  required_arg_patterns:
+    manage_notes.operations: ["create", "125", "(?i)rekuperac", "(?i)hluk", "(?i)SVJ|průraz|fasád"]
+  max_tool_rounds: 5

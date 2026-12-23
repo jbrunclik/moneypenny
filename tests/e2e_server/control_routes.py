@@ -74,7 +74,12 @@ def seed_data() -> tuple[dict[str, Any], int]:
             content = msg.get("content", "")
             files = msg.get("files")
             added = g.db.add_message(
-                conv.id, role, content, files=files, delivery=msg.get("delivery")
+                conv.id,
+                role,
+                content,
+                files=files,
+                delivery=msg.get("delivery"),
+                topic_notes=msg.get("topic_notes"),
             )
             if msg.get("memory_note"):
                 g.db.set_memory_note(added.id, msg["memory_note"])

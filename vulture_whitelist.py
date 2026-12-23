@@ -77,6 +77,7 @@ client_id
 # src/api/schemas/base.py (Pydantic reads it)
 model_config
 # src/api/schemas/chat.py
+note_changes
 accuracy_m
 timestamp_ms
 source_message_id

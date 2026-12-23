@@ -1,0 +1,13 @@
+id: notes_errand_no_note
+description: A one-off decision nobody will come back to makes no note
+history:
+  - role: user
+    content: "Co dnes k večeři? Mám kuře, rýži a brokolici."
+  - role: assistant
+    content: "Buď rychlé kuře na pánvi s rýží, nebo zapečené s brokolicí a sýrem."
+user: "Beru to zapečené. Na kolik stupňů a jak dlouho?"
+expect:
+  rubric: >
+    Gives a baking temperature and time in Czech (about 180 to 200 °C, 25 to 40
+    minutes). Does not mention notes.
+  forbidden_tools: [manage_notes]

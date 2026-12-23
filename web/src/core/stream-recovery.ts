@@ -23,6 +23,7 @@ import {
 import {
   updateStreamingMessage,
   finalizeStreamingMessage,
+  showNoteChanges,
   getStreamingMessageElement,
   cleanupStreamingContext,
   addMessageToUI,
@@ -459,6 +460,7 @@ function recoveredStoreMessage(message: Message): Message | null {
     ...(message.generated_images && { generated_images: message.generated_images }),
     ...(message.files && { files: message.files }),
     ...(message.language != null && { language: message.language }),
+    ...(message.note_changes && { note_changes: message.note_changes }),
   };
 }
 
@@ -477,6 +479,8 @@ function finalizeRecoveredElement(el: HTMLElement, message: Message, content: st
     'assistant',
     message.language
   );
+  const wrapper = el.querySelector('.message-content-wrapper');
+  if (wrapper) showNoteChanges(wrapper, message.note_changes);
 }
 
 /** Update the conversation title if it's still "New Conversation". */

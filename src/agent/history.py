@@ -41,6 +41,9 @@ class MessageMetadata(TypedDict, total=False):
     # Claims a page supported (quote, source_quote, title, url): the grounding
     # check's evidence for follow-ups; not serialized into MSG_CONTEXT
     verified_claims: list[dict[str, str]]
+    # Topic notes the reply's turn used: for the turn's reminder (note_uses.py),
+    # not serialized into MSG_CONTEXT
+    note_ids: list[str]
     artifacts: str | None  # "<id> v<n> '<title>'; ..." - artifacts shown under this reply
 
 
@@ -276,6 +279,9 @@ def _add_answer_context(metadata: MessageMetadata, msg: Message) -> None:
         metadata["artifacts"] = "; ".join(
             f"{a['id']} v{a['version']} '{a['title']}'" for a in msg.artifacts
         )
+
+    if msg.topic_notes:
+        metadata["note_ids"] = [n["id"] for n in msg.topic_notes]
 
     run = (msg.research or {}).get("run")
     if run:

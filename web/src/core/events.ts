@@ -30,6 +30,7 @@ import { navigateToSports } from './sports';
 import { createProjectAndOpen, moveChatFromMenu, navigateToProject, removeChatFromProject } from './projects';
 import { navigateToLanguage } from './language';
 import { navigateToLibrary } from './library';
+import { openNote } from './open-note';
 import { openFileInNewTab, downloadFile, copyArtifactText, copyMessageContent, copyInlineContent, exportConversation } from './file-actions';
 import { chatCostNote, chatInfoActions } from './chat-info';
 import { handleQuizOptionClick, handleQuizContinue, handleQuizInputChange } from '../components/QuizBlock';
@@ -399,6 +400,7 @@ const MESSAGE_ACTIONS: readonly ClickAction[] = [
       void open.catch((error: unknown) => log.error('Failed to open memories', { error }));
     },
   },
+  { selector: '.message-note-change', run: (el) => void openNote(el.dataset.noteId ?? '') },
   { selector: '.artifact-card__copy', run: (el) => void copyArtifactText(el as HTMLButtonElement) },
   // Inline copy button (code blocks, tables)
   { selector: '.inline-copy-btn', run: (el) => void copyInlineContent(el as HTMLButtonElement) },

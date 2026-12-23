@@ -986,7 +986,7 @@ def test_a_seeded_card_is_answered_before_the_turn(test_database: Any, test_user
     conv = test_database.create_conversation(test_user.id)
     with use_database(test_database):
         _seed_proposals(case, test_user, test_database, conv.id)
-        text = _turn_text(case, conv.id)
+        text = _turn_text(case, conv.id, test_user.id, test_database)
 
     assert "The user approved" in text and "Reminder set" in text
     [item] = test_database.list_items(test_user.id)

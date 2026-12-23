@@ -108,6 +108,7 @@ export function toAssistantMessage(response: ChatResponse): Message {
     grounding: response.grounding,
     research: response.research,
     artifacts: response.artifacts,
+    note_changes: response.note_changes,
     proposals: response.proposals,
     model_fallback: response.model_fallback,
     // A saved reply was priced, so answer feedback may rate it

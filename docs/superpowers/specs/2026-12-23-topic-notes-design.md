@@ -80,7 +80,9 @@ delete, restore. The user may correct a note by hand; it is theirs.
 ## Build order
 
 1. Store, tools, "save this", the first-message line, the Library section.
-2. The agent updates a note when a chat returns to its topic.
+2. The agent updates a note when a chat returns to its topic. Built the same day, and
+   wider on Jiri's word: the agent decides itself when to save, update, merge or delete,
+   and each change shows under the reply like a memory change.
 3. The trash pass: a background job turns chats in the trash into notes, saving
    without asking. Anonymous chats never. An off switch in Settings.
 

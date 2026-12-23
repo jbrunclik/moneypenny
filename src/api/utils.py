@@ -227,6 +227,14 @@ def add_proposals(
         data["proposals"] = [proposal_to_response(p) for p in shown]
 
 
+def add_note_changes(data: dict[str, Any], msg: Any) -> None:
+    """The topic notes the reply saved, updated or deleted, when it did (one it
+    only read is not shown)."""
+    changes = [n for n in getattr(msg, "topic_notes", None) or [] if n["action"] != "opened"]
+    if changes:
+        data["note_changes"] = changes
+
+
 def add_artifacts(data: dict[str, Any], msg: Any) -> None:
     """Artifacts shown under the message ([{id, version, title}]), when it has any."""
     artifacts = getattr(msg, "artifacts", None)
@@ -287,6 +295,7 @@ def build_chat_response(
     add_grounding(response_data, assistant_msg)
     add_research(response_data, assistant_msg)
     add_artifacts(response_data, assistant_msg)
+    add_note_changes(response_data, assistant_msg)
     add_proposals(response_data, assistant_msg)
     response_data["message_count"] = conversation_message_count(assistant_msg)
 
@@ -386,6 +395,7 @@ def serialize_messages_for_response(messages: list[Any], user_id: str) -> list[d
         add_grounding(msg_data, m)
         add_research(msg_data, m)
         add_artifacts(msg_data, m)
+        add_note_changes(msg_data, m)
         add_action(msg_data, m)
         add_delivery(msg_data, m)
         add_memory_note(msg_data, m)
@@ -452,6 +462,7 @@ def build_stream_done_event(
     add_grounding(done_data, assistant_msg)
     add_research(done_data, assistant_msg)
     add_artifacts(done_data, assistant_msg)
+    add_note_changes(done_data, assistant_msg)
     add_proposals(done_data, assistant_msg)
     add_model_fallback(done_data, assistant_msg)
     done_data["message_count"] = conversation_message_count(assistant_msg)

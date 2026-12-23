@@ -68,6 +68,7 @@ export {
 // Orientation
 export { appendStoppedEarlyNote } from './stopped-early';
 export { setMemoryNote } from './memory-note';
+export { showNoteChanges } from './note-changes';
 export { decorateProposals } from './proposal-card';
 
 // Utils

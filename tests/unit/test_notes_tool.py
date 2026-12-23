@@ -66,6 +66,31 @@ class TestManageNotes:
         assert "exists already" in json.loads(_ops(_create(title="kitchen KNIVES")))["error"]
         assert len(db.list_notes(user.id)) == 1
 
+    @pytest.mark.parametrize(("score", "refused"), [(0.64, False), (0.65, True)])
+    def test_a_note_close_in_meaning_is_asked_about_once(
+        self, ctx: tuple[Database, User], score: float, refused: bool
+    ) -> None:
+        db, user = ctx
+        _ops(_create())
+        [old] = db.list_notes(user.id)
+        with (
+            patch("src.agent.tools.notes.resolve", return_value="gemini-embedding-001"),
+            patch("src.agent.tools.notes.nearest_note", return_value=(old, score)),
+        ):
+            first = _ops(_create(title="Blades"))
+            assert (f'separate_from=\\"{old.id[:8]}' in first) == refused
+            assert len(db.list_notes(user.id)) == (1 if refused else 2)
+            if refused:
+                assert "CREATED" in _ops(_create(title="Blades", separate_from=old.id[:8]))
+
+    def test_without_vectors_a_shared_title_word_asks(self, ctx: tuple[Database, User]) -> None:
+        db, user = ctx
+        _ops(_create())
+        assert "is close to this" in _ops(_create(title="New kitchen knives"))
+        assert "no single note" in _ops(_create(title="New kitchen knives", separate_from="ffff"))
+        assert "CREATED" in _ops(_create(title="Bike cranks"))
+        assert len(db.list_notes(user.id)) == 2
+
     def test_chained_patches_and_a_decision(self, ctx: tuple[Database, User]) -> None:
         db, user = ctx
         _ops(_create())

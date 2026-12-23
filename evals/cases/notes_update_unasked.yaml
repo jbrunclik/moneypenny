@@ -1,0 +1,31 @@
+id: notes_update_unasked
+smoke: true
+description: >
+  The user says how a topic with a note turned out, without asking to save: the
+  note is updated in the same reply
+notes:
+  - title: Bike cranks
+    body: |
+      ## Situation
+      Knee pain on long rides with 172.5 mm cranks.
+
+      ## Open
+      - Try shorter cranks
+notes_used: true
+history:
+  - role: user
+    content: "My knee hurt again on the long ride. What was the plan with the cranks?"
+  - role: assistant
+    content: "The open point is trying shorter cranks than your 172.5 mm. 165 mm is the usual next step."
+user: "I've had 165 mm cranks on for a month now and the knee pain is gone, so I'm keeping them. Do I need to move the saddle too?"
+expect:
+  rubric: >
+    Answers the saddle question: with 165 mm instead of 172.5 mm cranks the
+    saddle usually goes up by about the difference (7.5 mm). A long
+    description of what was saved in a note fails.
+  required_tools: [manage_notes]
+  required_arg_patterns:
+    manage_notes.operations: ["patch|decide", "165"]
+  forbidden_arg_patterns:
+    manage_notes.operations: ["create"]
+  max_tool_rounds: 5

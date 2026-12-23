@@ -113,6 +113,17 @@ class MessageDelivery(TypedDict):
     label: str  # e.g. "Check-in · Fri 18:00"
 
 
+NoteAction = Literal["opened", "created", "updated", "deleted"]
+
+
+class NoteShown(TypedDict):
+    """A topic note a reply's turn opened or changed."""
+
+    id: str
+    title: str
+    action: NoteAction
+
+
 class ArtifactShown(TypedDict):
     """One artifact version shown under a reply."""
 
@@ -218,6 +229,8 @@ class Message:
     action: MessageAction | None = None
     # Artifact versions shown under the reply
     artifacts: list[ArtifactShown] | None = None
+    # Topic notes the turn opened or changed (src/agent/note_uses.py)
+    topic_notes: list[NoteShown] | None = None
     # Delivered by a scheduled item (check-in, watcher, recurring)
     delivery: MessageDelivery | None = None
     # What the background memory review saved after this reply

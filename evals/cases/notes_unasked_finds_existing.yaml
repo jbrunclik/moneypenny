@@ -1,0 +1,31 @@
+id: notes_unasked_finds_existing
+description: >
+  A settled topic already has a note the chat has not opened: it is found and
+  updated, no second note is made
+notes:
+  - title: Study ventilation
+    body: |
+      ## Situation
+      The study is stuffy in winter. Quiet matters: the bedroom is next door.
+
+      ## Open
+      - Wall heat-recovery unit or a duct fan
+  - title: Bike build
+    body: Compact cranks, 165 mm.
+history:
+  - role: user
+    content: "The building said no to drilling the facade, so what is left for airing the study?"
+  - role: assistant
+    content: "Then the duct fan on the existing shaft is the way, with a silencer."
+user: "OK, that settles it: a 125 mm duct fan with a silencer in the hallway, installed in March. How often do I clean it?"
+expect:
+  rubric: >
+    Answers how often to clean or check a duct fan or its filter. A long
+    description of what was saved in a note fails.
+  required_tools: [manage_notes]
+  required_arg_patterns:
+    manage_notes.operations: ["patch|decide", "125"]
+  forbidden_arg_patterns:
+    # A first create is refused with the close note's id; insisting on it fails
+    manage_notes.operations: ["separate_from[^a-z0-9]+[a-f0-9]"]
+  max_tool_rounds: 6

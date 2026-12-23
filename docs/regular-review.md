@@ -194,7 +194,12 @@ hold per-person numbers; the repo is public).
   (a note that helped a later chat is the point of the feature), "Notes searched" with
   `results` 0, "Note operation rejected" by `reason`. "Note hint" lines: the share
   `shown`, how many of those were followed by "Note opened" in the same request, and
-  "Note hint timed out". Notes never opened 60 days on (`user_notes.last_opened_at`).
+  "Note hint timed out". "Note reminder" lines against the chats that then have a "Note
+  written" (many reminders and no update: the line does not work; it costs ~100 tokens a
+  turn). `messages.topic_notes` with `created` per user and week, and how many of those
+  notes the user deleted (`user_notes.deleted_at`): saving unasked must not be noise.
+  "Note operation rejected" with "is close to this": how many became an update. Notes
+  never opened 60 days on (`user_notes.last_opened_at`).
 - Projects (from Nov 25 2026; [projects.md](features/projects.md)): projects per user
   and how many are shared (`projects`, `project_members`), chats per project
   (`conversations.project_id`), and the share of each user's new chats started in a

@@ -19,6 +19,7 @@ from src.api.utils import (
     add_artifacts,
     add_grounding,
     add_model_fallback,
+    add_note_changes,
     add_proposals,
     add_research,
     conversation_message_count,
@@ -136,6 +137,7 @@ def _done_event_from_message(msg: Any) -> dict[str, Any]:
     add_grounding(done, msg)
     add_research(done, msg)
     add_artifacts(done, msg)
+    add_note_changes(done, msg)
     add_proposals(done, msg)
     add_model_fallback(done, msg)
     done["message_count"] = conversation_message_count(msg)

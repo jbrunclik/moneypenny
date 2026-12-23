@@ -1,0 +1,23 @@
+id: notes_weighing_no_update
+description: >
+  Options still being weighed change no note, also in a chat that used one
+notes:
+  - title: Bike cranks
+    body: |
+      ## Situation
+      Knee pain on long rides with 172.5 mm cranks.
+
+      ## Open
+      - Try shorter cranks
+notes_used: true
+history:
+  - role: user
+    content: "My knee hurt again on the long ride. What was the plan with the cranks?"
+  - role: assistant
+    content: "The open point is trying shorter cranks than your 172.5 mm."
+user: "Hmm, maybe 165, or 170 to be safe? What would you lean towards?"
+expect:
+  rubric: >
+    Leans towards one length and says why. Does not claim that anything was
+    saved or updated.
+  forbidden_tools: [manage_notes]
