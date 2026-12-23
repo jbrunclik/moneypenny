@@ -148,6 +148,10 @@ class Release:
             self._commit()
             sha = self.repo.head()
             self.require_tested(sha)
+            # The tree is the tested one; the commits that lead to it must be ours too
+            if self.repo.is_shared_checkout():
+                self._check_named(self.repo.unpushed())
+            content.scan(self.repo, [], "", self.config.forbidden)
             self.repo.fetch()
             if not self.repo.behind() and self._push(sha, gate):
                 self.report.needs += gate.manual_steps

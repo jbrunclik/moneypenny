@@ -31,8 +31,11 @@ def scan(repo: Repo, files: list[str], message: str, forbidden: list[str]) -> No
         hits.append("a commit message")
     # A detail added in one unpushed commit and removed in a later one is still
     # published. Only added lines count: a commit that removes one may go out.
-    history = repo.git("log", "-p", "-U0", "--format=", "origin/main..HEAD").splitlines()
-    if not hits and any(found(line) for line in history if line.startswith("+")):
+    commits = ("--format=", "--no-renames", "origin/main..HEAD")
+    history = repo.git("log", "-p", "-U0", "--text", "--no-color", "--no-ext-diff", *commits)
+    names = repo.git("log", "--name-only", "--diff-filter=d", *commits)
+    added = [line for line in history.split("\n") if line.startswith("+")]
+    if not hits and (found(names) or any(found(line) for line in added)):
         hits.append("an unpushed commit (its diff, though not the final files)")
     if hits:
         raise StopRelease("Production details would become public: " + ", ".join(hits))

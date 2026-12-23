@@ -32,7 +32,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from shell_words import Command, ParseError, Scanner, Word
 
-_ASSIGNMENT = re.compile(r"^([A-Za-z_]\w*)=")
+_ASSIGNMENT = re.compile(r"^([A-Za-z_]\w*)(\+?)=")
 # Global options before the subcommand; those listed in _GLOBAL_WITH_VALUE take one
 _GLOBAL_WITH_VALUE = {
     *("-C", "-c", "--git-dir", "--work-tree", "--namespace"),
@@ -127,7 +127,9 @@ class Guard:
             name = text.rsplit("/", 1)[-1]
             assigned = _ASSIGNMENT.match(text)
             if assigned:
-                self.variables[assigned.group(1)] = self.sources(words[0])
+                name = assigned.group(1)
+                before = self.variables.get(name, set()) if assigned.group(2) else set()
+                self.variables[name] = before | self.sources(words[0])
                 words = words[1:]
             elif text in _KEYWORDS:
                 words = words[1:]

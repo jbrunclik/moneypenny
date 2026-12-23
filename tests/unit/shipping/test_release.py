@@ -748,6 +748,36 @@ def test_production_details_in_an_earlier_commit_of_the_branch(bench: Bench) -> 
     assert "unpushed commit" in bench.ship_stopped(_FILE, named_commits=[first, second])
 
 
+@pytest.mark.parametrize("name", ["src/hush-host", "src/x"])
+def test_a_passing_name_or_odd_line_break_is_scanned_too(bench: Bench, name: str) -> None:
+    """Names of files that are empty or gone again, and text after a form feed."""
+    first = commit(
+        bench.world.checkout, "fix: a", **{name: "" if "hush" in name else "a\fhush-host\n"}
+    )
+    git(bench.world.checkout, "mv", name, "src/gone")
+    (bench.world.checkout / "src/gone").write_text("fine\n")
+    git(bench.world.checkout, "commit", "-qam", "fix: b")
+    assert "unpushed commit" in bench.ship_stopped("src/gone", named_commits=[first, bench.head()])
+
+
+def test_a_commit_with_the_same_tree_must_still_be_named(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Another session's empty commit changes no file, but it would be published."""
+    real = Release._unchanged
+
+    def unchanged(self: Release, tree: str) -> None:
+        real(self, tree)
+        if len(bench.checks_run()) == 2:
+            git(bench.world.checkout, "commit", "-q", "--allow-empty", "-m", "fix: theirs")
+
+    monkeypatch.setattr(Release, "_unchanged", unchanged)
+    start = bench.remote_main()
+    bench.edit()
+    assert "fix: theirs" in bench.ship_stopped()
+    assert bench.remote_main() == start
+
+
 def test_removing_a_public_production_detail_is_allowed(bench: Bench) -> None:
     commit(bench.world.checkout, "fix: a", src__agent__title="hush-host\n")
     push(bench.world.checkout)

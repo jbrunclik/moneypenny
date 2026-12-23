@@ -133,6 +133,10 @@ def test_non_conventional_messages_are_blocked(command: str) -> None:
         'mapfile -t f < <(git status -s); git add "${f[@]}"',
         'git commit -m "fix: x" $(git diff --name-only)',
         "xargs git add < <(git diff --name-only)",
+        'f=(a.py); f+=($(git diff --name-only)); git add "${f[@]}"',
+        "F=$(git status -s); F+=' b'; git add $F",
+        "while read -r f; do git add $f; done < <(git diff --name-only)",
+        "while read -r d; do for x in 1 2; do ls; done; git add $d; done < <(git status -s)",
         # A comment ends at its line, not at the command's
         "ls # list\ngit add -A",
         "cat <<'EOF'\nx\nEOF\ngit add -A",
@@ -211,6 +215,7 @@ def test_killing_by_name_or_port_is_blocked(command: str) -> None:
         "rm -f 'a (copy).txt'",
         'f=(a.py "b c.py"); git add "${f[@]}"',
         "export X=1; git add src/app.py",
+        "for f in a.py; do git add $f; done; while read -r x; do ls $x; done < <(git status)",
         'git commit -qm "fix(x): $(git rev-parse HEAD) y" -- a.py',
         'git commit -m "fix(x): $(git diff --stat)" --author "$(git config user.name)" a.py',
         "echo $((1 + 2)) && git add src/app.py",

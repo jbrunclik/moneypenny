@@ -57,6 +57,17 @@ def program(words: list[Word]) -> str:
     return name
 
 
+def _feed_loop(found: list[Command], upstream: set[str]) -> None:
+    """`while read f; do ...; done < <(git status)`: the end feeds the whole loop."""
+    depth = 1
+    for command in reversed(found):
+        words = [w.text for w in command.words if w.text != "do"]
+        depth += {"done": 1, "while": -1, "until": -1, "for": -1}.get("".join(words[:1]), 0)
+        command.upstream |= upstream
+        if depth == 0:
+            return
+
+
 class Scanner:
     def __init__(self, source: str) -> None:
         self.s = source
@@ -99,6 +110,8 @@ class Scanner:
         return found
 
     def _finish(self, command: Command, found: list[Command]) -> None:
+        if command.words and command.words[0].text == "done":
+            _feed_loop(found, command.upstream)
         if command.words:
             found.append(command)
             self.commands.append(command)
