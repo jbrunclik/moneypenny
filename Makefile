@@ -1,4 +1,4 @@
-.PHONY: help setup sandbox-image browser-setup push-keys token-key lint lint-fix check-generated run dev build test test-cov test-unit test-tz test-integration test-fe test-fe-unit test-fe-component test-fe-e2e test-fe-visual test-fe-visual-update test-fe-visual-report test-fe-visual-browse test-fe-watch decode-stack lock test-all pre-commit audit migration openapi types prompt-snapshots clean clean-worktrees deploy reload update rollback _update _rollback _build_and_reload vacuum update-currency backup backup-list defrag-memories
+.PHONY: help setup sandbox-image browser-setup push-keys token-key lint lint-fix check-generated run dev build test test-cov test-unit test-tz test-integration test-fe test-fe-unit test-fe-component test-fe-e2e test-fe-visual test-fe-visual-update test-fe-visual-report test-fe-visual-browse test-fe-watch decode-stack lock test-all pre-commit audit migration openapi types prompt-snapshots clean clean-worktrees deploy reload update rollback _update _rollback _check_target _build_and_reload vacuum update-currency backup backup-list defrag-memories
 
 VENV := .venv
 # Use venv binaries if available, otherwise fall back to system commands (for CI)
@@ -20,6 +20,10 @@ VULTURE := vulture
 DEPTRY := deptry
 endif
 NPM := npm
+# One heavy suite at a time on this machine, across sessions and worktrees
+# (A1); a second one waits and says for whom. A single test file run with
+# pytest or Playwright directly doesn't take it.
+HEAVY := $(PYTHON) scripts/heavy_lock.py
 # E2E server port: override to run a second E2E suite side by side
 # (`make test-fe-e2e E2E_PORT=8011` in another worktree or session)
 E2E_PORT ?= 8001
@@ -71,7 +75,7 @@ help:
 	@echo "  clean                 Remove venv, caches, and build artifacts"
 	@echo "  deploy                Deploy to systemd - full restart"
 	@echo "  reload                Graceful reload - zero downtime (backend only)"
-	@echo "  update                Pull, rebuild, graceful reload (one at a time)"
+	@echo "  update                Pull, rebuild, graceful reload (one at a time; SHA=<commit>: exactly that one)"
 	@echo "  rollback              Code back to the commit before the last update"
 	@echo "  vacuum                Run database vacuum manually"
 	@echo "  decode-stack          Decode minified E2E/CI stack frames (log on stdin)"
@@ -175,7 +179,7 @@ run:
 	$(PYTHON) -m src.app
 
 test:
-	$(PYTHON) -m pytest tests/ -v -n auto
+	$(HEAVY) "backend tests" -- $(PYTHON) -m pytest tests/ -v -n auto
 
 eval: ## Run agent eval harness (golden cases, hits the live model API) [PROVIDER=openai]
 	PYTHONPATH=. $(PYTHON) evals/run.py $(if $(PROVIDER),--provider $(PROVIDER))
@@ -193,7 +197,7 @@ prompt-snapshots: ## Regenerate the static prompt + tool declaration snapshots a
 	UPDATE_PROMPT_SNAPSHOTS=1 $(PYTHON) -m pytest tests/unit/test_prompt_snapshots.py -q -n0 -p no:randomly
 
 test-cov:
-	$(PYTHON) -m pytest tests/ -v -n auto --cov=src --cov-report=html --cov-report=term
+	$(HEAVY) "backend tests" -- $(PYTHON) -m pytest tests/ -v -n auto --cov=src --cov-report=html --cov-report=term
 
 test-unit:
 	$(PYTHON) -m pytest tests/unit/ -v
@@ -201,8 +205,8 @@ test-unit:
 # The backend suite under two process timezones far from the household's:
 # nothing may read the process zone (rule B12; APP_TIMEZONE draws the days)
 test-tz:
-	TZ=Pacific/Chatham $(PYTHON) -m pytest tests/ -q -n auto
-	TZ=UTC $(PYTHON) -m pytest tests/ -q -n auto
+	TZ=Pacific/Chatham $(HEAVY) "backend tests" -- $(PYTHON) -m pytest tests/ -q -n auto
+	TZ=UTC $(HEAVY) "backend tests" -- $(PYTHON) -m pytest tests/ -q -n auto
 
 test-integration:
 	$(PYTHON) -m pytest tests/integration/ -v
@@ -215,6 +219,9 @@ test-fe-component:
 	cd web && $(NPM) run test:component
 
 test-fe-e2e: build
+	@$(HEAVY) "E2E tests" -- $(MAKE) --no-print-directory _test-fe-e2e
+
+_test-fe-e2e:
 	@echo "Cleaning up any hanging e2e servers..."
 	@if [ -f .e2e-server-$(E2E_PORT).pid ]; then \
 		PID=$$(cat .e2e-server-$(E2E_PORT).pid 2>/dev/null); \
@@ -229,18 +236,18 @@ test-fe-e2e: build
 	cd web && $(NPM) run test:e2e
 
 test-fe-visual: build
-	cd web && $(NPM) run test:visual
+	$(HEAVY) "visual tests" -- $(NPM) --prefix web run test:visual
 
 test-fe-visual-update: build
-	cd web && $(NPM) run test:visual:update
+	$(HEAVY) "visual tests" -- $(NPM) --prefix web run test:visual:update
 
 # Linux baselines (used by CI) - runs the suite in the Playwright Docker
 # image against a mock server on the host
-test-fe-visual-linux:
-	scripts/visual_linux.sh
+test-fe-visual-linux: build
+	$(HEAVY) "visual tests" -- scripts/visual_linux.sh
 
-test-fe-visual-linux-update:
-	scripts/visual_linux.sh --update-snapshots
+test-fe-visual-linux-update: build
+	$(HEAVY) "visual tests" -- scripts/visual_linux.sh --update-snapshots
 
 # Open visual test report in browser for spot-checking
 # Run after test-fe-visual to review any diffs
@@ -399,7 +406,9 @@ reload:
 # lockfile is a build input, never a local edit worth keeping, so discard
 # any generated drift before pulling.
 # One deploy at a time (S11): a quick second deploy once stranded a half-applied
-# migration and crash-looped the app (Aug 22 2026)
+# migration and crash-looped the app (Aug 22 2026).
+# SHA=<commit> deploys exactly that commit of main (a release, docs/releasing.md),
+# not whatever was pushed since; without it, the newest main.
 update:
 	@command -v flock >/dev/null || { echo "make update needs flock (util-linux)"; exit 1; }
 	flock --nonblock .deploy.lock $(MAKE) --no-print-directory _update
@@ -407,13 +416,17 @@ update:
 # Back up before the new code lands: timers run from this checkout, and a deploy
 # that brings migrations can't be undone by `make rollback`. Merging the fetched
 # commit (not a second pull) means nothing newer slips in without a backup.
+# The target is checked before _mark_attempt: a refused deploy must not move
+# the rollback target.
+TARGET = $(or $(SHA),main@{u})
 _update:
-	@$(MAKE) --no-print-directory _mark_attempt
 	git fetch -q
-	@if ! git diff --quiet HEAD main@{u} -- migrations/; then echo "New migrations - backing up the databases first"; $(PYTHON) scripts/backup_databases.py || { echo "Backup failed - not deploying"; exit 1; }; fi
+	@$(MAKE) --no-print-directory _check_target
+	@$(MAKE) --no-print-directory _mark_attempt
+	@if ! git diff --quiet HEAD "$(TARGET)" -- migrations/; then echo "New migrations - backing up the databases first"; $(PYTHON) scripts/backup_databases.py || { echo "Backup failed - not deploying"; exit 1; }; fi
 	git checkout -q main  # a rollback leaves HEAD detached
 	git checkout -- web/package-lock.json 2>/dev/null || true
-	git merge -q --ff-only main@{u}
+	git merge -q --ff-only "$(TARGET)"
 	$(PIP) install -r requirements.txt
 	# Keep the agent browser tool's Chromium in lockstep with the playwright
 	# package: a version bump changes the required build, and pip install alone
@@ -429,6 +442,17 @@ _update:
 		$(MAKE) --no-print-directory sandbox-image || echo "Sandbox image build failed - code execution stays off"; \
 	fi
 	$(MAKE) --no-print-directory _build_and_reload
+
+# A given SHA must be on origin/main and not behind the running code or the
+# host's own main (after a rollback the two differ, and a fast-forward to an
+# older commit would leave the newest one in place)
+_check_target:
+	@if [ -n "$(SHA)" ]; then \
+		git merge-base --is-ancestor "$(SHA)" main@{u} \
+			|| { echo "$(SHA) is not on origin/main - push it first"; exit 1; }; \
+		{ git merge-base --is-ancestor HEAD "$(SHA)" && git merge-base --is-ancestor main "$(SHA)"; } \
+			|| { echo "$(SHA) is older than what is deployed here - to go back use make rollback"; exit 1; }; \
+	fi
 
 # The rollback target (.deploy/previous-sha) is the last release that passed
 # the health gate before this deploy: it moves only when the running code is
