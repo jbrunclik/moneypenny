@@ -42,6 +42,7 @@ _VARIABLE = re.compile(r"\$([A-Za-z_]\w*)")
 _BRACED = re.compile(r"\$\{[#!]?([A-Za-z_]\w*)?")
 _REDIRECT = re.compile(r"\d*(?:&>>?|>>|>\||>&|<&|<>|>|<(?!<))")
 _HEREDOC = re.compile(r"\d*<<(-?)[ \t]*(?:'([^'\n]*)'|\"([^\"\n]*)\"|\\?([^\s;&|<>()'\"]+))")
+_ARRAY = re.compile(r"\w+\+?=$")
 _SEPARATORS = ";&|\n()"
 
 
@@ -164,7 +165,8 @@ class Scanner:
             self.i = match.end()
         self._blanks()
         if self.i < len(self.s) and self.s[self.i] not in _SEPARATORS:
-            self._word("")
+            # `< <(git status)` feeds the command like a pipe does
+            command.upstream |= self._word("").sources
         return True
 
     def _read_heredocs(self) -> None:
@@ -192,6 +194,8 @@ class Scanner:
             if self.s.startswith(("<(", ">("), self.i):
                 self.i += 2
                 self._nested(word, ")")
+            elif char == "(" and _ARRAY.match(word.text):
+                self._array(word)
             elif char in " \t\r<>" or char in _SEPARATORS or (end and char == end):
                 break
             elif char == "'" or self.s.startswith("$'", self.i):
@@ -207,6 +211,25 @@ class Scanner:
                 word.literal = True
                 self.i += 1
         return word
+
+    def _array(self, word: Word) -> None:
+        """`name=(a b $(c))`: one word with everything its items came from."""
+        self.i += 1
+        while True:
+            self._blanks()
+            if self.i >= len(self.s):
+                raise ParseError("no closing )")
+            if self.s[self.i] == ")":
+                self.i += 1
+                return
+            start = self.i
+            item = self._word(")")
+            word.sources |= item.sources
+            word.variables |= item.variables
+            if self.i == start:
+                if self.s[self.i] != "\n":
+                    raise ParseError(f"unexpected {self.s[self.i]} in an array")
+                self.i += 1
 
     def _single_quoted(self, word: Word, *, ansi: bool) -> None:
         start = self.i = self.i + (2 if ansi else 1)

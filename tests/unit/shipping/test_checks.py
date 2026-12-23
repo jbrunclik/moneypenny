@@ -98,6 +98,16 @@ def test_more_than_three_failures_are_not_rerun(play: Play) -> None:
     assert len(play.calls()) == 1
 
 
+def test_without_the_rerun_limits_both_would_pass(
+    play: Play, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(checks.Runner, "rerun_refusal", lambda *_: "")
+    play.report("many", _report(*((f"t{i}", "unexpected") for i in range(4))))
+    play.plan("1 many", *["0 -"] * 4)
+    play.runner(files=("web/tests/e2e/chat.spec.ts",)).run(["e2e"])
+    assert play.runner().passed("e2e")
+
+
 def test_a_failing_test_the_change_edits_is_not_rerun(play: Play) -> None:
     play.report("one", _report(("sends", "unexpected")))
     play.plan("1 one")

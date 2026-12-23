@@ -14,6 +14,7 @@ WORKFLOW = "test.yml"
 _FIELDS = "databaseId,status,conclusion,headSha,createdAt,event"
 _APPEAR_SECONDS = 5 * 60
 _DEADLINE_SECONDS = 60 * 60
+_MAX_FAILED_POLLS = 10
 _KIND = "ci"
 _OWN_EVENTS = {"push", "workflow_dispatch"}
 
@@ -62,9 +63,17 @@ class CI:
         """Wait for CI on this commit. (green, one line about it)."""
         sha = self.repo.git("rev-parse", "--verify", f"{sha}^{{commit}}").strip()
         started = last_seen = time.monotonic()
-        followed = 0
+        followed = failures = 0
         while time.monotonic() - started < _DEADLINE_SECONDS:
-            run = self._covering(sha)
+            try:
+                run = self._covering(sha)
+                failures = 0
+            except StopRelease:  # one failed call to GitHub is not CI's result
+                failures += 1
+                if failures >= _MAX_FAILED_POLLS:
+                    raise
+                time.sleep(self.poll_s)
+                continue
             if run is not None:
                 last_seen = time.monotonic()
                 if run["databaseId"] != followed:

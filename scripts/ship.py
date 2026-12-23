@@ -15,6 +15,7 @@ Exit codes: 0 done, 1 stopped (the report says where), 3 done but something need
 """
 
 import argparse
+import signal
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -55,9 +56,15 @@ def _release(argv: list[str]) -> int:
     return _finish(release, release.run)
 
 
+def _on_signal(number: int, _: object) -> None:
+    raise StopRelease(f"Stopped by {signal.Signals(number).name}.")
+
+
 def _finish(release: Release, work: Callable[[], object]) -> int:
     """Do the work; whatever happens, end with the report."""
     stopped = ""
+    for number in (signal.SIGTERM, signal.SIGINT):  # stopping a background task sends TERM
+        signal.signal(number, _on_signal)
     try:
         work()
     except (StopRelease, LockBusyError) as e:

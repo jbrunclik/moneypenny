@@ -5,15 +5,18 @@ A result belongs to the git tree it ran on: a resumed release skips what
 already passed on the same tree and nothing else.
 """
 
+import contextlib
 import hashlib
 import json
 import os
 import shutil
+import signal
 import socket
 import subprocess
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, NoReturn
 
@@ -22,6 +25,7 @@ from scripts.shipping.locks import MachineLock
 from scripts.shipping.repo import StopRelease
 
 MAX_RERUNS = 3
+_STOP_SECONDS = 20
 _RERUN_LOG = "reruns.jsonl"
 _FIRST_PORT, _LAST_PORT = 8031, 8060
 _VISUAL_WORKERS = "4"  # 6 made 8 of 202 screenshots pass only on a retry (Dec 23 2026)
@@ -67,6 +71,15 @@ def polite(argv: list[str]) -> list[str]:
     return [*prefix, *argv]
 
 
+def _stop_group(process: subprocess.Popen[bytes]) -> None:
+    for sent in (signal.SIGTERM, signal.SIGKILL):
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(process.pid, sent)
+        with contextlib.suppress(subprocess.TimeoutExpired):
+            process.wait(timeout=_STOP_SECONDS)
+            return
+
+
 def free_port() -> int:
     for port in range(_FIRST_PORT, _LAST_PORT + 1):
         with socket.socket() as probe:
@@ -110,11 +123,18 @@ def _collect(
 
 class Runner:
     def __init__(
-        self, root: Path, tree: str, files: list[str], say: Callable[[str], None] = print
+        self,
+        root: Path,
+        tree: str,
+        files: list[str],
+        say: Callable[[str], None] = print,
+        verify: Callable[[], None] = lambda: None,
     ) -> None:
+        """`verify` stops the release when the files are no longer the tree's."""
+        self.verify = verify
         self.root, self.tree, self.files, self.say = root, tree, files, say
         self.record = store.Record("results", tree)
-        self.logs = store.folder("logs", tree[:16])
+        self.logs = store.folder("logs", f"{tree[:16]}/{datetime.now(UTC):%Y%m%dT%H%M%S}")
         self.outcome = Outcome()
 
     def passed(self, name: str) -> bool:
@@ -141,6 +161,7 @@ class Runner:
                     note = self._check(name, m.environment())
             else:
                 note = self._check(name, {})
+            self.verify()  # a result counts only for the files it ran on
             took = f"{time.monotonic() - started:.0f} s"
             self.outcome.results[name] = f"passed in {took}{note}"
             self.record.set(name, {"passed": True, "at": store.now(), "note": note})
@@ -161,14 +182,19 @@ class Runner:
 
     def execute(self, argv: list[str], log: Path, env: dict[str, str], cwd: str = ".") -> int:
         with log.open("w") as output:
-            return subprocess.run(
+            process = subprocess.Popen(
                 polite(argv),
                 cwd=self.root / cwd,
                 env={**os.environ, **env},
                 stdout=output,
                 stderr=subprocess.STDOUT,
-                check=False,
-            ).returncode
+                start_new_session=True,  # its own group, to stop all of it at once
+            )
+            try:
+                return process.wait()
+            except BaseException:  # stopped: no suite may go on without its lock
+                _stop_group(process)
+                raise
 
     def _stop(self, name: str, code: int, why: str = "") -> NoReturn:
         log = self.logs / f"{name}.log"

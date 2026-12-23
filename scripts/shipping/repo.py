@@ -11,6 +11,10 @@ class StopRelease(Exception):  # noqa: N818 - a decision to stop, not only an er
     """The release must not go on; the message says why and what to do."""
 
 
+class PushRejectedError(StopRelease):
+    """The remote answered, and it does not have the commit."""
+
+
 @dataclass(frozen=True)
 class Commit:
     sha: str
@@ -29,6 +33,7 @@ class Repo:
             cwd=self.root,
             capture_output=True,
             text=True,
+            errors="replace",  # a diff may hold any bytes
             check=False,
             env={**os.environ, **(env or {})},
         )
@@ -102,23 +107,35 @@ class Repo:
         return self.head()
 
     def rebase(self) -> None:
+        if self._rebasing():
+            raise StopRelease("A rebase is already under way in this checkout.")
         done = self.try_git("rebase", "--no-autostash", "origin/main")
         if done.returncode != 0:
-            self.try_git("rebase", "--abort")
+            if self._rebasing():
+                self.try_git("rebase", "--abort")
             raise StopRelease(
-                "main moved on and this change conflicts with it. Rebase by hand "
-                "(git rebase --no-autostash origin/main), then ship again."
+                "main moved on and the rebase onto it failed. Do it by hand (git rebase "
+                f"--no-autostash origin/main), then ship again. {done.stderr.strip()[-500:]}"
             )
 
+    def _rebasing(self) -> bool:
+        names = self.git("rev-parse", "--git-path", "rebase-merge", "--git-path", "rebase-apply")
+        return any((self.root / name).exists() for name in names.splitlines())
+
     def push(self, sha: str) -> bool:
-        """Push to main. False when main moved on; any other failure stops the release."""
+        """Push to main. False when main moved on; any other failure stops the release.
+
+        A push can fail here and still have landed there, so the remote decides.
+        """
         done = self.try_git("push", "origin", f"{sha}:refs/heads/main")
         if done.returncode == 0:
             return True
         self.fetch()
+        if self.is_ancestor(sha, "origin/main"):
+            return True
         if self.behind():
             return False
-        raise StopRelease(f"The push failed: {done.stderr.strip()}")
+        raise PushRejectedError(f"The push failed: {done.stderr.strip()}")
 
     def confirm_pushed(self, sha: str) -> None:
         """Ask the remote itself, not the push's exit code."""
@@ -127,7 +144,9 @@ class Repo:
             return
         self.fetch()
         if not self.is_ancestor(sha, "origin/main"):
-            raise StopRelease(f"The remote's main is {remote[:12] or 'missing'}, not {sha[:12]}.")
+            raise PushRejectedError(
+                f"The remote's main is {remote[:12] or 'missing'}, not {sha[:12]}."
+            )
 
 
 def _literal(files: list[str]) -> list[str]:

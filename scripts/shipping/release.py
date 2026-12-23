@@ -1,23 +1,16 @@
 """One release from changed files to a healthy production, and its report."""
 
-import importlib.util
-import os
-import re
-import subprocess
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from scripts.shipping import config as settings
-from scripts.shipping import gate_table, production, store
+from scripts.shipping import content, gate_table, production, store
 from scripts.shipping.checks import Runner
 from scripts.shipping.locks import MachineLock
-from scripts.shipping.repo import Commit, Repo, StopRelease
+from scripts.shipping.repo import Commit, PushRejectedError, Repo, StopRelease
 
 MAX_MOVES = 2  # main moved during the checks: update and check again, at most this often
-
-_PRETTIER = (".css", ".yml", ".yaml", ".json")
-_GENERATED = ("openapi.json", "package-lock.json", "eslint-suppressions.json")
 
 
 @dataclass
@@ -54,11 +47,15 @@ class Release:
         self.config = settings.load()
         self.report = Report()
         self.tested: str | None = None
+        self.own: set[str] = set()  # commits this release made or rebased
 
     # -- before anything runs --------------------------------------------------
 
     def inspect(self) -> list[Commit]:
-        """Stop unless everything here is this release's own. Returns the unpushed commits."""
+        """Stop unless everything here is this release's own. Returns the unpushed commits.
+
+        Repeated after every wait: another session may have worked here meanwhile.
+        """
         changed = self.repo.changed()
         foreign = sorted(changed - set(self.request.files))
         if foreign:
@@ -71,135 +68,125 @@ class Release:
         unknown = [f for f in self.request.files if f not in changed and f not in released]
         released_before = "deploy" in store.Record("releases", self.repo.head()).data
         if unknown and not released_before:  # else: the same command again, to resume
-            raise StopRelease("Nothing changed in: " + ", ".join(unknown))
+            raise StopRelease(
+                "Nothing changed in: "
+                + ", ".join(unknown)
+                + ". Released before? Then: ship.py deploy <sha>"
+            )
         if self.pending_files():
-            self._check_message(self.request.message)
+            content.check_message(self.request.message)
         if self.repo.is_shared_checkout():
             self._check_named(commits)
         return commits
 
     def _check_named(self, commits: list[Commit]) -> None:
         named = {self.repo.git("rev-parse", name).strip() for name in self.request.named_commits}
-        unnamed = [c for c in commits if c.sha not in named]
+        unnamed = [c for c in commits if c.sha not in named | self.own and not self._made(c)]
         if unnamed:
             listed = "\n  ".join(f"{c.sha[:10]} {c.subject}" for c in unnamed)
             raise StopRelease(
                 f"Unpushed commits in the shared checkout; name each with --commit:\n  {listed}"
             )
 
-    def _check_message(self, message: str) -> None:
-        subject = message.strip().splitlines()[0] if message.strip() else ""
-        if not _conventional(self.root).match(subject):
-            raise StopRelease(f"Commit subject {subject!r} is not `type(scope): description` (A2).")
+    def _made(self, commit: Commit) -> bool:
+        """An earlier attempt of this same release made it (then the push failed)."""
+        message = self.repo.git("log", "-1", "--format=%B", commit.sha).strip()
+        files = self.repo.git("show", "--format=", "--name-only", "-z", "--no-renames", commit.sha)
+        same_files = {f for f in files.split("\0") if f} <= set(self.request.files)
+        return bool(message) and message == self.request.message.strip() and same_files
 
     def pending_files(self) -> list[str]:
         return sorted(self.repo.changed() & set(self.request.files))
-
-    def scan(self, files: list[str]) -> None:
-        """No production details in what becomes public (S9). Prints places, not the words."""
-        words = [w.lower() for w in self.config.forbidden if w]
-        hits = []
-        for name in files:
-            path = self.root / name
-            place = name + (os.readlink(path) if path.is_symlink() else "")
-            if any(word in place.lower() for word in words):
-                hits.append("a file name or link target")
-            if path.is_file() and not path.is_symlink():
-                for number, line in enumerate(path.read_text(errors="ignore").splitlines(), 1):
-                    if any(word in line.lower() for word in words):
-                        hits.append(f"{name}:{number}")
-        messages = self.repo.git("log", "--format=%B", "origin/main..HEAD") + self.request.message
-        if any(word in messages.lower() for word in words):
-            hits.append("a commit message")
-        # A detail added in one unpushed commit and removed in a later one is still published
-        history = self.repo.git("log", "-p", "--format=", "origin/main..HEAD").lower()
-        if not hits and any(word in history for word in words):
-            hits.append("an unpushed commit (its diff, though not the final files)")
-        if hits:
-            raise StopRelease("Production details would become public: " + ", ".join(hits))
-
-    def format(self, files: list[str], *, check: bool = False) -> list[str]:
-        """Format changed files however they were edited; returns the ones that needed it."""
-        existing = [f for f in files if (self.root / f).is_file()]
-        before = {f: (self.root / f).read_bytes() for f in existing}
-        for argv, cwd in _formatters(existing):
-            done = subprocess.run(
-                argv, cwd=self.root / cwd, capture_output=True, text=True, check=False
-            )
-            if done.returncode != 0:
-                raise StopRelease(f"Formatting failed: {(done.stderr or done.stdout)[-1500:]}")
-        changed = [f for f in existing if (self.root / f).read_bytes() != before[f]]
-        if check:
-            for name in changed:
-                (self.root / name).write_bytes(before[name])
-        return changed
 
     # -- the release -----------------------------------------------------------
 
     def run(self) -> Report:
         self.repo.fetch()
+        with MachineLock("release", what="a release", notify=self.say):
+            sha = self._resumed() or self._land()
+        self._deploy(sha)
+        return self.report
+
+    def _resumed(self) -> str | None:
+        """HEAD, when an earlier release already brought it to main: only the deploy is left."""
+        sha = self.repo.head()
+        if self.pending_files() or not self._released(sha):
+            return None
+        self._report_earlier(sha)
+        return sha
+
+    def _released(self, sha: str) -> bool:
+        recorded = "deploy" in store.Record("releases", sha).data
+        return recorded and self.repo.is_ancestor(sha, "origin/main")
+
+    def _report_earlier(self, sha: str) -> None:
+        self.report.committed = self.report.pushed = f"earlier, {sha}"
+        self.report.checks = {"all": "passed before the push"}
+        self.report.ci = f"follow it with: ship.py ci {sha}"
+        self.report.needs += store.Record("releases", sha).data.get("manual_steps", [])
+
+    def _land(self) -> str:
+        """Checks, commit and push."""
+        self.repo.fetch()  # the wait for the lock may have been long
         if self.repo.behind():
             raise StopRelease(
                 f"{self.repo.behind()} commits behind main. Update first: "
                 "git rebase --no-autostash origin/main"
             )
-        self.inspect()
-        with MachineLock("release", what="a release", notify=self.say):
-            sha = self._land()
-        if sha is not None:
-            self._deploy(sha)
-        return self.report
-
-    def _land(self) -> str | None:
-        """Checks, commit and push. None: nothing left to do."""
         for _ in range(MAX_MOVES + 1):
-            self.repo.fetch()
+            self.inspect()
             if self.repo.behind():
                 self.say("main moved on: updating, then checking the new tree")
                 self._commit()
                 self.repo.rebase()
+                self.own = {c.sha for c in self.repo.unpushed()}
+                self.report.committed = f"yes, {self.repo.head()}"
             files = self.repo.released_files(self.pending_files())
             if not files:
-                return self._already_pushed()
+                raise StopRelease("Nothing to ship: no changed files and no unpushed commits.")
             gate = self._checked(files)
             self._commit()
             sha = self.repo.head()
             self.require_tested(sha)
             self.repo.fetch()
-            if self.repo.behind() or not self.repo.push(sha):
-                continue
-            self.repo.confirm_pushed(sha)
-            self.report.pushed = f"yes, the remote's main has {sha}"
-            self.report.ci = f"running; follow it with: ship.py ci {sha}"
-            self.report.needs += gate.manual_steps
-            store.Record("releases", sha).set("deploy", gate.deploy)
-            return sha
+            if not self.repo.behind() and self._push(sha, gate):
+                self.report.needs += gate.manual_steps
+                return sha
         raise StopRelease(f"main moved on more than {MAX_MOVES} times during the checks.")
 
-    def _already_pushed(self) -> str:
-        """Resuming after a failed deploy: the commit is on main already."""
-        sha = self.repo.head()
-        if "deploy" not in store.Record("releases", sha).data:
-            raise StopRelease("Nothing to ship: no changed files and no unpushed commits.")
-        self.report.committed = self.report.pushed = f"earlier, {sha}"
-        self.report.checks = {"all": "passed before the push"}
-        self.report.ci = f"follow it with: ship.py ci {sha}"
-        return sha
+    def _push(self, sha: str, gate: gate_table.Gate) -> bool:
+        """False when main moved on. Recorded first: a push that lands although this
+        process or the connection dies can then still be deployed."""
+        record = store.Record("releases", sha)
+        record.set("manual_steps", gate.manual_steps)
+        record.set("deploy", gate.deploy)
+        self.report.pushed = f"UNKNOWN: check whether main on the remote has {sha}"
+        try:
+            if not self.repo.push(sha):
+                self.report.pushed = "no"
+                return False
+            self.repo.confirm_pushed(sha)
+        except PushRejectedError:
+            self.report.pushed = "no"
+            raise
+        self.report.pushed = f"yes, the remote's main has {sha}"
+        self.report.ci = f"running; follow it with: ship.py ci {sha}"
+        return True
 
     def _checked(self, files: list[str]) -> gate_table.Gate:
         mine = self.pending_files()
-        formatted = self.format(mine)
+        formatted = content.format_files(self.root, mine)
         if formatted:
             self.say("Formatted: " + ", ".join(formatted))
         committed_only = [f for f in files if f not in mine]
-        unformatted = self.format(committed_only, check=True)
+        unformatted = content.unformatted(self.root, committed_only)
         if unformatted:
-            raise StopRelease("Committed but not formatted: " + ", ".join(unformatted))
-        self.scan(files)
+            raise StopRelease(f"Committed but not formatted: {unformatted}")
+        content.scan(self.repo, files, self.request.message, self.config.forbidden)
         gate = gate_table.plan(self.root, files)
         tree = self.repo.candidate_tree(mine)
         self.say(f"Tree {tree[:12]}; checks: {', '.join(gate.checks)}")
-        runner = Runner(self.root, tree, files, self.say)
+        runner = Runner(self.root, tree, files, self.say, verify=lambda: self._unchanged(tree))
         try:
             runner.run(gate.checks)
         finally:
@@ -219,9 +206,9 @@ class Release:
     def _commit(self) -> None:
         files = self.pending_files()
         if files:
-            self.format(files)
+            content.format_files(self.root, files)
             self.say("Committing:\n  " + "\n  ".join(files))
-            self.repo.commit(files, self.request.message)
+            self.own.add(self.repo.commit(files, self.request.message))
         self.report.committed = f"yes, {self.repo.head()}"
 
     def require_tested(self, sha: str) -> None:
@@ -238,22 +225,17 @@ class Release:
         self.repo.fetch()
         sha = self.repo.git("rev-parse", "--verify", f"{name}^{{commit}}").strip()
         record = store.Record("releases", sha)
-        if "deploy" not in record.data or not self.repo.is_ancestor(sha, "origin/main"):
+        if not self._released(sha):
             raise StopRelease(
                 f"{sha[:12]} was not checked and pushed by a release on this machine."
             )
         record.set("deploy", True)
-        self.report.committed = self.report.pushed = f"earlier, {sha}"
-        self.report.checks = {"all": "passed before the push"}
-        self.report.ci = f"follow it with: ship.py ci {sha}"
+        self._report_earlier(sha)
         self._deploy(sha)
         return self.report
 
     def _deploy(self, sha: str) -> None:
         record = store.Record("releases", sha)
-        if record.data.get("live"):
-            self.report.production = f"already runs {sha} (deployed {record.data['live']})"
-            return
         if not record.data["deploy"] or not self.request.deploy:
             why = "not asked for" if record.data["deploy"] else "this kind of change isn't deployed"
             self.report.production = f"not deployed: {why}"
@@ -261,12 +243,14 @@ class Release:
         attempt = int(record.data.get("attempt", 0)) + 1
         record.set("attempt", attempt)
         self.report.production = "UNKNOWN: the deploy started and was not confirmed"
+        again = f"Look at production; once it is clear why: ship.py deploy {sha}"
+        self.report.needs.append(again)
         with MachineLock("deploy", what=f"the deploy of {sha[:8]}", notify=self.say):
             self.say(f"Deploying {sha[:12]}")
             running = production.deploy(self.config, sha, f"{sha[:12]}-{attempt}", self.say)
             self.report.production = f"deployed {running}, but NOT confirmed healthy"
             live = production.look(self.config, running)
-        record.set("live", store.now())
+        self.report.needs.remove(again)
         newer = "" if running == sha else f" (newer than and containing {sha[:12]})"
         self.report.production = f"runs {running}{newer}, healthy twice, {live.errors} error lines"
         if live.errors:
@@ -287,7 +271,7 @@ class Release:
         files = self.repo.released_files(mine)
         if not files:
             return "\n".join([*lines, "Nothing to ship."])
-        self.scan(files)
+        content.scan(self.repo, files, self.request.message, self.config.forbidden)
         gate = gate_table.plan(self.root, files)
         runner = Runner(self.root, self.repo.candidate_tree(mine), files, self.say)
         todo = runner.pending(gate.checks)
@@ -295,39 +279,8 @@ class Release:
         lines += ["Unpushed commits:", *(f"  {c.sha[:10]} {c.subject}" for c in commits)]
         lines += ["Rows of the gate table:"]
         lines += [f"  {name}: {', '.join(paths[:6])}" for name, paths in gate.rows.items()]
-        unformatted = self.format(files, check=True)
-        lines += [f"Formatting needed: {', '.join(unformatted) or 'none'}"]
+        lines += [f"Formatting needed: {content.unformatted(self.root, files) or 'none'}"]
         lines += [f"Checks to run: {', '.join(todo) or 'none, all passed on this tree'}"]
         deploys = gate.deploy and self.request.deploy
         lines += [f"Would push to main; would {'deploy' if deploys else 'not deploy'}"]
         return "\n".join([*lines, *(f"Afterwards: {s}" for s in gate.manual_steps)])
-
-
-def _formatters(files: list[str]) -> list[tuple[list[str], str]]:
-    """The same tools as the edit hook (auto-format.sh)."""
-    python = [f for f in files if f.endswith(".py")]
-    scripts = [f"../{f}" for f in files if f.endswith((".ts", ".tsx")) and f.startswith("web/")]
-    styled = [f"../{f}" for f in files if f.endswith(_PRETTIER) and not f.endswith(_GENERATED)]
-    scripts = [f for f in scripts if not f.endswith("generated-api.ts")]
-    commands: list[tuple[list[str], str]] = []
-    if python:
-        commands.append(([".venv/bin/ruff", "format", "-q", "--", *python], "."))
-        fix = [".venv/bin/ruff", "check", "-q", "--fix", "--unfixable", "F401", "--exit-zero"]
-        commands.append(([*fix, "--", *python], "."))
-    if styled:
-        commands.append((["npx", "prettier", "--log-level=warn", "--write", *styled], "web"))
-    if scripts:
-        commands.append((["npx", "eslint", "--fix", "--no-warn-ignored", *scripts], "web"))
-    return commands
-
-
-def _conventional(root: Path) -> re.Pattern[str]:
-    """The guard's own pattern (A2): one definition."""
-    spec = importlib.util.spec_from_file_location(
-        "guard_git", Path(__file__).parents[2] / ".claude/hooks/guard-git.py"
-    )
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    pattern: re.Pattern[str] = module._CONVENTIONAL
-    return pattern

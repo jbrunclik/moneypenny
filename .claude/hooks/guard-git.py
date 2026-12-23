@@ -46,6 +46,12 @@ _CONVENTIONAL = re.compile(rf"^({_TYPES})(\([a-z0-9._/-]+\))?!?: \S")
 _SIGNAL = re.compile(r"-(\d+|(?!P\d)(SIG)?[A-Z][A-Z0-9]+)$")
 _AUTOSTASH_OPTION = re.compile(r"(rebase|merge)\.autostash(?:=(.*))?$", re.IGNORECASE)
 
+_DECLARE = {"export", "declare", "local", "typeset", "readonly"}
+_COMMIT_WITH_VALUE = {
+    *("-m", "-F", "-C", "-c", "--message", "--file", "--author", "--date"),
+    *("--trailer", "--fixup", "--squash", "--template", "-t"),
+}
+
 _KEYWORDS = {"if", "then", "else", "elif", "do", "while", "until", "!", "{", "time"}
 # Programs that run the command after them, with their options that take a value
 _WRAPPERS = {
@@ -131,7 +137,9 @@ class Guard:
                     listed |= self.sources(word)
                 self.variables[words[1].text] = listed
                 return [], fed
-            elif text == "read":
+            elif text in _DECLARE:
+                words = _after_options(words[1:], set())
+            elif text in {"read", "mapfile", "readarray"}:
                 for word in words[1:]:
                     self.variables[word.text] = set(command.upstream)
                 return [], fed
@@ -197,7 +205,9 @@ class Guard:
         texts = [a.text for a in args]
         if any(t.startswith("--pathspec-from-file") for t in texts):
             return problem
-        if sub in {"commit", "checkout", "restore"}:  # elsewhere `$(...)` is a message or a ref
+        if sub == "commit":
+            args = _commit_paths(args)
+        elif sub in {"checkout", "restore"}:  # elsewhere `$(...)` is a message or a ref
             args = args[texts.index("--") :] if "--" in texts else []
         elif sub not in {"add", "stage"}:
             return None
@@ -298,6 +308,21 @@ def _git_call(words: list[Word]) -> tuple[list[str], str, list[Word]]:
         rest = rest[2:] if rest[0].text in _GLOBAL_WITH_VALUE else rest[1:]
     options = [w.text for w in words[: len(words) - len(rest)]]
     return (options, rest[0].text, rest[1:]) if rest else (options, "", [])
+
+
+def _commit_paths(args: list[Word]) -> list[Word]:
+    """The files named in a commit, with or without `--`; not its message."""
+    paths, i = [], 0
+    while i < len(args):
+        text = args[i].text
+        if text == "--":
+            return [*paths, *args[i + 1 :]]
+        if re.match(r"-[a-zA-Z]*[mFCct]$", text) or text in _COMMIT_WITH_VALUE:
+            i += 1
+        elif not text.startswith("-"):
+            paths.append(args[i])
+        i += 1
+    return paths
 
 
 def _flags(args: list[str]) -> tuple[set[str], list[str]]:

@@ -120,7 +120,10 @@ def look(config: Config, sha: str, minutes: int = 5) -> Live:
         recheck=config.recheck_seconds,
         minutes=minutes,
     )
-    done = _remote(config, script, config.recheck_seconds + _SSH_MARGIN_SECONDS)
+    try:
+        done = _remote(config, script, config.recheck_seconds + _SSH_MARGIN_SECONDS)
+    except subprocess.TimeoutExpired as e:
+        raise StopRelease("Production did not answer the look after the deploy.") from e
     seen = _values(done.stdout)
     wrong = [
         f"{when} look: {key} is {seen.get(f'{when}_{key}', 'unknown')}, expected {expected}"

@@ -1,16 +1,23 @@
 """The release script against a throwaway repo and a fake production host.
 
-Each safeguard is tested twice: the scenario passes with it, and the same
-scenario fails once the safeguard is taken out (T12).
+A safeguard whose absence would ship the wrong thing or lose work is tested
+twice: the scenario passes with it, and the same scenario fails once the
+safeguard is taken out (`fails_without`, T12).
 """
 
+import os
+import signal
+import subprocess
+import sys
 import threading
+import time
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import pytest
 
-from scripts.shipping import checks, locks, release
+from scripts.shipping import checks, locks, production, store
 from scripts.shipping.release import Release, Report, Request
 from scripts.shipping.repo import Repo, StopRelease
 from tests.unit.shipping.fake_host import World, build_world, commit, git, push
@@ -153,18 +160,71 @@ def test_without_checking_the_push(bench: Bench, monkeypatch: pytest.MonkeyPatch
 
     monkeypatch.setattr(Repo, "push", careless)
     monkeypatch.setattr(Repo, "confirm_pushed", lambda *_: None)
-    monkeypatch.setattr(release.production, "deploy", newest)
+    monkeypatch.setattr(production, "deploy", newest)
     fails_without(rejected_push, bench)
+
+
+def push_that_did_nothing(bench: Bench) -> None:
+    bench.edit()
+    try:
+        bench.ship(deploy=False)
+    except StopRelease as e:
+        assert "remote's main is" in str(e)
+    assert bench.report.pushed == "no"
 
 
 def test_a_push_the_remote_does_not_show_stops(
     bench: Bench, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(Repo, "push", lambda *_: True)  # claims success, did nothing
-    before = bench.world.deployed()
+    push_that_did_nothing(bench)
+
+
+def test_without_asking_the_remote(bench: Bench, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(Repo, "push", lambda *_: True)
+    monkeypatch.setattr(Repo, "confirm_pushed", lambda *_: None)
+    fails_without(push_that_did_nothing, bench)
+
+
+def test_a_push_that_landed_but_was_not_confirmed_can_go_on(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def no_answer(*_: object) -> None:
+        raise StopRelease("`git ls-remote` failed")
+
     bench.edit()
-    assert "remote's main is" in bench.ship_stopped()
-    assert bench.world.deployed() == before
+    with monkeypatch.context() as patch:
+        patch.setattr(Repo, "confirm_pushed", no_answer)
+        bench.ship_stopped()
+    assert bench.report.pushed.startswith("UNKNOWN")
+    assert "healthy twice" in bench.ship().production
+    assert bench.checks_run() == ["lint", "test"]
+
+
+def test_a_push_that_fails_here_but_landed_there_counts(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real = Repo.try_git
+
+    def broken(self: Repo, *args: str, env: dict[str, str] | None = None) -> Any:
+        done = real(self, *args, env=env)
+        if args[0] == "push":
+            done.returncode = 1  # the connection died after the server accepted it
+        return done
+
+    monkeypatch.setattr(Repo, "try_git", broken)
+    bench.edit()
+    assert "healthy twice" in bench.ship().production
+
+
+def test_a_rejected_push_is_retried_with_the_same_command(bench: Bench) -> None:
+    """In the shared checkout too: the commit is this release's own."""
+    _reject_pushes(bench.world)
+    bench.edit()
+    bench.ship_stopped()
+    assert bench.report.pushed == "no"
+    (bench.world.origin / "hooks" / "pre-receive").unlink()
+    assert "healthy twice" in bench.ship().production
 
 
 # -- a failing check -------------------------------------------------------------
@@ -255,6 +315,41 @@ def test_without_comparing_the_tree(bench: Bench, monkeypatch: pytest.MonkeyPatc
     fails_without(changed_tree, bench)
 
 
+def changed_during_one_check(bench: Bench, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Good files during the suite, bad ones before and after: the bad tree never passed."""
+    real = checks.Runner.execute
+    swapped: list[int] = []
+
+    def execute(self: checks.Runner, argv: list[str], *args: Any, **kwargs: Any) -> int:
+        if argv == ["make", "test"] and not swapped:
+            swapped.append(1)
+            bench.edit("good\n")
+        return real(self, argv, *args, **kwargs)
+
+    monkeypatch.setattr(checks.Runner, "execute", execute)
+    bench.edit("bad\n")
+    bench.ship_stopped()
+    bench.edit("bad\n")
+    bench.ship()
+    assert bench.checks_run().count("test") == 2, "an untested tree counted as passed"
+
+
+def test_a_result_counts_only_for_the_files_it_ran_on(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    changed_during_one_check(bench, monkeypatch)
+
+
+def test_without_verifying_each_result(bench: Bench, monkeypatch: pytest.MonkeyPatch) -> None:
+    real = checks.Runner.__init__
+
+    def init(self: checks.Runner, *args: Any, **_: Any) -> None:
+        real(self, *args)
+
+    monkeypatch.setattr(checks.Runner, "__init__", init)
+    fails_without(lambda b: changed_during_one_check(b, monkeypatch), bench)
+
+
 def test_the_commit_itself_is_compared_too(bench: Bench, monkeypatch: pytest.MonkeyPatch) -> None:
     """The second barrier: a commit hook, say, that changes what is committed."""
     _edit_during_checks(bench, monkeypatch, _FILE)
@@ -282,7 +377,7 @@ def two_deploys(bench: Bench) -> None:
     second = commit(bench.world.checkout, "fix: two", src__agent__title="2\n")
     push(bench.world.checkout)
     for sha in (first, second):
-        release.store.Record("releases", sha).set("deploy", True)
+        store.Record("releases", sha).set("deploy", True)
     failures: list[BaseException] = []
 
     def deploy(sha: str) -> None:
@@ -316,6 +411,59 @@ def test_without_the_deploy_lock(bench: Bench, monkeypatch: pytest.MonkeyPatch) 
 
 
 # -- production is what was meant ------------------------------------------------------
+
+
+def _roll_back(bench: Bench, sha: str) -> None:
+    """What `make rollback` leaves on the host."""
+    git(bench.world.host, "checkout", "-q", "--detach", sha)
+    (bench.world.host / ".deploy" / "healthy-sha").write_text(sha + "\n")
+
+
+def test_after_a_rollback_the_real_state_decides(bench: Bench) -> None:
+    start = bench.world.deployed()
+    bench.edit()
+    bench.ship()
+    _roll_back(bench, start)
+    report = bench.make().deploy_only(bench.head())
+    assert bench.world.deployed() == bench.head()
+    assert bench.head() in report.production
+
+
+def wrong_commit_live(bench: Bench) -> None:
+    """The deploy says it worked, and production runs something else."""
+    bench.edit()
+    try:
+        report = bench.ship().production
+    except StopRelease:
+        report = bench.report.production
+    assert "healthy twice" not in report
+
+
+def test_a_deploy_that_claims_success_is_looked_at(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(production, "deploy", lambda _, sha, *__: sha)
+    wrong_commit_live(bench)
+    assert any("ship.py deploy" in need for need in bench.report.needs)
+
+
+def test_without_the_look_at_production(bench: Bench, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(production, "deploy", lambda _, sha, *__: sha)
+    monkeypatch.setattr(production, "look", lambda _, sha: production.Live(sha, 0, []))
+    fails_without(wrong_commit_live, bench)
+
+
+def test_production_not_answering_is_not_a_crash(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def silent(*_: object) -> None:
+        raise subprocess.TimeoutExpired("ssh", 1)
+
+    monkeypatch.setattr(production, "deploy", lambda _, sha, *__: sha)
+    monkeypatch.setattr(production, "_remote", silent)
+    bench.edit()
+    assert "did not answer" in bench.ship_stopped()
+    assert "NOT confirmed" in bench.report.production
 
 
 def test_someone_elses_later_push_is_not_deployed_along(
@@ -360,6 +508,26 @@ def test_resuming_after_a_failed_deploy_repeats_nothing_else(bench: Bench) -> No
     report = bench.ship()
     assert bench.checks_run() == ["lint", "test"]
     assert "healthy twice" in report.production
+
+
+def test_resuming_the_deploy_after_main_moved_on(bench: Bench) -> None:
+    (bench.world.state / "unhealthy").touch()
+    bench.edit()
+    bench.ship_stopped()
+    (bench.world.state / "unhealthy").unlink()
+    git(bench.world.other, "pull", "-q")
+    commit(bench.world.other, "fix: theirs", docs__guide="theirs\n")
+    push(bench.world.other)
+    assert "healthy twice" in bench.ship().production
+    assert bench.world.deployed() == bench.head() != bench.remote_main()
+
+
+def test_a_resumed_release_still_names_the_manual_steps(bench: Bench) -> None:
+    (bench.world.state / "unhealthy").touch()
+    bench.edit(name="systemd/app.timer")
+    bench.ship_stopped("systemd/app.timer")
+    (bench.world.state / "unhealthy").unlink()
+    assert "systemd" in " ".join(bench.ship("systemd/app.timer").needs)
 
 
 def test_deploying_an_earlier_release_by_its_sha(bench: Bench) -> None:
@@ -446,11 +614,79 @@ def test_a_branch_behind_main_stops(bench: Bench) -> None:
     assert bench.checks_run() == []
 
 
-def test_someone_elses_change_in_the_checkout_stops(bench: Bench) -> None:
+def foreign_change(bench: Bench) -> None:
     bench.edit()
     bench.edit(name="src/theirs")
     assert "src/theirs" in bench.ship_stopped()
     assert bench.checks_run() == []
+
+
+def test_someone_elses_change_in_the_checkout_stops(bench: Bench) -> None:
+    foreign_change(bench)
+
+
+def test_without_looking_for_foreign_changes(bench: Bench, monkeypatch: pytest.MonkeyPatch) -> None:
+    real = Repo.changed
+    monkeypatch.setattr(Repo, "changed", lambda self: real(self) - {"src/theirs"})
+    fails_without(foreign_change, bench)
+
+
+def commit_during_the_checks(bench: Bench, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Another session commits in the shared checkout while this release waits or tests."""
+    _move_main_during_checks(bench, monkeypatch, 1)
+    real = checks.Runner.run
+    done: list[int] = []
+
+    def run(self: checks.Runner, names: list[str]) -> checks.Outcome:
+        outcome = real(self, names)
+        if not done:
+            done.append(1)
+            commit(bench.world.checkout, "fix: theirs, unnamed", src__agent__other="x\n")
+        return outcome
+
+    monkeypatch.setattr(checks.Runner, "run", run)
+    monkeypatch.setattr(Release, "_unchanged", lambda *_: None)
+    monkeypatch.setattr(Release, "require_tested", lambda *_: None)
+    bench.edit()
+    assert "theirs, unnamed" in bench.ship_stopped()
+
+
+def test_a_commit_that_appears_meanwhile_must_be_named(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    commit_during_the_checks(bench, monkeypatch)
+
+
+def test_without_naming_commits(bench: Bench, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(Release, "_check_named", lambda *_: None)
+    fails_without(lambda b: commit_during_the_checks(b, monkeypatch), bench)
+
+
+def test_a_commit_made_during_the_wait_for_the_lock_must_be_named(bench: Bench) -> None:
+    bench.edit()
+    made = bench.make()
+    waiting = threading.Event()
+    stops: list[str] = []
+
+    def say(line: str) -> None:
+        if "Waiting for the release lock" in line:
+            waiting.set()
+
+    made.say = say
+
+    def ship() -> None:
+        try:
+            made.run()
+        except StopRelease as e:
+            stops.append(str(e))
+
+    with locks.MachineLock("release", what="another release"):
+        thread = threading.Thread(target=ship)
+        thread.start()
+        assert waiting.wait(20)
+        commit(bench.world.checkout, "fix: theirs, unnamed", src__agent__other="x\n")
+    thread.join()
+    assert "theirs, unnamed" in stops[0]
 
 
 def test_a_directory_is_not_a_file_list(bench: Bench) -> None:
@@ -512,6 +748,21 @@ def test_production_details_in_an_earlier_commit_of_the_branch(bench: Bench) -> 
     assert "unpushed commit" in bench.ship_stopped(_FILE, named_commits=[first, second])
 
 
+def test_removing_a_public_production_detail_is_allowed(bench: Bench) -> None:
+    commit(bench.world.checkout, "fix: a", src__agent__title="hush-host\n")
+    push(bench.world.checkout)
+    sha = commit(bench.world.checkout, "fix: b", src__agent__title="gone\n")
+    bench.ship(_FILE, named_commits=[sha])
+    assert bench.remote_main() == sha
+
+
+def test_any_bytes_in_a_commit_can_be_scanned(bench: Bench) -> None:
+    (bench.world.checkout / _FILE).write_bytes(b"caf\xe9\n")
+    git(bench.world.checkout, "commit", "-qam", "fix: latin")
+    bench.ship(_FILE, named_commits=[bench.head()])
+    assert bench.remote_main() == bench.head()
+
+
 def test_badly_formatted_files_are_formatted_however_they_were_edited(bench: Bench) -> None:
     (bench.world.checkout / ".venv").symlink_to(Path(__file__).parents[3] / ".venv")
     bench.edit("x = {  'a':1 }\n", "src/agent/new.py")
@@ -533,3 +784,50 @@ def test_a_dry_run_changes_nothing(bench: Bench) -> None:
     assert f"  {_FILE}" in text
     assert "Checks to run: lint, backend" in text
     assert "would deploy" in text
+
+
+def test_a_dry_run_writes_no_files_even_when_one_is_broken(bench: Bench) -> None:
+    (bench.world.checkout / ".venv").symlink_to(Path(__file__).parents[3] / ".venv")
+    bench.edit("x = {  'a':1 }\n", "src/agent/ugly.py")
+    assert "ugly.py" in bench.make("src/agent/ugly.py").preview()
+    bench.edit("def (\n", "src/agent/broken.py")
+    with pytest.raises(StopRelease, match="Formatting failed"):
+        bench.make("src/agent/ugly.py", "src/agent/broken.py").preview()
+    assert (bench.world.checkout / "src/agent/ugly.py").read_text() == "x = {  'a':1 }\n"
+
+
+# -- being stopped ------------------------------------------------------------------------
+
+_SHIP = """
+import sys
+from pathlib import Path
+import scripts.ship as ship
+ship.ROOT = Path(sys.argv[1])
+sys.exit(ship.main(["-m", "fix(agent): title", "src/agent/title"]))
+"""
+
+
+def test_a_stopped_release_reports_and_takes_its_suite_along(bench: Bench) -> None:
+    makefile = bench.world.checkout / "Makefile"
+    makefile.write_text(makefile.read_text() + "\nlint:\n\t@echo $$PPID > $(CHECK_LOG); sleep 60\n")
+    git(bench.world.checkout, "commit", "-qam", "chore: a slow check")
+    push(bench.world.checkout)
+    bench.edit()
+    process = subprocess.Popen(
+        [sys.executable, "-c", _SHIP, str(bench.world.checkout)],
+        cwd=Path(__file__).parents[3],
+        stdout=subprocess.PIPE,
+        text=True,
+    )
+    log = bench.tmp_path / "checks.log"
+    deadline = time.monotonic() + 30
+    while not (log.exists() and log.read_text().strip()):
+        assert time.monotonic() < deadline
+        time.sleep(0.05)  # until the check has started
+    process.send_signal(signal.SIGTERM)
+    output, _ = process.communicate(timeout=30)
+    assert process.returncode == 1
+    assert "Stopped by SIGTERM" in output
+    assert "Committed:    no" in output
+    with pytest.raises(ProcessLookupError):
+        os.kill(int(log.read_text()), 0)

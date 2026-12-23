@@ -141,6 +141,30 @@ def test_a_pull_requests_run_counts_for_nothing(ci: FakeGh, shas: tuple[str, str
     assert "no CI run" in ci.watch(shas[1])[1]
 
 
+def test_one_failed_call_does_not_end_the_watch(ci: FakeGh, shas: tuple[str, str]) -> None:
+    ci.all = [_run(1, shas[1], "success")]
+    real, failures = ci.gh, [1, 1]
+
+    def flaky(*args: str) -> subprocess.CompletedProcess[str]:
+        if failures:
+            failures.pop()
+            return subprocess.CompletedProcess(args, 1, "", "502")
+        return real(*args)
+
+    ci.gh = flaky  # type: ignore[method-assign]
+    assert ci.watch(shas[1])[0]
+
+
+def test_without_comparing_runs_an_unsettled_failure_is_pruned(
+    ci: FakeGh, shas: tuple[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ci.all = [_run(3, shas[0], "success"), _run(2, shas[1], "failure")]
+    ci.set_cause("2", "why")
+    monkeypatch.setattr(CI, "_settles", lambda *_: True)
+    ci.prune()
+    assert ci.deleted == ["2"]  # the newer green run does not contain that commit
+
+
 def test_nothing_is_pruned_without_saved_evidence(ci: FakeGh, shas: tuple[str, str]) -> None:
     ci.log_works = False
     ci.all = [_run(3, shas[1], "success"), _run(2, shas[0], "failure")]

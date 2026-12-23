@@ -31,6 +31,20 @@ def test_deploys_exactly_the_given_commit(world: World) -> None:
     assert (world.host / ".deploy" / "healthy-sha").read_text().strip() == first
 
 
+def test_without_the_target_check_a_commit_beyond_main_goes_live(world: World) -> None:
+    """The refusals below come from `_check_target`: the same request without it."""
+    makefile = world.checkout / "Makefile"
+    makefile.write_text(makefile.read_text() + "\n_check_target:\n\t@true\n")
+    git(world.checkout, "commit", "-qam", "chore: no check")
+    push(world.checkout)
+    assert world.update().returncode == 0
+    stranger = commit(world.checkout, "fix: only on a branch", src__agent__title="two\n")
+    git(world.checkout, "push", "-q", "origin", "HEAD:refs/heads/branch")
+    git(world.host, "fetch", "-q")
+    world.update(stranger)
+    assert world.deployed() == stranger
+
+
 def test_without_a_sha_it_still_deploys_the_newest_main(world: World) -> None:
     _, second = _push_two(world)
     assert world.update().returncode == 0

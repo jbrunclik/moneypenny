@@ -34,8 +34,8 @@ rejected push or a failed check could go unnoticed (Dec 2026).
    done, 1 when stopped, 3 when done but something needs a person.
 
 **Resuming:** run the same command again. A check that passed on the same tree
-is not repeated, and a pushed commit goes straight to its deploy. The frontend
-is rebuilt for every browser run: the build is not part of the tree.
+is not repeated, and a pushed commit goes straight to its deploy, even when
+`main` has moved on since. Once HEAD is another commit, use `ship.py deploy <sha>`. The frontend is rebuilt for every browser run: the build is not part of the tree.
 
 ## Settings
 
