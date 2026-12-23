@@ -1,4 +1,5 @@
 {
+  "skillOverrides": { "ship-local": "off" },
   "hooks": {
     "PreToolUse": [
       {

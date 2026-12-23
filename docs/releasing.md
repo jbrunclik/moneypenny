@@ -4,6 +4,9 @@ One path from changed files to production: `scripts/ship.py`, or `/ship` in a
 Claude Code session. It replaced hand-assembled command chains, in which a
 rejected push or a failed check could go unnoticed (Dec 2026).
 
+Claude Code has its own `/ship`, which opens a pull request; `skillOverrides` in
+`.claude/settings.json` turns it off here so that this one runs.
+
 ```bash
 .venv/bin/python scripts/ship.py --dry-run -F message.txt src/a.py tests/unit/test_a.py
 .venv/bin/python scripts/ship.py -F message.txt src/a.py tests/unit/test_a.py
