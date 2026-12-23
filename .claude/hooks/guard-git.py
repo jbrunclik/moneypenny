@@ -143,7 +143,9 @@ class Guard:
     def _find_exec(self, words: list[Word]) -> str | None:
         for i, word in enumerate(words):
             if word.text in {"-exec", "-execdir", "-ok"}:
-                return self.reason(Command([Word("xargs"), *words[i + 1 :]], {"find"}))
+                return self.reason(
+                    Command([Word("xargs"), *words[i + 1 :]], {"find"}, scope=self._scope)
+                )
         return None
 
     def _kill_reason(self, name: str, args: list[Word], fed: set[str] | None) -> str | None:
@@ -223,6 +225,8 @@ class Guard:
         Another repository's own configuration can start programs, and this
         hook runs before the permission check: it is not opened.
         """
+        if any(o.split("=")[0] in {"--git-dir", "--work-tree"} for o in options):
+            return None
         where = self.cwd
         for i, option in enumerate(options):
             if option == "-C" and i + 1 < len(options):
@@ -231,10 +235,15 @@ class Guard:
 
     def _autostash_set(self, options: list[str], sub: str) -> bool:
         kind = "merge" if sub == "merge" else "rebase"
-        for i, option in enumerate(options[:-1]):
-            given = _AUTOSTASH_OPTION.match(options[i + 1]) if option == "-c" else None
-            if given and given.group(1).lower() == kind:
-                return (given.group(2) or "true").lower() in {"true", "yes", "on", "1"}
+        given = None
+        for option in options:
+            match = _AUTOSTASH_OPTION.match(option.replace("--config-env=", ""))
+            if match and match.group(1).lower() == kind:
+                given = match.group(2) or "true"  # git takes the last one
+        if given is not None:
+            return given.lower() not in {"false", "no", "off", "0"}
+        if any(o.split("=")[0] in {"--git-dir", "--work-tree"} for o in options):
+            return True  # not looked at, so assume the worst
         where = self._directory(options)
         if where is None:
             return False

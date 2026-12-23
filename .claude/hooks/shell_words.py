@@ -64,6 +64,7 @@ class Scanner:
         self._heredocs: list[tuple[str, bool, Command]] = []
         self._scope: tuple[int, ...] = ()
         self._scopes = 0
+        self._open = 0  # subshells open in the current substitution
 
     def _enter(self) -> None:
         self._scopes += 1
@@ -111,8 +112,10 @@ class Scanner:
             return Command([], upstream, scope=self._scope)
         if char == "(":
             self._enter()
-        elif char == ")":
+            self._open += 1
+        elif char == ")" and self._open:  # else it ends a `case` pattern
             self._scope = self._scope[:-1]
+            self._open -= 1
         # Inside a loop or group fed by a pipe, every command sees that input
         return Command([], set(current.upstream), scope=self._scope)
 
@@ -248,9 +251,12 @@ class Scanner:
 
     def _until(self, end: str, word: Word) -> None:
         """The inside of `$((...))` or `${...}`: text, and any substitution in it."""
-        while not self.s.startswith(end, self.i):
+        depth = 0
+        while depth or not self.s.startswith(end, self.i):
             if self.i >= len(self.s):
                 raise ParseError(f"no closing {end}")
+            if end == "))":
+                depth += {"(": 1, ")": -1}.get(self.s[self.i], 0)
             if self.s[self.i] == "\\":
                 self.i += 2
             elif not self._expansion(word):
@@ -260,11 +266,12 @@ class Scanner:
         word.text += end
 
     def _nested(self, word: Word, end: str) -> None:
-        start, scope = self.i, self._scope
+        start, scope, opened = self.i, self._scope, self._open
+        self._open = 0
         outer, self._heredocs = self._heredocs, []
         self._enter()
         inner = self.scan(end)
-        self._heredocs, self._scope = outer, scope
+        self._heredocs, self._scope, self._open = outer, scope, opened
         if len(inner) == 1 and program(inner[0].words) == "cat" and inner[0].stdin is not None:
             word.text += inner[0].stdin  # "$(cat <<'EOF' ... EOF)" is just that text
             word.literal = True

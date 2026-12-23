@@ -257,6 +257,11 @@ def _run_in(cwd: Path, command: str) -> subprocess.CompletedProcess[str]:
         ("git rebase --autostash main", False, True, True),
         ("git merge --autostash main", False, True, True),
         ("git -c rebase.autoStash=true pull --rebase", False, True, True),
+        ("git -c rebase.autostash=false -c rebase.autostash=true pull", False, True, True),
+        ("git -c rebase.autostash=2 pull", False, True, True),
+        ("git -c rebase.autostash=false pull", True, True, False),
+        ("git --git-dir=.git pull", False, True, True),
+        ("(case x in a) echo;; esac; echo $(( (1 + (2)) ))); git pull", True, True, True),
         # The setting stashes without the flag
         ("git pull", True, True, True),
         ("git pull --rebase", True, True, True),
@@ -292,6 +297,7 @@ def test_autostash_looks_at_the_directory_git_runs_in(tmp_path: Path) -> None:
     assert _run_in(dirty, f"(cd {clean}); git pull").returncode == 2
     assert _run_in(dirty, f"x=$(cd {clean} && pwd); git pull").returncode == 2
     assert _run_in(dirty, f"(cd {clean} && git pull)").returncode == 0
+    assert _run_in(clean, f"(cd {dirty} && find . -name x -exec git pull \\;)").returncode == 2
     assert _run_in(clean, f"git -C {dirty} pull").returncode == 2
     assert _run_in(clean, f"cd {dirty} && git pull").returncode == 2
     assert _run_in(dirty, f"cd {clean} && git pull").returncode == 0
