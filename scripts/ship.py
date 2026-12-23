@@ -64,7 +64,8 @@ def _finish(release: Release, work: Callable[[], object]) -> int:
     """Do the work; whatever happens, end with the report."""
     stopped = ""
     for number in STOP_SIGNALS:  # stopping a background task sends TERM, closing a terminal HUP
-        signal.signal(number, _on_signal)
+        if signal.getsignal(number) is not signal.SIG_IGN:  # nohup ignores HUP
+            signal.signal(number, _on_signal)
     try:
         work()
     except (StopRelease, LockBusyError) as e:

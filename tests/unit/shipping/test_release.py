@@ -601,6 +601,54 @@ def test_a_commit_made_during_the_rebase_is_not_adopted(
     assert bench.world.deployed() == start
 
 
+@pytest.mark.parametrize("command", ["commit", "rebase"])
+def test_a_stop_during_the_commit_or_rebase_reports_the_commit(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch, command: str
+) -> None:
+    def stop(*_: object) -> None:
+        raise StopRelease("stopped")
+
+    real = Repo.try_git
+
+    def interrupted(self: Repo, *args: str, **more: Any) -> Any:
+        if args[0] == command:
+            os.kill(os.getpid(), signal.SIGTERM)
+        return real(self, *args, **more)
+
+    _move_main_during_checks(bench, monkeypatch, 1 if command == "rebase" else 0)
+    monkeypatch.setattr(Repo, "try_git", interrupted)
+    before = signal.signal(signal.SIGTERM, stop)
+    bench.edit()
+    try:
+        assert bench.ship_stopped() == "stopped"
+    finally:
+        signal.signal(signal.SIGTERM, before)
+    assert bench.report.committed == f"yes, {bench.head()}"
+
+
+def test_the_same_command_resumes_although_git_tidied_the_message(bench: Bench) -> None:
+    message = "fix(agent): title  \n\n\n\nWhy.  \n"
+    _reject_pushes(bench.world)
+    bench.edit()
+    bench.ship_stopped(message=message)
+    (bench.world.origin / "hooks" / "pre-receive").unlink()
+    (bench.world.state / "unhealthy").touch()
+    bench.ship_stopped(message=message)
+    (bench.world.state / "unhealthy").unlink()
+    assert "healthy twice" in bench.ship(message=message).production
+
+
+def test_a_release_is_held_back_only_as_last_asked(bench: Bench) -> None:
+    _reject_pushes(bench.world)
+    bench.edit()
+    bench.ship_stopped(deploy=False)
+    (bench.world.origin / "hooks" / "pre-receive").unlink()
+    (bench.world.state / "unhealthy").touch()
+    bench.ship_stopped()
+    (bench.world.state / "unhealthy").unlink()
+    assert "healthy twice" in bench.ship().production
+
+
 def test_a_busy_deploy_lock_is_not_called_a_started_deploy(
     bench: Bench, monkeypatch: pytest.MonkeyPatch
 ) -> None:

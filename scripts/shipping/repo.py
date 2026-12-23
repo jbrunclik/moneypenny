@@ -5,6 +5,7 @@ import os
 import signal
 import subprocess
 import tempfile
+import threading
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
@@ -106,14 +107,14 @@ class Repo:
         listed = self.git("ls-files", "-z", "--", *_literal(files)).split("\0")
         # A deletion that is staged already is in neither place, and `add` would reject it
         present = [f for f in files if f in listed or os.path.lexists(self.root / f)]
-        with _signals_wait():
+        with signals_wait():
             if present:
                 self.git("add", "-A", "--", *_literal(present))
             self.git("commit", "-q", "-m", message, "--", *_literal(files))
         return self.head()
 
     def rebase(self) -> None:
-        with _signals_wait():
+        with signals_wait():
             self._rebase()
 
     def _rebase(self) -> None:
@@ -160,14 +161,24 @@ class Repo:
 
 
 @contextlib.contextmanager
-def _signals_wait() -> Iterator[None]:
+def signals_wait() -> Iterator[None]:
     """Hold back a request to stop until git is done: killed halfway, a rebase
     leaves HEAD with only some of the branch's commits."""
-    before = signal.pthread_sigmask(signal.SIG_BLOCK, STOP_SIGNALS)
+    if threading.current_thread() is not threading.main_thread():
+        yield  # Python handles signals in the main thread only
+        return
+    came: list[int] = []
+    handlers = {n: signal.signal(n, lambda number, _: came.append(number)) for n in STOP_SIGNALS}
+    # git inherits the mask, so Ctrl+C in a terminal doesn't end it either
+    mask = signal.pthread_sigmask(signal.SIG_BLOCK, STOP_SIGNALS)
     try:
         yield
     finally:
-        signal.pthread_sigmask(signal.SIG_SETMASK, before)
+        signal.pthread_sigmask(signal.SIG_SETMASK, mask)
+        for number, handler in handlers.items():
+            signal.signal(number, handler)
+        if came:
+            signal.raise_signal(came[0])
 
 
 def _literal(files: list[str]) -> list[str]:

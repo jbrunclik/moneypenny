@@ -1,5 +1,6 @@
 """One release from changed files to a healthy production, and its report."""
 
+import re
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -10,7 +11,7 @@ from scripts.shipping import config as settings
 from scripts.shipping import content, gate_table, production, store
 from scripts.shipping.checks import Runner
 from scripts.shipping.locks import MachineLock
-from scripts.shipping.repo import Commit, PushRejectedError, Repo, StopRelease
+from scripts.shipping.repo import Commit, PushRejectedError, Repo, StopRelease, signals_wait
 
 MAX_MOVES = 2  # main moved during the checks: update and check again, at most this often
 
@@ -96,10 +97,10 @@ class Release:
 
     def _made(self, commit: Commit) -> bool:
         """An earlier attempt of this same release made it (then the push failed)."""
-        message = self.repo.git("log", "-1", "--format=%B", commit.sha).strip()
+        message = _tidy(self.repo.git("log", "-1", "--format=%B", commit.sha))
         files = self.repo.git("show", "--format=", "--name-only", "-z", "--no-renames", commit.sha)
         same_files = {f for f in files.split("\0") if f} <= set(self.request.files)
-        return bool(message) and message == self.request.message.strip() and same_files
+        return bool(message) and message == _tidy(self.request.message) and same_files
 
     def pending_files(self) -> list[str]:
         return sorted(self.repo.changed() & set(self.request.files))
@@ -139,9 +140,9 @@ class Release:
 
     def _requested(self, sha: str, record: dict[str, Any]) -> bool:
         """No arguments means the branch; otherwise the same files and message as then."""
-        message = self.request.message.strip()
+        message = _tidy(self.request.message)
         same_files = set(self.request.files) <= set(record.get("files", []))
-        same_message = message in ("", self.repo.git("log", "-1", "--format=%B", sha).strip())
+        same_message = message in ("", _tidy(self.repo.git("log", "-1", "--format=%B", sha)))
         return same_files and same_message
 
     def _released(self, sha: str) -> bool:
@@ -191,13 +192,14 @@ class Release:
         before = self.repo.unpushed()
         if self.repo.is_shared_checkout():
             self._check_named(before)
-        self.repo.rebase()
+        with signals_wait():
+            self.repo.rebase()
+            self.report.committed = f"yes, {self.repo.head()}"
         after = self.repo.unpushed()
         extra = Counter(c.subject for c in after) - Counter(c.subject for c in before)
         if extra:
             raise StopRelease("Commits appeared during the rebase: " + ", ".join(extra))
         self.own = {c.sha for c in after}
-        self.report.committed = f"yes, {self.repo.head()}"
 
     def _push(self, sha: str, gate: gate_table.Gate) -> bool:
         """False when main moved on. Recorded first: a push that lands although this
@@ -206,8 +208,8 @@ class Release:
         record.set("manual_steps", gate.manual_steps)
         record.set("checkout", str(self.root))
         record.set("files", [f for files in gate.rows.values() for f in files])
-        if gate.deploy and not self.request.deploy:
-            record.set("held", store.now())
+        held = gate.deploy and not self.request.deploy
+        record.set("held", store.now() if held else "")
         record.set("deploy", gate.deploy)
         self.report.pushed = f"UNKNOWN: check whether main on the remote has {sha}"
         try:
@@ -257,7 +259,9 @@ class Release:
         if files:
             content.format_files(self.root, files)
             self.say("Committing:\n  " + "\n  ".join(files))
-            self.own.add(self.repo.commit(files, self.request.message))
+            with signals_wait():  # a stop right after the commit still reports it
+                self.own.add(self.repo.commit(files, self.request.message))
+                self.report.committed = f"yes, {self.repo.head()}"
         self.report.committed = f"yes, {self.repo.head()}"
 
     def require_tested(self, sha: str) -> None:
@@ -338,3 +342,9 @@ class Release:
         deploys = gate.deploy and self.request.deploy
         lines += [f"Would push to main; would {'deploy' if deploys else 'not deploy'}"]
         return "\n".join([*lines, *(f"Afterwards: {s}" for s in gate.manual_steps)])
+
+
+def _tidy(message: str) -> str:
+    """As git stores it: no trailing spaces, no double blank lines."""
+    lines = "\n".join(line.rstrip() for line in message.strip().splitlines())
+    return re.sub(r"\n{3,}", "\n\n", lines)
