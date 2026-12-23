@@ -34,11 +34,14 @@ class Command:
     words: list[Word]
     upstream: set[str]  # programs earlier in the same pipeline
     stdin: str | None = None  # the body of its heredoc
+    # The subshells and substitutions it runs in, outermost first: a `cd` ends with them
+    scope: tuple[int, ...] = ()
 
 
-_VARIABLE = re.compile(r"\$(?:\{([A-Za-z_]\w*)[^}]*\}|([A-Za-z_]\w*))")
+_VARIABLE = re.compile(r"\$([A-Za-z_]\w*)")
+_BRACED = re.compile(r"\$\{[#!]?([A-Za-z_]\w*)?")
 _REDIRECT = re.compile(r"\d*(?:&>>?|>>|>\||>&|<&|<>|>|<(?!<))")
-_HEREDOC = re.compile(r"\d*<<(-?)[ \t]*(?:'([^'\n]+)'|\"([^\"\n]+)\"|\\?([^\s;&|<>()'\"]+))")
+_HEREDOC = re.compile(r"\d*<<(-?)[ \t]*(?:'([^'\n]*)'|\"([^\"\n]*)\"|\\?([^\s;&|<>()'\"]+))")
 _SEPARATORS = ";&|\n()"
 
 
@@ -59,11 +62,17 @@ class Scanner:
         self.i = 0
         self.commands: list[Command] = []
         self._heredocs: list[tuple[str, bool, Command]] = []
+        self._scope: tuple[int, ...] = ()
+        self._scopes = 0
+
+    def _enter(self) -> None:
+        self._scopes += 1
+        self._scope = (*self._scope, self._scopes)
 
     def scan(self, end: str = "") -> list[Command]:
         """Commands up to the closing `end` character (or the end of input)."""
         found: list[Command] = []
-        current = Command([], set())
+        current = Command([], set(), scope=self._scope)
         while True:
             self._blanks()
             if self.i >= len(self.s):
@@ -77,7 +86,10 @@ class Scanner:
             if char in _SEPARATORS:
                 current = self._separator(char, current, found)
             elif not self._redirection(current):
+                start = self.i
                 current.words.append(self._word(end))
+                if self.i == start:
+                    raise ParseError(f"unexpected {char}")
         if self._heredocs and not end:
             raise ParseError("heredoc is never closed")
         self._finish(current, found)
@@ -95,9 +107,14 @@ class Scanner:
         if char == "\n":
             self._read_heredocs()
         if char == "|" and double != "||":
-            return Command([], current.upstream | {program(current.words)})
+            upstream = current.upstream | {program(current.words)}
+            return Command([], upstream, scope=self._scope)
+        if char == "(":
+            self._enter()
+        elif char == ")":
+            self._scope = self._scope[:-1]
         # Inside a loop or group fed by a pipe, every command sees that input
-        return Command([], set(current.upstream))
+        return Command([], set(current.upstream), scope=self._scope)
 
     def _blanks(self) -> None:
         while self.i < len(self.s):
@@ -115,7 +132,7 @@ class Scanner:
         heredoc = _HEREDOC.match(self.s, self.i)
         if heredoc and not self.s.startswith("<<<", self.i):
             self.i = heredoc.end()
-            delimiter = heredoc.group(2) or heredoc.group(3) or heredoc.group(4)
+            delimiter = next(g for g in heredoc.groups()[1:] if g is not None)
             self._heredocs.append((delimiter, heredoc.group(1) == "-", command))
             return True
         if self.s.startswith("<<<", self.i):
@@ -202,11 +219,16 @@ class Scanner:
     def _expansion(self, word: Word) -> bool:
         """Consume `$(...)`, backticks, `$((...))` or `$NAME` at the cursor."""
         if self.s.startswith("$((", self.i):
-            close = self.s.find("))", self.i)
-            if close < 0:
-                raise ParseError("no closing ))")
-            self.i = close + 2
-            word.text += "0"
+            self.i += 3
+            self._until("))", word)
+            return True
+        braced = _BRACED.match(self.s, self.i)
+        if braced:
+            if braced.group(1):
+                word.variables.add(braced.group(1))
+            word.text += braced.group(0)
+            self.i = braced.end()
+            self._until("}", word)
             return True
         if self.s.startswith("$(", self.i):
             self.i += 2
@@ -218,17 +240,31 @@ class Scanner:
             return True
         match = _VARIABLE.match(self.s, self.i)
         if match:
-            word.variables.add(match.group(1) or match.group(2))
+            word.variables.add(match.group(1))
             word.text += match.group(0)
             self.i = match.end()
             return True
         return False
 
+    def _until(self, end: str, word: Word) -> None:
+        """The inside of `$((...))` or `${...}`: text, and any substitution in it."""
+        while not self.s.startswith(end, self.i):
+            if self.i >= len(self.s):
+                raise ParseError(f"no closing {end}")
+            if self.s[self.i] == "\\":
+                self.i += 2
+            elif not self._expansion(word):
+                word.text += self.s[self.i]
+                self.i += 1
+        self.i += len(end)
+        word.text += end
+
     def _nested(self, word: Word, end: str) -> None:
-        start = self.i
+        start, scope = self.i, self._scope
         outer, self._heredocs = self._heredocs, []
+        self._enter()
         inner = self.scan(end)
-        self._heredocs = outer
+        self._heredocs, self._scope = outer, scope
         if len(inner) == 1 and program(inner[0].words) == "cat" and inner[0].stdin is not None:
             word.text += inner[0].stdin  # "$(cat <<'EOF' ... EOF)" is just that text
             word.literal = True

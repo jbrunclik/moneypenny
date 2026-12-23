@@ -40,6 +40,9 @@ _SWEEPING_PATHSPECS = {".", "./", ":/", ":(top)", "*", ":/*"}
 _TYPES = "feat|fix|docs|style|refactor|test|chore|perf|build|ci|revert"
 _CONVENTIONAL = re.compile(rf"^({_TYPES})(\([a-z0-9._/-]+\))?!?: \S")
 
+_SIGNAL = re.compile(r"-(\d+|(?!P\d)(SIG)?[A-Z][A-Z0-9]+)$")
+_AUTOSTASH_OPTION = re.compile(r"(rebase|merge)\.autostash(?:=(.*))?$", re.IGNORECASE)
+
 _KEYWORDS = {"if", "then", "else", "elif", "do", "while", "until", "!", "{", "time"}
 # Programs that run the command after them, with their options that take a value
 _WRAPPERS = {
@@ -70,8 +73,18 @@ class Guard:
     """Walks one tool call's commands, remembering variables and the directory."""
 
     def __init__(self, cwd: str) -> None:
-        self.cwd = cwd
+        self.project = os.environ.get("CLAUDE_PROJECT_DIR") or cwd
+        # By scope: a `cd` in a subshell or substitution ends with it
+        self._directories: dict[tuple[int, ...], str] = {(): cwd}
+        self._scope: tuple[int, ...] = ()
         self.variables: dict[str, set[str]] = {}
+
+    @property
+    def cwd(self) -> str:
+        for end in range(len(self._scope), 0, -1):
+            if self._scope[:end] in self._directories:
+                return self._directories[self._scope[:end]]
+        return self._directories[()]
 
     def sources(self, word: Word) -> set[str]:
         """The programs whose output a word holds, through variables too."""
@@ -81,12 +94,14 @@ class Guard:
         return found
 
     def reason(self, command: Command) -> str | None:
+        self._scope = command.scope
         words, fed = self._unwrap(command)
         if not words:
             return None
         name = words[0].text.rsplit("/", 1)[-1]
         if name == "cd" and len(words) > 1:
-            self.cwd = os.path.join(self.cwd, os.path.expanduser(words[1].text))
+            target = os.path.join(self.cwd, os.path.expanduser(words[1].text))
+            self._directories[self._scope] = target
         elif name == "find":
             return self._find_exec(words)
         elif name in {"pkill", "killall", "kill"}:
@@ -132,7 +147,8 @@ class Guard:
         return None
 
     def _kill_reason(self, name: str, args: list[Word], fed: set[str] | None) -> str | None:
-        flags, _ = _flags([a.text for a in args])
+        # -STOP and -PIPE are signals, not the options -P and -F
+        flags, _ = _flags([a.text for a in args if not _SIGNAL.match(a.text)])
         found = set(fed or ())
         for arg in args:
             found |= self.sources(arg)
@@ -191,11 +207,9 @@ class Guard:
             return None
         if {"--continue", "--abort", "--skip", "--quit"} & set(args):
             return None
-        git = ["git", "-C", self.cwd, *options]
-        setting = "merge.autoStash" if sub == "merge" else "rebase.autoStash"
-        if "--autostash" not in args and _output([*git, "config", "--bool", setting]) != "true":
+        if "--autostash" not in args and not self._autostash_set(options, sub):
             return None
-        if not _output([*git, "status", "--porcelain", "--untracked-files=no"]):
+        if self._clean(options):
             return None
         return (
             "stashes and re-applies every session's uncommitted changes (--autostash, or the "
@@ -203,17 +217,55 @@ class Guard:
             "when the update would touch a changed file"
         )
 
+    def _directory(self, options: list[str]) -> str | None:
+        """Where git would run, if that is a checkout of this project.
 
-def _output(argv: list[str]) -> str:
+        Another repository's own configuration can start programs, and this
+        hook runs before the permission check: it is not opened.
+        """
+        where = self.cwd
+        for i, option in enumerate(options):
+            if option == "-C" and i + 1 < len(options):
+                where = os.path.join(where, os.path.expanduser(options[i + 1]))
+        return where if _common_dir(where) == _common_dir(self.project) != "" else None
+
+    def _autostash_set(self, options: list[str], sub: str) -> bool:
+        kind = "merge" if sub == "merge" else "rebase"
+        for i, option in enumerate(options[:-1]):
+            given = _AUTOSTASH_OPTION.match(options[i + 1]) if option == "-c" else None
+            if given and given.group(1).lower() == kind:
+                return (given.group(2) or "true").lower() in {"true", "yes", "on", "1"}
+        where = self._directory(options)
+        if where is None:
+            return False
+        return _git(where, "config", "--bool", f"{kind}.autoStash") == "true"
+
+    def _clean(self, options: list[str]) -> bool:
+        """Whether nothing would be stashed; unknown counts as no."""
+        where = self._directory(options)
+        if where is None:
+            return False
+        return _git(where, "status", "--porcelain", "--untracked-files=no") == ""
+
+
+def _common_dir(where: str) -> str:
+    found = _git(where, "rev-parse", "--git-common-dir")
+    return os.path.realpath(os.path.join(where, found)) if found else ""
+
+
+def _git(where: str, *args: str) -> str | None:
+    """git's output, None when it failed. Never with options of the checked command."""
+    argv = ["git", "-C", where, "-c", "core.fsmonitor=false", *args]
+
     try:
-        done = subprocess.run(  # noqa: S603 - git with arguments of the checked command
+        done = subprocess.run(  # noqa: S603 - fixed git commands
             argv, capture_output=True, text=True, check=False, timeout=5
         )
     except OSError:
-        return ""
+        return None
     except subprocess.TimeoutExpired:  # apart: ruff's 3.14 `except A, B` breaks 3.9
-        return ""
-    return done.stdout.strip()
+        return None
+    return done.stdout.strip() if done.returncode == 0 else None
 
 
 def _after_options(words: list[Word], with_value: set[str]) -> list[Word]:
@@ -311,7 +363,10 @@ def main() -> int:
     command = (payload.get("tool_input") or {}).get("command")
     if payload.get("tool_name") != "Bash" or not isinstance(command, str):
         return 0
-    reason = check(command, payload.get("cwd") or os.getcwd())
+    try:
+        reason = check(command, payload.get("cwd") or os.getcwd())
+    except Exception as e:  # noqa: BLE001 - exit 1 would let the command through
+        reason = f"The guard failed on this git or kill command ({e!r}); simplify it."
     if reason:
         print(reason, file=sys.stderr)
         return 2

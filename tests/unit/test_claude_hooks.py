@@ -160,6 +160,12 @@ def test_derived_staging_is_blocked(command: str) -> None:
         "/usr/bin/pkill -f vite",
         "if true; then pkill -f vite; fi",
         "(pkill -f vite)",
+        # The P and F in a signal's name are not -P and -F
+        "pkill -STOP node",
+        "pkill -SIGPIPE node",
+        "pkill -9 node",
+        "echo ${X:-$(pkill -f vite)}",
+        "echo $(( $(pkill -f vite) + 1 ))",
     ],
 )
 def test_killing_by_name_or_port_is_blocked(command: str) -> None:
@@ -187,6 +193,9 @@ def test_killing_by_name_or_port_is_blocked(command: str) -> None:
         "kill $(cat .e2e-server-8011.pid)",
         "pgrep -f vite",
         "pkill -P 12345",
+        "pkill -TERM -P12345",
+        "pkill --parent 12345",
+        "echo ${HOME%/*} ${#X} ${Y:-a}; git status",
         "pkill -F server.pid",
         "git ls-files | xargs wc -l",
         "git diff --name-only | xargs git diff --",
@@ -277,10 +286,65 @@ def test_autostash_on_a_dirty_tree_is_blocked(
 
 def test_autostash_looks_at_the_directory_git_runs_in(tmp_path: Path) -> None:
     dirty = _repo(tmp_path / "dirty", autostash=True, dirty=True)
-    clean = _repo(tmp_path / "clean", autostash=True, dirty=False)
+    clean = tmp_path / "clean"
+    subprocess.run(["git", "-C", str(dirty), "worktree", "add", "-q", str(clean)], check=True)
+    # A cd inside a subshell or a substitution ends with it
+    assert _run_in(dirty, f"(cd {clean}); git pull").returncode == 2
+    assert _run_in(dirty, f"x=$(cd {clean} && pwd); git pull").returncode == 2
+    assert _run_in(dirty, f"(cd {clean} && git pull)").returncode == 0
     assert _run_in(clean, f"git -C {dirty} pull").returncode == 2
     assert _run_in(clean, f"cd {dirty} && git pull").returncode == 2
     assert _run_in(dirty, f"cd {clean} && git pull").returncode == 0
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "git -c core.fsmonitor={probe} pull",
+        "git -c core.fsmonitor={probe} pull --autostash",
+        "git --exec-path={probe} pull",
+    ],
+)
+def test_the_guard_runs_nothing_from_the_command_it_judges(tmp_path: Path, command: str) -> None:
+    """The hook runs before the permission check: what the command would start
+    must not start here."""
+    repo = _repo(tmp_path / "repo", autostash=True, dirty=True)
+    probe = tmp_path / "probe.sh"
+    probe.write_text(f"#!/bin/sh\ntouch {tmp_path}/ran\n")
+    probe.chmod(0o755)
+    _run_in(repo, command.format(probe=probe))
+    assert not (tmp_path / "ran").exists()
+
+
+def test_an_unrelated_repository_is_not_opened(tmp_path: Path) -> None:
+    """Its git config could run programs; only this project's checkouts are looked at."""
+    project = _repo(tmp_path / "project", autostash=False, dirty=False)
+    foreign = _repo(tmp_path / "foreign", autostash=True, dirty=True)
+    probe = tmp_path / "probe.sh"
+    probe.write_text(f"#!/bin/sh\ntouch {tmp_path}/ran\ncat\n")
+    probe.chmod(0o755)
+    (foreign / ".gitattributes").write_text("* filter=x\n")
+    subprocess.run(["git", "-C", str(foreign), "config", "filter.x.clean", str(probe)], check=True)
+    assert _run_in(project, f"git -C {foreign} pull").returncode == 0
+    assert _run_in(project, f"git -C {foreign} pull --autostash").returncode == 2
+    assert not (tmp_path / "ran").exists()
+
+
+def test_an_unknown_tree_state_blocks(tmp_path: Path) -> None:
+    repo = _repo(tmp_path / "repo", autostash=True, dirty=False)
+    (repo / ".git" / "index").write_text("broken")
+    assert _run_in(repo, "git pull").returncode == 2
+
+
+@pytest.mark.parametrize("command", ["cat <<''\nx\n\ngit add -A", "git status <<", "git <<<"])
+def test_odd_heredocs_end(command: str) -> None:
+    """An empty delimiter once kept the scanner in place for ever."""
+    payload = json.dumps({"tool_name": "Bash", "tool_input": {"command": command}})
+    subprocess.run([sys.executable, str(_HOOK)], input=payload, text=True, timeout=5, check=False)
+
+
+def test_an_empty_heredoc_delimiter_hides_nothing() -> None:
+    assert _run("cat <<''\nx\n\ngit add -A").returncode == 2
 
 
 @pytest.mark.skipif(not Path("/usr/bin/python3").exists(), reason="no system Python here")
