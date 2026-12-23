@@ -1,5 +1,5 @@
 /**
- * A list of things Moneypenny keeps (memories, documents): rows with a More
+ * A list of things Moneypenny keeps (memories, notes, documents): rows with a More
  * menu, Delete with Undo, and the recently deleted ones folded under them.
  * The Library and a project's page show the same sections; MemorySection.ts
  * and DocumentSection.ts say what a row holds. Styles: components/knowledge.css.
@@ -39,11 +39,11 @@ export interface KnowledgeKind<T extends KnowledgeItem> {
   className: string;
   /** The short text its buttons are named by */
   name: (item: T) => string;
-  statement: (item: T) => HTMLElement;
+  /** `replace` shows a changed item in the same place */
+  statement: (item: T, replace: (next: T) => void) => HTMLElement;
   meta: (item: T) => Child[];
   /** Buttons that stay in the row, before More */
   actions?: (item: T) => HTMLElement[];
-  /** `replace` shows a changed item in the same place */
   menu: (item: T, replace: (next: T) => void) => SheetAction[];
   remove: (id: string) => Promise<unknown>;
   restore: (id: string) => Promise<unknown>;
@@ -135,12 +135,14 @@ export function createKnowledgeSection<T extends KnowledgeItem>(
     toast.success(`${kind.noun} moved to Recently deleted.`, { action: { label: 'Undo', onClick: () => void restore(gone) } });
   };
 
+  const replace = (next: T): void => {
+    items = items.map((other) => (other.id === next.id ? next : other));
+    render();
+    focusRow(next.id);
+  };
+
   const openMenu = (item: T, anchor: Element): void => {
-    const own = kind.menu(item, (next) => {
-      items = items.map((other) => (other.id === next.id ? next : other));
-      render();
-      focusRow(next.id);
-    });
+    const own = kind.menu(item, replace);
     showActionSheet(
       kind.name(item),
       [...own, { label: 'Delete', icon: DELETE_ICON, danger: true, startsGroup: own.length > 0, onSelect: () => void remove(item) }],
@@ -155,7 +157,7 @@ export function createKnowledgeSection<T extends KnowledgeItem>(
     );
     more.addEventListener('click', () => openMenu(item, more));
     return createElement('li', { class: 'page-row knowledge-row', 'data-item-id': item.id }, [
-      createElement('div', { class: 'knowledge-body' }, [kind.statement(item), metaLine(kind.meta(item))]),
+      createElement('div', { class: 'knowledge-body' }, [kind.statement(item, replace), metaLine(kind.meta(item))]),
       ...(kind.actions?.(item) ?? []),
       more,
     ]);

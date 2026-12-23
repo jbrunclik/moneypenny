@@ -423,6 +423,16 @@ export type SavedDocument = Schemas['DocumentsResponse.SavedDocumentResponse'];
 export type DocumentsResponse = Schemas['DocumentsResponse'];
 
 // =============================================================================
+// Topic note types
+// =============================================================================
+
+/** Where a lasting topic stands (`body`, markdown) and its dated decisions */
+export type Note = Schemas['NotesResponse.NoteResponse'];
+
+/** Live and recently deleted notes, with the cap */
+export type NotesResponse = Schemas['NotesResponse'];
+
+// =============================================================================
 // Project types
 // =============================================================================
 

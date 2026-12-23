@@ -170,6 +170,44 @@
     margin-bottom: 0;
 }
 
+/* A note: its markdown, then the decisions as a list */
+.knowledge-note {
+    line-height: 1.5;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+}
+
+.knowledge-note :is(h1, h2, h3, h4) {
+    margin: var(--space-4) 0 var(--space-1);
+    font-size: var(--font-size-base);
+    font-weight: 600;
+}
+
+.knowledge-note > :first-child {
+    margin-top: 0;
+}
+
+.knowledge-note :is(p, ul, ol) {
+    margin: 0 0 var(--space-2);
+}
+
+.knowledge-note :is(ul, ol) {
+    padding-left: var(--space-5);
+}
+
+.knowledge-decisions-title {
+    margin: var(--space-6) 0 0;
+    font-size: var(--font-size-base);
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.knowledge-note-text {
+    min-height: 40vh;
+    line-height: 1.5;
+    resize: vertical;
+}
+
 /* ----------------------------------------
    App data: a group per owner, its entries inside
    ---------------------------------------- */

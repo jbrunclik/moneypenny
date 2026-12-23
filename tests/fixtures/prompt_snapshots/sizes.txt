@@ -10,7 +10,7 @@ dynamic context (example user, 5 memories)    2676
   + a solo project (2 memories)      3254
   + a shared project (2 memories)    3460
 
-tool declarations (47 tools, 69336 chars)
+tool declarations (50 tools, 73429 chars)
   ask_choice                     768
   browser                       2736
   create_artifact               2499
@@ -32,8 +32,10 @@ tool declarations (47 tools, 69336 chars)
   load_skill                     479
   manage_documents              2182
   manage_memory                 1760
+  manage_notes                  2984
   manage_project                1987
   open_document                  553
+  open_note                      484
   plan_time_blocks              2291
   propose_deep_research         1298
   propose_instruction_change    1738
@@ -51,6 +53,7 @@ tool declarations (47 tools, 69336 chars)
   schedule                      2817
   search_conversations          1987
   search_memory                  586
+  search_notes                   625
   search_places                  762
   set_conversation_title         663
   todoist                       4410

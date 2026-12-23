@@ -449,6 +449,34 @@ def seed_document() -> tuple[dict[str, Any], int]:
     return {"id": doc.id}, 200
 
 
+@fixtures_bp.route("/test/seed-note", methods=["POST"])
+def seed_note() -> tuple[dict[str, Any], int]:
+    """Save a topic note with one decision for the auth-bypass user."""
+    from datetime import date
+
+    from src.db.models.notes import NewDecision, NoteWrite
+
+    data = request.get_json() or {}
+    user = g.db.get_or_create_user(email="local@localhost", name="Local User")
+    write = NoteWrite(
+        "create",
+        title=str(data.get("title", "Kitchen knives")),
+        body=str(
+            data.get("body", "## Situation\nTwo old knives, both blunt.\n\n## Open\n- A sharpener")
+        ),
+        decisions=(
+            NewDecision(
+                date(2026, 12, 1),
+                "Buy the new set in summer.",
+                "Cash flow is better then.",
+                "A sale",
+            ),
+        ),
+    )
+    [note_id] = g.db.apply_note_batch(user.id, None, [write], max_entries=99, max_decisions=9)
+    return {"id": note_id}, 200
+
+
 @fixtures_bp.route("/test/seed-project-memory", methods=["POST"])
 def seed_project_memory() -> tuple[dict[str, Any], int]:
     """Write a project memory (normally the agent's job) for the auth-bypass

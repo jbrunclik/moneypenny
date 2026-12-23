@@ -40,14 +40,21 @@ dated decision is history and stays as it was.
 
 ## What does not belong
 
-Purchases once made, gifts, errands, general knowledge, and suggestions the user never
-took up (unless marked as such). A comparison lives until the purchase; then it
-shrinks to one decision in a related note, or the note is deleted.
+One-off purchases, gifts, errands, general knowledge, and suggestions the user never
+took up (unless marked as such). A comparison lives until the purchase. What remains
+after it depends on whether it matters again:
+
+- **Home passport**: a thing installed at home that will be serviced or repaired gets
+  its own note ("Bathroom / shower"): maker, model, dimensions, settings, spare parts,
+  service steps and history. The receipt or manual is a saved document it links to.
+- **A choice that comes back**: why this size, length or material, and what was ruled
+  out. It stays as a decision, so the next choice does not start from nothing.
+- Anything else goes.
 
 ## Data
 
 - `user_notes`: title, body, `previous_body`, `links` (JSON list: `sports:<program>`,
-  `language:<program>`, `project:<id>`), source chat, timestamps, `last_opened_at`,
+  `language:<program>`, `project:<id>`, `document:<id>`), source chat, timestamps, `last_opened_at`,
   soft delete.
 - `user_note_decisions`: note, `decided_on` (a local date), text, why, revisit.
 - Embeddings of kind `note`, over title, body and decisions.

@@ -1,22 +1,24 @@
 /**
- * The Library: what Moneypenny remembers, the documents it keeps, recently
+ * The Library: what Moneypenny remembers, its topic notes, the documents it keeps, recently
  * deleted projects, and the app's own data. One page; the links in the top
  * bar jump between its sections. A part that could not be loaded says so in
  * its place.
  */
 import { offMessagesScroll, onMessagesScroll } from '../utils/scroll-manager';
 import { createElement } from '../utils/dom';
-import type { DocumentsResponse, KVNamespacesResponse, Memory, Project } from '../types/api';
+import type { DocumentsResponse, KVNamespacesResponse, Memory, NotesResponse, Project } from '../types/api';
 import { createAppDataSection, type AppDataActions } from './AppDataSection';
 import { createDocumentSection, type DocumentActions } from './DocumentSection';
 import { createSectionError, deletedRow, deletedRows, type SectionView } from './KnowledgeSection';
 import { createMemorySection, type MemoryActions } from './MemorySection';
+import { createNoteSection, type NoteActions } from './NoteSection';
 import { createPage } from './PageParts';
 import { toast } from './Toast';
 
 /** The page's parts; null for one that could not be loaded. */
 export interface LibraryData {
   memories: { items: Memory[]; deleted: Memory[]; limit: number } | null;
+  notes: NotesResponse | null;
   documents: DocumentsResponse | null;
   deletedProjects: Project[];
   appData: KVNamespacesResponse | null;
@@ -24,6 +26,7 @@ export interface LibraryData {
 
 export interface LibraryActions {
   memory: MemoryActions;
+  note: NoteActions;
   document: DocumentActions;
   appData: AppDataActions;
   restoreProject: (id: string) => Promise<unknown>;
@@ -33,6 +36,7 @@ export interface LibraryActions {
 /** Its sections, in the page's order; the top bar links to them. */
 const SECTIONS = {
   memories: { id: 'library-memories', label: 'Memories', title: 'What Moneypenny remembers' },
+  notes: { id: 'library-notes', label: 'Notes', title: 'Notes' },
   documents: { id: 'library-documents', label: 'Documents', title: 'Documents' },
   appData: { id: 'library-app-data', label: 'App data', title: 'App data' },
 } as const;
@@ -68,7 +72,7 @@ function deletedProjects(projects: Project[], restore: LibraryActions['restorePr
 }
 
 export function createLibraryPage(data: LibraryData, actions: LibraryActions): HTMLElement {
-  const { memories, documents, appData } = data;
+  const { memories, notes, documents, appData } = data;
   return createPage('library-page', [
     memories
       ? createMemorySection(
@@ -77,6 +81,13 @@ export function createLibraryPage(data: LibraryData, actions: LibraryActions): H
           actions.memory
         )
       : createSectionError({ ...SECTIONS.memories, title: SECTIONS.memories.label }, actions.onRetry),
+    notes
+      ? createNoteSection(
+          view('notes', 'Ask Moneypenny to save what a chat settled as a note.', (n) => (n > 0 ? String(n) : '')),
+          { items: notes.notes, deleted: notes.deleted },
+          actions.note
+        )
+      : createSectionError(SECTIONS.notes, actions.onRetry),
     documents
       ? createDocumentSection(
           view('documents', 'Ask Moneypenny to keep a document you share in a chat.', (n) => (n > 0 ? `${n} of ${documents.limit}` : '')),

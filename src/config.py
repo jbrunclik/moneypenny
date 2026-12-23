@@ -1243,6 +1243,29 @@ class Config:
     DOCUMENT_USE_FOR_MAX_CHARS: int = int(os.getenv("DOCUMENT_USE_FOR_MAX_CHARS", "200"))
     DOCUMENTS_MAX_OPS_PER_CALL: int = int(os.getenv("DOCUMENTS_MAX_OPS_PER_CALL", "5"))
 
+    # Topic notes (docs/features/topic-notes.md): looked up on demand, never
+    # listed in the prompt, so the caps bound one opened note, not every turn
+    NOTES_MAX_ENTRIES: int = int(os.getenv("NOTES_MAX_ENTRIES", "300"))
+    NOTES_SOFT_DELETE_RETENTION_DAYS: int = int(os.getenv("NOTES_SOFT_DELETE_RETENTION_DAYS", "30"))
+    NOTES_MAX_OPS_PER_CALL: int = int(os.getenv("NOTES_MAX_OPS_PER_CALL", "5"))
+    NOTES_SEARCH_MAX_RESULTS: int = int(os.getenv("NOTES_SEARCH_MAX_RESULTS", "8"))
+    NOTE_TITLE_MAX_CHARS: int = int(os.getenv("NOTE_TITLE_MAX_CHARS", "80"))
+    NOTE_BODY_MAX_CHARS: int = int(os.getenv("NOTE_BODY_MAX_CHARS", "4000"))
+    NOTE_DECISION_MAX_CHARS: int = int(os.getenv("NOTE_DECISION_MAX_CHARS", "500"))
+    NOTE_MAX_DECISIONS: int = int(os.getenv("NOTE_MAX_DECISIONS", "50"))
+    # Current facts shown with an opened note: memories, and one program value's length
+    NOTE_MAX_MEMORIES: int = int(os.getenv("NOTE_MAX_MEMORIES", "8"))
+    NOTE_FACT_MAX_CHARS: int = int(os.getenv("NOTE_FACT_MAX_CHARS", "1500"))
+    # How long a new chat's first turn waits for the line naming its note
+    NOTE_HINT_TIMEOUT_SECONDS: float = float(os.getenv("NOTE_HINT_TIMEOUT_SECONDS", "1.5"))
+    # The similarity from which a first message is about a note, per embedding
+    # model (no entry: no line). Dec 23 2026, 20 notes against 59 chat titles:
+    # 0.65 kept 22 of 25 right ones and named a wrong note in 2 of 34 other
+    # chats (0.6: 23 and 11, 0.7: 16 and 0)
+    NOTE_HINT_SIMILARITY: ClassVar[dict[str, float]] = {
+        "gemini-embedding-001": float(os.getenv("NOTE_HINT_MIN_SIMILARITY", "0.65")),
+    }
+
     # Projects (Nov 2026): folders of chats with their own instructions, memory
     # and documents. A project chat's turn carries all of the project's memory
     # and documents (no tiering), so the caps bound its per-turn cost; the
@@ -1472,6 +1495,7 @@ class Config:
             "TRASH_RETENTION_DAYS",
             "MEMORY_SOFT_DELETE_RETENTION_DAYS",
             "DOCUMENTS_SOFT_DELETE_RETENTION_DAYS",
+            "NOTES_SOFT_DELETE_RETENTION_DAYS",
         )
         return [
             f"{name} must be at least 1 day, got {getattr(cls, name)}"

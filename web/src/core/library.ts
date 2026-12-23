@@ -5,6 +5,7 @@
 import { documents } from '../api/documents';
 import { kvStore } from '../api/kv-store';
 import { memories } from '../api/memories';
+import { notes } from '../api/notes';
 import { projects } from '../api/projects';
 import { renderChatHeader } from '../components/ChatHeader';
 import type { LibraryActions, LibraryData } from '../components/LibraryPage';
@@ -19,7 +20,7 @@ import { getElementById } from '../utils/dom';
 import { createIconButton, REFRESH_ICON } from '../utils/icons';
 import { createLogger } from '../utils/logger';
 import { setCurrentConversationForBlobs } from '../utils/thumbnail-blob-urls';
-import { documentActions, memoryActions } from './knowledge';
+import { documentActions, memoryActions, noteActions } from './knowledge';
 import { updateAnonymousButtonState, updateConversationCost } from './toolbar';
 import { returnToChat } from './chat-start';
 
@@ -36,15 +37,17 @@ async function part<T>(name: string, load: Promise<T>): Promise<T | null> {
 }
 
 async function loadLibrary(): Promise<LibraryData> {
-  const [live, deleted, documentData, deletedProjects, appData] = await Promise.all([
+  const [live, deleted, noteData, documentData, deletedProjects, appData] = await Promise.all([
     part('memories', memories.listWithLimit()),
     part('deleted memories', memories.listDeleted()),
+    part('notes', notes.list()),
     part('documents', documents.list()),
     part('deleted projects', projects.deleted()),
     part('app data', kvStore.getNamespaces()),
   ]);
   return {
     memories: live && { items: live.memories, deleted: deleted ?? [], limit: live.limit },
+    notes: noteData,
     documents: documentData,
     deletedProjects: deletedProjects ?? [],
     appData,
@@ -53,6 +56,7 @@ async function loadLibrary(): Promise<LibraryData> {
 
 const actions: LibraryActions = {
   memory: memoryActions,
+  note: noteActions,
   document: documentActions,
   appData: {
     load: (namespace) => kvStore.getKeys(namespace),

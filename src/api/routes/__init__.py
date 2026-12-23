@@ -25,6 +25,7 @@ Route Organization:
 - settings.py: User settings (2 routes); instructions_review.py adds the instructions Review (3)
 - memory.py: User memory management (2 routes)
 - documents.py: Saved documents (4 routes)
+- notes.py: Topic notes (5 routes)
 - system.py: System routes (5 routes)
 - kv_store.py: K/V store management (6 routes)
 - artifacts.py: Artifact versions and saved state (2 routes)
@@ -69,6 +70,7 @@ from src.api.routes import (
     language,
     memory,
     message_feedback,  # noqa: F401 - imported for its routes
+    notes,
     planner,
     projects,
     proposals,  # noqa: F401 - imported for its routes
@@ -104,6 +106,7 @@ def register_blueprints(app: APIFlask) -> None:
     app.register_blueprint(system.api)
     app.register_blueprint(memory.api)
     app.register_blueprint(documents.api)
+    app.register_blueprint(notes.api)
     app.register_blueprint(projects.api)
     app.register_blueprint(settings.api)
     app.register_blueprint(conversations.api)

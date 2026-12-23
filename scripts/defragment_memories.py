@@ -514,6 +514,8 @@ def sweep_documents() -> tuple[int, int]:
     retention_days = Config.DOCUMENTS_SOFT_DELETE_RETENTION_DAYS
     purged = db.purge_deleted_documents(retention_days)
     logger.info("Documents purged", extra={"purged": purged, "retention_days": retention_days})
+    notes = db.purge_deleted_notes(Config.NOTES_SOFT_DELETE_RETENTION_DAYS)
+    logger.info("Notes purged", extra={"purged": notes})
     # After the documents: a purged project's documents (and blobs) are gone
     # by now; the project's purge removes its memories and members
     projects = db.purge_deleted_projects(retention_days)

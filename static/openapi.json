@@ -29,6 +29,9 @@
       "name": "Documents"
     },
     {
+      "name": "Notes"
+    },
+    {
       "name": "Projects"
     },
     {
@@ -299,6 +302,27 @@
         ],
         "summary": "Readiness probe - checks if the application can serve traffic.",
         "description": "Verifies that all dependencies (database) are accessible.\nUse this for load balancer health checks that should remove\nunhealthy instances from the pool.\n\nReturns:\n200: Application is ready to serve traffic\n503: Application is not ready (dependency failure)"
+      }
+    },
+    "/api/notes": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotesResponse"
+                }
+              }
+            },
+            "description": "Successful response"
+          }
+        },
+        "tags": [
+          "Notes"
+        ],
+        "summary": "The user's topic notes and the recently deleted ones."
       }
     },
     "/api/models": {
@@ -1680,6 +1704,113 @@
             }
           }
         }
+      }
+    },
+    "/api/notes/{note_id}": {
+      "patch": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "note_id",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoteResponse"
+                }
+              }
+            },
+            "description": "Successful response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "tags": [
+          "Notes"
+        ],
+        "summary": "Correct a note's title and text.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateNoteRequest"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "note_id",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            },
+            "description": "Successful response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            },
+            "description": "Not found"
+          }
+        },
+        "tags": [
+          "Notes"
+        ],
+        "summary": "Delete a note (soft delete, restorable for a while)."
       }
     },
     "/api/projects/people": {
@@ -3769,6 +3900,56 @@
         "summary": "Delete a saved document (soft delete, restorable for a while)."
       }
     },
+    "/api/notes/{note_id}/restore": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "note_id",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            },
+            "description": "Successful response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "tags": [
+          "Notes"
+        ],
+        "summary": "Restore a deleted note, unless the notes are full."
+      }
+    },
     "/api/conversations/{conv_id}": {
       "get": {
         "parameters": [
@@ -5467,6 +5648,46 @@
           "Sports"
         ],
         "summary": "Delete a program and its conversation."
+      }
+    },
+    "/api/notes/decisions/{decision_id}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "decision_id",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            },
+            "description": "Successful response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            },
+            "description": "Not found"
+          }
+        },
+        "tags": [
+          "Notes"
+        ],
+        "summary": "Remove one wrong decision from a note, for good."
       }
     },
     "/api/projects/{project_id}/restore": {
@@ -9959,6 +10180,146 @@
         "title": "ReadinessResponse",
         "type": "object"
       },
+      "NotesResponse.NoteDecisionResponse": {
+        "description": "One dated decision of a note.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "decided_on": {
+            "description": "The local day it was decided (YYYY-MM-DD)",
+            "title": "Decided On",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          },
+          "revisit": {
+            "description": "What would change it (may be empty)",
+            "title": "Revisit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "decided_on",
+          "text",
+          "why",
+          "revisit"
+        ],
+        "title": "NoteDecisionResponse",
+        "type": "object"
+      },
+      "NotesResponse.NoteResponse": {
+        "description": "One topic note, in full.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "body": {
+            "description": "Where the topic stands (markdown)",
+            "title": "Body",
+            "type": "string"
+          },
+          "previous_body": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The text before the last change",
+            "title": "Previous Body"
+          },
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/NotesResponse.NoteDecisionResponse"
+            },
+            "title": "Decisions",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "deleted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Deleted At"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "body",
+          "previous_body",
+          "decisions",
+          "created_at",
+          "updated_at",
+          "deleted_at"
+        ],
+        "title": "NoteResponse",
+        "type": "object"
+      },
+      "NotesResponse": {
+        "description": "The user's topic notes, the recently deleted ones and the cap.",
+        "properties": {
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/NotesResponse.NoteResponse"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "deleted": {
+            "items": {
+              "$ref": "#/components/schemas/NotesResponse.NoteResponse"
+            },
+            "title": "Deleted",
+            "type": "array"
+          },
+          "limit": {
+            "description": "Maximum notes per user",
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "notes",
+          "deleted",
+          "limit"
+        ],
+        "title": "NotesResponse",
+        "type": "object"
+      },
       "ModelsListResponse.ModelResponse": {
         "description": "A slot the account may pick. No model name: the admin's provider switch\nchanges what serves it.",
         "properties": {
@@ -13941,6 +14302,138 @@
           "password"
         ],
         "title": "GarminConnectRequest",
+        "type": "object"
+      },
+      "NoteResponse.NoteDecisionResponse": {
+        "description": "One dated decision of a note.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "decided_on": {
+            "description": "The local day it was decided (YYYY-MM-DD)",
+            "title": "Decided On",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          },
+          "revisit": {
+            "description": "What would change it (may be empty)",
+            "title": "Revisit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "decided_on",
+          "text",
+          "why",
+          "revisit"
+        ],
+        "title": "NoteDecisionResponse",
+        "type": "object"
+      },
+      "NoteResponse": {
+        "description": "One topic note, in full.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "body": {
+            "description": "Where the topic stands (markdown)",
+            "title": "Body",
+            "type": "string"
+          },
+          "previous_body": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The text before the last change",
+            "title": "Previous Body"
+          },
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/NoteResponse.NoteDecisionResponse"
+            },
+            "title": "Decisions",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "deleted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Deleted At"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "body",
+          "previous_body",
+          "decisions",
+          "created_at",
+          "updated_at",
+          "deleted_at"
+        ],
+        "title": "NoteResponse",
+        "type": "object"
+      },
+      "UpdateNoteRequest": {
+        "description": "The user's own correction of a note.",
+        "properties": {
+          "title": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "body": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Body",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "body"
+        ],
+        "title": "UpdateNoteRequest",
         "type": "object"
       },
       "PeopleResponse.PersonResponse": {

@@ -23,6 +23,8 @@ def reset_database() -> tuple[dict[str, str], int]:
         conn.execute("DELETE FROM conversations")
         conn.execute("DELETE FROM user_memories")
         conn.execute("DELETE FROM user_documents")
+        conn.execute("DELETE FROM user_note_decisions")
+        conn.execute("DELETE FROM user_notes")
         conn.execute("DELETE FROM users")
         conn.commit()
 

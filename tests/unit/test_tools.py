@@ -22,6 +22,9 @@ ANONYMOUS_WITHHELD = {
     "search_memory",
     "manage_documents",
     "open_document",
+    "manage_notes",
+    "search_notes",
+    "open_note",
     "manage_project",
     "save_place",
     "delete_place",
@@ -327,7 +330,7 @@ class TestPermittedIntegrationAvailability:
         ):
             names = [t.name for t in self._bound(None)]
         # After the baseline tools, in this order
-        assert names[-9:] == [
+        assert names[-12:] == [
             "todoist",
             "garmin_connect",
             "garmin_workout",
@@ -336,6 +339,9 @@ class TestPermittedIntegrationAvailability:
             "manage_memory",
             "manage_documents",
             "open_document",
+            "manage_notes",
+            "search_notes",
+            "open_note",
             "trigger_agent",
         ]
         assert "google_calendar" not in names and "rouvy_workout" not in names
@@ -358,6 +364,11 @@ class TestDocumentToolsForJobs:
         names = self._names(["manage_memory"])
         assert "open_document" in names
         assert "manage_documents" not in names
+
+    def test_memory_grant_reads_notes_but_never_writes_them(self) -> None:
+        names = self._names(["manage_memory"])
+        assert {"search_notes", "open_note"} <= names
+        assert "manage_notes" not in names
 
     def test_no_memory_grant_no_document_tools(self) -> None:
         assert not {"manage_documents", "open_document"} & self._names(["web_search"])

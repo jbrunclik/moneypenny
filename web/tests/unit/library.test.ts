@@ -11,6 +11,7 @@ vi.mock('@/utils/logger', () => ({
 vi.mock('@/api/kv-store', () => ({ kvStore: { getNamespaces: vi.fn(), getKeys: vi.fn(), deleteKey: vi.fn(), clearNamespace: vi.fn() } }));
 vi.mock('@/api/memories', () => ({ memories: { listWithLimit: vi.fn(), listDeleted: vi.fn() } }));
 vi.mock('@/api/documents', () => ({ documents: { list: vi.fn() } }));
+vi.mock('@/api/notes', () => ({ notes: { list: vi.fn() } }));
 vi.mock('@/api/projects', () => ({ projects: { deleted: vi.fn(), restore: vi.fn() } }));
 vi.mock('@/core/file-actions', () => ({ downloadDocument: vi.fn() }));
 vi.mock('@/components/Sidebar', () => ({ setActiveConversation: vi.fn(), closeSidebar: vi.fn() }));
@@ -33,6 +34,7 @@ vi.mock('@/router/deeplink', () => ({ clearConversationHash: vi.fn(), setStorage
 vi.mock('@/utils/thumbnail-blob-urls', () => ({ setCurrentConversationForBlobs: vi.fn() }));
 
 import { documents } from '@/api/documents';
+import { notes } from '@/api/notes';
 import { kvStore } from '@/api/kv-store';
 import { memories } from '@/api/memories';
 import { projects } from '@/api/projects';
@@ -52,6 +54,7 @@ beforeEach(() => {
   useStore.getState().setActiveView('chat');
   (memories.listWithLimit as Mock).mockResolvedValue({ memories: [MEMORY], limit: 200 });
   (memories.listDeleted as Mock).mockResolvedValue([]);
+  (notes.list as Mock).mockResolvedValue({ notes: [], deleted: [], limit: 300 });
   (documents.list as Mock).mockResolvedValue({ documents: [], deleted: [], limit: 50, bytes_used: 0, bytes_limit: 1 });
   (projects.deleted as Mock).mockResolvedValue([]);
   (kvStore.getNamespaces as Mock).mockResolvedValue({ namespaces: [{ namespace: 'fitness', key_count: 1 }] });
@@ -65,7 +68,7 @@ describe('navigateToLibrary', () => {
     expect(hideInputArea).toHaveBeenCalled();
     expect(messages.textContent).toContain('likes tea');
     expect(messages.textContent).toContain('fitness');
-    expect(document.querySelectorAll('#chat-header .chat-header-tab')).toHaveLength(3);
+    expect(document.querySelectorAll('#chat-header .chat-header-tab')).toHaveLength(4);
   });
 
   it('a part that fails says so; the others show', async () => {

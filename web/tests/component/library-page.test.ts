@@ -7,7 +7,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SheetAction } from '@/components/ActionSheet';
-import type { Memory, SavedDocument } from '@/types/api';
+import type { Memory, Note, SavedDocument } from '@/types/api';
 
 const sheet = vi.hoisted(() => ({ show: vi.fn() }));
 vi.mock('@/components/ActionSheet', () => ({ showActionSheet: sheet.show }));
@@ -43,9 +43,24 @@ function doc(id: string, extra: Partial<SavedDocument> = {}): SavedDocument {
   };
 }
 
+function note(id: string, extra: Partial<Note> = {}): Note {
+  return {
+    id,
+    title: `<b>${id}</b>`,
+    body: '## Open\nA <img src=x onerror=alert(1)> sharpener',
+    previous_body: null,
+    decisions: [{ id: 'd1', decided_on: '2026-12-01', text: 'Buy in summer', why: 'Cash flow', revisit: '' }],
+    created_at: NOW,
+    updated_at: NOW,
+    deleted_at: null,
+    ...extra,
+  };
+}
+
 function data(extra: Partial<LibraryData> = {}): LibraryData {
   return {
     memories: { items: [], deleted: [], limit: 200 },
+    notes: { notes: [], deleted: [], limit: 300 },
     documents: { documents: [], deleted: [], limit: 50, bytes_used: 0, bytes_limit: 200 },
     deletedProjects: [],
     appData: { namespaces: [] },
@@ -60,6 +75,12 @@ function actions() {
       restore: vi.fn(() => Promise.resolve()),
       setProtected: vi.fn(() => Promise.resolve()),
       restorePrevious: vi.fn((id: string) => Promise.resolve(memory(id, { content: 'Has a dog named Max', previous_content: 'Has a dog' }))),
+    },
+    note: {
+      remove: vi.fn(() => Promise.resolve()),
+      restore: vi.fn(() => Promise.resolve()),
+      save: vi.fn((id: string, change: { title: string; body: string }) => Promise.resolve(note(id, change))),
+      removeDecision: vi.fn(() => Promise.resolve()),
     },
     document: { remove: vi.fn(() => Promise.resolve()), restore: vi.fn(() => Promise.resolve()), download: vi.fn() },
     appData: {
@@ -330,7 +351,7 @@ describe('the page', () => {
   it('the tabs name the sections that are on the page, in its order', () => {
     const page = mount(data());
     const tabs = [...createLibraryTabs().querySelectorAll<HTMLElement>('.chat-header-tab')];
-    expect(tabs.map((t) => t.textContent)).toEqual(['Memories', 'Documents', 'App data']);
+    expect(tabs.map((t) => t.textContent)).toEqual(['Memories', 'Notes', 'Documents', 'App data']);
     for (const tab of tabs) expect(page.querySelector(`#${tab.dataset.section}`)).not.toBeNull();
   });
 });

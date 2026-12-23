@@ -38,6 +38,7 @@ from src.agent.guidance import with_guidance
 from src.agent.history import enrich_history
 from src.agent.interjection import clear_interjection
 from src.agent.message_content import annotate_history_file_ids, attachment_count
+from src.agent.note_hint import start_note_hint
 from src.agent.project_context import ProjectContext, load_project_context
 from src.agent.proposals import answers_only_runs, start_turn
 from src.agent.standing import StandingContext
@@ -480,6 +481,8 @@ class TurnContext:
     deep_research: DeepResearchPlan | None = None
     lost_actions_note: str | None = None
     proposal_note: str | None = None
+    # A topic note the chat's first message is about (note_hint.py)
+    note_hint: str | None = None
     # The cards this message answered (shown early, in user_message_saved)
     answered_proposals: list[Proposal] = field(default_factory=list)
     # None where the conversation keeps no facts list (conversation_facts.py)
@@ -537,7 +540,9 @@ class TurnContext:
         Only the agent sees the notes: the saved message, the title and the
         rest of the turn use message_text.
         """
-        return with_guidance(self.message_text, [self.lost_actions_note, self.proposal_note])
+        return with_guidance(
+            self.message_text, [self.lost_actions_note, self.proposal_note, self.note_hint]
+        )
 
     def agent_call_kwargs(self) -> dict[str, Any]:
         """Arguments for ChatAgent.chat_batch / stream_chat_events."""
@@ -591,6 +596,7 @@ def build_turn_context(user: User, turn: PreparedTurn, request_id: str) -> TurnC
     """Load program/agent context and compact history for this turn."""
     gate = _start_freshness_gate(turn)
     conv = turn.conv
+    hint = start_note_hint(user.id, conv, turn.message_text, turn.history, turn.anonymous_mode)
     # Resolved once: the agent and the turn's cost records agree on the model
     # even when the admin switches provider mid-turn
     model = resolve_slot(_turn_slot(user, conv))
@@ -620,6 +626,7 @@ def build_turn_context(user: User, turn: PreparedTurn, request_id: str) -> TurnC
     )
     if conv.is_planning:
         ctx.dashboard_data = _load_planner_dashboard(user)
+    ctx.note_hint = hint.result() if hint else None
     # Every chat compacts its long history the same way (non-destructive)
     ctx.history = build_compacted_history(user.id, conv.id, ctx.history)
     return ctx

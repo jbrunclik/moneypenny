@@ -352,6 +352,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The user's topic notes and the recently deleted ones. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Successful response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NotesResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/models": {
         parameters: {
             query?: never;
@@ -2097,6 +2133,106 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/notes/{note_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a note (soft delete, restorable for a while). */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    note_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Successful response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponse"];
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HTTPError"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Correct a note's title and text. */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    note_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["UpdateNoteRequest"];
+                };
+            };
+            responses: {
+                /** @description Successful response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NoteResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HTTPError"];
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HTTPError"];
+                    };
+                };
+                /** @description Validation error */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ValidationError"];
+                    };
+                };
+            };
+        };
         trace?: never;
     };
     "/api/projects/people": {
@@ -4464,6 +4600,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/notes/{note_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore a deleted note, unless the notes are full. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    note_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Successful response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponse"];
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HTTPError"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HTTPError"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/conversations/{conv_id}": {
         parameters: {
             query?: never;
@@ -6218,6 +6410,53 @@ export interface paths {
                 };
                 /** @description Too Many Requests */
                 429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HTTPError"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notes/decisions/{decision_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove one wrong decision from a note, for good. */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    decision_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Successful response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponse"];
+                    };
+                };
+                /** @description Not found */
+                404: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -10257,6 +10496,81 @@ export interface components {
             version: string | null;
         };
         /**
+         * NoteDecisionResponse
+         * @description One dated decision of a note.
+         */
+        "NotesResponse.NoteDecisionResponse": {
+            /** Id */
+            id: string;
+            /**
+             * Decided On
+             * @description The local day it was decided (YYYY-MM-DD)
+             */
+            decided_on: string;
+            /** Text */
+            text: string;
+            /** Why */
+            why: string;
+            /**
+             * Revisit
+             * @description What would change it (may be empty)
+             */
+            revisit: string;
+        };
+        /**
+         * NoteResponse
+         * @description One topic note, in full.
+         */
+        "NotesResponse.NoteResponse": {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Body
+             * @description Where the topic stands (markdown)
+             */
+            body: string;
+            /**
+             * Previous Body
+             * @description The text before the last change
+             * @default null
+             */
+            previous_body: string | null;
+            /** Decisions */
+            decisions: components["schemas"]["NotesResponse.NoteDecisionResponse"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Deleted At
+             * @default null
+             */
+            deleted_at: string | null;
+        };
+        /**
+         * NotesResponse
+         * @description The user's topic notes, the recently deleted ones and the cap.
+         */
+        NotesResponse: {
+            /** Notes */
+            notes: components["schemas"]["NotesResponse.NoteResponse"][];
+            /** Deleted */
+            deleted: components["schemas"]["NotesResponse.NoteResponse"][];
+            /**
+             * Limit
+             * @description Maximum notes per user
+             */
+            limit: number;
+        };
+        /**
          * ModelResponse
          * @description A slot the account may pick. No model name: the admin's provider switch
          *     changes what serves it.
@@ -12327,6 +12641,76 @@ export interface components {
              * @description Garmin Connect password (never stored)
              */
             password: string;
+        };
+        /**
+         * NoteDecisionResponse
+         * @description One dated decision of a note.
+         */
+        "NoteResponse.NoteDecisionResponse": {
+            /** Id */
+            id: string;
+            /**
+             * Decided On
+             * @description The local day it was decided (YYYY-MM-DD)
+             */
+            decided_on: string;
+            /** Text */
+            text: string;
+            /** Why */
+            why: string;
+            /**
+             * Revisit
+             * @description What would change it (may be empty)
+             */
+            revisit: string;
+        };
+        /**
+         * NoteResponse
+         * @description One topic note, in full.
+         */
+        NoteResponse: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Body
+             * @description Where the topic stands (markdown)
+             */
+            body: string;
+            /**
+             * Previous Body
+             * @description The text before the last change
+             * @default null
+             */
+            previous_body: string | null;
+            /** Decisions */
+            decisions: components["schemas"]["NoteResponse.NoteDecisionResponse"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Deleted At
+             * @default null
+             */
+            deleted_at: string | null;
+        };
+        /**
+         * UpdateNoteRequest
+         * @description The user's own correction of a note.
+         */
+        UpdateNoteRequest: {
+            /** Title */
+            title: string;
+            /** Body */
+            body: string;
         };
         /**
          * PersonResponse

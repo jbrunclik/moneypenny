@@ -4,13 +4,15 @@ import { describe, expect, it, vi } from 'vitest';
 const api = vi.hoisted(() => ({
   memories: { delete: vi.fn(), restore: vi.fn(), setProtected: vi.fn(), restorePrevious: vi.fn() },
   documents: { delete: vi.fn(), restore: vi.fn() },
+  notes: { delete: vi.fn(), restore: vi.fn(), update: vi.fn(), deleteDecision: vi.fn() },
   download: vi.fn(),
 }));
 vi.mock('@/api/memories', () => ({ memories: api.memories }));
 vi.mock('@/api/documents', () => ({ documents: api.documents }));
+vi.mock('@/api/notes', () => ({ notes: api.notes }));
 vi.mock('@/core/file-actions', () => ({ downloadDocument: api.download }));
 
-import { documentActions, memoryActions } from '@/core/knowledge';
+import { documentActions, memoryActions, noteActions } from '@/core/knowledge';
 
 describe('knowledge actions', () => {
   it('memories', () => {
@@ -23,6 +25,17 @@ describe('knowledge actions', () => {
     expect(api.memories.setProtected).toHaveBeenCalledWith('m', true);
     expect(api.memories.restorePrevious).toHaveBeenCalledWith('m');
   });
+  it('notes', () => {
+    void noteActions.remove('n');
+    void noteActions.restore('n');
+    void noteActions.save('n', { title: 't', body: 'b' });
+    void noteActions.removeDecision('d');
+    expect(api.notes.delete).toHaveBeenCalledWith('n');
+    expect(api.notes.restore).toHaveBeenCalledWith('n');
+    expect(api.notes.update).toHaveBeenCalledWith('n', { title: 't', body: 'b' });
+    expect(api.notes.deleteDecision).toHaveBeenCalledWith('d');
+  });
+
   it('documents', () => {
     void documentActions.remove('d');
     void documentActions.restore('d');

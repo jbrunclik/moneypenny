@@ -42,6 +42,9 @@ _EXCLUDED_TOOLS = EXTRACT_ONLY_TOOL_NAMES | frozenset(
         "manage_documents",
         "retrieve_file",
         "open_document",
+        "manage_notes",
+        "search_notes",
+        "open_note",
         "request_approval",
         "load_skill",  # repo-authored instructions, not user data
         # Artifacts: messages.artifacts names them in MSG_CONTEXT; their html

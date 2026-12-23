@@ -99,6 +99,21 @@ TOOL_METADATA: dict[str, dict[str, str]] = {
         "label_past": "Opened saved document",
         "icon": "file",
     },
+    "manage_notes": {
+        "label": "Saving note",
+        "label_past": "Saved note",
+        "icon": "file",
+    },
+    "search_notes": {
+        "label": "Searching notes",
+        "label_past": "Searched notes",
+        "icon": "file",
+    },
+    "open_note": {
+        "label": "Opening note",
+        "label_past": "Opened note",
+        "icon": "file",
+    },
     "search_conversations": {
         "label": "Searching past conversations",
         "label_past": "Searched past conversations",
@@ -641,6 +656,20 @@ def _open_document_detail(args: Mapping[str, object]) -> str | None:
         return None
 
 
+def _open_note_detail(args: Mapping[str, object]) -> str | None:
+    """The note's title, for the open_note pill (best-effort)."""
+    ref = str(args.get("id") or "").strip()
+    try:
+        _, user_id = get_conversation_context()
+        if not user_id or not ref:
+            return None
+        found = [n for n in db.list_notes(user_id) if n.id.startswith(ref)]
+        return found[0].title if len(found) == 1 else None
+    except Exception:  # display nicety; never break the pill
+        logger.debug("Note lookup for tool display failed", exc_info=True)
+        return None
+
+
 DetailFormatter = Callable[[dict[str, Any]], str | None]
 
 
@@ -796,6 +825,9 @@ _DETAIL_FORMATTERS: dict[str, DetailFormatter] = {
     "manage_memory": _memory_detail,
     "manage_documents": _documents_detail,
     "open_document": _open_document_detail,
+    "manage_notes": _documents_detail,
+    "search_notes": _truthy_arg("query"),
+    "open_note": _open_note_detail,
     "search_memory": _truthy_arg("query"),
     "search_conversations": _truthy_arg("query"),
     "read_conversation": _read_conversation_detail,

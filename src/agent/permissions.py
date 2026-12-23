@@ -56,8 +56,11 @@ _READ_PREFIXES = ("get", "list", "search")
 
 
 # Grants that bring a companion tool: a run granted manage_memory is shown the
-# saved-documents list with the memories, so it may open those documents
-GRANT_COMPANIONS: dict[str, frozenset[str]] = {"manage_memory": frozenset({"open_document"})}
+# saved-documents list with the memories, so it may open those documents, and
+# may read (never write) the topic notes
+GRANT_COMPANIONS: dict[str, frozenset[str]] = {
+    "manage_memory": frozenset({"open_document", "search_notes", "open_note"})
+}
 
 
 def granted_tools(grants: list[str]) -> set[str]:

@@ -691,6 +691,87 @@
     }
   },
   {
+    "description": "Keep or change the user's topic notes: the conclusions and context of a\nlasting topic (a bike build, the home lighting, a financial plan), found\nlater with search_notes.\n\nUse it when the user asks to save or note down what a chat settled. A note\ncovers a topic, not a chat: search_notes first and update a note that\nexists. Record what the user decided and their situation; mark a suggestion\nthey did not take up as one. Two kinds stay useful long after a purchase:\nsomething installed at home (a note per thing, \"Bathroom / shower\": maker,\nmodel, dimensions, settings, spare parts, service steps and history), and a\nchoice the user will face again (why this size, length or material, and\nwhat was ruled out and why). No general knowledge, errands, gifts or\none-off purchases. A short fact about the user goes to manage_memory, and a\ncurrent value that memory, a program or a project holds is not copied here:\nlink to it. The batch is all-or-nothing.\n\nArgs:\n    operations: Each has an action:\n        - \"create\": title, body (where it stands: short markdown sections\n          such as Situation, Ruled out, Open), optional decisions and links\n        - \"patch\": id, old_text (an exact span of the body, matching once)\n          and new_text (\"\" removes it); or a new title or links\n        - \"decide\": id, decisions to add; a changed decision is a new one\n          that says what it replaces\n        - \"delete\": id (restorable for a while)\n        decisions: each has text, why, decided_on (YYYY-MM-DD, the day the\n          user decided; default today) and revisit (what would change it)\n        links: owners of the topic's current facts: \"sports:<program id>\",\n          \"language:<program id>\" or \"project:<project id>\"; and saved\n          files such as a receipt or manual: \"document:<document id>\"\n\nReturns:\n    One line per operation: CREATED/UPDATED/DECISION ADDED/DELETED with the\n    id, or REJECTED with the reason.",
+    "name": "manage_notes",
+    "parameters": {
+      "properties": {
+        "operations": {
+          "items": {
+            "description": "One manage_notes operation (fields per action: see the tool).",
+            "properties": {
+              "action": {
+                "enum": [
+                  "create",
+                  "patch",
+                  "decide",
+                  "delete"
+                ],
+                "type": "STRING"
+              },
+              "id": {
+                "type": "STRING"
+              },
+              "title": {
+                "description": "title is {'default': '', 'title': 'Title', 'type': 'string'}",
+                "type": "STRING"
+              },
+              "body": {
+                "type": "STRING"
+              },
+              "old_text": {
+                "type": "STRING"
+              },
+              "new_text": {
+                "type": "STRING"
+              },
+              "links": {
+                "items": {
+                  "type": "STRING"
+                },
+                "type": "ARRAY"
+              },
+              "decisions": {
+                "items": {
+                  "description": "A decision to add: what was decided, why, and what would change it.",
+                  "properties": {
+                    "text": {
+                      "type": "STRING"
+                    },
+                    "why": {
+                      "type": "STRING"
+                    },
+                    "decided_on": {
+                      "type": "STRING"
+                    },
+                    "revisit": {
+                      "type": "STRING"
+                    }
+                  },
+                  "required": [
+                    "text",
+                    "why"
+                  ],
+                  "type": "OBJECT"
+                },
+                "type": "ARRAY"
+              }
+            },
+            "required": [
+              "action"
+            ],
+            "type": "OBJECT"
+          },
+          "type": "ARRAY"
+        }
+      },
+      "required": [
+        "operations"
+      ],
+      "title": "manage_notes",
+      "type": "OBJECT"
+    }
+  },
+  {
     "description": "List, create and rename the user's projects (folders of chats with their\nown instructions and memory), file chats under them, and set a project's\ninstructions. Act when the user asks; when a chat clearly belongs to one of\ntheir projects, or a topic keeps coming back, offer first and act only after\na yes. Sharing and deleting projects are done by the user on the project page.\n\nArgs:\n    operations: Each has an \"op\":\n        - \"list\": the user's projects (id, name, shared/solo, chats)\n        - \"create\": \"name\"; optional \"instructions\" (draft them from the chat\n          when the user asks), \"move_current_chat\" (default true), \"facts\"\n          (the key facts about the project's topic this chat settled, one\n          per item - never personal ones; they start the project's memory)\n        - \"move_chat\": \"project\" (id or exact name); optional \"chat\" (a\n          conversation id; default this chat)\n        - \"remove_chat\": optional \"chat\" (default this chat)\n        - \"rename\": \"project\", \"name\" (owner only)\n        - \"set_instructions\": \"project\", \"instructions\" (replaces them all;\n          only when the user asks for it)\n\nReturns:\n    One line per operation: CREATED/MOVED/REMOVED/UNCHANGED/RENAMED/UPDATED or the\n    list, or REJECTED with the reason.",
     "name": "manage_project",
     "parameters": {
@@ -760,6 +841,22 @@
         "id"
       ],
       "title": "open_document",
+      "type": "OBJECT"
+    }
+  },
+  {
+    "description": "Read one of the user's topic notes in full, with the current facts that\nbelong to its topic. For an analysis across topics, open every note it needs.\n\nArgs:\n    id: The note's id from search_notes.\n\nReturns:\n    Where the topic stands, its dated decisions, and the current facts from\n    memory, programs and projects.",
+    "name": "open_note",
+    "parameters": {
+      "properties": {
+        "id": {
+          "type": "STRING"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "open_note",
       "type": "OBJECT"
     }
   },
@@ -1216,6 +1313,22 @@
         "query"
       ],
       "title": "search_memory",
+      "type": "OBJECT"
+    }
+  },
+  {
+    "description": "Find the user's topic notes: what earlier chats settled about a lasting\ntopic, with the reasons, what was ruled out and what is open. The chats\nthemselves are often deleted, so look here before saying you do not know,\nand before advising again on something the user may have decided.\n\nArgs:\n    query: The topic, or a short question. Matches words and meaning.\n\nReturns:\n    Matching notes with ids and dates, best first; read one with open_note.",
+    "name": "search_notes",
+    "parameters": {
+      "properties": {
+        "query": {
+          "type": "STRING"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "title": "search_notes",
       "type": "OBJECT"
     }
   },

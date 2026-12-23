@@ -47,6 +47,7 @@ from src.agent.tools.metadata import (
     record_conversation_facts,
     set_conversation_title,
 )
+from src.agent.tools.notes import manage_notes, open_note, search_notes
 from src.agent.tools.places import (
     delete_place,
     get_route,
@@ -93,6 +94,9 @@ _ANONYMOUS_EXCLUDED_TOOLS = _INTEGRATION_TOOLS | {
     # The saved-document library is the user's own data, like memories
     "manage_documents",
     "open_document",
+    "manage_notes",
+    "search_notes",
+    "open_note",
     "manage_project",
     # Write persistent user data (saved places) - not allowed from anonymous chats
     "save_place",
@@ -128,6 +132,9 @@ def get_available_tools() -> list[Any]:
         search_memory,
         manage_documents,
         open_document,
+        manage_notes,
+        search_notes,
+        open_note,
         search_conversations,
         read_conversation,
     ]
@@ -330,6 +337,9 @@ _TOOL_MAP: dict[str, Any] = {
     "search_memory": search_memory,
     "manage_documents": manage_documents,
     "open_document": open_document,
+    "manage_notes": manage_notes,
+    "search_notes": search_notes,
+    "open_note": open_note,
     "search_conversations": search_conversations,
     "read_conversation": read_conversation,
     "kv_store": kv_store,
@@ -407,7 +417,9 @@ def _unrestricted_job_tools(user_id: str) -> list[Any]:
     tools.append(generate_image)
     # Unrestricted agents keep memory access; restricted ones must ask for it.
     # The saved documents go with it: such a run is shown their list
-    tools.extend([manage_memory, manage_documents, open_document])
+    tools.extend(
+        [manage_memory, manage_documents, open_document, manage_notes, search_notes, open_note]
+    )
     # Agent-to-agent handoff passes text into another agent's run, so
     # restricted agents must be granted it like any other capability
     tools.append(trigger_agent)
@@ -520,6 +532,9 @@ __all__ = [  # noqa: RUF022 - grouped by kind, not alphabetically
     "search_memory",
     "manage_documents",
     "open_document",
+    "manage_notes",
+    "search_notes",
+    "open_note",
     "search_conversations",
     "read_conversation",
     "kv_store",
