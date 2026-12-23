@@ -793,8 +793,17 @@ def test_any_bytes_in_a_commit_can_be_scanned(bench: Bench) -> None:
     assert bench.remote_main() == bench.head()
 
 
+def _give_ruff(bench: Bench) -> None:
+    """The ruff of the running Python: CI installs it without a .venv."""
+    ruff = Path(sys.executable).parent / "ruff"
+    assert ruff.exists()
+    folder = bench.world.checkout / ".venv" / "bin"
+    folder.mkdir(parents=True)
+    (folder / "ruff").symlink_to(ruff)
+
+
 def test_badly_formatted_files_are_formatted_however_they_were_edited(bench: Bench) -> None:
-    (bench.world.checkout / ".venv").symlink_to(Path(__file__).parents[3] / ".venv")
+    _give_ruff(bench)
     bench.edit("x = {  'a':1 }\n", "src/agent/new.py")
     bench.ship("src/agent/new.py")
     shipped = git(bench.world.origin, "show", "main:src/agent/new.py")
@@ -817,7 +826,7 @@ def test_a_dry_run_changes_nothing(bench: Bench) -> None:
 
 
 def test_a_dry_run_writes_no_files_even_when_one_is_broken(bench: Bench) -> None:
-    (bench.world.checkout / ".venv").symlink_to(Path(__file__).parents[3] / ".venv")
+    _give_ruff(bench)
     bench.edit("x = {  'a':1 }\n", "src/agent/ugly.py")
     assert "ugly.py" in bench.make("src/agent/ugly.py").preview()
     bench.edit("def (\n", "src/agent/broken.py")

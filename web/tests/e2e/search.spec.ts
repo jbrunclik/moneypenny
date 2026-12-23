@@ -653,13 +653,19 @@ test.describe('Search - Navigation with Pagination', () => {
     await scrollSettled(page);
 
     // Hold the older page (messages 20-69, which hold the target) until the jump is done
+    // and only that one: the new window may ask for an older page of its own
+    // (it hung unreleased in CI, Dec 23 2026)
     let releaseOlder: () => void = () => {};
+    let heldUrl = '';
     const olderHeld = new Promise<void>((resolve) => {
       void page.route('**/messages?*direction=older*', async (route) => {
-        await new Promise<void>((release) => {
-          releaseOlder = release;
-          resolve();
-        });
+        if (!heldUrl) {
+          heldUrl = route.request().url();
+          await new Promise<void>((release) => {
+            releaseOlder = release;
+            resolve();
+          });
+        }
         await route.continue();
       });
     });
@@ -680,7 +686,7 @@ test.describe('Search - Navigation with Pagination', () => {
     const target = page.locator('.message.user:has-text("STALE_PAGE_TARGET")');
     await expect(target).toBeVisible({ timeout: 5000 });
 
-    const olderDone = page.waitForResponse('**/messages?*direction=older*');
+    const olderDone = page.waitForResponse((response) => response.url() === heldUrl);
     releaseOlder();
     await olderDone;
     await expect(page.locator('.older-messages-loader')).toHaveCount(0);
