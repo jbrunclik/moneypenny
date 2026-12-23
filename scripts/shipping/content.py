@@ -9,7 +9,12 @@ from pathlib import Path
 from scripts.shipping.repo import Repo, StopRelease
 
 _PRETTIER = (".css", ".yml", ".yaml", ".json")
-_GENERATED = ("openapi.json", "package-lock.json", "eslint-suppressions.json")
+_GENERATED = (
+    "openapi.json",
+    "package-lock.json",
+    "eslint-suppressions.json",
+    "prompt_snapshots/tools.json",
+)
 
 
 def scan(repo: Repo, files: list[str], message: str, forbidden: list[str]) -> None:
