@@ -106,6 +106,192 @@ def test_non_conventional_messages_are_blocked(command: str) -> None:
     assert "Conventional Commits" in result.stderr
 
 
+@pytest.mark.parametrize(
+    "command",
+    [
+        "git add $(git status --porcelain | awk '{print $2}')",
+        'git add "$(git diff --name-only)"',
+        "git add `git ls-files -m`",
+        "git add -- $(cat files.txt)",
+        "git status --short | awk '{print $2}' | xargs git add",
+        "git ls-files -mo | xargs -0 git add --",
+        "git diff --name-only | xargs -n 1 -I {} git -C web add {}",
+        "cat list | xargs env FOO=1 git add",
+        "git diff --name-only -z | git add --pathspec-from-file=- --pathspec-file-nul",
+        "find . -name '*.py' -exec git add {} +",
+        'for f in $(git diff --name-only); do git add "$f"; done',
+        "git diff --name-only | while read -r f; do git add $f; done",
+        "FILES=$(git diff --name-only) && git add $FILES",
+        "if true; then git add -A; fi",
+        "git status | xargs git commit -m 'fix: x' --",
+        "echo $(git add -A)",
+        'echo "$(git add -A)"',
+        "git stage -A",
+        # A comment ends at its line, not at the command's
+        "ls # list\ngit add -A",
+        "cat <<'EOF'\nx\nEOF\ngit add -A",
+        "git checkout -- $(git diff --name-only)",
+    ],
+)
+def test_derived_staging_is_blocked(command: str) -> None:
+    """A list git (or find) made up is `add -A` by another name: it held other
+    sessions' files 51 times in six weeks."""
+    result = _run(command)
+    assert result.returncode == 2, command
+    assert "session" in result.stderr
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "pkill -f e2e-server",
+        "pkill -9 -f 'playwright test'",
+        "pkill -lf node",
+        "pkill --full node",
+        "killall node",
+        "killall -9 Python",
+        "sleep 1; pkill -f vite",
+        "sudo pkill -f vite",
+        "nice -n 10 pkill -f vite",
+        "pgrep -f vite | xargs kill",
+        "kill $(pgrep -f vite)",
+        "kill -9 `lsof -ti:8001`",
+        "lsof -tiTCP:8001 | xargs kill -9",
+        "/usr/bin/pkill -f vite",
+        "if true; then pkill -f vite; fi",
+        "(pkill -f vite)",
+    ],
+)
+def test_killing_by_name_or_port_is_blocked(command: str) -> None:
+    result = _run(command)
+    assert result.returncode == 2, command
+    assert "PID" in result.stderr
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "git commit -m 'fix(hooks): block pkill -f and git pull --autostash'",
+        'git commit -m "fix(hooks): block xargs git add and git add \\$(git status)"',
+        "git commit -q -F - <<'EOF'\nfix(x): y\n\npkill -f node; git add $(git status)\nEOF",
+        "cat > notes.md <<'EOF'\ngit status | xargs git add\npkill -f node\nEOF",
+        "cat > notes.md <<EOF\nkillall node\nEOF",
+        "echo 'pkill -f node'",
+        'echo "run pkill -f node by hand"',
+        "echo 'git add $(git status)'",
+        "rg 'pkill -f' .claude",
+        "grep -rn 'xargs git add' docs",
+        "ls # pkill -f node",
+        "kill 12345",
+        "kill -9 $SERVER_PID",
+        "kill $(cat .e2e-server-8011.pid)",
+        "pgrep -f vite",
+        "pkill -P 12345",
+        "pkill -F server.pid",
+        "git ls-files | xargs wc -l",
+        "git diff --name-only | xargs git diff --",
+        "git add src/app.py && echo $(git status --short)",
+        'for f in a.py b.py; do git add "$f"; done',
+        "git log --format='%h' | while read -r h; do git show $h; done",
+        "rm -f 'a (copy).txt'",
+        "echo $((1 + 2)) && git add src/app.py",
+        'git add "docs/reviews/$(date +%F).md"',
+        'git add "$(git rev-parse --show-toplevel)/src/app.py"',
+        "git commit -m \"$(cat <<'EOF'\nfix(x): y\n\nNever pkill -f or git add -A.\nEOF\n)\"",
+        "python3 - <<'EOF'\nprint('git add -A')\nEOF\ngit status",
+        "grep -c '<<<<<<< HEAD' src/app.py && git status",
+        "cat <<< 'git add -A' && git status",
+        "git log 2>&1 | head -5; git show $(git merge-base HEAD main)",
+        "git checkout $(git rev-parse HEAD~1) -- src/app.py",
+    ],
+)
+def test_the_words_alone_do_not_trigger(command: str) -> None:
+    result = _run(command)
+    assert result.returncode == 0, (command, result.stderr)
+
+
+def _repo(path: Path, *, autostash: bool, dirty: bool) -> Path:
+    path.mkdir()
+    for args in (
+        ["init", "-q"],
+        ["config", "rebase.autoStash", str(autostash).lower()],
+        ["config", "pull.rebase", "true"],
+    ):
+        subprocess.run(["git", "-C", str(path), *args], check=True)
+    (path / "f").write_text("one")
+    subprocess.run(["git", "-C", str(path), "add", "f"], check=True)
+    subprocess.run(
+        ["git", "-C", str(path), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "f"],
+        check=True,
+    )
+    if dirty:
+        (path / "f").write_text("two")
+    return path
+
+
+def _run_in(cwd: Path, command: str) -> subprocess.CompletedProcess[str]:
+    payload = {"tool_name": "Bash", "cwd": str(cwd), "tool_input": {"command": command}}
+    return subprocess.run(  # fixed interpreter and hook path
+        [sys.executable, str(_HOOK)],
+        input=json.dumps(payload),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+@pytest.mark.parametrize(
+    ("command", "autostash", "dirty", "blocked"),
+    [
+        ("git pull --autostash", False, True, True),
+        ("git pull --rebase --autostash origin main", False, True, True),
+        ("git rebase --autostash main", False, True, True),
+        ("git merge --autostash main", False, True, True),
+        ("git -c rebase.autoStash=true pull --rebase", False, True, True),
+        # The setting stashes without the flag
+        ("git pull", True, True, True),
+        ("git pull --rebase", True, True, True),
+        ("git rebase origin/main", True, True, True),
+        ("git fetch && git pull", True, True, True),
+        # Nothing to stash, or nothing that stashes
+        ("git pull --autostash", True, False, False),
+        ("git pull", True, False, False),
+        ("git pull", False, True, False),
+        ("git pull --no-autostash", True, True, False),
+        ("git pull --ff-only --no-autostash", True, True, False),
+        ("git rebase --continue", True, True, False),
+        ("git rebase --abort", True, True, False),
+        ("git commit -m 'docs: why git pull --autostash is blocked'", True, True, False),
+    ],
+)
+def test_autostash_on_a_dirty_tree_is_blocked(
+    tmp_path: Path, command: str, autostash: bool, dirty: bool, blocked: bool
+) -> None:
+    """A pull stashed and re-applied 23 of another session's files (Dec 16 2026)."""
+    repo = _repo(tmp_path / "repo", autostash=autostash, dirty=dirty)
+    result = _run_in(repo, command)
+    assert result.returncode == (2 if blocked else 0), result.stderr
+    if blocked:
+        assert "stash" in result.stderr
+
+
+def test_autostash_looks_at_the_directory_git_runs_in(tmp_path: Path) -> None:
+    dirty = _repo(tmp_path / "dirty", autostash=True, dirty=True)
+    clean = _repo(tmp_path / "clean", autostash=True, dirty=False)
+    assert _run_in(clean, f"git -C {dirty} pull").returncode == 2
+    assert _run_in(clean, f"cd {dirty} && git pull").returncode == 2
+    assert _run_in(dirty, f"cd {clean} && git pull").returncode == 0
+
+
+@pytest.mark.skipif(not Path("/usr/bin/python3").exists(), reason="no system Python here")
+def test_the_guard_runs_on_the_system_python() -> None:
+    payload = json.dumps({"tool_name": "Bash", "tool_input": {"command": "pkill -f vite"}})
+    result = subprocess.run(  # fixed interpreter and hook path
+        ["/usr/bin/python3", str(_HOOK)], input=payload, capture_output=True, text=True, check=False
+    )
+    assert result.returncode == 2, result.stderr
+
+
 def test_each_heredoc_belongs_to_its_own_command() -> None:
     """The commit message is the commit's heredoc, not an earlier one."""
     script = "python3 - <<'EOF'\nprint('x')\nEOF\n"

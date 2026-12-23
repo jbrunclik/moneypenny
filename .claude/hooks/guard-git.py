@@ -1,28 +1,38 @@
 #!/usr/bin/env python3
 """PreToolUse (Bash): keep parallel sessions from clobbering each other's work.
 
-Several agent sessions share one checkout. A sweeping git command stages,
-stashes or discards every session's changes, not just this one's, so stage
-and restore explicit paths instead. Commit messages must follow Conventional
-Commits (docs/conventions.md, A1/A2).
+Several agent sessions share one checkout and one machine. A sweeping git
+command stages, stashes or discards every session's changes, not just this
+one's, so stage and restore explicit paths instead. A file list git made up
+(`git add $(git status ...)`, `... | xargs git add`) is the same sweep; a pull
+or rebase that autostashes a dirty tree is the same stash; and `pkill -f` stops
+the other sessions' servers. Commit messages must follow Conventional Commits
+(docs/conventions.md, A1/A2).
 
-The command is tokenized like a shell would (heredoc bodies removed, split on
-;, &&, ||, |), so quoted text and git's global options (-C, -c) can't hide a
-git call. This is a guardrail against mistakes, not a sandbox: `bash -c` or
-`eval` strings aren't inspected. A command mentioning git that can't be
-parsed is blocked rather than waved through.
+shell_words.py splits the command like a shell would, so quoted text, comments
+and heredoc bodies never trigger, and git's global options (-C, -c), loops,
+wrappers (nice, sudo) and `$(...)` can't hide a call. This is a guardrail
+against mistakes, not a sandbox: `bash -c` or `eval` strings aren't inspected.
+A command mentioning git that can't be parsed is blocked rather than waved
+through.
 
 Exit 2 blocks the tool call and feeds stderr back to the model.
 """
 
-import json
-import re
-import shlex
-import sys
+from __future__ import annotations
 
-_OPERATORS = {";", "&&", "||", "|", "&", "\n", "(", ")"}
-_HEREDOC_START = re.compile(r"<<(-?)\s*(['\"]?)([A-Za-z_]\w*)\2")
-_ASSIGNMENT = re.compile(r"^[A-Za-z_]\w*=")
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from shell_words import Command, ParseError, Scanner, Word
+
+_ASSIGNMENT = re.compile(r"^([A-Za-z_]\w*)=")
 # Global options before the subcommand; those listed in _GLOBAL_WITH_VALUE take one
 _GLOBAL_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path"}
 _SWEEPING_PATHSPECS = {".", "./", ":/", ":(top)", "*", ":/*"}
@@ -30,78 +40,195 @@ _SWEEPING_PATHSPECS = {".", "./", ":/", ":(top)", "*", ":/*"}
 _TYPES = "feat|fix|docs|style|refactor|test|chore|perf|build|ci|revert"
 _CONVENTIONAL = re.compile(rf"^({_TYPES})(\([a-z0-9._/-]+\))?!?: \S")
 
+_KEYWORDS = {"if", "then", "else", "elif", "do", "while", "until", "!", "{", "time"}
+# Programs that run the command after them, with their options that take a value
+_WRAPPERS = {
+    "sudo": {"-u", "-g"},
+    "nice": {"-n"},
+    "env": {"-u", "-C"},
+    "xargs": {"-n", "-I", "-P", "-L", "-J", "-R", "-s", "-E", "-d", "-a"},
+    "timeout": {"-s", "-k"},
+    "gtimeout": {"-s", "-k"},
+    "caffeinate": {"-t", "-w"},
+    "command": set(),
+    "exec": set(),
+    "nohup": set(),
+    "setsid": set(),
+}
+# Substitutions that name one thing rather than listing files
+_HARMLESS_SOURCES = {"date", "basename", "dirname", "pwd", "git rev-parse"}
+# Programs that find processes by name or port
+_PROCESS_FINDERS = {"pgrep", "lsof", "ps", "pidof", "fuser", "ss", "netstat"}
 
-class ParseError(Exception):
-    pass
+_SHARED = (
+    "Several sessions share this checkout: stage, restore or discard explicit paths "
+    "only (git add <paths>, git checkout <path>), see AGENTS.md 'Parallel sessions'."
+)
 
 
-def _placeholder(n: int) -> str:
-    return f"__heredoc_{n}__"
+class Guard:
+    """Walks one tool call's commands, remembering variables and the directory."""
 
+    def __init__(self, cwd: str) -> None:
+        self.cwd = cwd
+        self.variables: dict[str, set[str]] = {}
 
-def _strip_heredocs(command: str) -> tuple[str, list[str]]:
-    """The command with each heredoc replaced by a placeholder token, and the bodies.
+    def sources(self, word: Word) -> set[str]:
+        """The programs whose output a word holds, through variables too."""
+        found = set(word.sources)
+        for name in word.variables:
+            found |= self.variables.get(name, set())
+        return found
 
-    The placeholder stays in its command's arguments, so a commit reads its
-    own heredoc, not an earlier script's.
-    """
-    lines = command.split("\n")
-    kept: list[str] = []
-    bodies: list[str] = []
-    i = 0
-    while i < len(lines):
-        line = lines[i]
-        matches = list(_HEREDOC_START.finditer(line))
-        for offset, match in enumerate(reversed(matches)):
-            n = len(bodies) + len(matches) - 1 - offset
-            line = line[: match.start()] + " " + _placeholder(n) + " " + line[match.end() :]
-        kept.append(line)
-        i += 1
-        for match in matches:
-            strip_tabs, delimiter = match.group(1) == "-", match.group(3)
-            body: list[str] = []
-            while i < len(lines):
-                candidate = lines[i].lstrip("\t") if strip_tabs else lines[i]
-                i += 1
-                if candidate == delimiter:
-                    break
-                body.append(lines[i - 1])
+    def reason(self, command: Command) -> str | None:
+        words, fed = self._unwrap(command)
+        if not words:
+            return None
+        name = words[0].text.rsplit("/", 1)[-1]
+        if name == "cd" and len(words) > 1:
+            self.cwd = os.path.join(self.cwd, os.path.expanduser(words[1].text))
+        elif name == "find":
+            return self._find_exec(words)
+        elif name in {"pkill", "killall", "kill"}:
+            return self._kill_reason(name, words[1:], fed)
+        elif name == "git":
+            return self._git_reason(words, fed, command.stdin)
+        return None
+
+    def _unwrap(self, command: Command) -> tuple[list[Word], set[str] | None]:
+        """The words from the real program on, and what xargs feeds it (None: no xargs)."""
+        words, fed = command.words, None
+        while words:
+            text = words[0].text
+            name = text.rsplit("/", 1)[-1]
+            assigned = _ASSIGNMENT.match(text)
+            if assigned:
+                self.variables[assigned.group(1)] = self.sources(words[0])
+                words = words[1:]
+            elif text in _KEYWORDS:
+                words = words[1:]
+            elif text == "for" and len(words) > 2:
+                listed: set[str] = set()
+                for word in words[3:]:
+                    listed |= self.sources(word)
+                self.variables[words[1].text] = listed
+                return [], fed
+            elif text == "read":
+                for word in words[1:]:
+                    self.variables[word.text] = set(command.upstream)
+                return [], fed
+            elif name in _WRAPPERS:
+                fed = command.upstream if name == "xargs" else fed
+                words = _after_options(words[1:], _WRAPPERS[name])
+                words = words[1:] if name.endswith("timeout") else words
             else:
-                raise ParseError(f"heredoc {delimiter} is never closed")
-            bodies.append("\n".join(body))
-    return "\n".join(kept), bodies
+                break
+        return words, fed
+
+    def _find_exec(self, words: list[Word]) -> str | None:
+        for i, word in enumerate(words):
+            if word.text in {"-exec", "-execdir", "-ok"}:
+                return self.reason(Command([Word("xargs"), *words[i + 1 :]], {"find"}))
+        return None
+
+    def _kill_reason(self, name: str, args: list[Word], fed: set[str] | None) -> str | None:
+        flags, _ = _flags([a.text for a in args])
+        found = set(fed or ())
+        for arg in args:
+            found |= self.sources(arg)
+        by_name = name == "killall" or (
+            name == "pkill" and not flags & {"P", "F", "--parent", "--pidfile"}
+        )
+        if not by_name and not found & _PROCESS_FINDERS:
+            return None
+        return (
+            f"`{name}` by name, pattern or port stops other sessions' processes too. Stop only "
+            "what you started, by its PID (kill <pid>, a PID file such as "
+            ".e2e-server-<port>.pid, or `pkill -P <parent pid>`)."
+        )
+
+    def _git_reason(self, words: list[Word], fed: set[str] | None, stdin: str | None) -> str | None:
+        options, sub, args = _git_call(words[1:])
+        if not sub:
+            return None
+        texts = [a.text for a in args]
+        harm = (
+            _sweep_reason(sub, texts)
+            or self._derived_reason(sub, args, fed)
+            or self._autostash_reason(options, sub, texts)
+        )
+        if harm:
+            return f"`git {sub} {' '.join(texts)}`".strip() + f" {harm}. {_SHARED}"
+        if sub == "commit" and "--no-edit" not in texts:
+            subject = _commit_subject(texts, stdin)
+            if subject is not None and not _CONVENTIONAL.match(subject):
+                return (
+                    f"Commit subject {subject!r} is not Conventional Commits: use "
+                    f"`type(scope): description` with type one of {_TYPES.replace('|', ', ')}."
+                )
+        return None
+
+    def _derived_reason(self, sub: str, args: list[Word], fed: set[str] | None) -> str | None:
+        """Paths another program listed: they include every session's files."""
+        problem = "takes its file list from another command, so it takes every session's changes"
+        if fed is not None and sub in {"add", "stage", "commit", "checkout", "restore", "rm"}:
+            return problem
+        texts = [a.text for a in args]
+        if any(t.startswith("--pathspec-from-file") for t in texts):
+            return problem
+        if sub in {"commit", "checkout", "restore"}:  # elsewhere `$(...)` is a message or a ref
+            args = args[texts.index("--") :] if "--" in texts else []
+        elif sub not in {"add", "stage"}:
+            return None
+        for arg in args:
+            found = self.sources(arg)
+            if found and not (arg.literal and found <= _HARMLESS_SOURCES):
+                return problem
+        return None
+
+    def _autostash_reason(self, options: list[str], sub: str, args: list[str]) -> str | None:
+        if sub not in {"pull", "rebase", "merge"} or "--no-autostash" in args:
+            return None
+        if {"--continue", "--abort", "--skip", "--quit"} & set(args):
+            return None
+        git = ["git", "-C", self.cwd, *options]
+        setting = "merge.autoStash" if sub == "merge" else "rebase.autoStash"
+        if "--autostash" not in args and _output([*git, "config", "--bool", setting]) != "true":
+            return None
+        if not _output([*git, "status", "--porcelain", "--untracked-files=no"]):
+            return None
+        return (
+            "stashes and re-applies every session's uncommitted changes (--autostash, or the "
+            "autoStash git setting). Work in a worktree, or add --no-autostash so git stops "
+            "when the update would touch a changed file"
+        )
 
 
-def _segments(command: str) -> list[list[str]]:
-    lexer = shlex.shlex(command, posix=True, punctuation_chars=";&|()\n")
-    lexer.whitespace = " \t\r"
-    lexer.whitespace_split = True
-    segments: list[list[str]] = [[]]
+def _output(argv: list[str]) -> str:
     try:
-        for token in lexer:
-            if token in _OPERATORS or set(token) <= set(";&|()\n"):
-                segments.append([])
-            else:
-                segments[-1].append(token)
-    except ValueError as e:
-        raise ParseError(str(e)) from e
-    return [s for s in segments if s]
+        done = subprocess.run(  # noqa: S603 - git with arguments of the checked command
+            argv, capture_output=True, text=True, check=False, timeout=5
+        )
+    except OSError:
+        return ""
+    except subprocess.TimeoutExpired:  # apart: ruff's 3.14 `except A, B` breaks 3.9
+        return ""
+    return done.stdout.strip()
 
 
-def _git_call(argv: list[str]) -> tuple[str, list[str]] | None:
-    """(subcommand, its arguments) when the segment runs git, else None."""
-    i = 0
-    while i < len(argv) and _ASSIGNMENT.match(argv[i]):
-        i += 1
-    if i >= len(argv) or argv[i].rsplit("/", 1)[-1] != "git":
-        return None
-    i += 1
-    while i < len(argv) and argv[i].startswith("-"):
-        option = argv[i].split("=", 1)[0]
-        i += 2 if option in _GLOBAL_WITH_VALUE and "=" not in argv[i] else 1
-    if i >= len(argv):
-        return None
-    return argv[i], argv[i + 1 :]
+def _after_options(words: list[Word], with_value: set[str]) -> list[Word]:
+    while words and words[0].text.startswith("-"):
+        words = words[2:] if words[0].text in with_value else words[1:]
+    return words
+
+
+def _git_call(words: list[Word]) -> tuple[list[str], str, list[Word]]:
+    """git's global options, the subcommand and its arguments."""
+    rest = words
+    while rest and rest[0].text.startswith("-"):
+        rest = rest[2:] if rest[0].text in _GLOBAL_WITH_VALUE else rest[1:]
+    options = [w.text for w in words[: len(words) - len(rest)]]
+    return (options, rest[0].text, rest[1:]) if rest else (options, "", [])
 
 
 def _flags(args: list[str]) -> tuple[set[str], list[str]]:
@@ -124,7 +251,7 @@ def _flags(args: list[str]) -> tuple[set[str], list[str]]:
 def _sweep_reason(sub: str, args: list[str]) -> str | None:
     flags, positional = _flags(args)
     pathspec_sweeps = bool(_SWEEPING_PATHSPECS & set(positional))
-    if sub == "add" and (flags & {"A", "u", "--all", "--update"} or pathspec_sweeps):
+    if sub in {"add", "stage"} and (flags & {"A", "u", "--all", "--update"} or pathspec_sweeps):
         return "stages every session's changes"
     if sub == "commit" and flags & {"a", "--all"}:
         return "commits every session's changes"
@@ -139,7 +266,7 @@ def _sweep_reason(sub: str, args: list[str]) -> str | None:
     return None
 
 
-def _commit_subject(args: list[str], heredocs: list[str]) -> str | None:
+def _commit_subject(args: list[str], stdin: str | None) -> str | None:
     """The commit's subject line; None when git would take it from elsewhere."""
     for i, arg in enumerate(args):
         if arg in {"-m", "--message", "-F", "--file"} and i + 1 < len(args):
@@ -153,42 +280,26 @@ def _commit_subject(args: list[str], heredocs: list[str]) -> str | None:
         if arg.startswith(("-F", "--file")):
             if value != "-":
                 return None  # a message file: can't see it
-            own = [heredocs[n] for n in range(len(heredocs)) if _placeholder(n) in args]
-            value = own[0] if own else ""
+            value = stdin or ""
         lines = [line.strip() for line in value.splitlines() if line.strip()]
         return lines[0] if lines else ""
     return None
 
 
-def check(command: str) -> str | None:
+def check(command: str, cwd: str = ".") -> str | None:
     """Why the command must not run, or None when it may."""
-    if "git" not in command:
+    if not re.search(r"\bgit\b|kill", command):
         return None
+    scanner = Scanner(command)
     try:
-        bare, heredocs = _strip_heredocs(command)
-        segments = _segments(bare)
+        scanner.scan()
     except ParseError as e:
         return f"Couldn't parse this command to check its git calls ({e}); simplify it."
-    for argv in segments:
-        call = _git_call(argv)
-        if call is None:
-            continue
-        sub, args = call
-        harm = _sweep_reason(sub, args)
-        if harm:
-            return (
-                f"`git {sub} {' '.join(args)}`".strip()
-                + f" {harm}. Several sessions share this checkout: stage, restore or "
-                "discard explicit paths only (git add <paths>, git checkout <path>), "
-                "see AGENTS.md 'Parallel sessions'."
-            )
-        if sub == "commit" and "--no-edit" not in args:
-            subject = _commit_subject(args, heredocs)
-            if subject is not None and not _CONVENTIONAL.match(subject):
-                return (
-                    f"Commit subject {subject!r} is not Conventional Commits: use "
-                    f"`type(scope): description` with type one of {_TYPES.replace('|', ', ')}."
-                )
+    guard = Guard(cwd)
+    for found in scanner.commands:
+        reason = guard.reason(found)
+        if reason:
+            return reason
     return None
 
 
@@ -200,7 +311,7 @@ def main() -> int:
     command = (payload.get("tool_input") or {}).get("command")
     if payload.get("tool_name") != "Bash" or not isinstance(command, str):
         return 0
-    reason = check(command)
+    reason = check(command, payload.get("cwd") or os.getcwd())
     if reason:
         print(reason, file=sys.stderr)
         return 2
