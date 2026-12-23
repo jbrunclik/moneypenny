@@ -36,7 +36,9 @@ for (const screen of SCREENS) {
       const phone = await context.newPage();
       await openScreen(phone, request, screen.hash);
 
-      await request.post('/test/set-stream-delay', { data: { delay_ms: 150 } });
+      // Held until this page shows it: a reply with only a slow stream was over
+      // before a loaded WebKit had opened the page (CI, Dec 21 2026)
+      await request.post('/test/set-emit-thinking', { data: { emit: true, until_released: true } });
       await phone.fill('#message-input', 'Sent from the phone');
       await phone.click('#send-btn');
       await expect(phone.locator('.message.assistant.streaming')).toBeVisible();
@@ -48,10 +50,10 @@ for (const screen of SCREENS) {
       await page.goto(screen.hash);
       await expect(page.locator('.message.user').last()).toContainText('Sent from the phone');
       await expect(page.locator('.message.assistant.streaming')).toBeVisible({ timeout: 10000 });
+      await request.post('/test/release-thinking');
       const live = page.locator('.message.assistant').last();
       await expect(live).toContainText('mock response', { timeout: 20000 });
       await expect(live).not.toHaveClass(/streaming/, { timeout: 20000 });
-      await request.post('/test/set-stream-delay', { data: { delay_ms: 10 } });
       await phone.close();
     });
 
