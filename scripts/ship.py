@@ -26,7 +26,7 @@ sys.path.insert(0, str(ROOT))
 from scripts.shipping.ci import CI  # noqa: E402 - needs the path above
 from scripts.shipping.locks import LockBusyError  # noqa: E402
 from scripts.shipping.release import Release, Request  # noqa: E402
-from scripts.shipping.repo import Repo, StopRelease  # noqa: E402
+from scripts.shipping.repo import STOP_SIGNALS, Repo, StopRelease  # noqa: E402
 
 
 def say(text: str) -> None:
@@ -63,7 +63,7 @@ def _on_signal(number: int, _: object) -> None:
 def _finish(release: Release, work: Callable[[], object]) -> int:
     """Do the work; whatever happens, end with the report."""
     stopped = ""
-    for number in (signal.SIGTERM, signal.SIGINT):  # stopping a background task sends TERM
+    for number in STOP_SIGNALS:  # stopping a background task sends TERM, closing a terminal HUP
         signal.signal(number, _on_signal)
     try:
         work()

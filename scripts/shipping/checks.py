@@ -71,13 +71,42 @@ def polite(argv: list[str]) -> list[str]:
     return [*prefix, *argv]
 
 
+def _groups(root: int) -> set[int]:
+    """The process groups of a process and all its descendants: Playwright gives
+    its web server one of its own."""
+    listed = subprocess.run(
+        ["ps", "-axo", "pid=,ppid=,pgid="], capture_output=True, text=True, check=False
+    ).stdout
+    rows = [tuple(map(int, line.split())) for line in listed.splitlines()]
+    family, grew = {root}, True
+    while grew:
+        children = {pid for pid, parent, _ in rows if parent in family}
+        grew = not children <= family
+        family |= children
+    return {root, *(group for pid, _, group in rows if pid in family)} - {os.getpgrp()}
+
+
+def _alive(group: int) -> bool:
+    try:
+        os.killpg(group, 0)
+    except ProcessLookupError, PermissionError:  # gone, or only a zombie is left (macOS)
+        return False
+    return True
+
+
 def _stop_group(process: subprocess.Popen[bytes]) -> None:
+    """Stop a check with everything it started, whatever ignores the polite request."""
+    groups = _groups(process.pid)
     for sent in (signal.SIGTERM, signal.SIGKILL):
-        with contextlib.suppress(ProcessLookupError):
-            os.killpg(process.pid, sent)
-        with contextlib.suppress(subprocess.TimeoutExpired):
-            process.wait(timeout=_STOP_SECONDS)
-            return
+        for group in groups:
+            with contextlib.suppress(ProcessLookupError, PermissionError):
+                os.killpg(group, sent)
+        deadline = time.monotonic() + _STOP_SECONDS
+        while time.monotonic() < deadline:
+            process.poll()  # reaps the leader
+            if not any(_alive(group) for group in groups):
+                return
+            time.sleep(0.1)
 
 
 def free_port() -> int:

@@ -1,6 +1,9 @@
 """Reruns of failed browser tests, and what counts as a usable run."""
 
 import json
+import subprocess
+import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -147,6 +150,35 @@ def _visual(play: Play, code: int, report: str) -> None:
     script = play.root / "scripts" / "visual_linux.sh"
     script.write_text(f'#!/bin/sh\ncp "$PLAY/visual.json" web/e2e-results.json\nexit {code}\n')
     script.chmod(0o755)
+
+
+_STUBBORN = """
+import os, signal, subprocess, sys, time
+signal.signal(signal.SIGTERM, signal.SIG_IGN)
+if len(sys.argv) == 2:  # like Playwright's web server: a group of its own
+    subprocess.Popen([sys.executable, sys.argv[0], sys.argv[1], "x"], start_new_session=True)
+open(sys.argv[1], "a").write(f"{os.getpid()}\\n")
+time.sleep(60)  # until it is killed
+"""
+
+
+def test_stopping_a_check_leaves_nothing_running(
+    play: Play, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    script, pids = play.root / "stubborn.py", play.root / "pids"
+    script.write_text(_STUBBORN)
+    process = subprocess.Popen(
+        ["sh", "-c", f"{sys.executable} {script} {pids} & wait"], start_new_session=True
+    )
+    deadline = time.monotonic() + 20
+    while not (pids.exists() and len(pids.read_text().split()) == 2):
+        assert time.monotonic() < deadline
+        time.sleep(0.05)  # until both have started
+    monkeypatch.setattr(checks, "_STOP_SECONDS", 1)
+    checks._stop_group(process)
+    for pid in pids.read_text().split():
+        state = subprocess.run(["ps", "-o", "stat=", "-p", pid], capture_output=True, text=True)
+        assert state.stdout.strip() in {"", "Z"}, "still running"
 
 
 def test_differing_screenshots_stop_without_a_rerun(play: Play) -> None:

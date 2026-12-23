@@ -1,8 +1,10 @@
 """One release from changed files to a healthy production, and its report."""
 
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 from scripts.shipping import config as settings
 from scripts.shipping import content, gate_table, production, store
@@ -56,6 +58,11 @@ class Release:
 
         Repeated after every wait: another session may have worked here meanwhile.
         """
+        if self.repo.rebasing():
+            raise StopRelease(
+                "A rebase is unfinished here, so commits may be missing from HEAD: finish it, or "
+                "git rebase --abort, then ship again."
+            )
         changed = self.repo.changed()
         foreign = sorted(changed - set(self.request.files))
         if foreign:
@@ -66,8 +73,7 @@ class Release:
         commits = self.repo.unpushed()
         released = set(self.repo.released_files([]))
         unknown = [f for f in self.request.files if f not in changed and f not in released]
-        released_before = "deploy" in store.Record("releases", self.repo.head()).data
-        if unknown and not released_before:  # else: the same command again, to resume
+        if unknown:
             raise StopRelease(
                 "Nothing changed in: "
                 + ", ".join(unknown)
@@ -103,17 +109,40 @@ class Release:
     def run(self) -> Report:
         self.repo.fetch()
         with MachineLock("release", what="a release", notify=self.say):
-            sha = self._resumed() or self._land()
+            sha = self._resumed()
+            if sha is None:
+                sha = self._land()
+            else:
+                self._report_earlier(sha)
         self._deploy(sha)
         return self.report
 
     def _resumed(self) -> str | None:
-        """HEAD, when an earlier release already brought it to main: only the deploy is left."""
+        """HEAD, when this same release already brought it to main: only the deploy is left.
+
+        Any session's HEAD can be a released commit, so it must be this checkout's
+        release and this request's, with nothing else changed here.
+        """
         sha = self.repo.head()
-        if self.pending_files() or not self._released(sha):
+        if self.repo.changed() or self.repo.rebasing() or not self._released(sha):
             return None
-        self._report_earlier(sha)
+        record = store.Record("releases", sha).data
+        if record.get("checkout") != str(self.root) or not self._requested(sha, record):
+            return None
+        for key, what in (("held", "released with --no-deploy"), ("live", "seen live")):
+            if record.get(key):
+                raise StopRelease(
+                    f"Nothing to ship: {sha[:12]} was {what} ({record[key]}). "
+                    f"To deploy it: ship.py deploy {sha}"
+                )
         return sha
+
+    def _requested(self, sha: str, record: dict[str, Any]) -> bool:
+        """No arguments means the branch; otherwise the same files and message as then."""
+        message = self.request.message.strip()
+        same_files = set(self.request.files) <= set(record.get("files", []))
+        same_message = message in ("", self.repo.git("log", "-1", "--format=%B", sha).strip())
+        return same_files and same_message
 
     def _released(self, sha: str) -> bool:
         recorded = "deploy" in store.Record("releases", sha).data
@@ -138,9 +167,7 @@ class Release:
             if self.repo.behind():
                 self.say("main moved on: updating, then checking the new tree")
                 self._commit()
-                self.repo.rebase()
-                self.own = {c.sha for c in self.repo.unpushed()}
-                self.report.committed = f"yes, {self.repo.head()}"
+                self._rebase()
             files = self.repo.released_files(self.pending_files())
             if not files:
                 raise StopRelease("Nothing to ship: no changed files and no unpushed commits.")
@@ -158,11 +185,29 @@ class Release:
                 return sha
         raise StopRelease(f"main moved on more than {MAX_MOVES} times during the checks.")
 
+    def _rebase(self) -> None:
+        """Onto the new main. The rebased commits are this release's; one that
+        another session adds at that moment is not."""
+        before = self.repo.unpushed()
+        if self.repo.is_shared_checkout():
+            self._check_named(before)
+        self.repo.rebase()
+        after = self.repo.unpushed()
+        extra = Counter(c.subject for c in after) - Counter(c.subject for c in before)
+        if extra:
+            raise StopRelease("Commits appeared during the rebase: " + ", ".join(extra))
+        self.own = {c.sha for c in after}
+        self.report.committed = f"yes, {self.repo.head()}"
+
     def _push(self, sha: str, gate: gate_table.Gate) -> bool:
         """False when main moved on. Recorded first: a push that lands although this
         process or the connection dies can then still be deployed."""
         record = store.Record("releases", sha)
         record.set("manual_steps", gate.manual_steps)
+        record.set("checkout", str(self.root))
+        record.set("files", [f for files in gate.rows.values() for f in files])
+        if gate.deploy and not self.request.deploy:
+            record.set("held", store.now())
         record.set("deploy", gate.deploy)
         self.report.pushed = f"UNKNOWN: check whether main on the remote has {sha}"
         try:
@@ -245,15 +290,17 @@ class Release:
             self.report.production = f"not deployed: {why}"
             return
         attempt = int(record.data.get("attempt", 0)) + 1
-        record.set("attempt", attempt)
-        self.report.production = "UNKNOWN: the deploy started and was not confirmed"
+        self.report.production = "not deployed: another deploy held the lock"
         again = f"Look at production; once it is clear why: ship.py deploy {sha}"
         self.report.needs.append(again)
         with MachineLock("deploy", what=f"the deploy of {sha[:8]}", notify=self.say):
+            record.set("attempt", attempt)
+            self.report.production = "UNKNOWN: the deploy started and was not confirmed"
             self.say(f"Deploying {sha[:12]}")
             running = production.deploy(self.config, sha, f"{sha[:12]}-{attempt}", self.say)
             self.report.production = f"deployed {running}, but NOT confirmed healthy"
             live = production.look(self.config, running)
+        record.set("live", store.now())
         self.report.needs.remove(again)
         newer = "" if running == sha else f" (newer than and containing {sha[:12]})"
         self.report.production = f"runs {running}{newer}, healthy twice, {live.errors} error lines"
@@ -266,6 +313,9 @@ class Release:
     def preview(self) -> str:
         """What a release would do. Changes nothing but the fetched refs."""
         self.repo.fetch()
+        resumed = self._resumed()
+        if resumed:
+            return f"Would only deploy {resumed}: checked and pushed earlier."
         lines = []
         behind = self.repo.behind()
         if behind:

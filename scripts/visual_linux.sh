@@ -47,9 +47,10 @@ FORWARD="require('net').createServer((c) => {
   c.pipe(s).pipe(c); c.on('error', () => s.destroy()); s.on('error', () => c.destroy());
 }).listen($E2E_PORT, '127.0.0.1')"
 
+# --init: a stop request reaches the tests; the container's first process would ignore it.
 # Chromium only, like CI: WebKit's Linux baselines are not kept.
 # host-gateway maps host.docker.internal on Linux; it is built in on macOS
-docker run --rm \
+docker run --rm --init \
   --add-host=host.docker.internal:host-gateway \
   -v "$PWD":/work -w /work/web \
   -e PW_BASE_URL="http://127.0.0.1:$E2E_PORT" \

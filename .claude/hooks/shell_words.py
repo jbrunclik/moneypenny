@@ -34,6 +34,7 @@ class Command:
     words: list[Word]
     upstream: set[str]  # programs earlier in the same pipeline
     stdin: str | None = None  # the body of its heredoc
+    fed_by: set[str] = field(default_factory=set)  # what `< <(...)` runs
     # The subshells and substitutions it runs in, outermost first: a `cd` ends with them
     scope: tuple[int, ...] = ()
 
@@ -111,12 +112,14 @@ class Scanner:
 
     def _finish(self, command: Command, found: list[Command]) -> None:
         if command.words and command.words[0].text == "done":
-            _feed_loop(found, command.upstream)
+            _feed_loop(found, command.fed_by)
+        command.upstream |= command.fed_by
         if command.words:
             found.append(command)
             self.commands.append(command)
 
     def _separator(self, char: str, current: Command, found: list[Command]) -> Command:
+        shared = set(current.upstream)  # not what only this command reads
         self._finish(current, found)
         self._track_case(current)
         double = self.s[self.i : self.i + 2]
@@ -135,7 +138,7 @@ class Scanner:
         elif char == ")" and not self._open:
             raise ParseError("unexpected )")
         # Inside a loop or group fed by a pipe, every command sees that input
-        return Command([], set(current.upstream), scope=self._scope)
+        return Command([], shared, scope=self._scope)
 
     def _track_case(self, command: Command) -> None:
         # `then case x in` and `a) case x in` start one too; `echo case` does not
@@ -179,7 +182,7 @@ class Scanner:
         self._blanks()
         if self.i < len(self.s) and self.s[self.i] not in _SEPARATORS:
             # `< <(git status)` feeds the command like a pipe does
-            command.upstream |= self._word("").sources
+            command.fed_by |= self._word("").sources
         return True
 
     def _read_heredocs(self) -> None:

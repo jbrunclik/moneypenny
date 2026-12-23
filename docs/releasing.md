@@ -38,7 +38,8 @@ Claude Code has its own `/ship`, which opens a pull request; `skillOverrides` in
 
 **Resuming:** run the same command again. A check that passed on the same tree
 is not repeated, and a pushed commit goes straight to its deploy, even when
-`main` has moved on since. Once HEAD is another commit, use `ship.py deploy <sha>`. The frontend is rebuilt for every browser run: the build is not part of the tree.
+`main` has moved on since. That works only in the checkout that released it; a
+commit released with `--no-deploy` always needs `ship.py deploy <sha>`. Once HEAD is another commit, use `ship.py deploy <sha>`. The frontend is rebuilt for every browser run: the build is not part of the tree.
 
 ## Settings
 

@@ -49,7 +49,15 @@ _AUTOSTASH_OPTION = re.compile(r"(rebase|merge)\.autostash(?:=(.*))?$", re.IGNOR
 _DECLARE = {"export", "declare", "local", "typeset", "readonly"}
 _COMMIT_WITH_VALUE = {
     *("-m", "-F", "-C", "-c", "--message", "--file", "--author", "--date"),
-    *("--trailer", "--fixup", "--squash", "--template", "-t"),
+    *(
+        "--reuse-message",
+        "--reedit-message",
+        "--trailer",
+        "--fixup",
+        "--squash",
+        "--template",
+        "-t",
+    ),
 }
 
 _KEYWORDS = {"if", "then", "else", "elif", "do", "while", "until", "!", "{", "time"}

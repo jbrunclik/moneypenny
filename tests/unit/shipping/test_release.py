@@ -510,6 +510,113 @@ def test_resuming_after_a_failed_deploy_repeats_nothing_else(bench: Bench) -> No
     assert "healthy twice" in report.production
 
 
+def test_a_finished_release_is_not_a_success_for_something_else(bench: Bench) -> None:
+    """HEAD is a released commit after every release, so it proves nothing by itself."""
+    bench.edit()
+    bench.ship()
+    builds = (bench.world.state / "builds.log").read_text()
+    assert "seen live" in bench.ship_stopped()  # the same command once more
+    assert "Nothing changed in: src/agent/other" in bench.ship_stopped("src/agent/other")
+    with pytest.raises(StopRelease, match="Nothing to ship"):
+        Release(bench.world.checkout, Request([], "feat(agent): new"), print).run()
+    bench.edit("three\n")
+    with pytest.raises(StopRelease, match=_FILE):  # changed, but forgotten in the list
+        Release(bench.world.checkout, Request([], ""), print).run()
+    assert (bench.world.state / "builds.log").read_text() == builds
+
+
+def test_another_checkout_does_not_deploy_what_was_held_back(bench: Bench) -> None:
+    before = bench.world.deployed()
+    bench.edit()
+    bench.ship(deploy=False)
+    assert "--no-deploy" in bench.ship_stopped()  # not even here, without saying so
+    git(bench.world.checkout, "fetch", "-q")
+    tree = bench.tmp_path / "worktree"
+    git(bench.world.checkout, "worktree", "add", "-q", "-b", "new", str(tree), "origin/main")
+    for files in ([], ["src/agent/mine"]):
+        with pytest.raises(StopRelease):
+            Release(tree, Request(files, ""), print).run()
+        (tree / "src/agent/mine").write_text("mine\n")
+    assert bench.world.deployed() == before
+
+
+def test_an_unchanged_file_in_the_list_stops_every_release(bench: Bench) -> None:
+    bench.edit()
+    bench.ship()
+    bench.edit("three\n")
+    assert "src/agent/typo" in bench.ship_stopped(_FILE, "src/agent/typo")
+
+
+def test_an_unfinished_rebase_stops(bench: Bench) -> None:
+    commit(bench.world.other, "fix: theirs", src__agent__title="theirs\n")
+    push(bench.world.other)
+    mine = commit(bench.world.checkout, "fix: mine", src__agent__title="mine\n")
+    git(bench.world.checkout, "fetch", "-q")
+    assert Repo(bench.world.checkout).try_git("rebase", "origin/main").returncode != 0
+    git(bench.world.checkout, "checkout", "-q", "HEAD", "--", _FILE)  # clean, at the new main
+    assert "rebase is unfinished" in bench.ship_stopped(named_commits=[mine])
+
+
+def test_a_stop_request_waits_for_the_rebase(bench: Bench, monkeypatch: pytest.MonkeyPatch) -> None:
+    def stop(*_: object) -> None:
+        raise StopRelease("stopped")
+
+    commit(bench.world.other, "fix: theirs", docs__guide="theirs\n")
+    push(bench.world.other)
+    for number in range(3):
+        commit(bench.world.checkout, f"fix: {number}", src__agent__title=f"{number}\n")
+    git(bench.world.checkout, "fetch", "-q")
+    repo, real = Repo(bench.world.checkout), Repo.try_git
+
+    def interrupted(self: Repo, *args: str, **more: Any) -> Any:
+        if args[0] == "rebase":
+            os.kill(os.getpid(), signal.SIGTERM)
+        return real(self, *args, **more)
+
+    monkeypatch.setattr(Repo, "try_git", interrupted)
+    before = signal.signal(signal.SIGTERM, stop)
+    try:
+        with pytest.raises(StopRelease, match="stopped"):
+            repo.rebase()
+    finally:
+        signal.signal(signal.SIGTERM, before)
+    assert not repo.rebasing()
+    assert len(repo.unpushed()) == 3
+
+
+def test_a_commit_made_during_the_rebase_is_not_adopted(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _move_main_during_checks(bench, monkeypatch, 1)
+    real = Repo.rebase
+
+    def rebase(self: Repo) -> None:
+        commit(bench.world.checkout, "fix: theirs, unfinished", src__agent__other="x\n")
+        real(self)
+
+    monkeypatch.setattr(Repo, "rebase", rebase)
+    start = bench.world.deployed()
+    bench.edit()
+    assert "theirs, unfinished" in bench.ship_stopped()
+    assert bench.world.deployed() == start
+
+
+def test_a_busy_deploy_lock_is_not_called_a_started_deploy(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def busy(self: locks.MachineLock) -> locks.MachineLock:
+        if self.name == "deploy":
+            raise locks.LockBusyError("busy")
+        return self
+
+    monkeypatch.setattr(locks.MachineLock, "__enter__", busy)
+    bench.edit()
+    made = bench.make()
+    with pytest.raises(locks.LockBusyError):
+        made.run()
+    assert "not deployed" in made.report.production
+
+
 def test_resuming_the_deploy_after_main_moved_on(bench: Bench) -> None:
     (bench.world.state / "unhealthy").touch()
     bench.edit()

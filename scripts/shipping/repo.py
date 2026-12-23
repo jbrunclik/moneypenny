@@ -1,10 +1,15 @@
 """The git side of a release: what is in it, the tree that was tested, the push."""
 
+import contextlib
 import os
+import signal
 import subprocess
 import tempfile
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
+
+STOP_SIGNALS = (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)
 
 
 class StopRelease(Exception):  # noqa: N818 - a decision to stop, not only an error
@@ -101,24 +106,29 @@ class Repo:
         listed = self.git("ls-files", "-z", "--", *_literal(files)).split("\0")
         # A deletion that is staged already is in neither place, and `add` would reject it
         present = [f for f in files if f in listed or os.path.lexists(self.root / f)]
-        if present:
-            self.git("add", "-A", "--", *_literal(present))
-        self.git("commit", "-q", "-m", message, "--", *_literal(files))
+        with _signals_wait():
+            if present:
+                self.git("add", "-A", "--", *_literal(present))
+            self.git("commit", "-q", "-m", message, "--", *_literal(files))
         return self.head()
 
     def rebase(self) -> None:
-        if self._rebasing():
+        with _signals_wait():
+            self._rebase()
+
+    def _rebase(self) -> None:
+        if self.rebasing():
             raise StopRelease("A rebase is already under way in this checkout.")
         done = self.try_git("rebase", "--no-autostash", "origin/main")
         if done.returncode != 0:
-            if self._rebasing():
+            if self.rebasing():
                 self.try_git("rebase", "--abort")
             raise StopRelease(
                 "main moved on and the rebase onto it failed. Do it by hand (git rebase "
                 f"--no-autostash origin/main), then ship again. {done.stderr.strip()[-500:]}"
             )
 
-    def _rebasing(self) -> bool:
+    def rebasing(self) -> bool:
         names = self.git("rev-parse", "--git-path", "rebase-merge", "--git-path", "rebase-apply")
         return any((self.root / name).exists() for name in names.splitlines())
 
@@ -147,6 +157,17 @@ class Repo:
             raise PushRejectedError(
                 f"The remote's main is {remote[:12] or 'missing'}, not {sha[:12]}."
             )
+
+
+@contextlib.contextmanager
+def _signals_wait() -> Iterator[None]:
+    """Hold back a request to stop until git is done: killed halfway, a rebase
+    leaves HEAD with only some of the branch's commits."""
+    before = signal.pthread_sigmask(signal.SIG_BLOCK, STOP_SIGNALS)
+    try:
+        yield
+    finally:
+        signal.pthread_sigmask(signal.SIG_SETMASK, before)
 
 
 def _literal(files: list[str]) -> list[str]:
