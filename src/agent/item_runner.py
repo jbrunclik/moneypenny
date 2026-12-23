@@ -31,6 +31,7 @@ from zoneinfo import ZoneInfo
 from src.agent.agent import ChatAgent
 from src.agent.briefing_prefetch import briefing_prefetch
 from src.agent.daily_briefing import SYSTEM_TYPE_DAILY_BRIEFING
+from src.agent.note_uses import extract_note_uses
 from src.agent.prompt_texts.scheduled_items import (
     NO_PREVIOUS_RESULT,
     RECURRING_RUN_PROMPT,
@@ -54,6 +55,7 @@ from src.agent.tools import set_conversation_context, tools_for_grants
 from src.agent.tools.request_approval import ApprovalRequestedException
 from src.config import Config
 from src.db.models import db
+from src.db.models.dataclasses import NoteShown
 from src.enums import MessageRole
 from src.services.costs import calculate_and_save_message_cost
 from src.services.push import notification_lines, send_push_to_user
@@ -118,6 +120,8 @@ class RunOutcome:
     model_fallback: str | None = None
     # Files and images the run made, attached to the delivered turn
     files: list[UploadedFile] = field(default_factory=list)
+    # The topic notes the run read or changed, labelling the delivered turn
+    topic_notes: list[NoteShown] | None = None
 
 
 class _RunExtras(TypedDict):
@@ -127,6 +131,7 @@ class _RunExtras(TypedDict):
     tool_outputs: list[dict[str, str]] | None
     model_fallback: str | None
     files: list[UploadedFile]
+    topic_notes: list[NoteShown] | None
 
 
 def parse_reply(raw: str) -> RunOutcome:
@@ -290,6 +295,7 @@ def _chat(
             *extract_generated_images_from_tool_results(tool_results),
             *extract_code_output_files_from_tool_results(tool_results),
         ],
+        "topic_notes": extract_note_uses(result_messages, item.user_id, request_id) or None,
     }
 
 
@@ -387,6 +393,7 @@ def deliver(
         delivery={"kind": item.kind, "label": label},
         tool_outputs=outcome.tool_outputs if outcome is not None else None,
         model_fallback=outcome.model_fallback if outcome is not None else None,
+        topic_notes=outcome.topic_notes if outcome is not None else None,
     )
     if outcome is not None and outcome.record_cost is not None:
         outcome.record_cost(message.id)

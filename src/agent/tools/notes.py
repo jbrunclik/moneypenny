@@ -17,9 +17,9 @@ from typing import Literal
 from langchain_core.tools import tool
 from pydantic import BaseModel
 
-from src.agent.note_facts import current_facts, link_error, nearest_note, note_text, rank_notes
+from src.agent.note_facts import current_facts, link_error, note_scores, note_text, rank_notes
 from src.agent.note_hint import quoted_title
-from src.agent.note_uses import DONE_WORDS
+from src.agent.tool_results import get_current_request_id, get_note_changes, record_note_change
 from src.agent.tools.context import get_conversation_context
 from src.agent.tools.errors import tool_error
 from src.agent.tools.permission_check import check_autonomous_permission, is_permitted
@@ -37,6 +37,16 @@ logger = get_logger(__name__)
 
 # Shorter title words (a, the, pro, do) say nothing about the topic
 _MIN_WORD_CHARS = 4
+
+_DONE_WORDS = {
+    "create": "CREATED",
+    "patch": "UPDATED",
+    "decide": "DECISION ADDED",
+    "delete": "DELETED",
+}
+
+# Nobody watches an unattended run, and a silent one posts no reply to label
+_UNATTENDED = "This run is unattended: say in its report what you changed in the notes."
 
 
 class DecisionOp(BaseModel):
@@ -75,6 +85,9 @@ class _Batch:
     notes: dict[str, Note]
     bodies: dict[str, str] = field(default_factory=dict)
     titles: set[str] = field(default_factory=set)
+    # Every note before the batch, and the ones it deletes anywhere in it
+    known: dict[str, Note] = field(default_factory=dict)
+    deleting: set[str] = field(default_factory=set)
 
     def resolve(self, ref: str) -> Note:
         found = matching_memory_ids(ref.strip(), self.notes)
@@ -157,19 +170,22 @@ def _title_words(title: str) -> set[str]:
 
 
 def _closest_note(batch: _Batch, title: str, body: str) -> Note | None:
-    """The note a new one may repeat: by meaning, else by a shared title word."""
-    notes = list(batch.notes.values())
-    near = None
+    """The note a new one may repeat: by meaning, or by a shared title word where
+    a note has no vector (yet). Notes this batch deletes do not count: a merge."""
+    notes = {i: n for i, n in batch.notes.items() if i not in batch.deleting}
+    scores: dict[str, float] = {}
     try:
-        near = nearest_note(batch.user_id, f"{title}\n{body}", notes)
         cutoff = Config.NOTE_HINT_SIMILARITY.get(resolve("embedding"))
-    except Exception:  # the title still tells
+        if cutoff is not None:
+            scores = note_scores(batch.user_id, f"{title}\n{body}", list(notes.values()))
+            best = next(iter(scores), None)
+            if best is not None and scores[best] >= cutoff:
+                return notes[best]
+    except Exception:  # the titles still tell
         logger.warning("Closest note not looked up", exc_info=True)
-        cutoff = None
-    if near is not None and cutoff is not None:
-        return near[0] if near[1] >= cutoff else None
     words = _title_words(title)
-    return next((n for n in notes if words & _title_words(n.title)), None)
+    unscored = (n for i, n in notes.items() if i not in scores)
+    return next((n for n in unscored if words & _title_words(n.title)), None)
 
 
 def _check_new_topic(op: NoteOp, batch: _Batch, title: str, body: str) -> None:
@@ -177,7 +193,8 @@ def _check_new_topic(op: NoteOp, batch: _Batch, title: str, body: str) -> None:
     one topic from two (Dec 23 2026: different notes reach 0.81), so the agent
     decides, and says so with separate_from."""
     if op.separate_from.strip():
-        batch.resolve(op.separate_from)
+        if not matching_memory_ids(op.separate_from.strip(), batch.known):
+            raise _RejectedError(f"separate_from={op.separate_from} is no note; use search_notes")
         return
     if note := _closest_note(batch, title, body):
         ref = short_memory_id(note.id)
@@ -287,10 +304,50 @@ def _embed(user_id: str, note_id: str) -> None:
         logger.warning("Note embedding not started", exc_info=True)
 
 
+def _open_batch(user_id: str, conversation_id: str | None, ops: list[NoteOp]) -> _Batch:
+    notes = {n.id: n for n in db.list_notes(user_id)}
+    deleted = [matching_memory_ids(op.id.strip(), notes) for op in ops if op.action == "delete"]
+    return _Batch(
+        user_id,
+        chat_project_id(conversation_id, user_id),
+        notes,
+        known=dict(notes),
+        deleting={note_id for ids in deleted for note_id in ids},
+    )
+
+
+def _record_writes(
+    user_id: str, conversation_id: str | None, writes: list[NoteWrite], ids: list[str]
+) -> list[str]:
+    """Log each applied write and keep it for the reply; the result lines."""
+    from src.agent.run_context import get_job_context  # noqa: PLC0415 - cycle: run_context -> tools -> notes
+
+    lines = []
+    for write, note_id in zip(writes, ids, strict=True):
+        record_note_change(note_id, write.action, new_text=write.body is not None)
+        logger.info(
+            "Note written",
+            extra={
+                "user_id": user_id,
+                "note_id": note_id,
+                "action": write.action,
+                "chars": len(write.body or ""),
+                "decisions": len(write.decisions),
+                "conversation_id": conversation_id,
+            },
+        )
+        line = f"{_DONE_WORDS[write.action]} {short_memory_id(note_id)}"
+        if write.action == "patch" and write.links is not None:
+            line += f" (links now: {', '.join(write.links) or 'none'})"
+        lines.append(line)
+    if get_job_context() is not None:
+        lines.append(_UNATTENDED)
+    return lines
+
+
 def _run_batch(user_id: str, conversation_id: str | None, ops: list[NoteOp]) -> str:
     """The result lines, or a tool error when nothing was applied."""
-    project_id = chat_project_id(conversation_id, user_id)
-    batch = _Batch(user_id, project_id, {n.id: n for n in db.list_notes(user_id)})
+    batch = _open_batch(user_id, conversation_id, ops)
     writes: list[NoteWrite] = []
     rejected: list[str] = []
     for op in ops:
@@ -306,29 +363,17 @@ def _run_batch(user_id: str, conversation_id: str | None, ops: list[NoteOp]) -> 
                 writes,
                 max_entries=Config.NOTES_MAX_ENTRIES,
                 max_decisions=Config.NOTE_MAX_DECISIONS,
+                # "Previous version" is the text before the turn, not before its last call
+                already_changed={
+                    i for i, _, new_text in get_note_changes(get_current_request_id()) if new_text
+                },
             )
         except NoteWriteError as e:
             rejected.append(_rejection(user_id, "batch", str(e)))
     if rejected:
         rejected.append("Nothing was applied: fix the rejected operation(s), resubmit the batch.")
         return tool_error("\n".join(rejected))
-    lines = []
-    for write, note_id in zip(writes, ids, strict=True):
-        logger.info(
-            "Note written",
-            extra={
-                "user_id": user_id,
-                "note_id": note_id,
-                "action": write.action,
-                "chars": len(write.body or ""),
-                "decisions": len(write.decisions),
-                "conversation_id": conversation_id,
-            },
-        )
-        line = f"{DONE_WORDS[write.action]} {short_memory_id(note_id)}"
-        if write.action == "patch" and write.links is not None:
-            line += f" (links now: {', '.join(write.links) or 'none'})"
-        lines.append(line)
+    lines = _record_writes(user_id, conversation_id, writes, ids)
     for note_id in dict.fromkeys(ids):
         _embed(user_id, note_id)
     return "\n".join(lines)

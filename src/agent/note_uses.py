@@ -8,13 +8,13 @@ of the chat gets one line naming the chat's notes.
 
 from __future__ import annotations
 
-import re
 from collections.abc import Iterable, Mapping
 from typing import Any
 
 from langchain_core.messages import AIMessage, ToolMessage
 
 from src.agent.note_hint import quoted_title
+from src.agent.tool_results import get_note_changes
 from src.agent.tool_round_check import tool_message_error
 from src.db.models import db
 from src.db.models.dataclasses import NoteAction, NoteShown
@@ -23,20 +23,12 @@ from src.utils.memory_ids import matching_memory_ids, short_memory_id
 
 logger = get_logger(__name__)
 
-# The result lines of manage_notes (tools/notes.py), one per operation
-DONE_WORDS = {
-    "create": "CREATED",
-    "patch": "UPDATED",
-    "decide": "DECISION ADDED",
-    "delete": "DELETED",
-}
 _ACTIONS: dict[str, NoteAction] = {
-    "CREATED": "created",
-    "UPDATED": "updated",
-    "DECISION ADDED": "updated",
-    "DELETED": "deleted",
+    "create": "created",
+    "patch": "updated",
+    "decide": "updated",
+    "delete": "deleted",
 }
-_DONE_LINE = re.compile(rf"^({'|'.join(_ACTIONS)}) ([0-9a-f]+)\b", re.MULTILINE)
 
 # The latest notes of a chat its reminder names
 _MAX_NAMED = 3
@@ -50,23 +42,22 @@ _REMINDER = (
 )
 
 
-def _events(result_messages: Iterable[object]) -> list[tuple[str, NoteAction]]:
-    """(id reference, action) of each successful note call, in order."""
-    opened: dict[str, str] = {}
-    events: list[tuple[str, NoteAction]] = []
+def _opened(result_messages: Iterable[object]) -> list[str]:
+    """The id reference of each note the turn read."""
+    calls: dict[str, str] = {}
+    opened: list[str] = []
     for msg in result_messages:
         if isinstance(msg, AIMessage):
             for call in msg.tool_calls:
                 if call["name"] == "open_note" and call["id"]:
-                    opened[call["id"]] = str(call["args"].get("id") or "").strip()
-        elif isinstance(msg, ToolMessage) and tool_message_error(msg) is None:
-            if ref := opened.get(msg.tool_call_id):
-                events.append((ref, "opened"))
-            elif msg.name == "manage_notes":
-                events += [
-                    (ref, _ACTIONS[word]) for word, ref in _DONE_LINE.findall(str(msg.content))
-                ]
-    return events
+                    calls[call["id"]] = str(call["args"].get("id") or "").strip()
+        elif (
+            isinstance(msg, ToolMessage)
+            and (ref := calls.get(msg.tool_call_id))
+            and tool_message_error(msg) is None
+        ):
+            opened.append(ref)
+    return opened
 
 
 def _merged(before: NoteAction | None, now: NoteAction) -> NoteAction:
@@ -79,11 +70,15 @@ def _merged(before: NoteAction | None, now: NoteAction) -> NoteAction:
     return now
 
 
-def extract_note_uses(result_messages: Iterable[object], user_id: str) -> list[NoteShown]:
-    """The turn's notes with their current titles; never raises (the reply is
-    saved with or without them)."""
+def extract_note_uses(
+    result_messages: Iterable[object], user_id: str, request_id: str | None
+) -> list[NoteShown]:
+    """The turn's notes with their current titles: read ones from its messages,
+    changed ones from what the writes recorded (a cut-off turn has no messages).
+    Never raises: the reply is saved with or without them."""
     try:
-        events = _events(result_messages)
+        events: list[tuple[str, NoteAction]] = [(ref, "opened") for ref in _opened(result_messages)]
+        events += [(i, _ACTIONS[action]) for i, action, _ in get_note_changes(request_id)]
         if not events:
             return []
         notes = {n.id: n for n in [*db.list_notes(user_id), *db.list_deleted_notes(user_id)]}

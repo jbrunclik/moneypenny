@@ -75,7 +75,7 @@ class TestManageNotes:
         [old] = db.list_notes(user.id)
         with (
             patch("src.agent.tools.notes.resolve", return_value="gemini-embedding-001"),
-            patch("src.agent.tools.notes.nearest_note", return_value=(old, score)),
+            patch("src.agent.tools.notes.note_scores", return_value={old.id: score}),
         ):
             first = _ops(_create(title="Blades"))
             assert (f'separate_from=\\"{old.id[:8]}' in first) == refused
@@ -83,11 +83,38 @@ class TestManageNotes:
             if refused:
                 assert "CREATED" in _ops(_create(title="Blades", separate_from=old.id[:8]))
 
+    def test_a_scored_note_is_judged_by_meaning_not_by_its_title(
+        self, ctx: tuple[Database, User]
+    ) -> None:
+        db, user = ctx
+        _ops(_create(title="Bathroom boiler"))
+        [old] = db.list_notes(user.id)
+        with (
+            patch("src.agent.tools.notes.resolve", return_value="gemini-embedding-001"),
+            patch("src.agent.tools.notes.note_scores", return_value={old.id: 0.3}),
+        ):
+            assert "CREATED" in _ops(_create(title="Bathroom paint"))
+            # The second note has no vector yet, so its title counts
+            assert "Bathroom paint" in _ops(_create(title="Hallway paint"))
+
+    @pytest.mark.parametrize("delete_first", [True, False])
+    @pytest.mark.parametrize("named", [True, False])
+    def test_a_merge_is_not_refused(
+        self, ctx: tuple[Database, User], delete_first: bool, named: bool
+    ) -> None:
+        db, user = ctx
+        _ops(_create())
+        [old] = db.list_notes(user.id)
+        merged = _create(title="All knives", separate_from=old.id[:8] if named else "")
+        ops = [merged, {"action": "delete", "id": old.id[:8]}]
+        assert "CREATED" in _ops(*(reversed(ops) if delete_first else ops))
+        assert [n.title for n in db.list_notes(user.id)] == ["All knives"]
+
     def test_without_vectors_a_shared_title_word_asks(self, ctx: tuple[Database, User]) -> None:
         db, user = ctx
         _ops(_create())
         assert "is close to this" in _ops(_create(title="New kitchen knives"))
-        assert "no single note" in _ops(_create(title="New kitchen knives", separate_from="ffff"))
+        assert "is no note" in _ops(_create(title="New kitchen knives", separate_from="ffff"))
         assert "CREATED" in _ops(_create(title="Bike cranks"))
         assert len(db.list_notes(user.id)) == 2
 

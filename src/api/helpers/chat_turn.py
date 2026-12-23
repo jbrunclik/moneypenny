@@ -106,6 +106,8 @@ class PreparedTurn:
     proposal_note: str | None = None
     # The cards this message answered; only run cards = an answer-only turn
     answered_proposals: list[Proposal] = field(default_factory=list)
+    # The notes the reply this regenerate replaced had used: their changes stay
+    replaced_note_ids: list[str] = field(default_factory=list)
 
     @property
     def answer_only(self) -> bool:
@@ -156,9 +158,10 @@ def prepare_turn(
     # A worker killed mid-turn left its empty reply: out of the history, and
     # out of the regenerate's way
     discard_dead_placeholders(conv_id, user.id)
+    replaced_note_ids: list[str] = []
     if data.rerun_mode:
         if data.replaces_message_id:
-            _replace_last_reply(conv_id, user.id, data.replaces_message_id)
+            replaced_note_ids = _replace_last_reply(conv_id, user.id, data.replaces_message_id)
         message_text, history_messages, user_msg = _resolve_rerun(conv_id)
         files = _stored_turn_files(user_msg)
     else:
@@ -194,6 +197,7 @@ def prepare_turn(
         lost_actions_note=lost_actions_note,
         proposal_note=proposal_note,
         answered_proposals=answered,
+        replaced_note_ids=replaced_note_ids,
     )
 
 
@@ -342,8 +346,9 @@ def _save_user_message(
     return user_msg
 
 
-def _replace_last_reply(conv_id: str, user_id: str, reply_id: str) -> None:
-    """Delete the reply a regenerate replaces, now that its turn has started.
+def _replace_last_reply(conv_id: str, user_id: str, reply_id: str) -> list[str]:
+    """Delete the reply a regenerate replaces, now that its turn has started;
+    the topic notes it had used.
 
     The client used to delete it first, then send the re-run: a re-run lost
     on the way (a network drop before the first event) left the chat ending
@@ -355,7 +360,7 @@ def _replace_last_reply(conv_id: str, user_id: str, reply_id: str) -> None:
         raise_conflict_error("Please wait for the current response to finish.")
     existing = db.get_messages(conv_id)
     if not any(m.id == reply_id for m in existing):
-        return
+        return []
     last = existing[-1]
     # Checked before anything is deleted: the re-run must then find the chat
     # ending on the question it answers (two replies in a row - a continue from
@@ -374,6 +379,7 @@ def _replace_last_reply(conv_id: str, user_id: str, reply_id: str) -> None:
         "Regenerate replaced the reply",
         extra={"conversation_id": conv_id, "message_id": reply_id},
     )
+    return [note["id"] for note in last.topic_notes or []]
 
 
 def _resolve_rerun(conv_id: str) -> tuple[str, list[Message], Message]:
@@ -599,7 +605,7 @@ def _notes_reminder(user_id: str, turn: PreparedTurn) -> str | None:
     conv = turn.conv
     if turn.anonymous_mode or conv.is_planning or conv.is_sports or conv.is_language:
         return None
-    return notes_reminder(user_id, chat_note_ids(turn.history))
+    return notes_reminder(user_id, [*chat_note_ids(turn.history), *turn.replaced_note_ids])
 
 
 def build_turn_context(user: User, turn: PreparedTurn, request_id: str) -> TurnContext:

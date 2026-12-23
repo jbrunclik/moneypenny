@@ -3,15 +3,17 @@
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 from langchain_core.messages import AIMessage, BaseMessage, ToolMessage
 
 from src.agent.history import enrich_history
 from src.agent.note_uses import chat_note_ids, extract_note_uses, notes_reminder
+from src.agent.tool_results import _note_changes, set_current_request_id
 from src.agent.tools.context import set_conversation_context
 from src.agent.tools.notes import manage_notes
+from src.api.helpers.chat_save import save_message_to_db
 from src.api.helpers.chat_turn import PreparedTurn, _notes_reminder
 from src.api.helpers.stream_resume import _done_event_from_message
 from src.api.utils import (
@@ -34,8 +36,11 @@ if TYPE_CHECKING:
 def conv(app: Flask, test_database: Database, test_user: User) -> Generator[Conversation]:
     made = test_database.create_conversation(test_user.id, "Chat")
     set_conversation_context(made.id, test_user.id)
+    set_current_request_id("turn")
     yield made
+    set_current_request_id(None)
     set_conversation_context(None, None)
+    _note_changes.clear()
 
 
 def _note(db: Database, user: User, title: str) -> str:
@@ -54,23 +59,21 @@ def _opened(note_id: str, *, ok: bool = True) -> list[BaseMessage]:
     ]
 
 
-def _managed(*ops: dict[str, Any]) -> ToolMessage:
-    """What the real tool answers, so a reworded result line fails here."""
-    result = str(manage_notes.invoke({"operations": list(ops)}))
-    return ToolMessage(name="manage_notes", content=result, tool_call_id="m")
+def _managed(*ops: dict[str, Any]) -> str:
+    return str(manage_notes.invoke({"operations": list(ops)}))
 
 
 def test_every_action_of_the_real_tool_is_read(
     test_database: Database, test_user: User, conv: Conversation
 ) -> None:
     patched, decided, gone = (_note(test_database, test_user, t) for t in ("P", "D", "G"))
-    result = _managed(
+    _managed(
         {"action": "create", "title": "New", "body": "Text"},
         {"action": "patch", "id": patched, "old_text": "B", "new_text": "C"},
         {"action": "decide", "id": decided, "decisions": [{"text": "T", "why": "W"}]},
         {"action": "delete", "id": gone},
     )
-    uses = extract_note_uses([result], test_user.id)
+    uses = extract_note_uses([], test_user.id, "turn")
     assert [(u["title"], u["action"]) for u in uses] == [
         ("New", "created"),
         ("P", "updated"),
@@ -83,10 +86,10 @@ def test_a_change_wins_over_reading_and_failures_count_for_nothing(
     test_database: Database, test_user: User, conv: Conversation
 ) -> None:
     note, other = (_note(test_database, test_user, t) for t in ("A", "B"))
-    change = _managed({"action": "patch", "id": note, "old_text": "B", "new_text": "C"})
-    refused = _managed({"action": "patch", "id": other, "old_text": "no such text"})
-    turn = [*_opened(note), change, refused, *_opened(note), *_opened(other, ok=False)]
-    assert extract_note_uses(turn, test_user.id) == [
+    _managed({"action": "patch", "id": note, "old_text": "B", "new_text": "C"})
+    _managed({"action": "patch", "id": other, "old_text": "no such text"})
+    turn = [*_opened(note), *_opened(note), *_opened(other, ok=False)]
+    assert extract_note_uses(turn, test_user.id, "turn") == [
         {"id": note, "title": "A", "action": "updated"}
     ]
 
@@ -94,15 +97,51 @@ def test_a_change_wins_over_reading_and_failures_count_for_nothing(
 def test_a_note_made_and_dropped_in_one_turn_leaves_no_label(
     test_database: Database, test_user: User, conv: Conversation
 ) -> None:
-    made = _managed({"action": "create", "title": "Draft", "body": "Text"})
+    _managed({"action": "create", "title": "Draft", "body": "Text"})
     [note] = test_database.list_notes(test_user.id)
-    dropped = _managed({"action": "delete", "id": note.id})
-    assert extract_note_uses([made, dropped], test_user.id) == []
+    _managed({"action": "delete", "id": note.id})
+    assert extract_note_uses([], test_user.id, "turn") == []
+
+
+def test_a_cut_off_turn_still_shows_its_change(
+    test_database: Database, test_user: User, conv: Conversation
+) -> None:
+    """A timeout or a batch Stop saves the partial reply without result messages."""
+    _managed({"action": "create", "title": "Bike", "body": "Text"})
+    args = (conv.id, test_user.id, "gemini-4-helium", "hi", "turn", True)
+    with patch("src.api.helpers.chat_save.resolve_title_update", return_value=None):
+        saved = save_message_to_db("Half an ans", [], [], {}, *args)
+    assert saved is not None
+    [reply] = test_database.get_messages(conv.id)
+    assert [(n["title"], n["action"]) for n in reply.topic_notes or []] == [("Bike", "created")]
+
+
+def test_the_previous_version_is_the_text_before_the_turn(
+    test_database: Database, test_user: User, conv: Conversation
+) -> None:
+    note = _note(test_database, test_user, "Bike")
+    _managed({"action": "patch", "id": note, "old_text": "B", "new_text": "two"})
+    _managed({"action": "patch", "id": note, "old_text": "two", "new_text": "three"})
+    stored = test_database.get_note(note, test_user.id)
+    assert stored and (stored.body, stored.previous_body) == ("three", "B")
+    set_current_request_id("next turn")
+    _managed({"action": "patch", "id": note, "old_text": "three", "new_text": "four"})
+    stored = test_database.get_note(note, test_user.id)
+    assert stored and stored.previous_body == "three"
+
+
+def test_an_unattended_run_reports_its_changes(
+    test_database: Database, test_user: User, conv: Conversation
+) -> None:
+    create = {"action": "create", "title": "Bike", "body": "Text"}
+    with patch("src.agent.run_context.get_job_context", return_value=MagicMock(permissions=None)):
+        assert "say in its report" in _managed(create)
+    assert "report" not in _managed({**create, "title": "Tap"})
 
 
 def test_a_failure_does_not_reach_the_save(test_user: User, conv: Conversation) -> None:
     with patch("src.agent.note_uses.db.list_notes", side_effect=RuntimeError):
-        assert extract_note_uses(_opened("abcdef12"), test_user.id) == []
+        assert extract_note_uses(_opened("abcdef12"), test_user.id, "turn") == []
 
 
 def test_the_reply_keeps_them_for_the_label_and_the_next_turn(
@@ -149,8 +188,13 @@ def test_no_reminder_where_the_agent_may_not_change_notes(
     note = _note(test_database, test_user, "Bike")
     turn = PreparedTurn.__new__(PreparedTurn)
     turn.conv, turn.anonymous_mode = conv, False
+    turn.replaced_note_ids = []
     turn.history = [{"role": "assistant", "metadata": {"note_ids": [note]}}, {"role": "user"}]
     assert "Bike" in (_notes_reminder(test_user.id, turn) or "")
+    history, turn.history = turn.history, []
+    turn.replaced_note_ids = [note]  # a regenerate: the replaced reply's change stays
+    assert "Bike" in (_notes_reminder(test_user.id, turn) or "")
+    turn.history = history
     turn.anonymous_mode = True
     assert _notes_reminder(test_user.id, turn) is None
     turn.anonymous_mode = False

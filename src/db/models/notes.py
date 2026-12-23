@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import uuid
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from datetime import date
 from typing import TYPE_CHECKING, Literal
@@ -73,8 +73,10 @@ class NotesMixin:
         *,
         max_entries: int,
         max_decisions: int,
+        already_changed: Collection[str] = (),
     ) -> list[str]:
         """Apply every write in one transaction, or none; the note ids, in order.
+        A note in ``already_changed`` keeps the previous text it has.
 
         Raises:
             NoteWriteError: a note is gone or changed meanwhile, or a cap would
@@ -84,7 +86,7 @@ class NotesMixin:
             self._execute_with_timing(conn, "BEGIN IMMEDIATE")
             try:
                 ids = []
-                changed: set[str] = set()  # notes whose text this batch replaced already
+                changed = set(already_changed)  # notes whose text this batch replaced already
                 for w in writes:
                     first = w.note_id not in changed
                     ids.append(self._write_note(conn, user_id, conversation_id, w, first))

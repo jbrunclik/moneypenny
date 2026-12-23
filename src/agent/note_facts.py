@@ -26,8 +26,11 @@ def note_text(note: Note) -> str:
     return "\n".join([note.title, note.body, *decisions])
 
 
-def _similar(user_id: str, kind: str, query: str, ids: set[str], k: int) -> list[tuple[str, float]]:
-    """(id, score) of the stored vectors closest to the query, best first."""
+def _similar(
+    user_id: str, kind: str, query: str, ids: set[str], k: int, floor: float | None = None
+) -> list[tuple[str, float]]:
+    """(id, score) of the stored vectors closest to the query, best first;
+    ``floor`` replaces the model's minimum score."""
     if not Config.EMBEDDINGS_ENABLED or not ids:
         return []
     model = resolve("embedding")
@@ -37,7 +40,8 @@ def _similar(user_id: str, kind: str, query: str, ids: set[str], k: int) -> list
     db.record_embedding_cost(query, user_id, model)
     stored = db.get_embeddings_for_refs(kind, ids, model)
     ranked = top_k_similar(vector, [(ref, blob) for ref, _dim, blob in stored], k)
-    return [(ref, score) for ref, score in ranked if score >= min_similarity(model)]
+    least = min_similarity(model) if floor is None else floor
+    return [(ref, score) for ref, score in ranked if score >= least]
 
 
 def nearest_note(user_id: str, query: str, notes: list[Note]) -> tuple[Note, float] | None:
@@ -45,6 +49,12 @@ def nearest_note(user_id: str, query: str, notes: list[Note]) -> tuple[Note, flo
     by_id = {n.id: n for n in notes}
     best = _similar(user_id, "note", query, set(by_id), 1)
     return (by_id[best[0][0]], best[0][1]) if best else None
+
+
+def note_scores(user_id: str, query: str, notes: list[Note]) -> dict[str, float]:
+    """Every note's score, best first; one without a vector yet is missing."""
+    ids = {n.id for n in notes}
+    return dict(_similar(user_id, "note", query, ids, len(ids), floor=-1.0))
 
 
 def rank_notes(user_id: str, query: str, notes: list[Note]) -> list[Note]:

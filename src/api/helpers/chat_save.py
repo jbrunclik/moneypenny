@@ -423,7 +423,7 @@ def save_message_to_db(
             research,
             artifacts,
             usage.get("model_fallback"),
-            extract_note_uses(result_messages, user_id),
+            extract_note_uses(result_messages, user_id, stream_request_id),
         )
         # Stored: whatever fails from here on is logged and the rest still runs
         reply_id = assistant_msg.id

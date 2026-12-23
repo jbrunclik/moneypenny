@@ -279,6 +279,17 @@ def test_deliver_posts_a_labelled_turn_and_pushes(
     assert push.call_args.kwargs["url"] == f"/#/conversations/{test_conversation.id}"
 
 
+def test_a_delivered_run_carries_the_notes_it_changed(
+    db: Database, test_user: User, test_conversation: Conversation, push: MagicMock
+) -> None:
+    uses: Any = [{"id": "n1", "title": "Bike", "action": "updated"}]
+    outcome = RunOutcome("report", "Updated.", topic_notes=uses)
+
+    deliver(_watcher(test_user, test_conversation), "Updated.", "Recurring", outcome=outcome)
+
+    assert db.get_messages(test_conversation.id)[0].topic_notes == uses
+
+
 def test_deliver_without_push(
     db: Database, test_user: User, test_conversation: Conversation, push: MagicMock
 ) -> None:

@@ -81,6 +81,31 @@ def get_full_tool_results(request_id: str) -> list[dict[str, Any]]:
         return []
 
 
+# ============ Note Changes ============
+
+# The topic notes a turn changed, in order, recorded as each write lands: a turn
+# cut off by a timeout or Stop has no result messages left to read them from.
+# Read, not popped: a failed save is tried again. Swept like the results above.
+# per-worker: keyed by request id and read by the same request's save
+_note_changes: dict[str, dict[str, Any]] = {}
+
+
+def record_note_change(note_id: str, action: str, *, new_text: bool) -> None:
+    """Remember a note write of the current request (nothing outside one)."""
+    if (request_id := get_current_request_id()) is None:
+        return
+    with _full_tool_results_lock:
+        entry = _note_changes.setdefault(request_id, {"changes": []})
+        entry["created_at"] = time.time()
+        entry["changes"].append((note_id, action, new_text))
+
+
+def get_note_changes(request_id: str | None) -> list[tuple[str, str, bool]]:
+    """(note id, action, whether its text changed) of the request's writes."""
+    with _full_tool_results_lock:
+        return list(_note_changes.get(request_id or "", {}).get("changes", []))
+
+
 # ============ Cleanup Thread ============
 
 # Cleanup thread state
@@ -110,6 +135,13 @@ def _cleanup_stale_tool_results() -> None:
                 created_at = entry.get("created_at", 0)
                 if current_time - created_at > Config.TOOL_RESULTS_TTL_SECONDS:
                     stale_keys.append(request_id)
+
+            for request_id in [
+                r
+                for r, entry in _note_changes.items()
+                if current_time - entry["created_at"] > Config.TOOL_RESULTS_TTL_SECONDS
+            ]:
+                del _note_changes[request_id]
 
             if stale_keys:
                 for key in stale_keys:

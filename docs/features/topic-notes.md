@@ -47,9 +47,10 @@ lasting topic, updates it when that changes, merges and deletes. The `manage_not
 docstring says when; most chats need no note.
 
 A `create` close to an existing note is refused once, naming that note: by meaning
-(`NOTE_HINT_MIN_SIMILARITY`), or by a shared title word where there is no vector. The
+(`NOTE_HINT_MIN_SIMILARITY`), or by a shared title word where that note has no vector. The
 agent then updates that note, or repeats the create with `separate_from`. Similarity
-alone cannot decide: different notes of one user reach 0.81 (Dec 23 2026).
+alone cannot decide: different notes of one user reach 0.81 (Dec 23 2026). A note the
+same batch deletes does not count, so a merge goes through.
 
 None is bound in an anonymous chat. A job needs a grant; `manage_memory` brings the two
 reading tools, never the writing one. A job without `search_memory` gets a note's linked
@@ -81,9 +82,15 @@ when the user settled something in the next. Each reply keeps the notes its turn
 - **The line under the reply**: "Note updated: Bike cranks", like the memory line
   (`note_changes` in the API, reading is not shown;
   [note-changes.ts](../../web/src/components/messages/note-changes.ts)). A tap opens the
-  note over the chat, with "Previous version" to undo the last change.
+  note over the chat. "Previous version" holds the text before the last turn that
+  changed it; an added decision is removed in its own row.
 
-An agent's unattended runs save their messages elsewhere and get no line.
+Changes are recorded as each write lands (`record_note_change` in
+[tool_results.py](../../src/agent/tool_results.py)), so a turn cut off by a timeout or
+Stop still shows them. An unattended run's report carries the line too, and the tool
+tells the run to name its change, which a silent run would hide. A regenerated reply
+loses the old reply's line, but its turn gets the reminder; after an edited message the
+change is only in the Library.
 
 ## Library
 
