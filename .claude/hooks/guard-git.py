@@ -34,7 +34,10 @@ from shell_words import Command, ParseError, Scanner, Word
 
 _ASSIGNMENT = re.compile(r"^([A-Za-z_]\w*)=")
 # Global options before the subcommand; those listed in _GLOBAL_WITH_VALUE take one
-_GLOBAL_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path"}
+_GLOBAL_WITH_VALUE = {
+    *("-C", "-c", "--git-dir", "--work-tree", "--namespace"),
+    *("--config-env", "--attr-source", "--super-prefix"),
+}
 _SWEEPING_PATHSPECS = {".", "./", ":/", ":(top)", "*", ":/*"}
 
 _TYPES = "feat|fix|docs|style|refactor|test|chore|perf|build|ci|revert"
@@ -234,9 +237,14 @@ class Guard:
         return where if _common_dir(where) == _common_dir(self.project) != "" else None
 
     def _autostash_set(self, options: list[str], sub: str) -> bool:
-        kind = "merge" if sub == "merge" else "rebase"
+        # A pull merges or rebases, and which one is also a setting: either counts
+        kinds = {"merge": ["merge"], "rebase": ["rebase"]}.get(sub, ["rebase", "merge"])
+        return any(self._setting(options, kind) for kind in kinds)
+
+    def _setting(self, options: list[str], kind: str) -> bool:
         given = None
         for option in options:
+            # --config-env names a variable, whose value isn't known here: it counts as on
             match = _AUTOSTASH_OPTION.match(option.replace("--config-env=", ""))
             if match and match.group(1).lower() == kind:
                 given = match.group(2) or "true"  # git takes the last one

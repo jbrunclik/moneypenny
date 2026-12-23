@@ -18,7 +18,7 @@ import sys, time
 from scripts.shipping.locks import MachineLock
 with MachineLock("deploy", what="a deploy"):
     print("held", flush=True)
-    time.sleep(60)
+    time.sleep(60)  # holds the lock until the test kills it
 """
 
 
@@ -64,12 +64,24 @@ def test_a_lock_left_by_a_dead_process_does_not_block() -> None:
         assert time.monotonic() - started < 1
 
 
-def test_a_plain_lock_file_would_stay_stale(state: Path) -> None:
-    """Why the lock is the kernel's: the killed holder's file is still there."""
+def test_without_the_kernel_lock_a_dead_holder_blocks(
+    state: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The same scenario with a lock that is only a file with a holder in it."""
+
+    def file_exists(*_: object) -> None:
+        if (state / "locks" / "deploy.lock").read_text():
+            raise BlockingIOError
+
     process = _holder()
     process.kill()
     process.wait()
-    assert (state / "locks" / "deploy.lock").read_text() != ""
+    monkeypatch.setattr(locks.fcntl, "flock", file_exists)
+    with (
+        pytest.raises(locks.LockBusyError),
+        locks.MachineLock("deploy", what="mine", wait_s=0.2, notify=lambda _: None),
+    ):
+        pass
 
 
 def test_locks_with_different_names_do_not_meet() -> None:

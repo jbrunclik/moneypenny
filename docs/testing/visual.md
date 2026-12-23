@@ -49,8 +49,13 @@ the CI visual job uses - and uploads them as a `linux-baselines`
 artifact (branch protection blocks bot pushes); download it with
 `gh run download <run-id> -n linux-baselines -D web/tests/visual/`,
 then commit. This is also the most
-reliable option in general since it cannot drift from CI (local Docker
-on Apple Silicon runs the arm64 image unless forced to amd64).
+reliable option in general since it cannot drift from CI. Local Docker on
+Apple Silicon runs the arm64 image; all 202 screenshots matched the committed
+baselines there (Dec 23 2026).
+
+The [release script](../releasing.md) runs the Linux comparison for every
+change under `web/`. The darwin baselines are not part of that gate: run
+`make test-fe-visual` when a change could look different in Safari.
 
 ## Dark Theme
 

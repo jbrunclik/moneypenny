@@ -261,6 +261,10 @@ def _run_in(cwd: Path, command: str) -> subprocess.CompletedProcess[str]:
         ("git -c rebase.autostash=2 pull", False, True, True),
         ("git -c rebase.autostash=false pull", True, True, False),
         ("git --git-dir=.git pull", False, True, True),
+        ("git --config-env rebase.autostash=X pull", False, True, True),
+        ("git --config-env=rebase.autostash=X pull", False, True, True),
+        ("git -c merge.autostash=true pull", False, True, True),
+        ("git -c merge.autostash=true rebase main", False, True, False),
         ("(case x in a) echo;; esac; echo $(( (1 + (2)) ))); git pull", True, True, True),
         # The setting stashes without the flag
         ("git pull", True, True, True),
@@ -297,6 +301,12 @@ def test_autostash_looks_at_the_directory_git_runs_in(tmp_path: Path) -> None:
     assert _run_in(dirty, f"(cd {clean}); git pull").returncode == 2
     assert _run_in(dirty, f"x=$(cd {clean} && pwd); git pull").returncode == 2
     assert _run_in(dirty, f"(cd {clean} && git pull)").returncode == 0
+    # The bracket after a case pattern closes neither a subshell nor a substitution
+    case = f"case x in y) echo;; *) cd {clean};; esac"
+    assert _run_in(dirty, f"({case}; git pull)").returncode == 0
+    assert _run_in(dirty, f"({case}); git pull").returncode == 2
+    assert _run_in(dirty, f"x=$({case}); git pull").returncode == 2
+    assert _run_in(dirty, f"case x in (y) (cd {clean});; esac; git pull").returncode == 2
     assert _run_in(clean, f"(cd {dirty} && find . -name x -exec git pull \\;)").returncode == 2
     assert _run_in(clean, f"git -C {dirty} pull").returncode == 2
     assert _run_in(clean, f"cd {dirty} && git pull").returncode == 2

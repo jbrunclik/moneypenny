@@ -148,10 +148,12 @@ class Runner:
         return self.outcome
 
     def _check(self, name: str, env: dict[str, str]) -> str:
-        if name == "e2e":
-            return self._e2e(env)
-        if name == "visual":
-            return self._visual(env)
+        if name in _NEEDS_BUILD:
+            bundle = self._bundle()
+            note = self._e2e(env) if name == "e2e" else self._visual(env)
+            if self._bundle() != bundle:
+                self._stop(name, 1, "Something rebuilt static/assets during the run.")
+            return note
         code = self.execute(_COMMANDS[name], self.logs / f"{name}.log", env)
         if code != 0:
             self._stop(name, code)
@@ -192,10 +194,7 @@ class Runner:
         return self.execute(argv, self.logs / f"{name}.log", env, cwd="web"), report
 
     def _e2e(self, env: dict[str, str]) -> str:
-        bundle = self._bundle()
         code, path = self._playwright("e2e", ["tests/e2e"], env)
-        if self._bundle() != bundle:
-            self._stop("e2e", code, "Something rebuilt static/assets during the run.")
         if code == 0:
             return ""
         report = read_report(path)

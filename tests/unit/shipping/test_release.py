@@ -498,6 +498,14 @@ def test_production_details_never_leave(bench: Bench) -> None:
     assert "commit message" in bench.ship_stopped(message="fix(ops): restart hush-host")
 
 
+def test_production_details_in_a_file_name_or_link(bench: Bench) -> None:
+    bench.edit(name="src/hush-host")
+    assert "file name" in bench.ship_stopped("src/hush-host")
+    (bench.world.checkout / "src/hush-host").unlink()
+    (bench.world.checkout / "src/link").symlink_to("/srv/hush-host")
+    assert "link target" in bench.ship_stopped("src/link")
+
+
 def test_production_details_in_an_earlier_commit_of_the_branch(bench: Bench) -> None:
     first = commit(bench.world.checkout, "fix: a", src__agent__title="hush-host\n")
     second = commit(bench.world.checkout, "fix: b", src__agent__title="gone\n")

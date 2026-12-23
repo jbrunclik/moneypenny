@@ -83,7 +83,13 @@ restart. Verify what the live process actually sees with:
 
 ## Deploying and Rolling Back
 
-`make update` on the production host (S11 in [conventions.md](conventions.md)):
+Releases go through `scripts/ship.py` ([releasing.md](releasing.md)), which
+runs `make update SHA=<full sha>` on the production host. With `SHA`, exactly
+that commit is deployed, even when `main` has moved on; a commit that isn't on
+`origin/main` or is older than the running one is refused. Without it,
+the newest `main` is.
+
+What `make update` does (S11 in [conventions.md](conventions.md)):
 
 1. Takes a lock (`flock .deploy.lock`): a second deploy while one runs fails
    at once. A quick double deploy once stranded a half-applied migration and

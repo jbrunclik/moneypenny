@@ -1,28 +1,30 @@
 ---
-description: Regenerate Linux visual-regression baselines via CI and commit them
+description: Regenerate the Linux visual-regression baselines and look at them
 ---
 
 Regenerate the Playwright **Linux** visual baselines after an intentional UI
-change, then commit them. Two ways (see `docs/testing/visual.md`):
-`make test-fe-visual-linux-update` with local Docker, or the CI dispatch
-workflow below when Docker isn't available.
+change (see `docs/testing/visual.md`).
 
-1. **Push the UI change** to the branch the workflow should render.
-2. **Trigger:** `gh workflow run update-visual-baselines.yml --ref <branch>`
-   (`main` when you work on main).
-3. **Wait** (several minutes). Poll until `completed`:
-   `gh run list --workflow update-visual-baselines.yml --limit 1 --json databaseId,status,conclusion`
-4. **Download + apply** into the snapshot tree (a fresh temp dir, so parallel
-   sessions don't collide):
-   `D=$(mktemp -d) && gh run download <run-id> -n linux-baselines -D "$D" && cp -R "$D"/* web/tests/visual/ && rm -rf "$D"`
-5. **Review honestly.** `git status web/tests/visual/` shows what changed.
-   **Open a couple of the changed PNGs** to confirm the change is intended, not
+1. **Locally, in Docker:** start Docker, then `make test-fe-visual-linux-update`.
+   It builds the frontend first and takes a few minutes; check its exit code.
+2. **Review honestly.** `git status web/tests/visual/` shows what changed.
+   **Open the changed PNGs** and confirm that each change is intended, not
    corruption or unrelated drift. A name/logo/chrome change legitimately shifts
-   *dozens* of baselines because full-page snapshots include the sidebar/header.
-6. **Commit + push:** `git add web/tests/visual/ && git commit -m "test(visual): regenerate baselines for <change>"`
+   *dozens* of baselines because full-page snapshots include the sidebar/header;
+   then look at one of each kind.
+3. **Release them with the UI change:** add the PNGs to the file list of `/ship`.
+   It compares every screenshot again before the push.
+4. Quit Docker if nothing else uses it.
 
-Notes:
-- The workflow only **uploads** baselines as an artifact — it does NOT auto-commit.
-  Steps 4-6 are yours.
-- Baselines are Git LFS objects; the push uploads them.
-- If CI visual tests are red after a UI change, this is almost always the fix.
+**Without Docker,** CI can render them. This pushes a temporary branch, so ask
+the user first:
+
+1. Push the change to a branch, then
+   `gh workflow run update-visual-baselines.yml --ref <branch>`.
+2. Wait until it is `completed`:
+   `gh run list --workflow update-visual-baselines.yml --limit 1 --json databaseId,status,conclusion`
+3. Apply them from a fresh temp dir:
+   `D=$(mktemp -d) && gh run download <run-id> -n linux-baselines -D "$D" && cp -R "$D"/* web/tests/visual/ && rm -rf "$D"`
+4. Go on with step 2 above, and delete the temporary branch.
+
+Baselines are Git LFS objects; the push uploads them.

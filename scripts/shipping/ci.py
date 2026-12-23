@@ -11,10 +11,11 @@ from scripts.shipping import store
 from scripts.shipping.repo import Repo, StopRelease
 
 WORKFLOW = "test.yml"
-_FIELDS = "databaseId,status,conclusion,headSha,createdAt"
+_FIELDS = "databaseId,status,conclusion,headSha,createdAt,event"
 _APPEAR_SECONDS = 5 * 60
 _DEADLINE_SECONDS = 60 * 60
 _KIND = "ci"
+_OWN_EVENTS = {"push", "workflow_dispatch"}
 
 
 class CI:
@@ -42,7 +43,8 @@ class CI:
         if done.returncode != 0:
             raise StopRelease(f"Couldn't list CI runs: {done.stderr.strip()}")
         found: list[dict[str, Any]] = json.loads(done.stdout)
-        return found
+        # A fork's pull request may come from a branch that is also called main
+        return [run for run in found if run["event"] in _OWN_EVENTS]
 
     def _covering(self, sha: str) -> dict[str, Any] | None:
         """The run to follow: the commit's own, or a newer one that contains it when a

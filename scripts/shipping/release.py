@@ -1,6 +1,7 @@
 """One release from changed files to a healthy production, and its report."""
 
 import importlib.util
+import os
 import re
 import subprocess
 from collections.abc import Callable
@@ -100,6 +101,9 @@ class Release:
         hits = []
         for name in files:
             path = self.root / name
+            place = name + (os.readlink(path) if path.is_symlink() else "")
+            if any(word in place.lower() for word in words):
+                hits.append("a file name or link target")
             if path.is_file() and not path.is_symlink():
                 for number, line in enumerate(path.read_text(errors="ignore").splitlines(), 1):
                     if any(word in line.lower() for word in words):

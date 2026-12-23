@@ -22,10 +22,11 @@ session and points here for the rest.
 - **One home per rule.** Other pages link here instead of restating the rule,
   so it can't drift. To change a rule, edit it here and its enforcer in the
   same commit.
-- **No gate before production** (decision, Oct 2026): this is a hobby project
-  that iterates fast. Commits go straight to `main` and CI reports after the
-  fact; a deploy doesn't wait for CI. That makes the local checks (lint, the
-  full suite, hooks) the real gate.
+- **No CI gate before production** (decision, Oct 2026): this is a hobby
+  project that iterates fast. Commits go straight to `main`, CI reports after
+  the fact, and a deploy doesn't wait for it. The gate is local: the checks in
+  [the gate table](#the-gate-table), run by the release script
+  ([releasing.md](releasing.md)).
 
 ## Rules index
 
@@ -126,14 +127,41 @@ Details: [testing.md](testing.md).
 
 | ID | Rule | Enforced by |
 |----|------|-------------|
-| A1 | Parallel sessions: stage, restore and discard explicit paths only ([AGENTS.md](../AGENTS.md#parallel-sessions)) | hook (`guard-git.py`) |
+| A1 | Parallel sessions: stage, restore and discard explicit paths only ([AGENTS.md](../AGENTS.md#parallel-sessions)) | hook (`guard-git.py`); heavy test runs take turns (`scripts/heavy_lock.py`) |
 | A2 | Conventional Commits: `type(scope): description` | hook (`guard-git.py`) |
-| A3 | Lint and the full suite pass in-session before a commit; exit codes are checked directly, never through a pipe | judgment |
+| A3 | Nothing reaches `main` without the checks its change needs ([the gate table](#the-gate-table)), run and released by `scripts/ship.py` (`/ship`); exit codes are checked directly, never through a pipe | `scripts/ship.py`; tests (`tests/unit/shipping/`) |
 | A4 | Generated files are regenerated, never edited (`make openapi`, `make types`) | hook (`block-generated.sh`); planned: P1 |
 | A5 | Docs: a new pattern or pitfall goes into the relevant `docs/` page; numbers in docs carry a date; a shipped feature's plan and spec are deleted | link test; judgment |
 | A6 | TODO items are at most two lines; a finished item is deleted in the commit that finishes it | judgment |
 | A7 | A new feature or behaviour change users can see ships with a What's new announcement (`announcements/`, Czech and English) in the same commit or that day's ([whats-new.md](features/whats-new.md)) | format: test; judgment |
 | A8 | A feature or tuning knob ships with its instrumentation (a structured log line or column showing whether it works and what it costs), its check in [regular-review.md](regular-review.md), and a dated re-measure in TODO.md | judgment; the review |
+
+#### The gate table
+
+What a change needs before it reaches `main`. It applies to what is released,
+not to every commit: commits on a worktree branch are free. A change that
+spans rows needs the checks of every row, and is deployed if any row says so.
+Formatting, the commit message format and the scan for production details (S9)
+always run. The code form is `scripts/shipping/gate_table.py`; a test keeps
+the two the same.
+
+| Change | Paths | Checks | Deploy |
+|---|---|---|---|
+| docs | `docs/`, `.claude/**/*.md`, top-level `*.md` | docs | No |
+| announcement | `announcements/` | docs, announcements | Yes |
+| backend tests | `tests/`, `evals/` | lint, backend | No |
+| E2E server | `tests/e2e_server/`, `tests/e2e-server.py` | lint, backend, frontend-unit, build, e2e | No |
+| frontend unit tests | `web/tests/unit/`, `web/tests/component/` | lint, frontend-unit | No |
+| E2E tests | `web/tests/e2e/` | lint, build, e2e | No |
+| visual tests | `web/tests/visual/` | lint, build, visual | No |
+| hooks and CI | `.claude/`, `.github/` | lint, backend | No |
+| lint and test settings | `pyproject.toml`, `deptry.toml`, `vulture_whitelist.py` | lint, backend | No |
+| operations | `Makefile`, `scripts/`, `systemd/`, `docker/` | lint, backend | Yes |
+| agent internals | `src/agent/` | lint, backend | Yes |
+| agent code the E2E fakes touch | what the E2E server imports or patches | lint, backend, frontend-unit, build, e2e | Yes |
+| backend | the rest of `src/`, `migrations/`, dependencies, `.env.example` | lint, backend, frontend-unit, build, e2e | Yes |
+| frontend | `web/`, `static/` | lint, backend, frontend-unit, build, e2e, visual | Yes |
+| unknown path | anything else | lint, backend, frontend-unit, build, e2e, visual | Yes |
 
 ## Layers
 

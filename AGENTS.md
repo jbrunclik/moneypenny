@@ -35,9 +35,11 @@ The full rule set, with what enforces each rule, is in
 - **Check exit codes directly.** Never judge `make lint`/`mypy`/`pytest` through a
   `grep`/`tail` pipe in an `&&` chain (the pipe masks the exit code; this has
   shipped broken commits). Redirect to a log and branch on `$?` (A3).
-- **Before committing:** `make lint` and the full suite (`make test-all`, or
-  `make pre-commit`) green in-session. Nothing gates `main` or the deploy, so
-  this is the gate (A3).
+- **Release with `/ship`** (`scripts/ship.py`), never by hand-assembled push and
+  deploy commands. It runs the checks the change needs
+  ([gate table](docs/conventions.md#the-gate-table)), then commits, pushes,
+  deploys and verifies ([docs/releasing.md](docs/releasing.md)). Nothing else
+  gates `main` or the deploy (A3). Commits on a worktree branch are free.
 - **TDD for bug fixes:** failing test first → fix → full suite (T1).
 - **E2E runs the last `make build`**, not your source (T10).
 - **Test UI changes on desktop and mobile** (768px breakpoint) (T11).
@@ -67,7 +69,7 @@ Several agent sessions often work in this checkout at once (A1):
   session might be testing, and stop a server via its PID file
   (`.e2e-server-<port>.pid`), never by killing whatever listens on a port.
   `make build` replaces `static/assets` for everyone: for long UI work use a
-  worktree (`superpowers:using-git-worktrees`, under `.claude/worktrees/`).
+  worktree under `.claude/worktrees/` (`git worktree add`, then `make setup`).
 - **Subagent worktrees pile up** under `.claude/worktrees/` (54 and 8.3 GB in
   two days, Oct 2026). After a subagent-heavy session run `make clean-worktrees`:
   it removes the ones nothing holds (locked or uncommitted ones stay;
@@ -78,9 +80,9 @@ Several agent sessions often work in this checkout at once (A1):
 
 ## Workflow
 
-Commands in `.claude/commands/` wire the `superpowers` skills to this repo:
-`/new-feature` (brainstorming → TDD → review → docs), `/fix-bug` (systematic
-debugging → failing test first), `/new-endpoint` (schema → route → OpenAPI →
+Commands in `.claude/commands/`: `/ship` (the one way to release),
+`/new-feature` (design → TDD → review → docs), `/fix-bug` (root cause →
+failing test first), `/new-endpoint` (schema → route → OpenAPI →
 client → tests), `/new-tool` (agent tool checklist), `/split-file`,
 `/update-deps`, `/regen-baselines` (the Linux visual baselines CI compares
 against), `/product-review` (the regular review in

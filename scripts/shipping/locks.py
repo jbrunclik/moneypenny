@@ -12,7 +12,6 @@ import time
 from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
-from types import TracebackType
 from typing import IO, Self
 
 DEFAULT_WAIT_SECONDS = 90 * 60
@@ -92,16 +91,12 @@ class MachineLock:
 
     def _describe(self, file: IO[str]) -> None:
         file.truncate(0)
+        # tz-naive: read by the person at this machine, in its own zone
         since = datetime.now().astimezone().strftime("%H:%M:%S")
         json.dump({"what": self.what, "pid": os.getpid(), "cwd": os.getcwd(), "since": since}, file)
         file.flush()
 
-    def __exit__(
-        self,
-        exc_type: type[BaseException] | None,
-        exc: BaseException | None,
-        traceback: TracebackType | None,
-    ) -> None:
+    def __exit__(self, *_: object) -> None:
         if self._file is not None:
             self._file.close()  # closing drops the lock
             self._file = None

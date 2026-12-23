@@ -64,7 +64,8 @@ class Scanner:
         self._heredocs: list[tuple[str, bool, Command]] = []
         self._scope: tuple[int, ...] = ()
         self._scopes = 0
-        self._open = 0  # subshells open in the current substitution
+        # What is open in the current substitution: "(" or "case", innermost last
+        self._open: list[str] = []
 
     def _enter(self) -> None:
         self._scopes += 1
@@ -81,7 +82,7 @@ class Scanner:
                     raise ParseError(f"no closing {end}")
                 break
             char = self.s[self.i]
-            if char == end:
+            if char == end and not self._open:
                 self.i += 1
                 break
             if char in _SEPARATORS:
@@ -103,6 +104,7 @@ class Scanner:
 
     def _separator(self, char: str, current: Command, found: list[Command]) -> Command:
         self._finish(current, found)
+        self._track_case(current)
         double = self.s[self.i : self.i + 2]
         self.i += 2 if double in {"&&", "||", ";;", "|&"} else 1
         if char == "\n":
@@ -112,12 +114,25 @@ class Scanner:
             return Command([], upstream, scope=self._scope)
         if char == "(":
             self._enter()
-            self._open += 1
-        elif char == ")" and self._open:  # else it ends a `case` pattern
+            self._open.append(char)
+        elif char == ")" and self._open[-1:] == ["("]:  # else it ends a `case` pattern
             self._scope = self._scope[:-1]
-            self._open -= 1
+            self._open.pop()
+        elif char == ")" and not self._open:
+            raise ParseError("unexpected )")
         # Inside a loop or group fed by a pipe, every command sees that input
         return Command([], set(current.upstream), scope=self._scope)
+
+    def _track_case(self, command: Command) -> None:
+        # `then case x in` and `a) case x in` start one too; `echo case` does not
+        words = [w.text for w in command.words]
+        while words and words[0] in {"then", "else", "do", "if", "while", "until", "!", "{"}:
+            words = words[1:]
+        if words[:1] == ["case"]:
+            self._open.append("case")
+            words = words[3:]  # `in esac` on one line, or the first pattern
+        if words[:1] == ["esac"] and self._open[-1:] == ["case"]:
+            self._open.pop()
 
     def _blanks(self) -> None:
         while self.i < len(self.s):
@@ -267,7 +282,7 @@ class Scanner:
 
     def _nested(self, word: Word, end: str) -> None:
         start, scope, opened = self.i, self._scope, self._open
-        self._open = 0
+        self._open = []
         outer, self._heredocs = self._heredocs, []
         self._enter()
         inner = self.scan(end)
