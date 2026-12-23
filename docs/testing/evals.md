@@ -182,6 +182,10 @@ documents:                      # optional: saved documents seeded for the case
     file: fixtures/equity_waterfall.pdf  # A case that seeds documents or grades
                                 # manage_documents / open_document runs as its own
                                 # fresh user, so libraries never leak between cases
+notes:                          # optional: topic notes seeded for the case
+  - title: Bathroom / shower    # (topic-notes.md); it runs as its own user
+    body: "## Installed ..."
+    decisions: [{text: ..., why: ..., decided_on: 2026-03-14}]
 artifacts:                      # optional: seeded in the case's conversation;
   - title: Tip calculator       # their ids replace {artifact_0}, {artifact_1}...
     html: <div class="mp-card">...</div>  # in `history` (e.g. metadata

@@ -4,7 +4,7 @@
  * remove a wrong decision.
  */
 import { createElement, setSanitizedHtml } from '../utils/dom';
-import { DELETE_ICON, EDIT_ICON, createIconButton } from '../utils/icons';
+import { DELETE_ICON, EDIT_ICON, HISTORY_ICON, createIconButton } from '../utils/icons';
 import { renderMarkdown } from '../utils/markdown';
 import { formatAgo, formatCalendarDay } from '../utils/relative-time';
 import type { Note } from '../types/api';
@@ -105,6 +105,26 @@ function editNote(note: Note, actions: NoteActions, replace: Replace, shown?: Di
   });
 }
 
+function showPrevious(note: Note, actions: NoteActions, replace: Replace): void {
+  const text = createElement('div', { class: 'knowledge-note' });
+  setSanitizedHtml(text, renderMarkdown(note.previous_body ?? ''));
+  const restore = createElement('button', { type: 'button', class: 'btn btn-primary' }, ['Restore this version']);
+  const dialog = openDialog({ id: DIALOG_ID, title: 'Previous version', body: [text], footer: [restore] });
+  restore.addEventListener('click', () => {
+    restore.disabled = true;
+    actions
+      .save(note.id, { title: note.title, body: note.previous_body ?? '' })
+      .then((next) => {
+        replace(next);
+        showNote(next, actions, replace, dialog);
+      })
+      .catch(() => {
+        restore.disabled = false;
+        toast.error('Couldn’t restore this version. Try again.');
+      });
+  });
+}
+
 export function createNoteSection(
   view: SectionView,
   data: { items: Note[]; deleted: Note[] },
@@ -123,7 +143,12 @@ export function createNoteSection(
       const count = note.decisions.length;
       return [`Changed ${formatAgo(note.updated_at)}`, count > 0 && `${count} ${count === 1 ? 'decision' : 'decisions'}`];
     },
-    menu: (note, replace) => [{ label: 'Edit', icon: EDIT_ICON, onSelect: () => editNote(note, actions, replace) }],
+    menu: (note, replace) => [
+      { label: 'Edit', icon: EDIT_ICON, onSelect: () => editNote(note, actions, replace) },
+      ...(note.previous_body
+        ? [{ label: 'Show previous version', icon: HISTORY_ICON, onSelect: () => showPrevious(note, actions, replace) }]
+        : []),
+    ],
     remove: actions.remove,
     restore: actions.restore,
   };

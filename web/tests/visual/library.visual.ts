@@ -1,5 +1,5 @@
 /**
- * Visual: the Library - memories, documents and the app's own data.
+ * Visual: the Library - memories, notes, documents and the app's own data.
  */
 import { test, expect } from '../global-setup';
 import { pageSettled } from '../e2e/waits';
@@ -155,6 +155,19 @@ async function openPreviousVersion(page: import('@playwright/test').Page): Promi
   await pageSettled(page);
 }
 
+// A note as a home passport: sections, a list and a decision
+async function openNote(page: import('@playwright/test').Page): Promise<void> {
+  await setupStoragePage(page, { memories: [], namespaces: [] });
+  const body =
+    '## Installed\n- **Tap**: Example T100, 150 mm spacing\n- **Cartridge**: C35, 35 mm\n\n' +
+    '## Service\nTurn off the water under the sink first.\n\n## Open\n- Who sells the spare hose';
+  await page.request.post('/test/seed-note', { data: { title: 'Bathroom / shower', body } });
+  await openLibrary(page);
+  await page.locator('.note-section .knowledge-open').click();
+  await page.waitForSelector('#note-details');
+  await pageSettled(page);
+}
+
 for (const [name, viewport] of [
   ['desktop', { width: 1280, height: 800 }],
   ['mobile', { width: 375, height: 667 }],
@@ -177,6 +190,11 @@ for (const [name, viewport] of [
     test('saved documents', async ({ page }) => {
       await openDocuments(page);
       await expect(page.locator('.main')).toHaveScreenshot(`library-documents-${name}.png`);
+    });
+
+    test('an open note', async ({ page }) => {
+      await openNote(page);
+      await expect(page).toHaveScreenshot(`library-note-${name}.png`);
     });
 
     test("a memory's previous version", async ({ page }) => {

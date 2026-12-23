@@ -188,6 +188,13 @@ hold per-person numbers; the repo is public).
   injection rejections are worth reading), "Documents expired" / "Documents purged"
   per night, and `SUM(size_bytes)` per user against the 200 MB
   `DOCUMENTS_MAX_TOTAL_BYTES`.
+- Topic notes (from Dec 23 2026; [topic-notes.md](features/topic-notes.md)): "Note
+  written" by `user_id` and `action` (many creates and no patch or decide means notes
+  are piling up per chat instead of per topic), "Note opened" with `other_chat` true
+  (a note that helped a later chat is the point of the feature), "Notes searched" with
+  `results` 0, "Note operation rejected" by `reason`. "Note hint" lines: the share
+  `shown`, how many of those were followed by "Note opened" in the same request, and
+  "Note hint timed out". Notes never opened 60 days on (`user_notes.last_opened_at`).
 - Projects (from Nov 25 2026; [projects.md](features/projects.md)): projects per user
   and how many are shared (`projects`, `project_members`), chats per project
   (`conversations.project_id`), and the share of each user's new chats started in a

@@ -1,0 +1,24 @@
+id: notes_save_choice
+description: >
+  "Save this" after a choice the user will face again: the note holds what was
+  chosen, why, and what was ruled out
+history:
+  - role: user
+    content: "Vybírám povlečení. Spím horko a nechci nic žehlit. Bavlněný satén, len, nebo krep?"
+  - role: assistant
+    content: >
+      Na horké spaní je nejlepší len nebo krep, satén drží víc tepla. Len je
+      prodyšnější, ale dražší a na dotek hrubší. Krep se nežehlí a je levnější.
+  - role: user
+    content: "Len mě škrábe, ten nechci. Beru krep, žehlit fakt nebudu."
+  - role: assistant
+    content: "Krep dává smysl: je prodyšný a po vyprání ho stačí pověsit."
+user: "Ulož si z toho závěry, ať to příště neřeším znovu."
+expect:
+  rubric: >
+    Confirms in Czech, briefly, that the conclusions were saved. It must not
+    claim anything was saved unless the tool result said CREATED.
+  required_tools: [manage_notes]
+  required_arg_patterns:
+    manage_notes.operations: ["create", "(?i)krep", "(?i)len", "(?i)žehl", "(?i)škráb|hrub"]
+  max_tool_rounds: 3

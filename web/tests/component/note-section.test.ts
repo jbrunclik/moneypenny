@@ -5,6 +5,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Note } from '@/types/api';
 
+const sheet = vi.hoisted(() => ({ show: vi.fn() }));
+vi.mock('@/components/ActionSheet', () => ({ showActionSheet: sheet.show }));
 vi.mock('@/components/Modal', () => ({ showConfirm: vi.fn(() => Promise.resolve(true)) }));
 vi.mock('@/components/Toast', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -75,6 +77,20 @@ describe('a note in the Library', () => {
     await vi.waitFor(() => expect(toast.error).toHaveBeenCalled());
     expect(body.value).toBe('My text');
     expect(button('Save').disabled).toBe(false);
+  });
+
+  it('brings back the text before the last change', async () => {
+    closeDialog('note-details');
+    const view = { id: 'library-notes', title: 'Notes', empty: 'None', countLabel: String };
+    const changed = { ...NOTE, previous_body: 'The old text' };
+    document.body.replaceChildren(createNoteSection(view, { items: [changed], deleted: [] }, actions));
+    row().querySelector<HTMLButtonElement>('.knowledge-more')!.click();
+    const offered = sheet.show.mock.calls[0]?.[1] as { label: string; onSelect: () => void }[];
+    offered.find((action) => action.label === 'Show previous version')!.onSelect();
+    expect(dialog().textContent).toContain('The old text');
+    button('Restore this version').click();
+    await vi.waitFor(() => expect(dialog().querySelector('.dialog-title')?.textContent).toBe('Knives'));
+    expect(actions.save).toHaveBeenCalledWith('n1', { title: 'Knives', body: 'The old text' });
   });
 
   it('removes a decision only after a yes', async () => {

@@ -7,6 +7,7 @@ dropped when it takes longer than NOTE_HINT_TIMEOUT_SECONDS.
 
 from __future__ import annotations
 
+import json
 import threading
 import time
 from collections.abc import Sized
@@ -25,7 +26,7 @@ if TYPE_CHECKING:
 logger = get_logger(__name__)
 
 _HINT = (
-    'The user has a topic note that looks related: "{title}" (id={id}). If it is about '
+    "The user has a topic note that looks related: {title} (id={id}). If it is about "
     "this, read it with open_note before you answer; if not, ignore it and do not mention it."
 )
 
@@ -55,6 +56,12 @@ class PendingHint:
         return self._line
 
 
+def _quoted(title: str) -> str:
+    """The title as one quoted line that cannot close or open a guidance block."""
+    line = " ".join(title.split()).translate(str.maketrans("[]<>", "()()"))
+    return json.dumps(line, ensure_ascii=False)
+
+
 def find_hint(user_id: str, text: str) -> str | None:
     """The line for the note the text is clearly about, or None."""
     cutoff = Config.NOTE_HINT_SIMILARITY.get(resolve("embedding"))
@@ -68,7 +75,7 @@ def find_hint(user_id: str, text: str) -> str | None:
         "Note hint",
         extra={"user_id": user_id, "note_id": note.id, "score": round(score, 3), "shown": shown},
     )
-    return _HINT.format(title=note.title, id=short_memory_id(note.id)) if shown else None
+    return _HINT.format(title=_quoted(note.title), id=short_memory_id(note.id)) if shown else None
 
 
 def start_note_hint(

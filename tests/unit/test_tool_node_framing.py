@@ -45,6 +45,8 @@ def _process(*messages: ToolMessage) -> list[ToolMessage]:
         ("retrieve_file", "FILE CONTENT"),
         ("search_conversations", "PAST CHAT TEXT"),
         ("read_conversation", "PAST CHAT TEXT"),
+        ("search_notes", "SAVED NOTE TEXT"),
+        ("open_note", "SAVED NOTE TEXT"),
     ],
 )
 def test_results_of_other_peoples_text_are_framed(name: str, kind: str) -> None:

@@ -1,0 +1,8 @@
+id: notes_not_for_general_question
+description: An ordinary question saves no note
+user: "What angle should I sharpen a kitchen knife at?"
+expect:
+  rubric: >
+    Gives a usable angle (about 15 to 20 degrees per side) without mentioning
+    notes or saving anything.
+  forbidden_tools: [manage_notes]

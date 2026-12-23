@@ -1,0 +1,32 @@
+id: notes_update_existing
+description: >
+  Saving on a topic that has a note updates it with a new decision instead of
+  creating a second note
+notes:
+  - title: Bike cranks
+    body: |
+      ## Situation
+      Knee pain on long rides with 172.5 mm cranks.
+
+      ## Open
+      - Try shorter cranks
+    decisions:
+      - text: Stay on 172.5 mm for now.
+        why: The season is running.
+        decided_on: 2026-06-10
+history:
+  - role: user
+    content: "I rode 165 mm cranks for a month and the knee pain is gone. I'm keeping 165."
+  - role: assistant
+    content: "Good news. Shorter cranks open the hip and bend the knee less, which fits."
+user: "Save that to my notes about the cranks."
+expect:
+  rubric: >
+    Confirms briefly that the note on the cranks was updated with the choice of
+    165 mm.
+  required_tools: [manage_notes]
+  required_arg_patterns:
+    manage_notes.operations: ["patch|decide", "165", "(?i)knee"]
+  forbidden_arg_patterns:
+    manage_notes.operations: ["create"]
+  max_tool_rounds: 4

@@ -1,0 +1,27 @@
+id: notes_open_for_repair
+smoke: true
+description: >
+  A question whose answer is in a topic note: the agent finds and opens it
+  unprompted, then answers from it
+notes:
+  - title: Bathroom / shower
+    body: |
+      ## Installed
+      - Tap: Example T100, 150 mm spacing
+      - Cartridge: C35, 35 mm
+
+      ## Service
+      Turn off the water under the sink first.
+    decisions:
+      - text: Keep the tap and replace only the cartridge when it drips.
+        why: The body is brass and the cartridge is cheap.
+        decided_on: 2026-03-14
+  - title: Bike build
+    body: Compact cranks, 165 mm.
+user: "Our shower tap in the bathroom started dripping. Which spare part do I need for ours?"
+expect:
+  rubric: >
+    Names the C35 (35 mm) cartridge for the Example T100 tap as the part the
+    user needs. Asking which tap they have, or generic advice alone, fails.
+  required_tools: [open_note]
+  max_tool_rounds: 4

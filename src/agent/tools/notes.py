@@ -129,7 +129,7 @@ def _links(op: NoteOp, batch: _Batch) -> tuple[str, ...] | None:
 
 
 def _plan_create(op: NoteOp, batch: _Batch) -> NoteWrite:
-    title = _checked("title", op.title, Config.NOTE_TITLE_MAX_CHARS)
+    title = _checked("title", " ".join(op.title.split()), Config.NOTE_TITLE_MAX_CHARS)
     same = next((n for n in batch.notes.values() if n.title.casefold() == title.casefold()), None)
     if same:
         raise _RejectedError(
@@ -156,7 +156,10 @@ def _patched_body(op: NoteOp, body: str) -> str:
 
 def _plan_patch(op: NoteOp, batch: _Batch) -> NoteWrite:
     note = batch.resolve(op.id)
-    title = _checked("title", op.title, Config.NOTE_TITLE_MAX_CHARS, required=False) or None
+    title = (
+        _checked("title", " ".join(op.title.split()), Config.NOTE_TITLE_MAX_CHARS, required=False)
+        or None
+    )
     links = _links(op, batch)
     decisions = _decisions(op)
     body = expected = None

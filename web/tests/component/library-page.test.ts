@@ -313,7 +313,7 @@ describe('app data', () => {
     menuOf(page.querySelector('.app-data-group'), '.app-data-more')('Delete all entries');
     await vi.waitFor(() => expect(page.querySelector('.app-data-group')).toBeNull());
     expect(a.appData.clear).toHaveBeenCalledWith('ns');
-    expect(text(page, '.app-data-section .knowledge-empty')).toBe('Agents and programs keep their notes here.');
+    expect(text(page, '.app-data-section .knowledge-empty')).toBe('Agents and programs keep their data here.');
   });
 
   it('entries that fail to load can be retried', async () => {

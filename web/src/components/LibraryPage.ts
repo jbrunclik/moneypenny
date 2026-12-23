@@ -97,7 +97,7 @@ export function createLibraryPage(data: LibraryData, actions: LibraryActions): H
       : createSectionError(SECTIONS.documents, actions.onRetry),
     deletedProjects(data.deletedProjects, actions.restoreProject),
     appData
-      ? createAppDataSection(view('appData', 'Agents and programs keep their notes here.', (n) => (n > 0 ? String(n) : '')), appData, actions.appData)
+      ? createAppDataSection(view('appData', 'Agents and programs keep their data here.', (n) => (n > 0 ? String(n) : '')), appData, actions.appData)
       : createSectionError(SECTIONS.appData, actions.onRetry),
   ]);
 }

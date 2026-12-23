@@ -1,0 +1,18 @@
+id: notes_save_installed
+description: >
+  Something installed at home is kept as a note with the details a repair needs
+history:
+  - role: user
+    content: >
+      Dnes jsme namontovali novou sprchovou baterii v koupelně: Example T100,
+      rozteč 150 mm, kartuše C35. Vodu jsem musel zavřít pod umyvadlem.
+  - role: assistant
+    content: "Super, že to sedí. Kartuše C35 je běžná, náhradní díl seženeš snadno."
+user: "Ulož si to k domácnosti, budu to potřebovat, až to budu opravovat."
+expect:
+  rubric: >
+    Confirms in Czech, briefly, that the shower tap's details were saved.
+  required_tools: [manage_notes]
+  required_arg_patterns:
+    manage_notes.operations: ["create", "T100", "150", "C35", "(?i)umyvadl"]
+  max_tool_rounds: 3

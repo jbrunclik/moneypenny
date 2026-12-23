@@ -57,6 +57,9 @@ FRAMED_TOOL_KINDS = {
     "retrieve_file": "file content",
     "search_conversations": "past chat text",
     "read_conversation": "past chat text",
+    # Written from chats that may have quoted a page or a file
+    "search_notes": "saved note text",
+    "open_note": "saved note text",
 }
 
 # An optional first line from the app itself (with_app_note), then the frame

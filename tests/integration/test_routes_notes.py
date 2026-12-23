@@ -49,7 +49,7 @@ def test_edit(
 ) -> None:
     note = _add(test_database, test_user.id)
     response = client.patch(
-        f"/api/notes/{note.id}", headers=auth_headers, json={"title": "Lights", "body": " One "}
+        f"/api/notes/{note.id}", headers=auth_headers, json={"title": "Lights\n", "body": " One "}
     )
     assert response.status_code == 200
     body = response.get_json()

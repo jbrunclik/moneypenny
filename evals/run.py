@@ -143,6 +143,9 @@ class EvalCase:
     # Saved documents seeded before the case: [{title, summary, use_for, file,
     # valid_until?}] (file relative to evals/); the case runs as its own user
     documents: list[dict[str, str]] = field(default_factory=list)
+    # Topic notes seeded before the case: [{title, body, decisions?: [{text,
+    # why, decided_on}]}]; the case runs as its own user
+    notes: list[dict[str, Any]] = field(default_factory=list)
     # The case's chat is filed under this project (seeded first): {name,
     # instructions?, memories?: [{content, category}], documents?: [as above],
     # shared?: true (a second synthetic member)}; the case runs as its own user
@@ -330,6 +333,7 @@ def load_cases(directory: Path) -> list[EvalCase]:
                 documents=[
                     {str(k): str(v) for k, v in d.items()} for d in (data.get("documents") or [])
                 ],
+                notes=[dict(n) for n in (data.get("notes") or [])],
                 project=dict(data.get("project") or {}),
                 artifacts=[
                     {"title": str(a["title"]), "html": str(a["html"])}
@@ -982,6 +986,35 @@ def _seed_documents(case: EvalCase, user: Any, db: Any) -> None:
     _add_documents(case.documents, user, db, None)
 
 
+def _seed_notes(case: EvalCase, user: Any, db: Any) -> None:
+    """Save the case's topic notes for its user."""
+    from datetime import date
+
+    from src.config import Config
+    from src.db.models.notes import NewDecision, NoteWrite
+
+    writes = [
+        NoteWrite(
+            "create",
+            title=str(n["title"]),
+            body=str(n["body"]),
+            decisions=tuple(
+                NewDecision(date.fromisoformat(str(d["decided_on"])), str(d["text"]), str(d["why"]))
+                for d in n.get("decisions") or []
+            ),
+        )
+        for n in case.notes
+    ]
+    if writes:
+        db.apply_note_batch(
+            user.id,
+            None,
+            writes,
+            max_entries=Config.NOTES_MAX_ENTRIES,
+            max_decisions=Config.NOTE_MAX_DECISIONS,
+        )
+
+
 def _add_documents(docs: list[dict[str, str]], user: Any, db: Any, project_id: str | None) -> None:
     import mimetypes
     from datetime import date
@@ -1022,6 +1055,7 @@ def _seed_case(
             db.set_memory_summary(memory_id, m["content"], m["summary"])
 
     _seed_documents(case, user, db)
+    _seed_notes(case, user, db)
 
     # Seed a past conversation for episodic-recall cases
     if case.seed_conversation:
@@ -1511,11 +1545,18 @@ def _case_user(case: EvalCase, user: Any, db: Any) -> Any:
     graded |= {key.partition(".")[0] for key in case.required_arg_patterns}
     graded |= {key.partition(".")[0] for key in case.forbidden_arg_patterns}
     documents_case = bool(case.documents) or bool(graded & document_tools)
+    # Notes are the user's own library too
+    notes_case = bool(case.notes) or "manage_notes" in graded
     # A shared bank keeps what an earlier case or repeat saved: the next run
     # finds the fact already there and rightly skips the graded write
     memory_case = "manage_memory" in graded
     if not (
-        case.memory_review or case.mode == "agent" or documents_case or memory_case or case.project
+        case.memory_review
+        or case.mode == "agent"
+        or documents_case
+        or notes_case
+        or memory_case
+        or case.project
     ):
         return user
     import uuid

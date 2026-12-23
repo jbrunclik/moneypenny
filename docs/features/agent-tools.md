@@ -46,6 +46,8 @@ all-tools jobs (`["*"]`) or when granted explicitly.
 | `search_memory` | Search stored memories (keyword + semantic) | Requires grant |
 | `manage_documents` | Save a file from this conversation to the user's [saved documents](memory-and-context.md#saved-documents-document-memory), or update/delete one (all-or-nothing batch) | Non-anonymous chats; jobs **must be granted** |
 | `open_document` | Open a saved document in full (same content builder as `retrieve_file`) | Non-anonymous chats; jobs require grant |
+| `manage_notes` | Create, patch, add a decision to or delete a [topic note](topic-notes.md) (all-or-nothing batch) | Non-anonymous chats, not in sports/language chats; jobs **must be granted** |
+| `search_notes`, `open_note` | Find a topic note; read it with the current facts of its topic | Non-anonymous chats; jobs require a grant (`manage_memory` brings both) |
 | `search_conversations` | Search the user's past conversations | Requires grant |
 | `read_conversation` | Read one past conversation | Requires grant |
 | `delegate_task` | Context-isolated research subagent (spends tokens) | Job runs only, **must be granted** (`_JOB_RUN_ONLY_TOOLS`: no chat used it in 30 days, Nov 2026, and every bound declaration is re-sent on each model call) |
@@ -165,9 +167,9 @@ all agree — the first two are the obvious ones, the third is easy to miss:
   (including page titles/URLs) as data, never instructions, and to be cautious
   about high-impact actions driven solely by fetched content. This is a
   mitigation, not a guarantee. Since Nov 16 2026 the tool node also frames the
-  results of `todoist`, `google_calendar`, `retrieve_file`, `search_conversations`
-  and `read_conversation` (`FRAMED_TOOL_KINDS` in `web_content.py`: `[UNTRUSTED TODOIST DATA
-  ...]`, `CALENDAR DATA`, `FILE CONTENT`, `PAST CHAT TEXT`) - a stranger's invite, a
+  results of `todoist`, `google_calendar`, `retrieve_file`, `search_conversations`,
+  `read_conversation`, `search_notes` and `open_note` (`FRAMED_TOOL_KINDS` in `web_content.py`: `[UNTRUSTED TODOIST DATA
+  ...]`, `CALENDAR DATA`, `FILE CONTENT`, `PAST CHAT TEXT`, `SAVED NOTE TEXT`) - a stranger's invite, a
   shared project or pasted text is someone else's writing too. It frames after the
   result is stored (server-side extraction reads it bare), never an error (the round
   check reads its JSON envelope); text containing `[END UNTRUSTED` is escaped so it
