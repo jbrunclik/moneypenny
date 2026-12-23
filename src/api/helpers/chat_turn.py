@@ -600,7 +600,7 @@ def _start_freshness_gate(turn: PreparedTurn) -> freshness.PendingGate | None:
     return freshness.start_gate(text, previous, attachment_count(turn.files))
 
 
-def _notes_reminder(user_id: str, turn: PreparedTurn) -> str | None:
+def chat_notes_reminder(user_id: str, turn: PreparedTurn) -> str | None:
     """The line about the notes this chat used, where the agent may change them."""
     conv = turn.conv
     if turn.anonymous_mode or conv.is_planning or conv.is_sports or conv.is_language:
@@ -642,7 +642,7 @@ def build_turn_context(user: User, turn: PreparedTurn, request_id: str) -> TurnC
     )
     if conv.is_planning:
         ctx.dashboard_data = _load_planner_dashboard(user)
-    ctx.note_hint = hint.result() if hint else _notes_reminder(user.id, turn)
+    ctx.note_hint = hint.result() if hint else chat_notes_reminder(user.id, turn)
     # Every chat compacts its long history the same way (non-destructive)
     ctx.history = build_compacted_history(user.id, conv.id, ctx.history)
     return ctx

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import uuid
 from typing import TYPE_CHECKING, Any
 from unittest.mock import MagicMock, patch
 
@@ -10,12 +12,12 @@ from langchain_core.messages import AIMessage, BaseMessage, ToolMessage
 
 from src.agent.history import enrich_history
 from src.agent.note_uses import chat_note_ids, extract_note_uses, notes_reminder
-from src.agent.tool_results import _note_changes, set_current_request_id
+from src.agent.tool_results import get_current_request_id, set_current_request_id
 from src.agent.tools.context import set_conversation_context
 from src.agent.tools.notes import manage_notes
 from src.api.helpers.chat_save import save_message_to_db
-from src.api.helpers.chat_turn import PreparedTurn, _notes_reminder
-from src.api.helpers.stream_resume import _done_event_from_message
+from src.api.helpers.chat_turn import PreparedTurn, chat_notes_reminder
+from src.api.helpers.stream_resume import stream_resume_events
 from src.api.utils import (
     add_note_changes,
     build_stream_done_event,
@@ -36,11 +38,10 @@ if TYPE_CHECKING:
 def conv(app: Flask, test_database: Database, test_user: User) -> Generator[Conversation]:
     made = test_database.create_conversation(test_user.id, "Chat")
     set_conversation_context(made.id, test_user.id)
-    set_current_request_id("turn")
+    set_current_request_id(str(uuid.uuid4()))
     yield made
     set_current_request_id(None)
     set_conversation_context(None, None)
-    _note_changes.clear()
 
 
 def _note(db: Database, user: User, title: str) -> str:
@@ -73,7 +74,7 @@ def test_every_action_of_the_real_tool_is_read(
         {"action": "decide", "id": decided, "decisions": [{"text": "T", "why": "W"}]},
         {"action": "delete", "id": gone},
     )
-    uses = extract_note_uses([], test_user.id, "turn")
+    uses = extract_note_uses([], test_user.id, get_current_request_id())
     assert [(u["title"], u["action"]) for u in uses] == [
         ("New", "created"),
         ("P", "updated"),
@@ -89,7 +90,7 @@ def test_a_change_wins_over_reading_and_failures_count_for_nothing(
     _managed({"action": "patch", "id": note, "old_text": "B", "new_text": "C"})
     _managed({"action": "patch", "id": other, "old_text": "no such text"})
     turn = [*_opened(note), *_opened(note), *_opened(other, ok=False)]
-    assert extract_note_uses(turn, test_user.id, "turn") == [
+    assert extract_note_uses(turn, test_user.id, get_current_request_id()) == [
         {"id": note, "title": "A", "action": "updated"}
     ]
 
@@ -100,7 +101,7 @@ def test_a_note_made_and_dropped_in_one_turn_leaves_no_label(
     _managed({"action": "create", "title": "Draft", "body": "Text"})
     [note] = test_database.list_notes(test_user.id)
     _managed({"action": "delete", "id": note.id})
-    assert extract_note_uses([], test_user.id, "turn") == []
+    assert extract_note_uses([], test_user.id, get_current_request_id()) == []
 
 
 def test_a_cut_off_turn_still_shows_its_change(
@@ -108,7 +109,7 @@ def test_a_cut_off_turn_still_shows_its_change(
 ) -> None:
     """A timeout or a batch Stop saves the partial reply without result messages."""
     _managed({"action": "create", "title": "Bike", "body": "Text"})
-    args = (conv.id, test_user.id, "gemini-4-helium", "hi", "turn", True)
+    args = (conv.id, test_user.id, "gemini-4-helium", "hi", get_current_request_id() or "", True)
     with patch("src.api.helpers.chat_save.resolve_title_update", return_value=None):
         saved = save_message_to_db("Half an ans", [], [], {}, *args)
     assert saved is not None
@@ -141,7 +142,7 @@ def test_an_unattended_run_reports_its_changes(
 
 def test_a_failure_does_not_reach_the_save(test_user: User, conv: Conversation) -> None:
     with patch("src.agent.note_uses.db.list_notes", side_effect=RuntimeError):
-        assert extract_note_uses(_opened("abcdef12"), test_user.id, "turn") == []
+        assert extract_note_uses(_opened("abcdef12"), test_user.id, get_current_request_id()) == []
 
 
 def test_the_reply_keeps_them_for_the_label_and_the_next_turn(
@@ -160,7 +161,7 @@ def test_the_reply_keeps_them_for_the_label_and_the_next_turn(
     assert data == {"note_changes": [uses[1]]}
     for reply in (
         build_stream_done_event(first, [], [], []),
-        _done_event_from_message(first),
+        json.loads(next(stream_resume_events(first.id, 0)).removeprefix("data: ")),
         serialize_messages_for_response([first], test_user.id)[0],
     ):
         assert reply["note_changes"] == [uses[1]]
@@ -190,13 +191,13 @@ def test_no_reminder_where_the_agent_may_not_change_notes(
     turn.conv, turn.anonymous_mode = conv, False
     turn.replaced_note_ids = []
     turn.history = [{"role": "assistant", "metadata": {"note_ids": [note]}}, {"role": "user"}]
-    assert "Bike" in (_notes_reminder(test_user.id, turn) or "")
+    assert "Bike" in (chat_notes_reminder(test_user.id, turn) or "")
     history, turn.history = turn.history, []
     turn.replaced_note_ids = [note]  # a regenerate: the replaced reply's change stays
-    assert "Bike" in (_notes_reminder(test_user.id, turn) or "")
+    assert "Bike" in (chat_notes_reminder(test_user.id, turn) or "")
     turn.history = history
     turn.anonymous_mode = True
-    assert _notes_reminder(test_user.id, turn) is None
+    assert chat_notes_reminder(test_user.id, turn) is None
     turn.anonymous_mode = False
     conv.is_sports = True
-    assert _notes_reminder(test_user.id, turn) is None
+    assert chat_notes_reminder(test_user.id, turn) is None

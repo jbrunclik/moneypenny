@@ -227,7 +227,7 @@ def add_proposals(
         data["proposals"] = [proposal_to_response(p) for p in shown]
 
 
-def add_note_changes(data: dict[str, Any], msg: Any) -> None:
+def add_note_changes(data: dict[str, object], msg: Message) -> None:
     """The topic notes the reply saved, updated or deleted, when it did (one it
     only read is not shown)."""
     changes = [n for n in getattr(msg, "topic_notes", None) or [] if n["action"] != "opened"]

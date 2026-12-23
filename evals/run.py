@@ -281,6 +281,11 @@ def _parse_history(raw: list[dict[str, Any]]) -> list[dict[str, Any]]:
     ]
 
 
+def _patterns(raw: dict[str, list[str]] | None) -> dict[str, list[str]]:
+    """Regexes per tool argument or action, as text."""
+    return {str(k): [str(p) for p in v] for k, v in (raw or {}).items()}
+
+
 def load_cases(directory: Path) -> list[EvalCase]:
     """Load and validate all YAML cases in a directory, sorted by id."""
     cases: list[EvalCase] = []
@@ -308,18 +313,9 @@ def load_cases(directory: Path) -> list[EvalCase]:
                 max_tool_rounds=int(expect.get("max_tool_rounds") or 0),
                 required_skill=expect.get("required_skill"),
                 gate_lookup=expect.get("gate_lookup"),
-                forbidden_arg_patterns={
-                    str(k): [str(p) for p in v]
-                    for k, v in (expect.get("forbidden_arg_patterns") or {}).items()
-                },
-                required_arg_patterns={
-                    str(k): [str(p) for p in v]
-                    for k, v in (expect.get("required_arg_patterns") or {}).items()
-                },
-                required_actions={
-                    str(k): [str(p) for p in v]
-                    for k, v in (expect.get("required_actions") or {}).items()
-                },
+                forbidden_arg_patterns=_patterns(expect.get("forbidden_arg_patterns")),
+                required_arg_patterns=_patterns(expect.get("required_arg_patterns")),
+                required_actions=_patterns(expect.get("required_actions")),
                 history=_parse_history(data.get("history") or []),
                 compact_history=bool(data.get("compact_history", False)),
                 mode=str(data.get("mode") or "chat"),

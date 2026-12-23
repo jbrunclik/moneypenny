@@ -9,7 +9,6 @@ of the chat gets one line naming the chat's notes.
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from typing import Any
 
 from langchain_core.messages import AIMessage, ToolMessage
 
@@ -97,11 +96,12 @@ def extract_note_uses(
         return []
 
 
-def chat_note_ids(history: Iterable[Mapping[str, Any]]) -> list[str]:
+def chat_note_ids(history: Iterable[Mapping[str, object]]) -> list[str]:
     """The notes the chat's replies used, the latest use last."""
     ids: dict[str, None] = {}
     for message in history:
-        for note_id in (message.get("metadata") or {}).get("note_ids") or []:
+        metadata = message.get("metadata")
+        for note_id in (metadata.get("note_ids") or []) if isinstance(metadata, dict) else []:
             ids.pop(note_id, None)
             ids[note_id] = None
     return list(ids)

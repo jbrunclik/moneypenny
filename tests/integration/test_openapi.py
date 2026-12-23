@@ -182,8 +182,9 @@ class TestOpenAPISpec:
         # carries cards, Nov 2026; 282 with a setup card's field rows, nested
         # the same way, Nov 11 2026; 308 with projects, Nov 24 2026;
         # 341 with five more app-sent message actions, nested in each response
-        # that carries messages, Dec 16 2026)
-        assert len(schemas) < 360, f"Too many schemas ({len(schemas)}), may indicate issues"
+        # that carries messages, Dec 16 2026; 363 with a reply's note changes,
+        # nested the same way, Dec 23 2026)
+        assert len(schemas) < 380, f"Too many schemas ({len(schemas)}), may indicate issues"
 
     def test_spec_path_count(self, app: APIFlask) -> None:
         """OpenAPI spec should document all expected paths."""
