@@ -63,7 +63,14 @@ jobs:
             echo "Tests have not passed for $HEAD_SHA; not merging."
             exit 0
           fi
-          if ! RUNS="$(runs audit.yml)" python3 .github/scripts/run_gate.py --optional "Dependency Audit"; then
+          # audit.yml's paths: a PR that touches one must have an audit run, so
+          # a missing one (not started yet) waits instead of passing
+          optional=(--optional)
+          files=$(gh pr diff "$pr" --repo "$REPO" --name-only)
+          if grep -qE '^(requirements[^/]*\.txt|web/package-lock\.json)$' <<<"$files"; then
+            optional=()
+          fi
+          if ! RUNS="$(runs audit.yml)" python3 .github/scripts/run_gate.py "${optional[@]}" "Dependency Audit"; then
             echo "Dependency Audit has not passed for $HEAD_SHA; not merging."
             exit 0
           fi

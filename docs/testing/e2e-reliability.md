@@ -92,14 +92,19 @@ isolation. Retries are still configured as a safety net, but the goal is
 zero `flaky` in the Playwright summary; when a test needs a retry, treat
 it as a bug and diff the first-attempt `error-context.md` against the code.
 
-**CI layout (Oct 2026):** the browser jobs (E2E + visual) are gated only on
-lint, so they run alongside the backend and unit suites instead of after
-them. E2E browsers run inside the `mcr.microsoft.com/playwright` image like
+**CI layout (Dec 2026):** every job starts at once; none waits for lint
+(runner minutes are free for a public repo, and a lint failure still fails
+the run). E2E browsers run inside the `mcr.microsoft.com/playwright` image like
 the visual tests: `playwright install --with-deps` fetched ~100 media
 packages from the runner's apt mirror, which intermittently crawled at KB/s
 and hung shards until the 30-min job timeout. Python deps install with `uv`.
-Playwright shards by test count in file order, so chromium runs as 2 shards
-and webkit as 6 to keep the streaming-heavy slice off the critical path.
+Playwright shards by test count in file order, so an even split gives one
+shard most of the slow streaming specs. `PWTEST_SHARD_WEIGHTS` in `test.yml`
+sets how many tests each shard gets instead: chromium runs as 3 shards, webkit
+as 8 (the limit is 20 jobs at once; the run has 17). To re-measure: take each
+test's seconds from the `✓` lines of the E2E job logs, walk them in
+`playwright test tests/e2e --project=<browser> --list` order, and cut where the
+time per shard (spread over its workers) evens out; the weights are the counts.
 
 Races found and fixed in that pass (all reproduced from CI artifacts, not
 by guessing):
@@ -136,9 +141,9 @@ by guessing):
   log showed `/test/reset` taking up to 12s on the webkit runner at only
   4-10 server threads (a reset is ~6ms in isolation; even `GET /` took
   3.8s). Four webkit contexts saturate a 2-vCPU runner. WebKit now runs as
-  shards of two workers (six since Oct 2026); the server also prints `INFLIGHT` lines for
-  requests still running after 3s. (Running the browsers under `nice` was
-  tried and reverted - chromium went from 0 to 6 retries.)
+  shards of two workers; the server also prints `INFLIGHT` lines for
+  requests still running after 3s, and the browsers run under `nice` in their
+  container so the server keeps its CPU.
 - **WebKit flakes under sustained load (settled Sep 2026)** - two specs
   (`search.spec.ts`, and `deeplink.spec.ts:379` "reloading an archived
   conversation URL") failed only under parallel load and were never
@@ -225,9 +230,9 @@ by guessing):
   and the reply is far longer than the test, which ends it with Stop. Two
   related pitfalls: re-sending thinking re-renders the live line, and WebKit
   fires no click when the node pressed is replaced before release (the tap is
-  lost, for real users too). The app now holds the line's updates while it is
-  pressed and applies them after the tap (`holdUpdatesWhilePressed` in
-  ThinkingIndicator.ts), so one tap is enough.
+  lost, for real users too). Since Dec 17 2026 the line is one button, live and
+  finished: an update replaces only its contents, and one that changes nothing
+  is skipped.
 
 ## E2E Gotchas (Streaming, Service Workers, Media)
 
@@ -338,10 +343,9 @@ by guessing):
   cancelled the button's jump). Method: reproduce under load (10 busy-loop
   processes + `--workers=14 --repeat-each=250`, ~2% failed), then a throwaway
   probe spec logging per-frame position, input events with their
-  `timeStamp`, frame gaps (a gap of seconds = a stall) and
-  `window.__scrollModeEnabledTime`; record who cancelled with a temporary
-  stack capture in `cancelSmoothScroll` in an unminified build
-  (`npx vite build --minify false`). Delete the probe and rebuild afterwards.
+  `timeStamp` and frame gaps (a gap of seconds = a stall); record who
+  cancelled with a temporary stack capture in the scroll session, in an
+  unminified build (`npx vite build --minify false`). Delete the probe and rebuild afterwards.
 - **A condition that needs a running stream must slow the stream** (Oct 27
   2026): "scroll position is maintained when scrolling up during active token
   streaming" waited for the reply to grow after the scroll-up. On CI the

@@ -165,7 +165,8 @@ lint:
 GENERATED_API := static/openapi.json web/src/types/generated-api.ts
 check-generated:
 	@before=$$(cat $(GENERATED_API) | shasum); \
-	$(MAKE) --no-print-directory openapi types > /dev/null 2>&1; \
+	out=$$($(MAKE) --no-print-directory openapi types 2>&1) || { \
+		echo "$$out"; echo "Generating the OpenAPI spec or TS types failed (above)"; exit 1; }; \
 	if [ "$$before" != "$$(cat $(GENERATED_API) | shasum)" ]; then \
 		echo "The OpenAPI spec or TS types were stale - regenerated them, commit the result"; exit 1; \
 	fi

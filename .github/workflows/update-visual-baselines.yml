@@ -34,23 +34,23 @@ jobs:
         uses: actions/setup-python@v7
         with:
           python-version-file: ".python-version"
-          cache: "pip"
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: requirements*.txt
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
           node-version-file: ".nvmrc"
-
-      - name: Cache Node dependencies
-        uses: actions/cache@v6
-        with:
-          path: web/node_modules
-          key: ${{ runner.os }}-node-${{ hashFiles('web/package-lock.json') }}
-          restore-keys: |
-            ${{ runner.os }}-node-
+          # npm's download cache, not node_modules: npm ci deletes node_modules
+          cache: "npm"
+          cache-dependency-path: web/package-lock.json
 
       - name: Install Python dependencies
-        run: pip install -r requirements.txt
+        run: uv pip install --system -r requirements.txt
 
       - name: Install Node dependencies
         run: cd web && npm ci
