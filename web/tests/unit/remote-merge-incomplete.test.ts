@@ -5,7 +5,7 @@
  * saved version: the partial stayed until a reload even though the full
  * reply was saved.
  */
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Message } from '@/types/api';
 
 const server: { messages: Message[] } = { messages: [] };
@@ -102,15 +102,9 @@ describe('serverRewroteHistory', () => {
 
 describe('serverRewroteHistory window across timestamp formats', () => {
   // Server messages are local-naive; a message sent from this device keeps
-  // its optimistic toISOString() created_at. Pinned to the household timezone
-  // (UTC+1 on this date) so text order and instant order differ.
-  const originalTz = process.env.TZ;
-  beforeAll(() => {
-    process.env.TZ = 'Europe/Prague';
-  });
-  afterAll(() => {
-    process.env.TZ = originalTz;
-  });
+  // its optimistic toISOString() created_at. Tests run in the household
+  // timezone (vitest.config.ts; UTC+1 on this date), so text order and instant
+  // order differ.
 
   const windowFirst: Message = { id: 's1', role: 'user', content: 'Q', created_at: '2026-10-26T11:30:00.123456' };
   const windowLast: Message = { id: 's2', role: 'assistant', content: 'A', created_at: '2026-10-26T12:30:00' };

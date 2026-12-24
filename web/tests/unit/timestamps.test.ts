@@ -2,18 +2,10 @@
  * Timestamps compare as instants, not strings: the server sends local-naive
  * ISO strings for conversation data while the client creates optimistic ones
  * with toISOString() ("...Z"), and the two only line up as text in UTC.
- * Pinned to the household timezone so the tests mean the same on any machine.
+ * vitest.config.ts runs every test in the household timezone.
  */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { compareTimestamps, toMillis } from '@/utils/timestamps';
-
-const originalTz = process.env.TZ;
-beforeAll(() => {
-  process.env.TZ = 'Europe/Prague';
-});
-afterAll(() => {
-  process.env.TZ = originalTz;
-});
 
 describe('toMillis', () => {
   it('parses a UTC "Z" string as UTC', () => {

@@ -3,7 +3,7 @@
  * trash slices: the sidebar renders the array in order, so every insert must
  * keep it sorted by updated_at DESC.
  */
-import { describe, it, expect, afterAll, beforeAll } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import {
   appendSortedByUpdatedAt,
   emptyConversationsPagination,
@@ -64,15 +64,8 @@ describe('appendSortedByUpdatedAt', () => {
 
 describe('ordering optimistic "Z" timestamps against server local-naive ones', () => {
   // The server sends local-naive strings; optimistic entries use toISOString().
-  // Pinned to the household timezone (UTC+1 on this date) so the text order
-  // and the instant order differ on any machine.
-  const originalTz = process.env.TZ;
-  beforeAll(() => {
-    process.env.TZ = 'Europe/Prague';
-  });
-  afterAll(() => {
-    process.env.TZ = originalTz;
-  });
+  // Tests run in the household timezone (vitest.config.ts; UTC+1 on this date),
+  // so the text order and the instant order differ.
 
   // 12:30 and 11:30 Prague, as the server sends them
   const server = () => [conv('later', '2026-10-26T12:30:00.123456'), conv('earlier', '2026-10-26T11:30:00.654321')];

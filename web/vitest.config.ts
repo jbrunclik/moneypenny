@@ -12,6 +12,11 @@ const OWN_ENVIRONMENT = [
   'tests/unit/stale-chunks.test.ts',
 ];
 
+// The household timezone, so a test means the same on any machine. Set before
+// the workers start: a test file in a vmThreads worker can't change it (CI runs
+// in UTC and failed, a laptop on Czech time didn't)
+process.env.TZ = 'Europe/Prague';
+
 export default defineConfig({
   test: {
     globals: true,
