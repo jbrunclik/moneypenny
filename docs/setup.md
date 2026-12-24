@@ -117,14 +117,14 @@ The Todoist integration allows the AI to manage your tasks - list, add, complete
 3. Fill in the app details:
    - **App name**: Your chatbot name
    - **App service URL**: Your deployment URL (e.g., `https://yourdomain.com`)
-   - **OAuth redirect URL**: Your deployment URL (e.g., `https://yourdomain.com` for production, `http://localhost:5173` for development with Vite)
+   - **OAuth redirect URL**: Your app URL with `/auth/todoist/callback` (`https://yourdomain.com/auth/todoist/callback` for production, `http://localhost:5173/auth/todoist/callback` for development with Vite)
 4. Copy the **Client ID** and **Client Secret** to your `.env` file
 
 **Configuration:**
 ```bash
 TODOIST_CLIENT_ID=your-client-id
 TODOIST_CLIENT_SECRET=your-client-secret
-TODOIST_REDIRECT_URI=http://localhost:5173  # Your app URL (use Vite port in dev)
+TODOIST_REDIRECT_URI=http://localhost:5173/auth/todoist/callback  # Exactly as registered
 ```
 
 **Usage:**

@@ -1300,7 +1300,7 @@ class Config:
     TODOIST_CLIENT_ID: str = os.getenv("TODOIST_CLIENT_ID", "")
     TODOIST_CLIENT_SECRET: str = os.getenv("TODOIST_CLIENT_SECRET", "")
     TODOIST_REDIRECT_URI: str = os.getenv(
-        "TODOIST_REDIRECT_URI", "http://localhost:8000/auth/todoist/callback"
+        "TODOIST_REDIRECT_URI", "http://localhost:5173/auth/todoist/callback"
     )
     TODOIST_API_TIMEOUT_SECONDS: int = int(
         os.getenv("TODOIST_API_TIMEOUT_SECONDS", "10")

@@ -119,7 +119,7 @@ For shared projects, the AI can assign tasks to collaborators:
 # .env
 TODOIST_CLIENT_ID=your-client-id
 TODOIST_CLIENT_SECRET=your-client-secret
-TODOIST_REDIRECT_URI=http://localhost:5173  # Your app URL (use Vite port in dev)
+TODOIST_REDIRECT_URI=http://localhost:5173/auth/todoist/callback  # Exactly as registered
 TODOIST_API_TIMEOUT_SECONDS=10  # API request timeout in seconds
 ```
 
