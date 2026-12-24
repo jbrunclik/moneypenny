@@ -90,6 +90,9 @@ def _job(
     conv: Conversation | None,
     runs: list[JobRun],
     week: dict[str, float],
+    *,
+    unread: int,
+    waiting: bool,
 ) -> JobData:
     agent_job = conv is not None and conv.is_agent and conv.job_id == item.id
     never = item.next_run_at >= NEVER_RUN_AT
@@ -108,8 +111,8 @@ def _job(
         "next_run_at": None if never else to_api(item.next_run_at),
         "system_type": conv.standing_type if agent_job and conv else None,
         "editable": bool(agent_job and conv and not conv.standing_type),
-        "unread_count": db.standing_unread_count(item.id) if agent_job else 0,
-        "has_pending_approval": bool(item.standing and db.has_pending_run_proposal(item.id)),
+        "unread_count": unread if agent_job else 0,
+        "has_pending_approval": item.standing and waiting,
         "cost_7d_display": _cost(week["cost_usd"]) if week else None,
         "runs_7d": int(week.get("runs", 0)),
         "recent_runs": [_run(r) for r in runs],
@@ -127,12 +130,23 @@ def _needs_attention(job: JobData) -> bool:
 def jobs_overview(user_id: str) -> dict[str, object]:
     """JobsOverviewResponse data for the user."""
     items = db.list_all_items(user_id)
-    convs = {cid: db.get_conversation(cid, user_id) for cid in {i.conversation_id for i in items}}
+    convs = db.get_conversations(user_id, {i.conversation_id for i in items})
     standing_ids = [i.id for i in items if i.standing]
     runs = db.recent_runs(standing_ids)
     week = db.job_week_stats(user_id)
+    unread = db.standing_unread_counts(user_id)
+    proposals = db.pending_run_proposals(user_id)
+    waiting = {p.job_id for p in proposals}
     jobs = [
-        _job(i, convs[i.conversation_id], runs.get(i.id, []), week.get(i.id, {})) for i in items
+        _job(
+            i,
+            convs.get(i.conversation_id),
+            runs.get(i.id, []),
+            week.get(i.id, {}),
+            unread=unread.get(i.id, 0),
+            waiting=i.id in waiting,
+        )
+        for i in items
     ]
     jobs.sort(
         key=lambda j: (
@@ -142,10 +156,7 @@ def jobs_overview(user_id: str) -> dict[str, object]:
         )
     )
     names = {j["id"]: j["title"] for j in jobs}
-    approvals = [
-        run_proposal_to_response(p, names.get(p.job_id or "", "Agent"))
-        for p in db.pending_run_proposals(user_id)
-    ]
+    approvals = [run_proposal_to_response(p, names.get(p.job_id or "", "Agent")) for p in proposals]
     totals = {k: sum(w.get(k, 0) for w in week.values()) for k in ("runs", "completed", "failed")}
     return {
         "jobs": jobs,

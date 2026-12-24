@@ -14,6 +14,9 @@ from src.db.models.dataclasses import ScheduledItem
 from src.services.costs import convert_currency, format_cost
 
 if TYPE_CHECKING:
+    import sqlite3
+
+    import pytest
     from flask.testing import FlaskClient
 
     from src.db.models import Conversation, Database, User
@@ -192,3 +195,50 @@ def test_never_run_jobs_have_no_next_run(
     [job] = _overview(client, auth_headers)["jobs"]
 
     assert job["next_run_at"] is None
+
+
+def test_more_jobs_take_no_more_queries(
+    client: FlaskClient,
+    auth_headers: dict[str, str],
+    test_database: Database,
+    test_user: User,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    queries: list[str] = []
+    run = test_database._execute_with_timing
+
+    def counted(conn: sqlite3.Connection, query: str, params: tuple[Any, ...] = ()) -> Any:
+        queries.append(query)
+        return run(conn, query, params)
+
+    monkeypatch.setattr(test_database, "_execute_with_timing", counted)
+
+    def queries_for_overview() -> int:
+        queries.clear()
+        _overview(client, auth_headers)
+        return len(queries)
+
+    test_database.create_standing_chat(test_user.id, "First", schedule="0 20 * * *")
+    with_one = queries_for_overview()
+    for name in ("Second", "Third", "Fourth"):
+        test_database.create_standing_chat(test_user.id, name, schedule="0 20 * * *")
+
+    assert queries_for_overview() == with_one
+
+
+def test_unread_and_waiting_belong_to_their_job(
+    client: FlaskClient, auth_headers: dict[str, str], test_database: Database, test_user: User
+) -> None:
+    busy = test_database.create_standing_chat(test_user.id, "Busy", schedule="0 20 * * *")
+    quiet = test_database.create_standing_chat(test_user.id, "Quiet", schedule="0 20 * * *")
+    test_database.add_message(busy.conversation_id, "user", "Run")
+    for text in ("one", "two"):
+        test_database.add_message(busy.conversation_id, "assistant", text)
+    test_database.add_message(quiet.conversation_id, "assistant", "read already")
+    test_database.mark_standing_viewed(quiet.id, test_user.id)
+
+    overview = _overview(client, auth_headers)
+
+    unread = {j["title"]: j["unread_count"] for j in overview["jobs"]}
+    assert unread == {"Busy": 2, "Quiet": 0}
+    assert overview["total_unread"] == 2

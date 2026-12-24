@@ -55,6 +55,8 @@ _CALLS: dict[str, Callable[[Database, str, str], object]] = {
     "chat tail": lambda db, _, chat: db.get_last_messages(chat, 3),
     "sidebar clocks": lambda db, user, _: db.light_item_counts(user),
     "link proposals": lambda db, *_: db.link_proposals("request", "message"),
+    "agents' unread": lambda db, user, _: db.standing_unread_counts(user),
+    "chats by id": lambda db, user, chat: db.get_conversations(user, {chat}),
     "recent user turns": lambda db, user, _: db.recent_ordinary_user_turns(user, 10),
 }
 

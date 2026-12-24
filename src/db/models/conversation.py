@@ -108,6 +108,20 @@ class ConversationMixin:
 
             return self._row_to_conversation(row)
 
+    def get_conversations(self, user_id: str, conv_ids: set[str]) -> dict[str, Conversation]:
+        """The user's live ones of these conversations, by id (one query)."""
+        if not conv_ids:
+            return {}
+        marks = ",".join("?" * len(conv_ids))
+        with self._pool.get_connection() as conn:
+            rows = self._execute_with_timing(
+                conn,
+                f"""SELECT * FROM conversations
+                    WHERE user_id = ? AND deleted_at IS NULL AND id IN ({marks})""",
+                (user_id, *conv_ids),
+            ).fetchall()
+        return {row["id"]: self._row_to_conversation(row) for row in rows}
+
     def agent_conversation_ids(self, user_id: str, conversation_ids: list[str]) -> set[str]:
         """Which of these conversations are scheduled agents' runs (search ranks them last)."""
         if not conversation_ids:

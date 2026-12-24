@@ -387,6 +387,21 @@ class StandingChatMixin:
             ).fetchone()
         return int(row["count"]) if row else 0
 
+    def standing_unread_counts(self, user_id: str) -> dict[str, int]:
+        """`standing_unread_count` of each of the user's agents that has any (one query)."""
+        with self._pool.get_connection() as conn:
+            rows = self._execute_with_timing(
+                conn,
+                """SELECT c.job_id, COUNT(*) AS count FROM conversations c
+                   JOIN messages m ON m.conversation_id = c.id
+                   WHERE c.user_id = ? AND c.is_agent = 1 AND c.job_id IS NOT NULL
+                   AND m.role = 'assistant'
+                   AND (c.standing_viewed_at IS NULL OR m.created_at > c.standing_viewed_at)
+                   GROUP BY c.job_id""",
+                (user_id,),
+            ).fetchall()
+        return {row["job_id"]: int(row["count"]) for row in rows}
+
     def mark_standing_viewed(self, job_id: str, user_id: str) -> bool:
         """The user opened the chat: its messages so far are read."""
         with self._pool.get_connection() as conn:
