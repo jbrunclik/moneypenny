@@ -2,10 +2,12 @@
  * Service worker: push notifications + offline app shell.
  *
  * Caching strategy (deliberately conservative so it can't serve stale UI):
- * - Navigations (the SPA shell): network-first, cache fallback. Online
- *   users always get the freshest shell; offline users get the last one.
+ * - The app's page (/): network-first, cache fallback. Online users always
+ *   get the freshest shell; offline users get the last one. Other pages
+ *   (/privacy) are left to the browser.
  * - /static/assets/* (content-hashed filenames): cache-first. Immutable by
- *   construction - a new build ships new URLs.
+ *   construction - a new build ships new URLs, so a changed shell drops
+ *   the files kept for the last one.
  * - /api/* and everything else: network only, never cached.
  *
  * Push payload shape (see src/services/push.py): { title, body, url?, tag?, badge? }
@@ -31,6 +33,16 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+/** Keeps the shell for offline. Before the page asks for its files: a new
+ *  version's page must not find them dropped after they were stored. */
+async function keepShell(response) {
+  const cache = await caches.open(SHELL_CACHE);
+  const previous = await cache.match('/');
+  const changed = previous && (await previous.text()) !== (await response.clone().text());
+  if (changed) await caches.delete(ASSET_CACHE);
+  await cache.put('/', response);
+}
+
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET') return;
@@ -42,14 +54,13 @@ self.addEventListener('fetch', (event) => {
 
   // App shell: network-first with cache fallback
   if (request.mode === 'navigate') {
+    if (url.pathname !== '/') return;
     event.respondWith(
       (async () => {
         try {
           const response = await fetch(request);
-          if (response.ok) {
-            const cache = await caches.open(SHELL_CACHE);
-            cache.put('/', response.clone());
-          }
+          // Storage may be full or blocked: the page itself still loads
+          if (response.ok) await keepShell(response.clone()).catch(() => undefined);
           return response;
         } catch {
           const cached = await caches.match('/', { cacheName: SHELL_CACHE });

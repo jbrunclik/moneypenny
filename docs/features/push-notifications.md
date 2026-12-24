@@ -53,9 +53,12 @@ are already in place.
 
 ### Frontend
 
-- `web/public/sw.js` — minimal worker: `push` (show notification) and
-  `notificationclick` (focus existing window + navigate, else open).
-  Deliberately no caching/offline logic.
+- `web/public/sw.js` — `push` (show notification) and `notificationclick`
+  (focus existing window + navigate, else open), plus the offline copy of
+  the app: its page (`/` only) and its build files. A new version drops the
+  last one's files (until Dec 24 2026 every build's files stayed on the
+  device). E2E blocks service workers, so
+  `web/tests/unit/service-worker.test.ts` is its test.
 - `web/src/core/push.ts` — registration (`registerServiceWorker()` on
   app init keeps existing subscriptions alive), `enablePush()` /
   `disablePush()` / `getPushState()` / `sendTestNotification()`.
