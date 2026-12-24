@@ -42,6 +42,15 @@ def test_update_aborts_when_the_backup_fails() -> None:
     assert "exit 1" in backup_line
 
 
+def test_update_rehearses_migrations_before_changing_code() -> None:
+    recipe = _recipe("_update")
+    rehearsal = next(i for i, line in enumerate(recipe) if "_rehearse" in line)
+    first_change = next(i for i, line in enumerate(recipe) if _CODE_CHANGING.search(line))
+
+    assert rehearsal < first_change, recipe
+    assert "exit 1" in recipe[rehearsal]
+
+
 def test_update_keeps_the_health_gate() -> None:
     assert any("_build_and_reload" in line for line in _recipe("_update"))
     assert any("deploy_health_gate.py" in line for line in _recipe("_build_and_reload"))

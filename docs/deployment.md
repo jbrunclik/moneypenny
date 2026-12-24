@@ -104,6 +104,14 @@ What `make update` does (S11 in [conventions.md](conventions.md)):
    commit brings new migrations - **before** any new code reaches the checkout.
    Timers run from the same checkout, and migrations can't be undone by a
    rollback. A failed backup stops the deploy before anything changes.
+   Then rehearses them: the new commit's code, unpacked beside the checkout,
+   migrates a copy of the live database (`_rehearse`,
+   `scripts/rehearse_migrations.py`; the files store it sees is an empty one).
+   A failure stops the deploy with the old version still running. Added after
+   the Dec 24 2026 outage. It runs with the packages already installed, so a
+   new package the database code imports must ship before the migration, and it
+   can't show what a busy database does
+   ([Migration lock](architecture/database.md#migration-lock)).
 4. Fast-forwards to the fetched commit (not a fresh pull, so nothing newer
    arrives without a backup), then installs `requirements.txt` (runtime only)
    and the matching Chromium.

@@ -72,12 +72,26 @@ def test_after_a_rollback_a_commit_behind_the_hosts_main_is_refused(world: World
     assert world.deployed() != second
 
 
-def test_new_migrations_are_backed_up_first(world: World) -> None:
+def test_new_migrations_are_backed_up_and_rehearsed_first(world: World) -> None:
     with_migration = commit(world.checkout, "feat: table", migrations__0001_x="x\n")
     commit(world.checkout, "docs: later", docs__guide="two\n")
     push(world.checkout)
     assert world.update(with_migration).returncode == 0
-    assert (world.state / "backups.log").read_text() == "backup\n"
+    assert (world.state / "backups.log").read_text() == "backup\nrehearsal\n"
+
+
+def test_a_migration_that_fails_its_rehearsal_is_not_deployed(world: World) -> None:
+    before = world.deployed()
+    with_migration = commit(world.checkout, "feat: table", migrations__0001_x="x\n")
+    push(world.checkout)
+    (world.state / "bad-migration").touch()
+
+    done = world.update(with_migration)
+
+    assert done.returncode != 0
+    assert "failed on a copy" in done.stdout + done.stderr
+    assert world.deployed() == before
+    assert not (world.host / "static" / "assets.new").exists()
 
 
 def test_no_backup_for_a_migration_beyond_the_given_commit(world: World) -> None:

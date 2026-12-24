@@ -1,4 +1,4 @@
-.PHONY: help setup sandbox-image browser-setup push-keys token-key lint lint-fix check-generated run dev build test test-cov test-unit test-tz test-integration test-fe test-fe-unit test-fe-component test-fe-e2e test-fe-visual test-fe-visual-update test-fe-visual-report test-fe-visual-browse test-fe-watch decode-stack lock test-all pre-commit audit migration openapi types prompt-snapshots clean clean-worktrees deploy reload update rollback _update _rollback _check_target _build_and_reload vacuum update-currency backup backup-list defrag-memories
+.PHONY: help setup sandbox-image browser-setup push-keys token-key lint lint-fix check-generated run dev build test test-cov test-unit test-tz test-integration test-fe test-fe-unit test-fe-component test-fe-e2e test-fe-visual test-fe-visual-update test-fe-visual-report test-fe-visual-browse test-fe-watch decode-stack lock test-all pre-commit audit migration openapi types prompt-snapshots clean clean-worktrees deploy reload update rollback _update _rollback _check_target _rehearse _build_and_reload vacuum update-currency backup backup-list defrag-memories
 
 VENV := .venv
 # Use venv binaries if available, otherwise fall back to system commands (for CI)
@@ -425,6 +425,7 @@ _update:
 	@$(MAKE) --no-print-directory _check_target
 	@$(MAKE) --no-print-directory _mark_attempt
 	@if ! git diff --quiet HEAD "$(TARGET)" -- migrations/; then echo "New migrations - backing up the databases first"; $(PYTHON) scripts/backup_databases.py || { echo "Backup failed - not deploying"; exit 1; }; fi
+	@if ! git diff --quiet HEAD "$(TARGET)" -- migrations/; then $(MAKE) --no-print-directory _rehearse || { echo "The migrations failed on a copy of the database - not deploying, nothing changed"; exit 1; }; fi
 	git checkout -q main  # a rollback leaves HEAD detached
 	git checkout -- web/package-lock.json 2>/dev/null || true
 	git merge -q --ff-only "$(TARGET)"
@@ -443,6 +444,16 @@ _update:
 		$(MAKE) --no-print-directory sandbox-image || echo "Sandbox image build failed - code execution stays off"; \
 	fi
 	$(MAKE) --no-print-directory _build_and_reload
+
+# The new commit's migrations on a copy of the live database, run from its code
+# unpacked beside the checkout: the running app and its timers see none of it
+_rehearse:
+	@rm -rf .deploy/rehearsal && mkdir -p .deploy/rehearsal
+	@trap 'rm -rf .deploy/rehearsal' EXIT; \
+	git archive -o .deploy/rehearsal/code.tar "$(TARGET)" src migrations scripts \
+		&& tar -xf .deploy/rehearsal/code.tar -C .deploy/rehearsal \
+		&& database=$$($(PYTHON) -c 'from src.config import Config; print(Config.DATABASE_PATH)') \
+		&& $(PYTHON) .deploy/rehearsal/scripts/rehearse_migrations.py "$$database"
 
 # A given SHA must be on origin/main and not behind the running code or the
 # host's own main (after a rollback the two differ, and a fast-forward to an

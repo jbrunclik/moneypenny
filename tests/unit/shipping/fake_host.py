@@ -36,6 +36,9 @@ _STUBS = {
     "python": """
         case "$*" in
           *backup_databases*) echo backup >> "$HOST_STATE/backups.log";;
+          *rehearse_migrations*)
+            echo rehearsal >> "$HOST_STATE/backups.log"
+            test ! -e "$HOST_STATE/bad-migration";;
           *deploy_health_gate*) test ! -e "$HOST_STATE/unhealthy";;
         esac
         """,
@@ -154,6 +157,7 @@ def build_world(tmp_path: Path) -> World:
         web__keep="",
         static__keep="",
         migrations__keep="",
+        scripts__keep="",
     )
     (checkout / ".gitignore").write_text(".deploy/\n.deploy.lock\nstatic/assets*\n.venv\n")
     git(checkout, "add", ".gitignore")
