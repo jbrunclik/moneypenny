@@ -234,7 +234,7 @@ The app provides copy-to-clipboard functionality at two levels. (User-facing sum
 
 - [markdown.ts](../../web/src/utils/markdown.ts) - Custom renderers for code blocks and tables with copy button injection
 - [file-actions.ts](../../web/src/core/file-actions.ts) - `copyMessageContent()`, `copyInlineContent()`, `copyWithRichText()`
-- [messages.css](../../web/src/styles/components/messages.css) - `.copyable-content`, `.inline-copy-btn`, `.code-language` styles
+- [markdown.css](../../web/src/styles/components/markdown.css) - `.copyable-content`, `.inline-copy-btn`, `.code-language` styles
 
 ### Testing
 

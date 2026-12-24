@@ -376,7 +376,7 @@
     }
 
     /* Empty conversation: the message box stands near the middle with the
-       greeting on top of it (.welcome-message in components/messages.css uses
+       greeting on top of it (.welcome-message in components/welcome.css uses
        the same sum) and slides down when the first message replaces the
        welcome. Transform only - no layout change, so composer-height.ts
        (which measures the pill against its own box) and the list's scroll

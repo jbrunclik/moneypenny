@@ -4,7 +4,7 @@
    A dated card per post: mark + date, title, intro, the sections as rows
    (title left, bullets right; stacked on mobile - a tile grid left holes
    under short sections) and a quiet footer. Selectors start at .release-card so
-   they outrank the markdown margins in messages.css. The card surface
+   they outrank the markdown margins in markdown.css. The card surface
    itself (.message.message--release) lives in messages.css.
    ---------------------------------------- */
 

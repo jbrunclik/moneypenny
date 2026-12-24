@@ -14,6 +14,7 @@ web/src/styles/
 ├── layout.css         # App shell structure, responsive breakpoints
 └── components/        # One file per major component or feature area
     ├── chat-header.css    buttons.css    messages.css   sidebar.css
+    ├── welcome.css  message-files.css  markdown.css  loading.css  message-edit.css
     ├── input.css          thinking.css   planner.css    disclosure.css
     ├── lightbox.css  info-popup.css  details.css  money.css
     ├── compaction-popup.css  toasts.css  modal.css  settings.css

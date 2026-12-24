@@ -1,0 +1,627 @@
+/* ----------------------------------------
+   Markdown Content Styling
+   ---------------------------------------- */
+
+.message-content p {
+    margin-bottom: var(--space-4);
+}
+
+.message-content p:last-child {
+    margin-bottom: 0;
+}
+
+.message-content code {
+    background-color: var(--code-inline-bg);
+    padding: 2px var(--space-1);
+    border-radius: var(--radius-xs);
+    font-family: var(--font-family-mono);
+    font-size: 0.88em;
+}
+
+.message-content pre {
+    background-color: var(--code-bg);
+    padding: var(--space-4);
+    border-radius: var(--radius-md);
+    overflow-x: auto;
+    margin: var(--space-4) 0;
+    font-size: var(--font-size-ui);
+    line-height: 22px;
+}
+
+.message-content pre code {
+    font-size: inherit;
+}
+
+/* ----------------------------------------
+   Copyable Content (code blocks & tables)
+   ---------------------------------------- */
+
+.copyable-content {
+    position: relative;
+    margin: var(--space-4) 0;
+}
+
+.copyable-content:last-child {
+    margin-bottom: 0;
+}
+
+.copyable-content > pre,
+.copyable-content > .message-content-scroll-wrapper {
+    margin: 0;
+}
+
+/* Code block wrapper */
+.code-block-wrapper {
+    background-color: var(--code-bg);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+}
+
+/* The language and Copy stand on a line of their own */
+.code-block-wrapper > pre {
+    border-radius: 0;
+    margin: 0;
+    padding-top: var(--space-12);
+}
+
+/* Where mermaid lays a diagram out before it is drawn (utils/mermaid.ts):
+   laid out like a body-level block, so text measures the same, but never seen
+   (visibility, not display: mermaid measures the labels) */
+.mermaid-draft-host {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+/* A drawn mermaid diagram (utils/mermaid.ts): the code stays for Copy, hidden */
+.code-block-wrapper--diagram > pre,
+.code-block-wrapper--diagram > .code-language {
+    display: none;
+}
+
+.mermaid-diagram {
+    padding: var(--space-12) var(--space-4) var(--space-4);
+    overflow-x: auto;
+    text-align: center;
+}
+
+.mermaid-diagram svg {
+    max-width: 100%;
+    height: auto;
+}
+
+/* SVG edge labels have no box: a halo in the block's colour keeps the line
+   from striking through "yes" / "no" */
+.mermaid-diagram .edgeLabel text {
+    paint-order: stroke;
+    stroke: var(--code-bg);
+    stroke-width: 6px;
+    stroke-linejoin: round;
+}
+
+/* Language label - positioned in header area */
+.code-language {
+    position: absolute;
+    top: 16px;
+    left: var(--space-4);
+    font-size: var(--font-size-xs);
+    color: var(--text-muted);
+    font-family: var(--font-family-mono);
+    text-transform: lowercase;
+    pointer-events: none;
+    z-index: 1;
+    line-height: 1;
+}
+
+/* Table: Copy stands above it on the right, beside the heading when one
+   introduces it (its room is the margin, so the table never carries it) */
+.copyable-content.table-wrapper {
+    margin-top: var(--space-12);
+}
+
+.message-content .thinking-indicator + .table-wrapper,
+.message-content > .table-wrapper:first-child {
+    margin-top: 40px;
+}
+
+.message-content :is(h1, h2, h3, h4) + .copyable-content.table-wrapper {
+    margin-top: var(--space-3);
+}
+
+.message-content :is(h1, h2, h3, h4):has(+ .table-wrapper) {
+    padding-right: 152px;
+}
+
+/* A table with six or more columns takes the width it needs, up to the chat's:
+   the message widens with it, inside the same gutters as the others. Smaller
+   ones keep the column and wrap their cells; the scroll wrapper is the
+   fallback for what still does not fit. Capped at 1600px on huge monitors.
+   The message's own width is in messages.css. */
+@media (min-width: 769px) {
+    .message.assistant .table-wrapper table {
+        min-width: 0;
+    }
+}
+
+.table-wrapper .message-content-scroll-wrapper {
+    margin: 0;
+    background-color: var(--bg-secondary);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-md);
+}
+
+.table-wrapper table {
+    margin: 0;
+}
+
+/* A table of steps with instructions (utils/table-plan.ts) is also a list:
+   each row titled by its name, its short values under their labels and its
+   sentences full width. The list stands in while the table lacks the room to
+   keep its sentences readable: the room it needs grows with its columns, and
+   sentences count twice (steps-compact/regular/large/xlarge). Measured on the table's
+   own width, so the sidebar and a widened message count too. */
+.table-wrapper.has-steps {
+    container: table-steps / inline-size;
+}
+
+.message-content .table-steps {
+    display: none;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    overflow-wrap: anywhere;
+}
+
+@container table-steps (width < 800px) {
+    .steps-compact table {
+        display: none;
+    }
+
+    .message-content .steps-compact .table-steps {
+        display: block;
+    }
+}
+
+@container table-steps (width < 944px) {
+    .steps-regular table {
+        display: none;
+    }
+
+    .message-content .steps-regular .table-steps {
+        display: block;
+    }
+}
+
+@container table-steps (width < 1120px) {
+    .steps-large table {
+        display: none;
+    }
+
+    .message-content .steps-large .table-steps {
+        display: block;
+    }
+}
+
+@container table-steps (width < 1280px) {
+    .steps-xlarge table {
+        display: none;
+    }
+
+    .message-content .steps-xlarge .table-steps {
+        display: block;
+    }
+}
+
+.message-content .table-step {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+    padding: var(--space-4);
+}
+
+.table-step + .table-step {
+    border-top: 1px solid var(--border-light);
+}
+
+.table-step-title {
+    font-weight: 600;
+}
+
+.table-step dl,
+.table-step dd {
+    margin: 0;
+}
+
+.table-step dt {
+    margin-bottom: var(--space-0-5);
+    line-height: var(--line-height);
+    color: var(--text-secondary);
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+}
+
+.table-step-facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+    font-variant-numeric: tabular-nums;
+}
+
+@container table-steps (width >= 560px) {
+    .table-step-facts {
+        grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+    }
+}
+
+/* Values and sentences in the table's order: three across when there is
+   room, else two with an odd last one across both */
+.table-step-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+}
+
+.table-step-fields > div:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+}
+
+@container table-steps (width >= 720px) {
+    .table-step-fields {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        column-gap: var(--space-4);
+    }
+
+    .table-step-fields > div:last-child:nth-child(odd) {
+        grid-column: auto;
+    }
+}
+
+.table-step-facts > div,
+.table-step-fields > div,
+.table-step > * {
+    min-width: 0;
+}
+
+/* A text to send or post elsewhere (```draft): its own block, a line at its
+   side. The latest reply's is the current version; earlier ones are quieter */
+.draft {
+    padding-left: var(--space-4);
+    border-left: 3px solid var(--border-light);
+}
+
+.message--latest-assistant .draft,
+.message.streaming .draft {
+    border-left-color: var(--accent-line);
+}
+
+.draft-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--space-1);
+    color: var(--text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.draft-head > .inline-copy-btn {
+    position: static;
+}
+
+.draft-body {
+    max-width: 70ch;
+    white-space: pre-wrap;
+}
+
+/* Copy table / Copy code, Wrap lines, a table's next hidden column */
+.inline-copy-btn,
+.inline-tool-btn {
+    position: absolute;
+    top: var(--space-1-5);
+    right: var(--space-1-5);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1-5);
+    min-height: 32px;
+    padding: var(--space-1) var(--space-2);
+    background: none;
+    border: none;
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    font-family: var(--font-family);
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+    line-height: 1;
+    cursor: pointer;
+    transition:
+        background-color var(--transition-fast),
+        color var(--transition-fast);
+    z-index: 2;
+}
+
+.inline-tool-btn[hidden] {
+    display: none;
+}
+
+.table-wrapper > :is(.inline-copy-btn, .inline-tool-btn) {
+    top: auto;
+    right: 0;
+    bottom: calc(100% + var(--space-1-5));
+}
+
+/* Beside Copy, in the same room: Copy is its glyph while there are two */
+.code-wrap-btn {
+    right: calc(var(--space-1-5) + 100px);
+}
+
+.table-wrapper > .table-column-btn {
+    right: 36px;
+}
+
+.table-wrapper.is-wide > .inline-copy-btn .inline-copy-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+.table-column-name {
+    max-width: 88px;
+    padding-block: 2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.code-wrap-btn[aria-pressed="true"] {
+    color: var(--accent-text);
+}
+
+.code-block-wrapper.is-wrapped > pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.code-block-wrapper.is-wrapped code {
+    white-space: inherit;
+}
+
+.inline-tool-btn:hover,
+.inline-copy-btn:hover {
+    color: var(--text-primary);
+    background-color: var(--bg-control-hover);
+}
+
+.inline-copy-btn.copied {
+    color: var(--success);
+}
+
+.inline-tool-btn svg,
+.inline-copy-btn svg {
+    width: 14px;
+    height: 14px;
+}
+
+@media (pointer: coarse) {
+    .inline-tool-btn,
+    .inline-copy-btn {
+        min-height: 36px;
+    }
+}
+
+.message-content pre code {
+    background: none;
+    padding: 0;
+}
+
+.message-content ul,
+.message-content ol {
+    margin: var(--space-4) 0;
+    padding-left: var(--space-6);
+}
+
+.message-content li {
+    margin-bottom: var(--space-2);
+    padding-left: var(--space-1);
+}
+
+.message-content li:last-child {
+    margin-bottom: 0;
+}
+
+.message-content li :is(ul, ol) {
+    margin: var(--space-2) 0 0;
+}
+
+.message-content li::marker {
+    color: var(--text-secondary);
+}
+
+.message-content :is(ul, ol, blockquote):last-child {
+    margin-bottom: 0;
+}
+
+.message-content blockquote {
+    border-left: 3px solid var(--accent-line);
+    padding-left: var(--space-4);
+    margin: var(--space-4) 0;
+}
+
+/* Bold inside a sentence stands out without looking like a heading */
+.message-content strong {
+    font-weight: 600;
+}
+
+.message-content :is(h1, h2, h3) strong {
+    font-weight: inherit;
+}
+
+.message-content h1,
+.message-content h2,
+.message-content h3 {
+    margin: var(--space-6) 0 var(--space-2);
+    font-family: var(--font-family-display);
+    font-size: var(--font-size-answer);
+    font-weight: 620;
+    line-height: 27px;
+    letter-spacing: -0.02em;
+}
+
+.message-content h3 {
+    font-size: var(--font-size-xl);
+    line-height: 25px;
+}
+
+.message-content h4,
+.message-content h5,
+.message-content h6 {
+    margin: var(--space-5) 0 var(--space-2);
+    font-size: inherit;
+    font-weight: 600;
+    line-height: inherit;
+}
+
+.message-content > :is(h1, h2, h3, h4):first-child {
+    margin-top: 0;
+}
+
+.message-content a {
+    color: var(--accent-text);
+    text-decoration: underline;
+    text-decoration-color: var(--accent-a40);
+    text-underline-offset: 3px;
+}
+
+.message-content a:hover {
+    text-decoration-color: currentColor;
+}
+
+/* Override link color in user messages for better contrast */
+.message.user .message-content a {
+    color: var(--color-user-text);
+    text-decoration: underline;
+}
+
+.message.user .message-content a:hover {
+    color: var(--color-user-text);
+    text-decoration: underline;
+    opacity: 0.9;
+}
+
+/* Tables */
+.message-content table {
+    border-collapse: separate;
+    border-spacing: 0;
+    margin: var(--space-3) 0;
+    font-size: var(--font-size-md);
+    line-height: 22px;
+    width: 100%;
+    min-width: max-content;
+}
+
+.message-content th,
+.message-content td {
+    padding: var(--space-3) var(--space-4);
+    text-align: left;
+    vertical-align: top;
+    /* Break between words, never inside one to squeeze a column */
+    word-break: normal;
+    overflow-wrap: break-word;
+    border-bottom: 1px solid var(--border-light);
+}
+
+.message-content tbody tr:last-child > * {
+    border-bottom: none;
+}
+
+.message-content th {
+    background-color: var(--bg-tertiary);
+    font-size: var(--font-size-ui);
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+/* Phones: cells wrap before the table scrolls, the first column stays, and
+   a fade marks the edge with more behind it */
+@media (max-width: 768px) {
+    .table-wrapper table :is(th, td) {
+        max-width: 22ch;
+        padding: var(--space-2-5) var(--space-3);
+    }
+
+    .table-wrapper table :is(th, td):first-child {
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        max-width: 12ch;
+        background-color: var(--bg-secondary);
+        box-shadow: 1px 0 var(--border-light);
+    }
+
+    .table-wrapper table th:first-child {
+        background-color: var(--bg-tertiary);
+    }
+}
+
+@property --wide-fade {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+}
+
+@supports (animation-timeline: scroll(self inline)) {
+    .message-content-scroll-wrapper,
+    .code-block-wrapper > pre {
+        mask-image: linear-gradient(to left, transparent, var(--black) var(--wide-fade));
+        animation: wide-fade linear both;
+        animation-timeline: scroll(self inline);
+    }
+}
+
+@keyframes wide-fade {
+    0%,
+    90% {
+        --wide-fade: 24px;
+    }
+    100% {
+        --wide-fade: 0px;
+    }
+}
+
+/* Numeric columns (detected in utils/markdown.ts): right-aligned with
+   tabular figures so digits line up, and never split mid-number */
+.message-content th.num,
+.message-content td.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* Scroll wrapper for wide content */
+.message-content-scroll-wrapper {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    margin: var(--space-4) 0;
+}
+
+/* Wide display math scrolls on its own; KaTeX leaves it overflowing, and
+   .messages clips overflow-x, so on mobile it was cut off (Oct 2026) */
+.message-content .katex-display {
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* A single newline after display math is a <br>, which drew an empty line
+   between two equations in a row (the math is a block already) */
+.message-content .katex-display + br {
+    display: none;
+}
+
+.message-content-scroll-wrapper > table,
+.message-content-scroll-wrapper > pre {
+    margin: 0;
+}

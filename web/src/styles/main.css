@@ -10,7 +10,9 @@
    3. layout.css      - App shell structure
    4. components/     - UI components
       - buttons.css   - All button variants
-      - messages.css  - Message display, avatars, content
+      - welcome.css   - The greeting of an empty chat
+      - messages.css  - A message: avatar, content, actions, notes under it
+      - markdown.css  - What is inside a reply: text, code, tables
       - sidebar.css   - Conversation list, swipe actions
       - input.css     - Input toolbar, model selector, file preview
       - lightbox.css ... mobile-sheets.css - Popups, modals, toasts, settings, sheets
@@ -33,7 +35,12 @@
 @import "./components/disclosure.css";
 @import "./components/page.css";
 @import "./components/form.css";
+@import "./components/welcome.css";
 @import "./components/messages.css";
+@import "./components/message-files.css";
+@import "./components/markdown.css";
+@import "./components/loading.css";
+@import "./components/message-edit.css";
 @import "./components/release-card.css";
 @import "./components/proposals.css";
 @import "./components/grounding.css";

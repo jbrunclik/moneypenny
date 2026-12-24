@@ -1,0 +1,350 @@
+/* ----------------------------------------
+   Message Image
+   ---------------------------------------- */
+
+.message-image-wrapper {
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    position: relative;
+}
+
+/* Loading state */
+.message-image-wrapper.loading {
+    min-width: 100px;
+    min-height: 100px;
+    background-color: var(--bg-tertiary);
+    animation: pulse 1.5s ease-in-out infinite;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+}
+
+.message-image-wrapper.loading .message-image {
+    opacity: 0;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+}
+
+.image-placeholder {
+    display: none;
+}
+
+.message-image-wrapper.loading .image-placeholder {
+    display: block;
+    padding: var(--space-3);
+    font-size: var(--font-size-sm);
+    color: var(--white-a60);
+    text-align: center;
+    word-break: break-word;
+    max-width: 100%;
+}
+
+.message-image {
+    max-width: 200px;
+    max-height: 200px;
+    object-fit: contain;
+    display: block;
+    cursor: pointer;
+    transition:
+        transform var(--transition-fast),
+        opacity var(--transition-slow);
+    border-radius: var(--radius-sm);
+}
+
+.message-image:hover {
+    transform: scale(1.02);
+}
+
+/* Pending state - lightbox not ready (temp message ID) */
+.message-image[data-pending="true"] {
+    cursor: wait;
+}
+
+.message-image[data-pending="true"]:hover {
+    transform: none;
+}
+
+@keyframes pulse {
+    0%,
+    100% {
+        opacity: 0.6;
+    }
+    50% {
+        opacity: 0.3;
+    }
+}
+
+/* User message image loading shimmer */
+.message.user .message-image-wrapper.loading {
+    min-width: 120px;
+    min-height: 120px;
+    background: linear-gradient(
+        110deg,
+        var(--white-a10) 0%,
+        var(--white-a20) 50%,
+        var(--white-a10) 100%
+    );
+    background-size: 200% 100%;
+    animation: user-image-shimmer 1.5s ease-in-out infinite;
+}
+
+@keyframes user-image-shimmer {
+    0% {
+        background-position: 200% 0;
+    }
+    100% {
+        background-position: -200% 0;
+    }
+}
+
+/* ----------------------------------------
+   Message Documents
+   ---------------------------------------- */
+
+.message-documents {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1-5);
+}
+
+.message-document {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2-5);
+    padding: var(--space-2-5) 14px;
+    background-color: var(--bg-tertiary);
+    border-radius: var(--radius-sm);
+    font-size: var(--font-size-sm);
+    color: var(--text-secondary);
+}
+
+.message.user .message-document {
+    background-color: var(--color-user-overlay);
+    color: var(--color-user-text);
+}
+
+.message.user .message-document .document-name,
+.message.user .message-document a.document-name {
+    color: var(--color-user-text);
+}
+
+.message.user .message-document a.document-name:hover {
+    color: var(--color-user-text);
+    text-decoration: underline;
+}
+
+.message.user .message-document .document-download {
+    color: var(--color-user-text-secondary);
+}
+
+.message.user .message-document .document-download:hover {
+    color: var(--color-user-text);
+}
+
+.document-icon {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.document-icon svg {
+    width: 100%;
+    height: 100%;
+}
+
+.document-name {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Clickable document name for preview */
+a.document-name {
+    color: inherit;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+a.document-name:hover {
+    text-decoration: underline;
+}
+
+.document-download {
+    background: none;
+    border: none;
+    color: inherit;
+    opacity: 0.6;
+    cursor: pointer;
+    padding: var(--space-1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity var(--transition-fast);
+}
+
+.document-download:hover {
+    opacity: 1;
+}
+
+.document-download svg {
+    width: 16px;
+    height: 16px;
+}
+
+/* Voice memos: the document chip with a play disc; the player opens below the name */
+.message-audio {
+    flex-wrap: wrap;
+}
+
+.audio-play {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    border: none;
+    border-radius: var(--radius-full);
+    background-color: var(--accent);
+    color: white;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity var(--transition-fast);
+}
+
+/* On the user's own bubble: the disc inverts so it stands out */
+.message.user .audio-play {
+    background-color: var(--color-user-text);
+    color: var(--bg-user);
+}
+
+.audio-play:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.audio-play svg {
+    width: 14px;
+    height: 14px;
+}
+
+.audio-hint {
+    font-size: var(--font-size-xs);
+    opacity: 0.7;
+}
+
+.message-audio-player {
+    width: 100%;
+    /* Narrower, Chrome drops the play/pause button and the time */
+    min-width: 260px;
+    height: 36px;
+}
+
+/* ----------------------------------------
+   Video attachments
+   ---------------------------------------- */
+
+.message-video {
+    margin-top: var(--space-2);
+    max-width: 400px;
+}
+
+.message-video-player {
+    width: 100%;
+    max-height: 300px;
+    border-radius: var(--radius-md);
+    background: var(--black);
+}
+
+.message-video-load {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 320px;
+    max-width: 100%;
+    aspect-ratio: 16 / 9;
+    padding: 0;
+    overflow: hidden;
+    background: radial-gradient(
+        circle at 50% 40%,
+        var(--video-placeholder-glow),
+        var(--video-placeholder-edge)
+    );
+    border: none;
+    border-radius: var(--radius-md);
+    color: var(--white);
+    font: inherit;
+    cursor: pointer;
+}
+
+.message-video-load .video-load-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    border-radius: var(--radius-full);
+    background: var(--white-a16);
+    backdrop-filter: blur(6px);
+    transition:
+        transform 0.15s ease,
+        background-color 0.15s ease;
+}
+
+.message-video-load .video-load-icon svg {
+    width: 22px;
+    height: 22px;
+    margin-left: 3px; /* optically center the triangle */
+    fill: currentColor;
+}
+
+@media (hover: hover) {
+    .message-video-load:not(:disabled):hover .video-load-icon {
+        transform: scale(1.06);
+        background: var(--white-a24);
+    }
+}
+
+.message-video-load .video-load-caption {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    background: linear-gradient(transparent, var(--black-a55));
+    font-size: var(--font-size-xs);
+    text-align: left;
+}
+
+.message-video-load .video-load-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.message-video-load .video-load-hint {
+    flex-shrink: 0;
+    color: var(--white-a70);
+}
+
+.message-video-load:disabled .video-load-icon {
+    opacity: 0.6;
+}
+
+.message-video-load.expired {
+    cursor: default;
+}
+
+.message-video-load.expired .video-load-icon {
+    opacity: 0.35;
+}
