@@ -28,9 +28,6 @@ export const pngBase64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
 /**
- * Enable streaming mode
- */
-/**
  * Click the Stop button. It needs force (its infinite pulse never passes the
  * stability check), so first wait until the composer has stopped MOVING: on
  * a new desktop conversation it slides down from under the welcome greeting

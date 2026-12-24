@@ -30,7 +30,6 @@ vi.mock('@/components/messages', () => ({
 }));
 vi.mock('@/components/Sidebar', () => ({
   renderConversationsList: h.rec('renderConversationsList'),
-  cleanupInfiniteScroll: h.rec('cleanupInfiniteScroll'),
 }));
 vi.mock('@/components/Toast', () => ({ toast: { error: vi.fn() } }));
 vi.mock('@/router/deeplink', () => ({
@@ -143,7 +142,6 @@ describe('auth events', () => {
     expect(h.calls).toEqual([
       'abortAllStreamingRequests',
       'stopSyncManager',
-      'cleanupInfiniteScroll',
       'cleanupOlderMessagesScrollListener',
       'cleanupNewerMessagesScrollListener',
       'clearConversationHash',

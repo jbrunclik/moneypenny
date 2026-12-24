@@ -150,16 +150,16 @@ export const conversations = {
     );
   },
 
-  /**
-   * Get a single message by ID.
-   * Used for stream recovery when the connection drops but the message was saved server-side.
-   * @param messageId - The message ID to fetch
-   */
   /** The conversation's settled facts (read-only; the agent keeps them). */
   async getFacts(id: string): Promise<ConversationFactsResponse> {
     return requestWithRetry<ConversationFactsResponse>(`/api/conversations/${id}/facts`);
   },
 
+  /**
+   * Get a single message by ID.
+   * Used for stream recovery when the connection drops but the message was saved server-side.
+   * @param messageId - The message ID to fetch
+   */
   async getMessage(messageId: string): Promise<Message> {
     return requestWithRetry<Message>(`/api/messages/${messageId}`);
   },
@@ -285,7 +285,6 @@ export const conversations = {
     return data.restored_ids;
   },
 
-  /** Ask the running turn (named by its assistant message id) to stop server-side. */
   /** The conversation as a Markdown file, with the name the server gives it. */
   async exportMarkdown(id: string): Promise<{ blob: Blob; fileName: string }> {
     const token = getToken();

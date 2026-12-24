@@ -173,7 +173,6 @@ vi.mock('@/api/integrations', () => ({
 vi.mock('@/components/Sidebar', () => ({
   renderConversationsList: h.rec('renderConversationsList'),
   renderUserInfo: h.rec('renderUserInfo'),
-  cleanupInfiniteScroll: h.rec('cleanupInfiniteScroll'),
   loadArchivedConversations: h.recAsync('loadArchivedConversations'),
   initSidebarTimeRefresh: h.rec('initSidebarTimeRefresh'),
   openSidebar: h.rec('openSidebar'),
@@ -626,7 +625,6 @@ describe('app startup (signed in)', () => {
     expect(calls).toEqual([
       'abortAllStreamingRequests',
       'stopSyncManager',
-      'cleanupInfiniteScroll',
       'cleanupOlderMessagesScrollListener',
       'cleanupNewerMessagesScrollListener',
       'clearConversationHash',

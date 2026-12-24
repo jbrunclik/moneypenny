@@ -298,8 +298,6 @@ function showError(card: HTMLElement, error: unknown): void {
   card.append(createElement('p', { class: 'proposal-card__error', role: 'alert' }, [RETRY_TEXT]));
 }
 
-/** A question's pick: shown at once, then sent as the user's message (which
- *  answers the card on the server); the card comes back when it could not go. */
 /** Whether a card sits under the conversation's newest assistant message
  *  (the only reply whose cards a message can still answer). */
 function onLatestReply(card: HTMLElement): boolean {

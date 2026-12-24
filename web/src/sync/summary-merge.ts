@@ -33,7 +33,7 @@ export function applyChanges(
   for (const serverConv of serverConversations) {
     if (state.changedLocallySinceRequest(serverConv.id)) continue;
     if (deferWhileStreaming(state, serverConv)) continue;
-    if (!applySummary(state, store, serverConv, isFullSync)) return;
+    applySummary(state, store, serverConv, isFullSync);
   }
 }
 
@@ -48,13 +48,13 @@ function deferWhileStreaming(state: SyncState, serverConv: ConversationSummary):
   return true;
 }
 
-/** Merge one summary; false stops the whole merge (see the full-sync guard). */
+/** Merge one summary. */
 function applySummary(
   state: SyncState,
   store: AppState,
   serverConv: ConversationSummary,
   isFullSync: boolean
-): boolean {
+): void {
   const existing = store.conversations.find((c) => c.id === serverConv.id);
   const localCount = state.localMessageCounts.get(serverConv.id) || 0;
   const isCurrentConv = store.currentConversation?.id === serverConv.id;
@@ -70,10 +70,9 @@ function applySummary(
 
   // Callers pass only conversations the list holds (the full sync and the
   // change log add the others themselves)
-  if (!existing) return true;
+  if (!existing) return;
   updateExisting(state, store, serverConv, existing, isCurrentConv, unread);
   updateLocalBaseline(state, serverConv, isFullSync, isCurrentConv, unread.unreadCount);
-  return true;
 }
 
 /**

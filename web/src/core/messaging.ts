@@ -261,9 +261,6 @@ function renderOptimisticUserMessage(userMessage: Message): void {
 }
 
 /**
- * Track, render and dispatch a new user message in a prepared conversation.
- */
-/**
  * Track a new user message before any network I/O (store, outbox, sidebar,
  * optimistic bubble) and return what dispatchSend needs to send it.
  */

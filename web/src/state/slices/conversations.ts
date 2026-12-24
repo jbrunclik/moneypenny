@@ -104,12 +104,15 @@ function withUpdatedConversation(
   id: string,
   updates: Partial<Conversation>
 ): Partial<ConversationsData> {
-  const currentConversation =
-    state.currentConversation?.id === id
-      ? { ...state.currentConversation, ...updates }
-      : state.currentConversation;
-
+  const current = state.currentConversation?.id === id ? state.currentConversation : null;
   const existing = state.conversations.find((c) => c.id === id);
+  // A sync poll mostly repeats what the list has: the same state tells the
+  // store that nothing changed (no re-render)
+  const changes = (conv: Conversation) =>
+    (Object.keys(updates) as (keyof Conversation)[]).some((key) => conv[key] !== updates[key]);
+  if (![current, existing].some((conv) => conv && changes(conv))) return state;
+
+  const currentConversation = current ? { ...current, ...updates } : state.currentConversation;
   if (!existing) return { currentConversation };
 
   const merged = { ...existing, ...updates };

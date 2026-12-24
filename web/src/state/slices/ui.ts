@@ -203,6 +203,7 @@ function conversationFlagActions(set: UiSet, get: UiGet) {
   return {
     setAnonymousMode: (convId: string, enabled: boolean) =>
       set((s) => {
+        if (s.anonymousModeByConversation.has(convId) === enabled) return s;
         const newMap = new Map(s.anonymousModeByConversation);
         if (enabled) {
           newMap.set(convId, true);

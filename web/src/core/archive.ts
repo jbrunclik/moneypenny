@@ -10,7 +10,6 @@ import { toast } from '../components/Toast';
 import {
   renderConversationsList,
   loadArchivedConversations,
-  cleanupArchiveInfiniteScroll,
 } from '../components/Sidebar';
 import { renderMessages, updateChatTitle } from '../components/messages';
 import { setArchiveHash, setConversationHash, clearConversationHash } from '../router/deeplink';
@@ -117,7 +116,6 @@ export function navigateToArchive(): void {
 export function leaveArchiveView(): void {
   const store = useStore.getState();
   store.setIsArchiveView(false);
-  cleanupArchiveInfiniteScroll();
   renderConversationsList();
   // Restore the URL: back to the open conversation or home
   const currentId = store.currentConversation?.id;

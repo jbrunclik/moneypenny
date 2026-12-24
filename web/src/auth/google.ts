@@ -242,9 +242,6 @@ function loadGoogleScript(): void {
   document.head.appendChild(script);
 }
 
-/**
- * Wait for Google script to load
- */
 /** Resolves true once the Google script is up, false after GOOGLE_SCRIPT_TIMEOUT_MS. */
 function waitForGoogleScript(): Promise<boolean> {
   return new Promise((resolve) => {

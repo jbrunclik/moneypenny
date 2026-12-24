@@ -404,7 +404,6 @@ export function hideInputArea(): void {
   }
 }
 
-/** Whether the CURRENT conversation has an active streaming request. */
 /** Stop was sent for the current conversation's turn and it has not ended yet. */
 function isCurrentConversationStopping(): boolean {
   const state = useStore.getState();

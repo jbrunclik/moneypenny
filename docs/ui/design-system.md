@@ -63,8 +63,8 @@ full set.
 
 **Brand** (indigo, refreshed Aug 2026 - deeper/warmer than stock Tailwind):
 `--color-brand-300` `#b9b7ff` ... `--color-brand-500` `#5753e8` (primary accent),
-`--color-brand-600` `#4a46c6` (pressed state / user bubble) ... `--color-brand-950`
-`#1d1b4f`. There is deliberately a single accent family: the user bubble uses
+`--color-brand-600` `#4a46c6` (pressed state / user bubble) ... `--color-brand-800`
+`#34318a`. There is deliberately a single accent family: the user bubble uses
 `--bg-user: var(--color-brand-600)` in both themes (the old blue `--color-user-500` was
 removed).
 

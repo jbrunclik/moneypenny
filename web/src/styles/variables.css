@@ -47,7 +47,6 @@
     --color-brand-500: #5753e8; /* Primary accent */
     --color-brand-600: #4a46c6; /* Pressed state / user bubble */
     --color-brand-800: #34318a; /* Version banner bg, user bubble (dark) */
-    --color-brand-950: #1d1b4f; /* Darkest - banner text */
 
     /* ----------------------------------------
        Color Palette - Semantic
@@ -300,9 +299,7 @@
     --accent-a0: rgba(87, 83, 232, 0);
     --accent-a40: rgba(87, 83, 232, 0.4);
     --black: #000000;
-    --black-a20: rgba(0, 0, 0, 0.2);
     --black-a28: rgba(0, 0, 0, 0.28);
-    --black-a30: rgba(0, 0, 0, 0.3);
     --black-a35: rgba(0, 0, 0, 0.35);
     --black-a50: rgba(0, 0, 0, 0.5);
     --black-a55: rgba(0, 0, 0, 0.55);
@@ -330,7 +327,6 @@
     --white-a50: rgba(255, 255, 255, 0.5);
     --white-a60: rgba(255, 255, 255, 0.6);
     --white-a70: rgba(255, 255, 255, 0.7);
-    --white-a75: rgba(255, 255, 255, 0.75);
     --white-a80: rgba(255, 255, 255, 0.8);
     --white-a85: rgba(255, 255, 255, 0.85);
 

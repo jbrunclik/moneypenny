@@ -291,15 +291,15 @@ function numericColumns(header: Tokens.TableCell[], rows: Tokens.TableCell[][]):
 /** A cell's words without markdown marks, for measuring and labels. */
 const plainCell = (cell: Tokens.TableCell): string => cell.text.replace(/[*_`~]/g, '').trim();
 
+/** At most this many values and sentences share one grid in their own order */
+const MAX_ORDERED_FIELDS = 3;
+
 /**
  * The list form of a table of steps: one item per row, titled by its name
  * cell (when one names the rows), the short values under their labels and
  * the sentences full width.
  * CSS shows it instead of the table when the table has too little room.
  */
-/** At most this many values and sentences share one grid in their own order */
-const MAX_ORDERED_FIELDS = 3;
-
 function stepsHtml(plan: TablePlan, labels: string[], rows: string[][]): string {
   const field = (cells: string[], col: number): string =>
     `<div><dt>${escapeHtml(labels[col] ?? '')}</dt><dd>${cells[col] ?? ''}</dd></div>`;

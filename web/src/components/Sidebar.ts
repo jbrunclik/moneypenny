@@ -42,13 +42,12 @@ import { conversations as conversationsApi } from "../api/conversations";
 import { createLogger } from "../utils/logger";
 import { getSyncManager } from "../sync/SyncManager";
 import { isSearchResultsVisible, renderSearchResults } from "./SearchResults";
-import { renderTrashEntry, renderTrashView } from "./TrashView";
+import { loadMoreTrashedConversations, renderTrashEntry, renderTrashView } from "./TrashView";
 import { selectionCheckbox } from "./SidebarSelection";
+import { watchListEnd } from "./sidebar-infinite-scroll";
 import { holdRenderWhilePressed, watchListPresses } from "./sidebar-press-hold";
 import { isConversationSelected } from "../state/slices/selection";
 import {
-  LOAD_MORE_THRESHOLD_PX,
-  INFINITE_SCROLL_DEBOUNCE_MS,
   CONVERSATION_ITEM_HEIGHT_PX,
   CONVERSATIONS_MIN_PAGE_SIZE,
   VIEWPORT_BUFFER_MULTIPLIER,
@@ -59,12 +58,6 @@ import { folderHead, listNotice } from "./FolderView";
 import { createLoadingLine } from "./PageParts";
 
 const log = createLogger("sidebar");
-
-// Track if infinite scroll listener is set up
-let scrollListenerCleanup: (() => void) | null = null;
-
-// Track if archive infinite scroll listener is set up
-let archiveScrollListenerCleanup: (() => void) | null = null;
 
 /**
  * Check if the planner entry should be shown.
@@ -188,7 +181,7 @@ function renderAlternateList(container: HTMLDivElement): boolean {
     return true;
   }
   if (useStore.getState().isTrashView) {
-    renderTrashView(container, renderConversationsList);
+    renderTrashView(container);
     return true;
   }
   return false;
@@ -422,6 +415,7 @@ export function renderConversationsList(): void {
   const container = getElementById<HTMLDivElement>("conversations-list");
   if (!container) return;
   watchListPresses(container);
+  watchListEnd(container, () => loadMoreOfView(container));
   // A row replaced mid-press would swallow the click
   if (holdRenderWhilePressed(renderConversationsList)) return;
 
@@ -489,9 +483,6 @@ export function renderConversationsList(): void {
     lastRenderedFirstChild = container.firstElementChild;
     ensureListTabStop(container);
   }
-
-  // Set up infinite scroll if not already set up
-  setupInfiniteScroll(container);
 }
 
 /**
@@ -1000,63 +991,6 @@ function renderArchiveView(container: HTMLDivElement): void {
       : []),
   );
   ensureListTabStop(container);
-
-  // Set up infinite scroll for archive
-  setupArchiveInfiniteScroll(container);
-}
-
-/**
- * Set up infinite scroll for the archive view.
- */
-function setupArchiveInfiniteScroll(container: HTMLDivElement): void {
-  if (archiveScrollListenerCleanup) return;
-
-  let debounceTimeout: ReturnType<typeof setTimeout> | null = null;
-
-  const handleScroll = () => {
-    if (debounceTimeout) {
-      clearTimeout(debounceTimeout);
-    }
-
-    debounceTimeout = setTimeout(() => {
-      const { archivedPagination } = useStore.getState();
-
-      if (archivedPagination.isLoadingMore || !archivedPagination.hasMore) {
-        return;
-      }
-
-      const scrollTop = container.scrollTop;
-      const scrollHeight = container.scrollHeight;
-      const clientHeight = container.clientHeight;
-      const distanceFromBottom = scrollHeight - scrollTop - clientHeight;
-
-      if (distanceFromBottom < LOAD_MORE_THRESHOLD_PX) {
-        void loadMoreArchivedConversations();
-      }
-    }, INFINITE_SCROLL_DEBOUNCE_MS);
-  };
-
-  container.addEventListener("scroll", handleScroll);
-
-  archiveScrollListenerCleanup = () => {
-    container.removeEventListener("scroll", handleScroll);
-    if (debounceTimeout) {
-      clearTimeout(debounceTimeout);
-    }
-  };
-
-  log.debug("Archive infinite scroll set up");
-}
-
-/**
- * Clean up archive infinite scroll listener.
- */
-export function cleanupArchiveInfiniteScroll(): void {
-  if (archiveScrollListenerCleanup) {
-    archiveScrollListenerCleanup();
-    archiveScrollListenerCleanup = null;
-    log.debug("Archive infinite scroll cleaned up");
-  }
 }
 
 /**
@@ -1095,65 +1029,12 @@ async function loadMoreArchivedConversations(): Promise<void> {
   }
 }
 
-/**
- * Set up infinite scroll for the conversations list.
- * When user scrolls near the bottom and there are more pages, load more conversations.
- */
-function setupInfiniteScroll(container: HTMLDivElement): void {
-  // If listener already set up, don't add another
-  if (scrollListenerCleanup) return;
-
-  let debounceTimeout: ReturnType<typeof setTimeout> | null = null;
-
-  const handleScroll = () => {
-    // Debounce the scroll handler
-    if (debounceTimeout) {
-      clearTimeout(debounceTimeout);
-    }
-
-    debounceTimeout = setTimeout(() => {
-      const { conversationsPagination } = useStore.getState();
-
-      // Don't load more if already loading or no more pages
-      if (conversationsPagination.isLoadingMore || !conversationsPagination.hasMore) {
-        return;
-      }
-
-      // Check if user is near the bottom
-      const scrollTop = container.scrollTop;
-      const scrollHeight = container.scrollHeight;
-      const clientHeight = container.clientHeight;
-      const distanceFromBottom = scrollHeight - scrollTop - clientHeight;
-
-      if (distanceFromBottom < LOAD_MORE_THRESHOLD_PX) {
-        void loadMoreConversations(container);
-      }
-    }, INFINITE_SCROLL_DEBOUNCE_MS);
-  };
-
-  container.addEventListener("scroll", handleScroll);
-
-  // Store cleanup function
-  scrollListenerCleanup = () => {
-    container.removeEventListener("scroll", handleScroll);
-    if (debounceTimeout) {
-      clearTimeout(debounceTimeout);
-    }
-  };
-
-  log.debug("Infinite scroll set up");
-}
-
-/**
- * Clean up infinite scroll listener.
- * Should be called when navigating away or when store is reset.
- */
-export function cleanupInfiniteScroll(): void {
-  if (scrollListenerCleanup) {
-    scrollListenerCleanup();
-    scrollListenerCleanup = null;
-    log.debug("Infinite scroll cleaned up");
-  }
+/** The next page of the list on screen (search results have one page). */
+function loadMoreOfView(container: HTMLDivElement): void {
+  if (isSearchResultsVisible()) return;
+  if (isArchiveViewVisible()) void loadMoreArchivedConversations();
+  else if (useStore.getState().isTrashView) void loadMoreTrashedConversations(renderConversationsList);
+  else void loadMoreConversations(container);
 }
 
 /** Seed the sync manager's message counts for conversations it has not seen. */

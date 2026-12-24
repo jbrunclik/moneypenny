@@ -56,7 +56,6 @@ function toMessagesPaginationState(pagination: MessagesPagination): MessagesPagi
   };
 }
 
-/** Replace a conversation's message list and its pagination in one update. */
 /**
  * Store a message list with its pagination. A page loaded at one edge
  * (`side`) moves only that edge's cursor: an older page's own newer cursor

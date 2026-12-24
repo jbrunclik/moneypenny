@@ -23,7 +23,6 @@ vi.mock('@/components/Modal', () => ({ showConfirm: confirmMock, showPrompt: vi.
 vi.mock('@/components/Sidebar', () => ({
   renderConversationsList: vi.fn(),
   loadArchivedConversations: vi.fn(),
-  cleanupArchiveInfiniteScroll: vi.fn(),
 }));
 vi.mock('@/components/messages', () => ({ renderMessages: vi.fn(), updateChatTitle: vi.fn() }));
 vi.mock('@/components/ChatHeader', () => ({ renderChatHeader: vi.fn() }));

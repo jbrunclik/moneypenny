@@ -1,5 +1,7 @@
 import { create, type StateCreator } from 'zustand';
-import { persist, subscribeWithSelector } from 'zustand/middleware';
+import { createJSONStorage, persist, subscribeWithSelector, type PersistStorage } from 'zustand/middleware';
+import { shallow } from 'zustand/shallow';
+import { STORAGE_KEY_APP_STATE } from '../config';
 import { createAgentsSlice, type AgentsSlice } from './slices/agents';
 import { createArchiveSlice, type ArchiveSlice } from './slices/archive';
 import { createTrashSlice, type TrashSlice } from './slices/trash';
@@ -43,6 +45,27 @@ export type AppSlice<T> = StateCreator<
   T
 >;
 
+type PersistedState = Pick<AppState, 'token' | 'streamingEnabled' | 'conversationDrafts'>;
+
+/**
+ * localStorage, written only when a persisted value changed: `persist` saves
+ * after every store update, so each streamed token wrote the token and all
+ * drafts again - over whatever another tab had saved meanwhile.
+ */
+function changesOnlyStorage(): PersistStorage<PersistedState> | undefined {
+  const storage = createJSONStorage<PersistedState>(() => localStorage);
+  if (!storage) return undefined;
+  let saved: PersistedState | null = null;
+  return {
+    ...storage,
+    setItem: (name, value) => {
+      if (saved && shallow(saved, value.state)) return;
+      saved = value.state;
+      return storage.setItem(name, value);
+    },
+  };
+}
+
 export const useStore = create<AppState>()(
   subscribeWithSelector(
     persist(
@@ -63,8 +86,9 @@ export const useStore = create<AppState>()(
         ...createSettingsSlice(...a),
       }),
       {
-        name: 'ai-chatbot-storage',
-        partialize: (state) => ({
+        name: STORAGE_KEY_APP_STATE,
+        storage: changesOnlyStorage(),
+        partialize: (state): PersistedState => ({
           token: state.token,
           streamingEnabled: state.streamingEnabled,
           // Persist composer drafts so they survive reloads

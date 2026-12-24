@@ -381,9 +381,6 @@ export const SPARKLES_ICON = icon(`<svg viewBox="0 0 24 24" fill="none" stroke="
   <path d="M6 18L6.5 19.5L8 20L6.5 20.5L6 22L5.5 20.5L4 20L5.5 19.5L6 18Z"/>
 </svg>`);
 
-/**
- * Dollar/cost icon (for message cost)
- */
 /** Dollar sign in the cost history popup */
 export const COST_HISTORY_ICON = icon(
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>`
@@ -680,9 +677,6 @@ export const ARCHIVE_ICON = icon(`<svg viewBox="0 0 24 24" fill="none" stroke="c
   <path d="M10 12h4"/>
 </svg>`);
 
-/**
- * Compaction icon (arrows pointing inward - Lucide "shrink"-style)
- */
 /** Conversation facts chip: a clipboard with a check (settled facts) */
 export const FACTS_ICON = icon(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
   <rect x="8" y="2" width="8" height="4" rx="1"/>

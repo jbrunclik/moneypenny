@@ -5,7 +5,7 @@
 import { clearReplyFailed } from './reply-failed';
 import { renderFeedbackButton } from './feedback';
 import { createElement, getElementById, scrollDebug, setSanitizedHtml } from '../../utils/dom';
-import { updateLatestAssistantMarker } from './render';
+import { lockOlderQuizBlocks, updateLatestAssistantMarker } from './render';
 import { renderMarkdown, highlightAllCodeBlocks } from '../../utils/markdown';
 import { renderMermaidIn } from '../../utils/mermaid';
 import { highlightLiveCodeBlocks } from './live-highlight';
@@ -25,7 +25,6 @@ import { watchWideBlocks } from './wide-blocks';
 import { createMessageActions } from './actions';
 import { anchorTurn } from './turn-anchor';
 import { renderMessageFiles } from './attachments';
-import { lockOlderQuizBlocks } from './render';
 import {
   cleanupStreamingContext,
   getStreamingContext,

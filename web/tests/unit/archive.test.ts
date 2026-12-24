@@ -16,7 +16,6 @@ const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), info: vi
 const sidebar = vi.hoisted(() => ({
   renderConversationsList: vi.fn(),
   loadArchivedConversations: vi.fn(),
-  cleanupArchiveInfiniteScroll: vi.fn(),
 }));
 const view = vi.hoisted(() => ({ renderMessages: vi.fn(), updateChatTitle: vi.fn(), renderChatHeader: vi.fn() }));
 const hash = vi.hoisted(() => ({
@@ -258,7 +257,6 @@ describe('leaveArchiveView', () => {
     leaveArchiveView();
 
     expect(useStore.getState().isArchiveView).toBe(false);
-    expect(sidebar.cleanupArchiveInfiniteScroll).toHaveBeenCalled();
     expect(sidebar.renderConversationsList).toHaveBeenCalled();
   });
 

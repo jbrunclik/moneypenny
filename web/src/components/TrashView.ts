@@ -14,13 +14,11 @@ import type { Conversation } from '../types/api';
 import { conversations as conversationsApi } from '../api/conversations';
 import { createLogger } from '../utils/logger';
 import { MS_PER_DAY } from '../constants';
-import { INFINITE_SCROLL_DEBOUNCE_MS, LOAD_MORE_THRESHOLD_PX, TRASH_RETENTION_DAYS } from '../config';
+import { TRASH_RETENTION_DAYS } from '../config';
 import { folderHead, listNotice } from './FolderView';
 import { createLoadingLine } from './PageParts';
 
 const log = createLogger('sidebar');
-
-let trashScrollListenerCleanup: (() => void) | null = null;
 
 /**
  * "N days left" until the server purges a trashed conversation.
@@ -89,11 +87,8 @@ function loadMoreDots(loading: boolean): HTMLElement {
   ]);
 }
 
-/**
- * Render the full trash view (replaces the conversation list content).
- * `renderList` re-renders the sidebar list (Sidebar passes its own).
- */
-export function renderTrashView(container: HTMLDivElement, renderList: () => void): void {
+/** Render the full trash view (replaces the conversation list content). */
+export function renderTrashView(container: HTMLDivElement): void {
   renderTrashEntry();
   const { trashedConversations, trashPagination, trashLoadFailed } = useStore.getState();
   const header = trashHead(trashPagination.totalCount, trashedConversations.length > 0);
@@ -113,44 +108,10 @@ export function renderTrashView(container: HTMLDivElement, renderList: () => voi
     ...trashedConversations.map(trashedConversationItem),
     ...(trashPagination.hasMore ? [loadMoreDots(trashPagination.isLoadingMore)] : [])
   );
-  setupTrashInfiniteScroll(container, renderList);
 }
 
-function setupTrashInfiniteScroll(container: HTMLDivElement, renderList: () => void): void {
-  if (trashScrollListenerCleanup) return;
-
-  let debounceTimeout: ReturnType<typeof setTimeout> | null = null;
-
-  const handleScroll = () => {
-    if (debounceTimeout) clearTimeout(debounceTimeout);
-    debounceTimeout = setTimeout(() => {
-      const { trashPagination } = useStore.getState();
-      if (trashPagination.isLoadingMore || !trashPagination.hasMore) return;
-      const distanceFromBottom = container.scrollHeight - container.scrollTop - container.clientHeight;
-      if (distanceFromBottom < LOAD_MORE_THRESHOLD_PX) {
-        void loadMoreTrashedConversations(renderList);
-      }
-    }, INFINITE_SCROLL_DEBOUNCE_MS);
-  };
-
-  container.addEventListener('scroll', handleScroll);
-  trashScrollListenerCleanup = () => {
-    container.removeEventListener('scroll', handleScroll);
-    if (debounceTimeout) clearTimeout(debounceTimeout);
-  };
-}
-
-/**
- * Remove the trash view's infinite scroll listener (on leaving the view).
- */
-export function cleanupTrashInfiniteScroll(): void {
-  if (trashScrollListenerCleanup) {
-    trashScrollListenerCleanup();
-    trashScrollListenerCleanup = null;
-  }
-}
-
-async function loadMoreTrashedConversations(renderList: () => void): Promise<void> {
+/** The trash's next page. `renderList` re-renders the sidebar list (Sidebar passes its own). */
+export async function loadMoreTrashedConversations(renderList: () => void): Promise<void> {
   const store = useStore.getState();
   const { trashPagination } = store;
   if (!trashPagination.hasMore || trashPagination.isLoadingMore) return;

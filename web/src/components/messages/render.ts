@@ -355,7 +355,6 @@ function createMessageElement(message: Message, animate: boolean): HTMLDivElemen
   return messageEl;
 }
 
-/** The bubble's content: text first, then files inside the bubble. */
 /** The message's content with the labels around a reply. */
 function renderContentWrapper(message: Message): HTMLDivElement {
   const contentWrapper = document.createElement('div');

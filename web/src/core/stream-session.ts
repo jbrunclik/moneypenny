@@ -174,9 +174,6 @@ export function initStreamingRequest(
 }
 
 /**
- * Clean up streaming request resources.
- */
-/**
  * Whether the server holds messages this device's turn didn't bring: more
  * than the baseline before it plus its question and reply (its own steering
  * counted itself). Another device's question that the server folded into

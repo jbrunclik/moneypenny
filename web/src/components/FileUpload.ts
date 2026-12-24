@@ -36,10 +36,6 @@ const EXTENSION_MIME_FALLBACKS: Record<string, string> = {
 };
 
 /**
- * Transcode a large video with a persistent progress toast. The toast is
- * pure feedback - the transcode itself fails open to the original file.
- */
-/**
  * A video is only worth transcoding when the server will accept the
  * transcoder's output type (video/mp4) - otherwise the "optimized"
  * upload is guaranteed to be rejected.

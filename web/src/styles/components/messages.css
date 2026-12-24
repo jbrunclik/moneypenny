@@ -817,16 +817,6 @@ a.welcome-date:hover,
     }
 }
 
-@keyframes blink-cursor {
-    0%,
-    100% {
-        opacity: 1;
-    }
-    50% {
-        opacity: 0;
-    }
-}
-
 /* ----------------------------------------
    Failed reply (reply-failed.ts): under its question, with Retry
    ---------------------------------------- */

@@ -13,7 +13,6 @@ import { toast } from '../components/Toast';
 import { showConfirm } from '../components/Modal';
 import { renderConversationsList, loadArchivedConversations } from '../components/Sidebar';
 import { getSyncManager } from '../sync/SyncManager';
-import { cleanupTrashInfiniteScroll } from '../components/TrashView';
 import { setTrashHash, setConversationHash, clearConversationHash } from '../router/deeplink';
 import type { Conversation } from '../types/api';
 import { quotedName, shownTitle } from '../utils/conversation-title';
@@ -199,7 +198,6 @@ export function navigateToTrash(): void {
 export function leaveTrashView(): void {
   const store = useStore.getState();
   store.setIsTrashView(false);
-  cleanupTrashInfiniteScroll();
   renderConversationsList();
   const currentId = store.currentConversation?.id;
   if (currentId && !isTempConversation(currentId)) {

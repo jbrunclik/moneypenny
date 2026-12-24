@@ -18,7 +18,6 @@ vi.mock('@/sync/SyncManager', () => ({ getSyncManager: () => syncMock }));
 vi.mock('@/components/Sidebar', () => ({
   renderConversationsList: uiMock.renderConversationsList,
   loadArchivedConversations: vi.fn(),
-  cleanupArchiveInfiniteScroll: vi.fn(),
 }));
 vi.mock('@/components/SidebarSelection', () => ({ renderSelectionChrome: vi.fn() }));
 vi.mock('@/components/messages', () => ({ renderMessages: vi.fn(), updateChatTitle: uiMock.updateChatTitle }));

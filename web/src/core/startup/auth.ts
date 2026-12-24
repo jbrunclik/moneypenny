@@ -8,7 +8,7 @@ import {
   cleanupOlderMessagesScrollListener,
   cleanupNewerMessagesScrollListener,
 } from '../../components/messages';
-import { renderConversationsList, cleanupInfiniteScroll } from '../../components/Sidebar';
+import { renderConversationsList } from '../../components/Sidebar';
 import { toast } from '../../components/Toast';
 import { initDeepLinking, cleanupDeepLinking, clearConversationHash } from '../../router/deeplink';
 import type { InitialRoute } from '../../router/deeplink';
@@ -105,7 +105,6 @@ async function handleLogout(): Promise<void> {
 
   // Stop sync manager and scroll listeners on logout
   stopSyncManager();
-  cleanupInfiniteScroll();
   cleanupOlderMessagesScrollListener();
   cleanupNewerMessagesScrollListener();
 
