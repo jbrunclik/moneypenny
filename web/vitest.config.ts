@@ -1,26 +1,52 @@
 import { defineConfig } from 'vitest/config';
 import { resolve } from 'path';
 
+const EXCLUDE = ['tests/e2e/**', 'tests/visual/**'];
+
+// These need what a shared jsdom context lacks (ReadableStream, performance
+// entries, a replaceable window.location): a fresh environment per file
+const OWN_ENVIRONMENT = [
+  'tests/unit/boot-timing.test.ts',
+  'tests/unit/deeplink.test.ts',
+  'tests/unit/sse-reader.test.ts',
+  'tests/unit/stale-chunks.test.ts',
+];
+
 export default defineConfig({
   test: {
     globals: true,
     environment: 'jsdom',
-    include: ['tests/**/*.test.ts'],
-    exclude: ['tests/e2e/**', 'tests/visual/**'],
     setupFiles: ['tests/unit/setup.ts'],
+    // Test files only in the projects: a root `include` would run them twice
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'shared',
+          // Reuses each worker's jsdom: 286 files in about 3 s instead of 13 (Dec 24 2026)
+          pool: 'vmThreads',
+          include: ['tests/**/*.test.ts'],
+          exclude: [...EXCLUDE, ...OWN_ENVIRONMENT],
+        },
+      },
+      {
+        extends: true,
+        test: { name: 'own-environment', pool: 'threads', include: OWN_ENVIRONMENT, exclude: EXCLUDE },
+      },
+    ],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html', 'lcov'],
       include: ['src/**/*.ts'],
       exclude: ['src/types/**', 'src/utils/react-stub.ts'],
-      // Ratchet (T2): about 2 points under actual (Oct 26 2026: lines 78.0,
-      // statements 76.6, functions 81.1, branches 69.5). Raise as coverage
+      // Ratchet (T2): about 2 points under actual (Dec 24 2026: lines 85.4,
+      // statements 83.6, functions 85.2, branches 76.2). Raise as coverage
       // grows; never lower to get a change through.
       thresholds: {
-        lines: 76,
-        statements: 74,
-        functions: 79,
-        branches: 67,
+        lines: 83,
+        statements: 81,
+        functions: 83,
+        branches: 74,
       },
     },
     server: {

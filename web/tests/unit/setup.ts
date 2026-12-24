@@ -29,6 +29,9 @@ Object.defineProperty(global, 'sessionStorage', { value: mockLocalStorage, writa
 // Export for tests that need to clear storage
 export { mockStorage, mockLocalStorage };
 
+// The shared jsdom context (vitest.config.ts) has no performance entries
+performance.getEntriesByType ??= () => [];
+
 // jsdom has none, and the scroll session (on by default) watches the list with one
 globalThis.ResizeObserver ??= class {
   observe(): void {}

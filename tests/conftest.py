@@ -443,24 +443,6 @@ def mock_genai_client() -> Generator[MagicMock]:
 
 
 @pytest.fixture
-def mock_ddgs() -> Generator[MagicMock]:
-    """Mock DuckDuckGo search."""
-    with patch("src.agent.tools.DDGS") as mock:
-        mock_instance = MagicMock()
-        mock_instance.__enter__ = MagicMock(return_value=mock_instance)
-        mock_instance.__exit__ = MagicMock(return_value=False)
-        mock_instance.text.return_value = [
-            {
-                "title": "Test Result",
-                "href": "https://example.com",
-                "body": "Test snippet",
-            }
-        ]
-        mock.return_value = mock_instance
-        yield mock
-
-
-@pytest.fixture
 def mock_httpx() -> Generator[MagicMock]:
     """Mock httpx for URL fetching."""
     with patch("src.agent.tools.httpx.Client") as mock:

@@ -174,9 +174,9 @@ source = ["src"]
 omit = ["src/app.py"]
 
 [tool.coverage.report]
-# Ratchet (T2): about 2 points under actual (85.6% in CI, Oct 25 2026). Raise
+# Ratchet (T2): about 2 points under actual (93.1% in CI, Dec 23 2026). Raise
 # it as coverage grows; never lower it to get a change through.
-fail_under = 83
+fail_under = 91
 exclude_lines = [
     "pragma: no cover",
     "if TYPE_CHECKING:",
