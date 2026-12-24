@@ -21,4 +21,3 @@ refactor: behavior, public API and test results stay the same.
    suite (`make test-all` for frontend files) before the last commit.
 6. **Docs**: update file paths in `docs/` pages and `.claude/rules/` that name
    the old file (`grep -rn <old name> docs .claude AGENTS.md`).
-7. **TODO**: remove the file from "Split the files where bugs cluster" when done.

@@ -108,6 +108,7 @@ Measure, act on the result, then remove the line. How to measure each is in [reg
 - [ ] **Open loops** (January review) - 0 cards in 64 passes by Dec 22 2026. Still 0: drop the feature.
 - [ ] **Projects** (~Jan 31) - Jana's project chats after Jiri's how-to; only Jiri used them by Dec 22 2026.
 - [ ] **Deep research** (needs real runs, [measurements](docs/features/deep-research-ops.md#measurements)) - `not_found` per report, gap passes, reopen reasons; retune the estimates (~$0.10 a sub-question, 2.2-3.2 min); decide what offer recall is good.
+- [ ] **What the fixes are caused by** (~Feb 24 2027) - count two months of `fix` commits again, against Oct 25 - Dec 24 2026 (of 305: 40 layout and scrolling, 35 stale state or two writers, 27 one behaviour built twice, 23 data cut silently, 20 half-done writes).
 - [ ] **Search capacity** (when Brave next runs dry) - did `Brave Search monthly quota used up` appear, and the running-low push before the degraded one?
 
 ## Decide first (the maintainer's call)

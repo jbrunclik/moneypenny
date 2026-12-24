@@ -8,9 +8,8 @@ session and points here for the rest.
 ## How the rules work
 
 - **Enforced** rules fail lint, a test, a hook or CI - you find out
-  immediately. **Planned** rules are agreed but their check isn't built yet
-  (tracked in [TODO.md](../TODO.md), "Enforce the standards"): follow them in
-  new code anyway. **Judgment** rules can't be checked mechanically - reviewers
+  immediately. **Planned** rules are agreed but their check isn't built yet:
+  follow them in new code anyway. **Judgment** rules can't be checked mechanically - reviewers
   and agents apply them.
 - **Existing violations get a baseline that only shrinks.** A new rule applies
   to new code at once; the cleanup of old code is a TODO item, done
@@ -75,6 +74,8 @@ session and points here for the rest.
 | B10 | An import inside a function says why: `# noqa: PLC0415 - <reason>` (a cycle, a heavy optional dependency) | ruff `PLC0415` in `src/` (none baselined) |
 | B11 | Env vars are read only in `src/config.py`; time and size settings carry their unit (`_SECONDS`, `_MS`, `_BYTES`); true constants live in `constants.py` | `tests/unit/test_config_reads.py` (env reads outside `config.py`; duration and byte-size `Config` names without a unit, 20 baselined Oct 26 2026 - each is set in the real `.env` files, so a rename lands there in the same deploy); judgment (constants) |
 | B12 | Datetimes are aware: instants are UTC (`src/utils/clock.py`: `utc_now`, `to_api` for the API, `to_local` for display and prompts), the household's days and months are drawn in `APP_TIMEZONE` (`local_today`, `local_day_start`, `planner_cutoff`, the SQL `app_local_date`), stored values go through `timestamps.from_db` / `to_db` ([Timestamps](architecture/database.md#timestamps)); the API sends every instant as `YYYY-MM-DDTHH:MM:SS.ffffff+00:00` | ruff `DTZ` (src, scripts, evals; no baseline); `tests/unit/test_naive_datetimes.py` (naive parsing, host-zone conversion, `replace(tzinfo=None)`; a deliberate one says `# tz-naive: <why>`); `tests/integration/test_api_timestamps.py` (spec `format: date-time` and live responses); `make test-tz` (the suite under two far-off process timezones) |
+| B13 | A tool result that holds less than exists says so: how many there are, or how to get the rest. Each cut at a named limit in `src/agent/tools/` carries `# cut: <where the result says it>` (23 of the 305 product fixes of Oct 25 - Dec 24 2026 were data missing without a word) | `tests/unit/test_cut_lists_marked.py` (cuts by slicing; a page or list limit sent to an outside API is judgment) |
+| B14 | A saved reply carries the same fields in every form (history row, batch response, done event, resumed stream): a new field goes into `_reply_fields` (`src/api/utils.py`) | `tests/integration/test_reply_forms.py` (a new `MessageResponse` field fails until it is in the test's full reply and reaches each form, or is explained) |
 
 ### Frontend architecture (F)
 
@@ -92,6 +93,7 @@ session and points here for the rest.
 | F10 | No unused exports (a config value nobody reads drifts from the copy someone does) | knip (`web/knip.jsonc`, in `make lint`; no baseline - a deliberate alias export carries `@alias`) |
 | F11 | State management is Zustand ([store.ts](../web/src/state/store.ts)); dynamic content uses event delegation; `textContent` for plain text; icons from `icons.ts` | judgment |
 | F12 | A list the sync change log keeps current (archive, trash, any new one) is loaded at startup only after the first full sync has its cursor - [sync](features/sync.md#9-lists-loaded-at-startup-oct-27-2026) | `web/tests/unit/startup-initial-data.test.ts` (the lists load in `startSync`'s `onStarted`); judgment for a new list |
+| F13 | A screen that shows a loaded chat finishes opening it with `completeChatOpen` (`core/conversation-switch.ts`): draft, running reply, failed sends, older pages | `web/tests/unit/chat-open-paths.test.ts` (per core module; a redraw of the open chat is listed there); `chat-screens.spec.ts` (the behaviour) |
 
 ### Code shape, both stacks (C)
 
