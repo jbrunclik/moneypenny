@@ -15,6 +15,14 @@ const CONV: Conversation = {
   updated_at: '2026-01-01T00:00:00Z',
 };
 
+interface Stored {
+  state: { token: string | null; conversationDrafts: Record<string, string> };
+}
+
+function stored(): Stored {
+  return JSON.parse(localStorage.getItem(STORAGE_KEY_APP_STATE) ?? '{}') as Stored;
+}
+
 describe('store updates that change nothing', () => {
   beforeEach(() => {
     useStore.setState(useStore.getInitialState(), true);
@@ -32,6 +40,36 @@ describe('store updates that change nothing', () => {
       STORAGE_KEY_APP_STATE,
       expect.stringContaining('half a thought more')
     );
+  });
+
+  it('a save keeps what another tab saved meanwhile', () => {
+    const { setConversationDraft, setToken } = useStore.getState();
+    setToken('old');
+    setConversationDraft('mine', 'mine');
+    setConversationDraft('sent', 'on its way');
+    const theirs = stored();
+    theirs.state.token = 'refreshed';
+    theirs.state.conversationDrafts['theirs'] = 'theirs';
+    localStorage.setItem(STORAGE_KEY_APP_STATE, JSON.stringify(theirs));
+
+    setConversationDraft('sent', '');
+    setConversationDraft('mine', 'mine, longer');
+
+    expect(stored().state).toMatchObject({
+      token: 'refreshed',
+      conversationDrafts: { mine: 'mine, longer', theirs: 'theirs' },
+    });
+    expect(stored().state.conversationDrafts).not.toHaveProperty('sent');
+  });
+
+  it('saves on the next update what a full storage refused', () => {
+    vi.spyOn(localStorage, 'setItem').mockImplementationOnce(() => {
+      throw new Error('QuotaExceededError');
+    });
+    expect(() => useStore.getState().setConversationDraft('c1', 'refused')).toThrow();
+
+    useStore.getState().setLoading(true);
+    expect(stored().state.conversationDrafts['c1']).toBe('refused');
   });
 
   it('does not notify when an update repeats what the store has', () => {

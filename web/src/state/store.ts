@@ -1,5 +1,5 @@
 import { create, type StateCreator } from 'zustand';
-import { createJSONStorage, persist, subscribeWithSelector, type PersistStorage } from 'zustand/middleware';
+import { createJSONStorage, persist, subscribeWithSelector, type PersistStorage, type StorageValue } from 'zustand/middleware';
 import { shallow } from 'zustand/shallow';
 import { STORAGE_KEY_APP_STATE } from '../config';
 import { createAgentsSlice, type AgentsSlice } from './slices/agents';
@@ -50,19 +50,46 @@ type PersistedState = Pick<AppState, 'token' | 'streamingEnabled' | 'conversatio
 /**
  * localStorage, written only when a persisted value changed: `persist` saves
  * after every store update, so each streamed token wrote the token and all
- * drafts again - over whatever another tab had saved meanwhile.
+ * drafts again. Only this tab's changes go in: the rest stays as another tab
+ * saved it meanwhile.
  */
 function changesOnlyStorage(): PersistStorage<PersistedState> | undefined {
   const storage = createJSONStorage<PersistedState>(() => localStorage);
   if (!storage) return undefined;
+  // localStorage answers at once; the type also allows async storages
+  const read = (name: string) => storage.getItem(name) as StorageValue<PersistedState> | null;
   let saved: PersistedState | null = null;
   return {
     ...storage,
+    getItem: (name) => {
+      const value = read(name);
+      saved = value?.state ?? null;
+      return value;
+    },
     setItem: (name, value) => {
       if (saved && shallow(saved, value.state)) return;
+      const stored = read(name)?.state;
+      const state = saved && stored ? withChanges(stored, saved, value.state) : value.state;
+      storage.setItem(name, { ...value, state });
+      // After the write: one that failed (storage full) is tried again
       saved = value.state;
-      return storage.setItem(name, value);
     },
+  };
+}
+
+/** What is stored, with what changed in this tab between `before` and `now`. */
+function withChanges(stored: PersistedState, before: PersistedState, now: PersistedState): PersistedState {
+  const conversationDrafts = { ...stored.conversationDrafts };
+  for (const id of Object.keys({ ...before.conversationDrafts, ...now.conversationDrafts })) {
+    const draft = now.conversationDrafts[id];
+    if (draft === before.conversationDrafts?.[id]) continue;
+    if (draft === undefined) delete conversationDrafts[id];
+    else conversationDrafts[id] = draft;
+  }
+  return {
+    token: now.token === before.token ? stored.token : now.token,
+    streamingEnabled: now.streamingEnabled === before.streamingEnabled ? stored.streamingEnabled : now.streamingEnabled,
+    conversationDrafts,
   };
 }
 
