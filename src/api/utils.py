@@ -242,64 +242,57 @@ def add_artifacts(data: dict[str, Any], msg: Any) -> None:
         data["artifacts"] = artifacts
 
 
-def build_chat_response(
-    assistant_msg: Any,
-    content: str,
-    gen_image_files: Sequence[UploadedFile | StoredFile],
-    sources: list[dict[str, str]],
-    generated_images_meta: list[dict[str, str]],
-    conversation_title: str | None = None,
-    user_message_id: str | None = None,
-    language: str | None = None,
-    stopped_early: bool = False,
-) -> dict[str, Any]:
-    """Build chat response dictionary for batch endpoint.
-
-    Args:
-        assistant_msg: Message object from database
-        content: The message content text
-        gen_image_files: List of generated image file dicts
-        sources: List of source dicts
-        generated_images_meta: List of generated image metadata dicts
-        conversation_title: Optional conversation title (included if provided)
-        user_message_id: Optional user message ID (for updating temp IDs in frontend)
-        language: Optional ISO 639-1 language code for TTS
-
-    Returns:
-        Response dictionary with id, role, content, created_at, and optional files/sources/generated_images/title/language
-    """
-    response_data: dict[str, Any] = {
-        "id": assistant_msg.id,
-        "role": "assistant",
-        "content": content,
-        "created_at": to_api(assistant_msg.created_at),
+def _reply_fields(msg: Message, stopped_early: bool) -> dict[str, Any]:
+    """What every form of a saved reply carries (history row, batch response,
+    done event), so a new field reaches all of them."""
+    fields: dict[str, Any] = {
+        "id": msg.id,
+        "content": msg.content or "",
+        "created_at": to_api(msg.created_at),
     }
-
-    if gen_image_files:
-        response_data["files"] = build_response_files(gen_image_files, assistant_msg.id)
-    if sources:
-        response_data["sources"] = sources
-    if generated_images_meta:
-        response_data["generated_images"] = generated_images_meta
-    if conversation_title:
-        response_data["title"] = conversation_title
-    if user_message_id:
-        response_data["user_message_id"] = user_message_id
-    if language:
-        response_data["language"] = language
+    if msg.sources:
+        fields["sources"] = msg.sources
+    if msg.generated_images:
+        fields["generated_images"] = normalize_generated_images(msg.generated_images)
+    if msg.language:
+        fields["language"] = msg.language
     if stopped_early:
-        response_data["stopped_early"] = True
-    stop_reason = getattr(assistant_msg, "stop_reason", None)
-    if stop_reason:
-        response_data["stop_reason"] = stop_reason
-    add_grounding(response_data, assistant_msg)
-    add_research(response_data, assistant_msg)
-    add_artifacts(response_data, assistant_msg)
-    add_note_changes(response_data, assistant_msg)
-    add_proposals(response_data, assistant_msg)
-    response_data["message_count"] = conversation_message_count(assistant_msg)
+        fields["stopped_early"] = True
+    if msg.stop_reason:
+        fields["stop_reason"] = msg.stop_reason
+    add_grounding(fields, msg)
+    add_research(fields, msg)
+    add_artifacts(fields, msg)
+    add_note_changes(fields, msg)
+    add_model_fallback(fields, msg)
+    return fields
 
-    return response_data
+
+def _finished_reply(
+    msg: Message, conversation_title: str | None, user_message_id: str | None
+) -> dict[str, Any]:
+    """A turn's saved reply, for the client that sent or follows it."""
+    stopped_early = msg.id in db.get_stopped_early_message_ids([msg.id])
+    data = _reply_fields(msg, stopped_early)
+    if msg.files:
+        data["files"] = build_response_files(msg.files, msg.id)
+    if conversation_title:
+        data["title"] = conversation_title
+    if user_message_id:
+        data["user_message_id"] = user_message_id
+    add_proposals(data, msg)
+    data["message_count"] = conversation_message_count(msg)
+    return data
+
+
+def build_chat_response(
+    msg: Message, *, conversation_title: str | None = None, user_message_id: str | None = None
+) -> dict[str, Any]:
+    """The batch endpoint's body for a saved reply.
+
+    user_message_id replaces the client's temporary id of the message it sent.
+    """
+    return {"role": "assistant", **_finished_reply(msg, conversation_title, user_message_id)}
 
 
 def conversation_message_count(assistant_msg: Any) -> int:
@@ -362,44 +355,14 @@ def serialize_messages_for_response(messages: list[Any], user_id: str) -> list[d
 
     optimized_messages = []
     for m in messages:
-        optimized_files = []
-        if m.files:
-            for idx, file in enumerate(m.files):
-                optimized_file = {
-                    "name": file.get("name", ""),
-                    "type": file.get("type", ""),
-                    "messageId": m.id,
-                    "fileIndex": idx,
-                }
-                optimized_files.append(optimized_file)
-
-        msg_data: dict[str, Any] = {
-            "id": m.id,
+        msg_data = {
             "role": m.role,
-            "content": m.content,
-            "files": optimized_files,
-            "created_at": to_api(m.created_at),
+            "files": build_response_files(m.files or [], m.id),
+            **_reply_fields(m, m.id in capped_ids),
         }
-        if m.sources:
-            msg_data["sources"] = m.sources
-        if m.generated_images:
-            # Normalize generated_images to ensure proper structure
-            # (LLM sometimes returns just strings instead of {"prompt": "..."} objects)
-            msg_data["generated_images"] = normalize_generated_images(m.generated_images)
-        if m.language:
-            msg_data["language"] = m.language
-        if m.id in capped_ids:
-            msg_data["stopped_early"] = True
-        if m.stop_reason:
-            msg_data["stop_reason"] = m.stop_reason
-        add_grounding(msg_data, m)
-        add_research(msg_data, m)
-        add_artifacts(msg_data, m)
-        add_note_changes(msg_data, m)
         add_action(msg_data, m)
         add_delivery(msg_data, m)
         add_memory_note(msg_data, m)
-        add_model_fallback(msg_data, m)
         add_proposals(msg_data, m, proposals)
         msg_data["ratable"] = m.id in priced
         if given := feedback.get(m.id):
@@ -410,64 +373,13 @@ def serialize_messages_for_response(messages: list[Any], user_id: str) -> list[d
 
 
 def build_stream_done_event(
-    assistant_msg: Any,
-    gen_image_files: Sequence[UploadedFile | StoredFile],
-    sources: list[dict[str, str]],
-    generated_images_meta: list[dict[str, str]],
-    conversation_title: str | None = None,
-    user_message_id: str | None = None,
-    language: str | None = None,
-    stopped_early: bool = False,
+    msg: Message, *, conversation_title: str | None = None, user_message_id: str | None = None
 ) -> dict[str, Any]:
-    """Build done event dictionary for streaming endpoint.
+    """The stream's done event for a saved reply, live or resumed.
 
-    Args:
-        assistant_msg: Message object from database
-        gen_image_files: List of generated image file dicts
-        sources: List of source dicts
-        generated_images_meta: List of generated image metadata dicts
-        conversation_title: Optional conversation title (included if provided)
-        user_message_id: Optional user message ID (for updating temp IDs in frontend)
-        language: Optional ISO 639-1 language code for TTS
-        stopped_early: Whether a turn budget stopped the turn
-
-    Returns:
-        Done event dictionary with type, id, created_at, content, and optional files/sources/generated_images/title/language
+    It carries the text too: token events may have been lost on the way.
     """
-    done_data: dict[str, Any] = {
-        "type": "done",
-        "id": assistant_msg.id,
-        "created_at": to_api(assistant_msg.created_at),
-        # Always include content for recovery if token events were lost
-        "content": assistant_msg.content or "",
-    }
-
-    if gen_image_files:
-        done_data["files"] = build_response_files(gen_image_files, assistant_msg.id)
-    if sources:
-        done_data["sources"] = sources
-    if generated_images_meta:
-        done_data["generated_images"] = generated_images_meta
-    if conversation_title:
-        done_data["title"] = conversation_title
-    if user_message_id:
-        done_data["user_message_id"] = user_message_id
-    if language:
-        done_data["language"] = language
-    if stopped_early:
-        done_data["stopped_early"] = True
-    stop_reason = getattr(assistant_msg, "stop_reason", None)
-    if stop_reason:
-        done_data["stop_reason"] = stop_reason
-    add_grounding(done_data, assistant_msg)
-    add_research(done_data, assistant_msg)
-    add_artifacts(done_data, assistant_msg)
-    add_note_changes(done_data, assistant_msg)
-    add_proposals(done_data, assistant_msg)
-    add_model_fallback(done_data, assistant_msg)
-    done_data["message_count"] = conversation_message_count(assistant_msg)
-
-    return done_data
+    return {"type": "done", **_finished_reply(msg, conversation_title, user_message_id)}
 
 
 def message_pagination_fields(pagination: MessagePagination) -> dict[str, str | bool | int | None]:

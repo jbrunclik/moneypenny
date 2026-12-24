@@ -72,7 +72,6 @@ from src.auth.jwt_auth import require_auth
 from src.db.models import User, db
 from src.enums import MessageRole
 from src.utils.logging import get_logger
-from src.utils.model_roles import shown_model
 
 logger = get_logger(__name__)
 
@@ -117,8 +116,6 @@ class _BatchTurn:
     """A finished batch turn: the saved reply and what the response reports."""
 
     saved: SaveResult
-    stopped_early: bool
-    model_fallback: str | None
     unanswered_steering_id: str | None
 
 
@@ -200,12 +197,7 @@ def _run_batch_turn(user: User, conv_id: str, turn: PreparedTurn) -> _BatchTurn:
             discard_unused_placeholder(placeholder_id)
     if saved is None:
         raise_server_error("Failed to generate response. Please try again.")
-    return _BatchTurn(
-        saved=saved,
-        stopped_early=bool(usage_info.get("stopped_by")),
-        model_fallback=usage_info.get("model_fallback"),
-        unanswered_steering_id=unanswered_steering_id,
-    )
+    return _BatchTurn(saved=saved, unanswered_steering_id=unanswered_steering_id)
 
 
 def _call_agent(ctx: TurnContext, user_id: str) -> BatchResult:
@@ -226,20 +218,11 @@ def _batch_response(turn: PreparedTurn, done: _BatchTurn) -> dict[str, str]:
 
     response_data = build_chat_response(
         assistant_msg,
-        assistant_msg.content,
-        saved.all_generated_files,
-        saved.sources,
-        saved.generated_images_meta,
         conversation_title=saved.generated_title,
         user_message_id=turn.user_msg.id,
-        language=saved.language,
-        stopped_early=done.stopped_early,
     )
     if done.unanswered_steering_id:
         response_data["unanswered_steering_id"] = done.unanswered_steering_id
-    if done.model_fallback:
-        # The conversation's model was down; the other tier answered
-        response_data["model_fallback"] = shown_model(done.model_fallback)
     return response_data
 
 
@@ -264,16 +247,7 @@ def _steer_batch_send(
     reply = wait_for_reply(running)
     if reply is None:
         raise_llm_error("The reply in progress didn't finish. Please try again.")
-    response_data = build_chat_response(
-        reply,
-        reply.content,
-        reply.files or [],
-        reply.sources or [],
-        reply.generated_images or [],
-        user_message_id=steering.id,
-        language=reply.language,
-    )
-    return response_data, 200
+    return build_chat_response(reply, user_message_id=steering.id), 200
 
 
 def _steer_stream_send(user: User, data: ChatRequest, conv_id: str, running: str) -> Response:

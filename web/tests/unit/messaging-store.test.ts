@@ -43,7 +43,7 @@ vi.mock('@/components/Sidebar', () => ({
 
 vi.mock('@/components/messages', () => ({
   addMessageToUI: vi.fn(),
-  appendStoppedEarlyNote: vi.fn(),
+  decorateReply: vi.fn(),
   renderMessages: vi.fn(),
   removeRenderedMessagesFrom: vi.fn(),
   addStreamingMessage: vi.fn(() => document.createElement('div')),

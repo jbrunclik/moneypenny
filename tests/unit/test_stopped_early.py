@@ -59,13 +59,21 @@ class TestSerializedMessages:
 
 
 class TestDoneEvent:
-    def test_done_event_carries_flag(self) -> None:
-        msg = Message(
-            id="a",
-            conversation_id="c",
-            role=MessageRole.ASSISTANT,
-            content="x",
-            created_at=datetime.now(UTC),
+    def test_done_event_carries_flag(
+        self,
+        test_database: Database,
+        test_conversation: Conversation,
+        test_user: User,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        import src.api.utils as utils
+
+        monkeypatch.setattr(utils, "db", test_database)
+        capped = test_database.add_message(test_conversation.id, MessageRole.ASSISTANT, "partial")
+        normal = test_database.add_message(test_conversation.id, MessageRole.ASSISTANT, "complete")
+        test_database.save_message_cost(
+            capped.id, test_conversation.id, test_user.id, "m", 10, 10, 0.0, stopped_by="time"
         )
-        assert build_stream_done_event(msg, [], [], [], stopped_early=True)["stopped_early"] is True
-        assert "stopped_early" not in build_stream_done_event(msg, [], [], [])
+
+        assert build_stream_done_event(capped)["stopped_early"] is True
+        assert "stopped_early" not in build_stream_done_event(normal)

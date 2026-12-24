@@ -160,7 +160,7 @@ def test_the_reply_keeps_them_for_the_label_and_the_next_turn(
     add_note_changes(data, first)
     assert data == {"note_changes": [uses[1]]}
     for reply in (
-        build_stream_done_event(first, [], [], []),
+        build_stream_done_event(first),
         json.loads(next(stream_resume_events(first.id, 0)).removeprefix("data: ")),
         serialize_messages_for_response([first], test_user.id)[0],
     ):

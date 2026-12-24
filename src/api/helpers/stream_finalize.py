@@ -41,14 +41,7 @@ def finalize_stream(context: StreamContext) -> Generator[str]:
             assistant_msg = db.get_message_by_id(context.expected_assistant_msg_id)
             if assistant_msg:
                 done_data = build_stream_done_event(
-                    assistant_msg,
-                    assistant_msg.files or [],
-                    assistant_msg.sources or [],
-                    assistant_msg.generated_images or [],
-                    conversation_title=None,
-                    user_message_id=context.user_msg.id,
-                    language=assistant_msg.language,
-                    stopped_early=bool(context.usage_info.get("stopped_by")),
+                    assistant_msg, user_message_id=context.user_msg.id
                 )
                 _flag_unanswered_steering(done_data, context)
                 with contextlib.suppress(BrokenPipeError, ConnectionError, OSError):
@@ -85,13 +78,8 @@ def finalize_stream(context: StreamContext) -> Generator[str]:
         return
     done_data = build_stream_done_event(
         assistant_msg,
-        save_result.all_generated_files,
-        save_result.sources,
-        save_result.generated_images_meta,
         conversation_title=save_result.generated_title,
         user_message_id=context.user_msg.id,
-        language=save_result.language,
-        stopped_early=bool(context.usage_info.get("stopped_by")),
     )
     _flag_unanswered_steering(done_data, context)
 

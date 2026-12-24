@@ -6,7 +6,6 @@ import { clearReplyFailed } from './reply-failed';
 import { decorateFeedback } from './feedback';
 import { renderDeliveryLabel } from './delivery-label';
 import { renderMemoryNote } from './memory-note';
-import { showNoteChanges } from './note-changes';
 import { asReleaseCard } from './release-card';
 import { useStore } from '../../state/store';
 import { resetTurnAnchor } from './turn-anchor';
@@ -24,17 +23,12 @@ import { createLogger } from '../../utils/logger';
 import { foldLongText } from './fold';
 import { watchWideBlocks } from './wide-blocks';
 import { createMessageActions } from './actions';
-import { appendStoppedEarlyNote } from './stopped-early';
-import { appendModelFallbackNote } from './model-fallback-note';
 import { renderMessageFiles } from './attachments';
 import { applySendState } from './send-state';
 import { applyCompactionMarkers } from '../CompactionIndicator';
 import type { RenderMessagesOptions } from './types';
 import type { Message } from '../../types/api';
-import { decorateArtifacts } from './artifacts';
-import { decorateGrounding } from './grounding';
-import { finishResearchMessage } from './research-progress';
-import { decorateProposals } from './proposal-card';
+import { decorateReply } from './decorate-reply';
 import { addActionRowToUI } from './action-row';
 
 const log = createLogger('messages');
@@ -274,14 +268,6 @@ export function addMessageToUI(
 
   const contentWrapper = renderContentWrapper(message);
 
-  // Create message actions with all buttons and handlers
-  if (message.role === 'assistant' && (message.stop_reason === 'user' || message.stopped_early)) {
-    appendStoppedEarlyNote(contentWrapper, message.id, message.stop_reason === 'user' ? 'user' : 'budget');
-  }
-  if (message.role === 'assistant' && message.model_fallback) {
-    appendModelFallbackNote(contentWrapper, message.model_fallback);
-  }
-
   const actions = createMessageActions(
     message.created_at,
     message.sources,
@@ -298,16 +284,7 @@ export function addMessageToUI(
   }
 
   messageEl.appendChild(contentWrapper);
-  if (message.role === 'assistant') {
-    // Grounding-check underlines, source numbers and footer
-    decorateGrounding(messageEl, message);
-    // Sandboxed artifact frames under the text
-    decorateArtifacts(messageEl, message);
-    // Report chip and open research offer
-    finishResearchMessage(messageEl, message);
-    // Proposal cards: what the reply asks the user's yes for
-    decorateProposals(messageEl, message);
-  }
+  if (message.role === 'assistant') decorateReply(messageEl, message);
   container.appendChild(messageEl);
   updateLatestAssistantMarker(container);
 }
@@ -395,8 +372,6 @@ function renderContentWrapper(message: Message): HTMLDivElement {
   if (message.role === 'assistant' && message.memory_note) {
     contentWrapper.appendChild(renderMemoryNote(message.memory_note));
   }
-  // The topic notes this reply saved or changed
-  if (message.role === 'assistant') showNoteChanges(contentWrapper, message.note_changes);
   return contentWrapper;
 }
 

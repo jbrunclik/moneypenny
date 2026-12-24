@@ -375,15 +375,46 @@ class TestResumeDoneEvent:
         assert done["language"] == "cs"
         assert "files" not in done
 
+    def test_done_says_a_budget_stopped_the_reply(
+        self, test_database: Database, test_user: User, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The live done event says so; a reconnect lost the note and Continue."""
+        from src.api import utils
+        from src.api.helpers.stream_resume import stream_resume_events
 
-class _ApprovalAgent:
-    """Fake agent that immediately requests approval."""
+        monkeypatch.setattr(utils, "db", test_database)
+        conv = test_database.create_conversation(test_user.id, model=Config.DEFAULT_SLOT)
+        msg = test_database.add_message(conv.id, MessageRole.ASSISTANT, "partial")
+        test_database.save_message_cost(
+            msg.id, conv.id, test_user.id, "m", 10, 10, 0.0, stopped_by="cost"
+        )
 
-    def stream_chat_events(self, *args: object, **kwargs: object):
-        from src.agent.tools.request_approval import ApprovalRequestedException
+        done = _drain_sse(stream_resume_events(msg.id, after_seq=0))[-1]
 
-        raise ApprovalRequestedException("ap-9", "send email", "todoist")
-        yield  # pragma: no cover
+        assert done["type"] == "done"
+        assert done["stopped_early"] is True
+
+    def test_done_waits_for_what_the_save_adds_after_the_text(
+        self, test_database: Database, test_user: User, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Caught between the text and the cost row, the reply is not final yet."""
+        from src.api import utils
+        from src.api.helpers import stream_resume
+
+        monkeypatch.setattr(utils, "db", test_database)
+        conv = test_database.create_conversation(test_user.id, model=Config.DEFAULT_SLOT)
+        msg = test_database.add_message(conv.id, MessageRole.ASSISTANT, "partial")
+
+        def rest_of_the_save(_seconds: float) -> None:
+            test_database.save_message_cost(
+                msg.id, conv.id, test_user.id, "m", 10, 10, 0.0, stopped_by="cost"
+            )
+
+        monkeypatch.setattr(stream_resume.time, "sleep", rest_of_the_save)
+
+        done = _drain_sse(stream_resume.stream_resume_events(msg.id, after_seq=0))[-1]
+
+        assert done["stopped_early"] is True
 
 
 def test_grounding_started_is_journaled() -> None:

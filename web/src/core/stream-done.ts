@@ -7,20 +7,15 @@
 import { useStore } from '../state/store';
 import { createLogger } from '../utils/logger';
 import {
-  appendStoppedEarlyNote,
+  decorateReply,
   updateStreamingMessage,
   finalizeStreamingMessage,
-  showNoteChanges,
   getStreamingMessageElement,
   updateUserMessageId,
 } from '../components/messages';
 import { getElementById } from '../utils/dom';
 import type { Message, StreamDoneEvent } from '../types/api';
-import { decorateArtifacts } from '../components/messages/artifacts';
-import { decorateGrounding } from '../components/messages/grounding';
-import { showModelFallbackNote } from '../components/messages/model-fallback-note';
-import { finishResearchMessage } from '../components/messages/research-progress';
-import { decorateProposals, showAnsweredProposals } from '../components/messages/proposal-card';
+import { showAnsweredProposals } from '../components/messages/proposal-card';
 import { updateConversationTitle } from './conversation-actions';
 import { updateConversationCost } from './toolbar';
 import { clearPendingRecovery } from './stream-recovery';
@@ -134,21 +129,7 @@ function finalizeDoneBubble(
   );
   useStore.getState().appendMessage(convId, assistantMessageFromDone(event, state.fullContent));
   // A reply (answer-only turns returned before): it has its id
-  const reply = { ...event, id: event.id ?? '' };
-  // Underlines, source numbers and the footer (replaces "checking")
-  decorateGrounding(messageEl, reply);
-  // Keeps frames placed during the stream; adds any it missed
-  decorateArtifacts(messageEl, reply);
-  // The progress panel becomes the report chip (an offer is one of the cards below)
-  finishResearchMessage(messageEl, reply, { live: true });
-  // Cards for what the reply proposes (a reminder, a new agent, a change)
-  decorateProposals(messageEl, reply, { live: true });
-  // Shown live when the fallback happened; a resumed or followed stream learns it here
-  if (event.model_fallback) showModelFallbackNote(messageEl, event.model_fallback);
-  const wrapper = messageEl.querySelector<HTMLElement>('.message-content-wrapper');
-  if (wrapper) showNoteChanges(wrapper, event.note_changes);
-  const reason = event.stop_reason === 'user' ? 'user' : event.stopped_early ? 'budget' : null;
-  if (reason && wrapper) appendStoppedEarlyNote(wrapper, reply.id, reason);
+  decorateReply(messageEl, { ...event, id: event.id ?? '' }, { live: true });
 }
 
 /**

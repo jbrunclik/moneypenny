@@ -46,6 +46,7 @@ vi.mock('@/components/messages', () => ({
   getStreamingMessageElement: vi.fn(),
   cleanupStreamingContext: vi.fn(),
   addMessageToUI: vi.fn(),
+  decorateReply: vi.fn(),
   lockOlderQuizBlocks: vi.fn(),
 }));
 
@@ -92,6 +93,7 @@ import {
   getStreamingMessageElement,
   cleanupStreamingContext,
   addMessageToUI,
+  decorateReply,
 } from '@/components/messages';
 import { getElementById } from '@/utils/dom';
 
@@ -340,6 +342,28 @@ describe('stream-recovery', () => {
       expect(mockUpdateStreamingMessage).toHaveBeenCalledWith(mockElement, 'full recovered content');
       expect(mockFinalizeStreamingMessage).toHaveBeenCalled();
       expect(mockToastSuccess).toHaveBeenCalledWith('Reply recovered.');
+    });
+
+    it('keeps everything the saved reply carries, in the store and on the bubble', async () => {
+      markStreamForRecovery('conv-1', 'msg-123', 'partial', 'network');
+      const conv = createConversation('conv-1');
+      useStore.getState().addConversation(conv);
+      useStore.getState().setCurrentConversation(conv);
+      const recoveredMessage: Message = {
+        ...createMessage('msg-123', 'full recovered content'),
+        stopped_early: true,
+        model_fallback: 'fast',
+        artifacts: [{ id: 'a1', version: 1, title: 'Chart' }],
+      };
+      mockGetMessage.mockResolvedValue(recoveredMessage);
+      const mockElement = document.createElement('div');
+      document.body.appendChild(mockElement);
+      mockGetStreamingElement.mockReturnValue(mockElement);
+
+      await attemptRecovery('conv-1');
+
+      expect(useStore.getState().getMessages('conv-1').at(-1)).toMatchObject(recoveredMessage);
+      expect(decorateReply).toHaveBeenCalledWith(mockElement, recoveredMessage, { live: true });
     });
 
     it('returns true on successful recovery', async () => {

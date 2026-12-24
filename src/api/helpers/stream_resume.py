@@ -15,23 +15,16 @@ from collections.abc import Generator
 from typing import Any
 
 from src.api.helpers.turn_owner import sweep_turn_owners, turn_owner_gone
-from src.api.utils import (
-    add_artifacts,
-    add_grounding,
-    add_model_fallback,
-    add_note_changes,
-    add_proposals,
-    add_research,
-    conversation_message_count,
-)
+from src.api.utils import build_stream_done_event
 from src.config import Config
 from src.db.models import db
-from src.utils.clock import to_api
 from src.utils.logging import get_logger
 
 logger = get_logger(__name__)
 # How often a silent resume asks whether the turn's worker still exists
 _OWNER_CHECK_INTERVAL_SECONDS = 3.0
+# How long a reply whose text just landed gets for its cards and cost row
+_SAVE_SETTLE_SECONDS = 0.3
 
 
 JOURNALED_EVENT_TYPES = {
@@ -115,35 +108,6 @@ class StreamJournal:
             self.flush()
 
 
-def _done_event_from_message(msg: Any) -> dict[str, Any]:
-    """The done event for a saved message, as the live stream would have sent it."""
-    done: dict[str, Any] = {
-        "type": "done",
-        "id": msg.id,
-        "created_at": to_api(msg.created_at),
-        "content": msg.content or "",
-    }
-    if msg.files:
-        done["files"] = msg.files
-    if msg.sources:
-        done["sources"] = msg.sources
-    if msg.generated_images:
-        done["generated_images"] = msg.generated_images
-    if msg.language:
-        done["language"] = msg.language
-    if getattr(msg, "stop_reason", None):
-        done["stop_reason"] = msg.stop_reason
-    # Same decorations as the live done event (claims, report chip, offer)
-    add_grounding(done, msg)
-    add_research(done, msg)
-    add_artifacts(done, msg)
-    add_note_changes(done, msg)
-    add_proposals(done, msg)
-    add_model_fallback(done, msg)
-    done["message_count"] = conversation_message_count(msg)
-    return done
-
-
 def _replay(
     events: list[tuple[int, str]], after_seq: int
 ) -> Generator[str, None, tuple[int, bool]]:
@@ -215,7 +179,11 @@ def stream_resume_events(message_id: str, after_seq: int) -> Generator[str]:
         # this also covers resume-after-completion when the journal was swept
         msg = db.get_message_by_id(message_id)
         if msg and (msg.content or msg.files):
-            yield f"data: {json.dumps(_done_event_from_message(msg))}\n\n"
+            if not db.priced_message_ids([message_id]):
+                # The save links the cards and prices the reply right after its
+                # text (chat_save.py): caught in between, let it finish
+                time.sleep(_SAVE_SETTLE_SECONDS)
+            yield f"data: {json.dumps(build_stream_done_event(msg))}\n\n"
             return
 
         if stream_ended and save_grace_deadline is None:

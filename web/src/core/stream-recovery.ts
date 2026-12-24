@@ -23,7 +23,7 @@ import {
 import {
   updateStreamingMessage,
   finalizeStreamingMessage,
-  showNoteChanges,
+  decorateReply,
   getStreamingMessageElement,
   cleanupStreamingContext,
   addMessageToUI,
@@ -448,22 +448,6 @@ async function fetchMessageWithRetry(
   return null;
 }
 
-/** The store entry for a recovered message, or null while it has no text. */
-function recoveredStoreMessage(message: Message): Message | null {
-  if (!message.content) return null;
-  return {
-    id: message.id,
-    role: 'assistant',
-    content: message.content,
-    created_at: message.created_at,
-    ...(message.sources && { sources: message.sources }),
-    ...(message.generated_images && { generated_images: message.generated_images }),
-    ...(message.files && { files: message.files }),
-    ...(message.language != null && { language: message.language }),
-    ...(message.note_changes && { note_changes: message.note_changes }),
-  };
-}
-
 /** Fill a streaming (or orphaned) bubble with the recovered content and finalize it. */
 function finalizeRecoveredElement(el: HTMLElement, message: Message, content: string): void {
   // A successful recovery supersedes any earlier error styling (R15)
@@ -479,8 +463,7 @@ function finalizeRecoveredElement(el: HTMLElement, message: Message, content: st
     'assistant',
     message.language
   );
-  const wrapper = el.querySelector('.message-content-wrapper');
-  if (wrapper) showNoteChanges(wrapper, message.note_changes);
+  decorateReply(el, message, { live: true });
 }
 
 /** Update the conversation title if it's still "New Conversation". */
@@ -518,8 +501,7 @@ function renderRecoveredInDom(
   convId: string,
   container: HTMLDivElement,
   message: Message,
-  content: string,
-  recovered: Message | null
+  content: string
 ): void {
   // Try to find the element by ID first (most reliable), then fall back to class selectors
   // The ID is set on the streaming element when we receive expected_assistant_message_id
@@ -531,10 +513,10 @@ function renderRecoveredInDom(
     // Found existing element - update it in place
     log.info('Found orphaned streaming element, updating in place', { conversationId: convId });
     finalizeRecoveredElement(existingEl, message, content);
-  } else if (recovered) {
+  } else {
     // No existing element found - add new message
     log.info('No streaming element in DOM, adding recovered message', { conversationId: convId });
-    addMessageToUI(recovered, container);
+    addMessageToUI(message, container);
     lockOlderQuizBlocks(container);
   }
 }
@@ -550,14 +532,11 @@ async function updateUIWithMessage(convId: string, message: Message): Promise<vo
   const contextEl = getStreamingMessageElement(convId);
   const messageEl = contextEl && contextEl.isConnected ? contextEl : null;
 
+  if (!message.content) return;
   // Keep the store authoritative whichever DOM branch renders it below
   // (appendMessage is idempotent by id, so a late done event can't duplicate)
-  const recovered = recoveredStoreMessage(message);
-  if (recovered) {
-    useStore.getState().appendMessage(convId, recovered);
-  }
+  useStore.getState().appendMessage(convId, message);
 
-  if (!message.content) return;
   if (messageEl) {
     finalizeRecoveredElement(messageEl, message, message.content);
     await endRecoveredTurn(convId);
@@ -565,7 +544,7 @@ async function updateUIWithMessage(convId: string, message: Message): Promise<vo
   }
   const container = getElementById<HTMLDivElement>('messages');
   if (container) {
-    renderRecoveredInDom(convId, container, message, message.content, recovered);
+    renderRecoveredInDom(convId, container, message, message.content);
     await endRecoveredTurn(convId);
   }
 }

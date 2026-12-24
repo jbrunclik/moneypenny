@@ -46,6 +46,6 @@ def test_done_event_carries_artifacts(
         test_conversation.id, MessageRole.ASSISTANT, "a", artifacts=_REFS
     )
 
-    done = build_stream_done_event(msg, [], [], [])
+    done = build_stream_done_event(msg)
 
     assert done["artifacts"] == _REFS

@@ -1432,6 +1432,43 @@ class TestGetMessage:
         assert data["content"] == "Test response content"
         assert data["role"] == "assistant"
 
+    def test_get_message_is_the_message_the_history_shows(
+        self,
+        client: FlaskClient,
+        auth_headers: dict[str, str],
+        test_conversation: Conversation,
+        test_database: Database,
+        test_user: User,
+    ) -> None:
+        """Stream recovery renders this reply: a field left out is lost until a reload."""
+        msg = test_database.add_message(test_conversation.id, "assistant", "partial")
+        test_database.save_message_cost(
+            msg.id, test_conversation.id, test_user.id, "m", 10, 10, 0.0, stopped_by="cost"
+        )
+
+        single = client.get(f"/api/messages/{msg.id}", headers=auth_headers).get_json()
+        page = client.get(
+            f"/api/conversations/{test_conversation.id}/messages", headers=auth_headers
+        ).get_json()
+
+        assert single["stopped_early"] is True
+        assert single == page["messages"][-1]
+
+    def test_get_message_returns_a_reply_still_being_written(
+        self,
+        client: FlaskClient,
+        auth_headers: dict[str, str],
+        test_conversation: Conversation,
+        test_database: Database,
+    ) -> None:
+        """The client polls the empty placeholder until its text lands."""
+        msg = test_database.add_message(test_conversation.id, "assistant", "")
+
+        response = client.get(f"/api/messages/{msg.id}", headers=auth_headers)
+
+        assert response.status_code == 200
+        assert response.get_json()["content"] == ""
+
     def test_get_message_not_found(
         self,
         client: FlaskClient,

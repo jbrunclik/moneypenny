@@ -21,8 +21,8 @@ from src.api.schemas.conversations import (
     TruncateConversationResponse,
 )
 from src.api.utils import (
+    is_empty_placeholder,
     message_pagination_fields,
-    normalize_generated_images,
     serialize_messages_for_response,
 )
 from src.api.validation import validate_query, validate_request
@@ -64,20 +64,16 @@ def get_message(user: User, message_id: str) -> tuple[dict[str, Any], int]:
         )
         raise_not_found_error("Message")
 
-    # Convert to response format
-    response = {
-        "id": message.id,
-        "role": message.role,
-        "content": message.content,
-        "created_at": to_api(message.created_at) if message.created_at else None,
-        "files": message.files,
-        "sources": message.sources,
-        "generated_images": normalize_generated_images(message.generated_images),
-        "language": message.language,
-    }
-
     logger.debug("Message retrieved", extra={"user_id": user.id, "message_id": message_id})
-    return response, 200
+    if is_empty_placeholder(message):
+        # Still being written: the client polls until the text lands
+        return {
+            "id": message.id,
+            "role": message.role,
+            "content": "",
+            "created_at": to_api(message.created_at),
+        }, 200
+    return serialize_messages_for_response([message], user.id)[0], 200
 
 
 @api.route("/conversations/<conv_id>/truncate", methods=["POST"])
