@@ -151,6 +151,8 @@ test.describe('Visual: Admin - Desktop', () => {
     for (const name of ['Replies', 'Browser errors', 'Layout checks']) {
       await page.locator('.admin-fold summary', { hasText: name }).click();
     }
+    // Scrolled while a fold was still opening, the page ended 3 px off
+    await pageSettled(page);
     await page.locator('.admin-fold', { hasText: 'Browser errors' }).evaluate((el) => el.scrollIntoView({ block: 'start' }));
     await pageSettled(page);
     await expect(content).toHaveScreenshot('admin-health.png');
