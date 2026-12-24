@@ -29,6 +29,8 @@ logger = get_logger(__name__)
 
 # How often a batch send that steered polls for the running turn's reply
 _REPLY_POLL_INTERVAL_SECONDS = 0.5
+# Where a turn's empty reply can be: last, or behind steering saved after it
+_TAIL_MESSAGES = 3
 
 
 def running_turn_id(conv_id: str) -> str | None:
@@ -121,7 +123,7 @@ def _dead_placeholders(conv_id: str) -> list[Message]:
     """
     return [
         m
-        for m in db.get_messages(conv_id)[-3:]
+        for m in db.get_last_messages(conv_id, _TAIL_MESSAGES)
         if is_empty_placeholder(m) and _is_dead_placeholder(m)
     ]
 
@@ -197,9 +199,8 @@ def _order_reply_after_steering(conv_id: str, steering: Message) -> None:
     live and after a reload. A turn that already finished has no
     placeholder: the steering stays last, for the next turn.
     """
-    placeholder = next(
-        (m for m in reversed(db.get_messages(conv_id)[-3:]) if is_empty_placeholder(m)), None
-    )
+    tail = db.get_last_messages(conv_id, _TAIL_MESSAGES)
+    placeholder = next((m for m in reversed(tail) if is_empty_placeholder(m)), None)
     if placeholder is not None:
         db.set_message_created_at(placeholder.id, steering.created_at + timedelta(microseconds=1))
 

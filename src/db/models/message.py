@@ -24,6 +24,7 @@ from src.db.models.dataclasses import (
 )
 from src.db.models.helpers import (
     delete_message_blobs,
+    delete_messages_blobs,
     extract_file_metadata,
     save_file_to_blob_store,
 )
@@ -203,8 +204,7 @@ class MessageMixin:
         """Blobs and the log line, once the deletion committed."""
         # Blobs go second: a crash between the deletes leaves harmless
         # orphaned blobs, never live rows pointing at deleted data
-        for doomed_id in doomed_ids:
-            delete_message_blobs(doomed_id)
+        delete_messages_blobs(doomed_ids)
         logger.info(
             "Truncated conversation tail",
             extra={
@@ -490,6 +490,18 @@ class MessageMixin:
             ).fetchall()
 
             return [row_to_message(row) for row in rows]
+
+    def get_last_messages(self, conversation_id: str, limit: int) -> list[Message]:
+        """The newest `limit` messages, oldest first: the tail of get_messages
+        without reading the rest of the conversation."""
+        with self._pool.get_connection() as conn:
+            rows = self._execute_with_timing(
+                conn,
+                """SELECT * FROM messages WHERE conversation_id = ?
+                   ORDER BY created_at DESC, rowid DESC LIMIT ?""",
+                (conversation_id, limit),
+            ).fetchall()
+        return [row_to_message(row) for row in reversed(rows)]
 
     def get_message_by_id(self, message_id: str) -> Message | None:
         """Get a single message by its ID."""

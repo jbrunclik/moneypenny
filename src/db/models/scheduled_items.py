@@ -25,8 +25,10 @@ from src.utils.clock import local_day_start, utc_now
 if TYPE_CHECKING:
     from src.utils.connection_pool import ConnectionPool
 
-_LIVE_CHAT = """conversation_id IN (SELECT id FROM conversations
-    WHERE deleted_at IS NULL AND (archived = 0 OR archived IS NULL))"""
+# EXISTS looks each item's chat up by key; `IN (SELECT ...)` read every user's chats
+_LIVE_CHAT = """EXISTS (SELECT 1 FROM conversations live
+    WHERE live.id = scheduled_items.conversation_id
+      AND live.deleted_at IS NULL AND (live.archived = 0 OR live.archived IS NULL))"""
 # An agent's standing job (same id as the agent): managed as the agent
 # (Agents page, update_agent), never as a chat item
 _AGENT_JOB = "id IN (SELECT job_id FROM conversations WHERE is_agent = 1 AND job_id IS NOT NULL)"

@@ -6,13 +6,15 @@ import sqlite3
 from typing import TYPE_CHECKING, Any
 
 from src.db.models.conversation_rows import (
+    CHAT_SUMMARY_SELECT,
     LISTED_CHAT_SQL,
+    NEWEST_FIRST_SQL,
+    after_cursor,
     page_rows,
     row_to_conversation_summary,
 )
 from src.db.models.dataclasses import Conversation
-from src.db.models.helpers import parse_cursor
-from src.db.models.timestamps import normalize_cursor, to_db
+from src.db.models.timestamps import to_db
 from src.utils.clock import utc_now
 
 if TYPE_CHECKING:
@@ -69,18 +71,12 @@ class ConversationArchiveMixin:
         with self._pool.get_connection() as conn:
             rows = self._execute_with_timing(
                 conn,
-                f"""SELECT c.*, COUNT(m.id) as message_count,
-                          (SELECT m2.content FROM messages m2
-                           WHERE m2.conversation_id = c.id
-                           ORDER BY m2.created_at DESC, m2.id DESC LIMIT 1) as last_message
-                   FROM conversations c
-                   LEFT JOIN messages m ON m.conversation_id = c.id
+                f"""{CHAT_SUMMARY_SELECT}
                    WHERE c.user_id = ? AND c.pinned = 1
                      AND (c.archived = 0 OR c.archived IS NULL)
                      AND c.deleted_at IS NULL
                      AND {LISTED_CHAT_SQL}
-                   GROUP BY c.id
-                   ORDER BY c.updated_at DESC, c.id DESC""",
+                   {NEWEST_FIRST_SQL}""",
                 (user_id,),
             ).fetchall()
             return [row_to_conversation_summary(row) for row in rows]
@@ -108,6 +104,7 @@ class ConversationArchiveMixin:
 
         Same structure as list_conversations_paginated_with_counts but filtering archived = 1.
         """
+        after, after_params = after_cursor(cursor)
         with self._pool.get_connection() as conn:
             total_row = self._execute_with_timing(
                 conn,
@@ -115,48 +112,21 @@ class ConversationArchiveMixin:
                    WHERE user_id = ? AND archived = 1 AND deleted_at IS NULL AND {LISTED_CHAT_SQL}""",
                 (user_id,),
             ).fetchone()
-            total_count = int(total_row["count"]) if total_row else 0
+            rows = self._execute_with_timing(
+                conn,
+                f"""{CHAT_SUMMARY_SELECT}
+                   WHERE c.user_id = ? AND c.archived = 1 AND c.deleted_at IS NULL
+                     AND {LISTED_CHAT_SQL}
+                     {after}
+                   {NEWEST_FIRST_SQL} LIMIT ?""",
+                (user_id, *after_params, limit + 1),
+            ).fetchall()
 
-            if cursor:
-                cursor_timestamp, cursor_id = parse_cursor(cursor)
-                cursor_timestamp = normalize_cursor(cursor_timestamp)
-                rows = self._execute_with_timing(
-                    conn,
-                    f"""SELECT c.*,
-                              COUNT(m.id) as message_count,
-                              (SELECT m2.content FROM messages m2
-                               WHERE m2.conversation_id = c.id
-                               ORDER BY m2.created_at DESC, m2.id DESC LIMIT 1) as last_message
-                       FROM conversations c
-                       LEFT JOIN messages m ON m.conversation_id = c.id
-                       WHERE c.user_id = ? AND c.archived = 1 AND c.deleted_at IS NULL
-                         AND {LISTED_CHAT_SQL}
-                         AND (c.updated_at < ? OR (c.updated_at = ? AND c.id < ?))
-                       GROUP BY c.id
-                       ORDER BY c.updated_at DESC, c.id DESC
-                       LIMIT ?""",
-                    (user_id, cursor_timestamp, cursor_timestamp, cursor_id, limit + 1),
-                ).fetchall()
-            else:
-                rows = self._execute_with_timing(
-                    conn,
-                    f"""SELECT c.*,
-                              COUNT(m.id) as message_count,
-                              (SELECT m2.content FROM messages m2
-                               WHERE m2.conversation_id = c.id
-                               ORDER BY m2.created_at DESC, m2.id DESC LIMIT 1) as last_message
-                       FROM conversations c
-                       LEFT JOIN messages m ON m.conversation_id = c.id
-                       WHERE c.user_id = ? AND c.archived = 1 AND c.deleted_at IS NULL
-                         AND {LISTED_CHAT_SQL}
-                       GROUP BY c.id
-                       ORDER BY c.updated_at DESC, c.id DESC
-                       LIMIT ?""",
-                    (user_id, limit + 1),
-                ).fetchall()
-
-            rows, next_cursor, has_more = page_rows(rows, limit)
-
-            conversations_with_counts = [row_to_conversation_summary(row) for row in rows]
-
-            return conversations_with_counts, next_cursor, has_more, total_count
+        total_count = int(total_row["count"]) if total_row else 0
+        page, next_cursor, has_more = page_rows(rows, limit)
+        return (
+            [row_to_conversation_summary(row) for row in page],
+            next_cursor,
+            has_more,
+            total_count,
+        )

@@ -427,7 +427,8 @@ def _window(
 ) -> tuple[list[Message], str] | str:
     """The messages to show and how the header describes them, or a refusal."""
     if not around_message_id:
-        messages = db.get_messages(conversation_id)
+        # One more than shown says whether anything was left out
+        messages = db.get_last_messages(conversation_id, max_messages + 1)
         omitted = ", earlier messages omitted" if len(messages) > max_messages else ""
         return messages[-max_messages:], omitted
     target = db.get_message_by_id(around_message_id)

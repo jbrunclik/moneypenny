@@ -22,6 +22,11 @@ from src.utils.logging import get_logger
 logger = get_logger(__name__)
 
 
+def _prefix_range(prefix: str) -> tuple[str, str]:
+    """The keys starting with `prefix`: from it up to the next string that doesn't."""
+    return prefix, prefix[:-1] + chr(ord(prefix[-1]) + 1)
+
+
 class BlobStore:
     """SQLite-based blob storage for files and thumbnails."""
 
@@ -76,8 +81,9 @@ class BlobStore:
                     created_at TEXT NOT NULL
                 )
             """)
-            # Note: No additional index needed - PRIMARY KEY on 'key' already provides
-            # a B-tree index that SQLite uses for both exact matches and LIKE prefix queries
+            # No further index: the primary key serves exact matches and key ranges
+            # (delete_by_prefixes) - but not LIKE 'x%', which is case-insensitive
+            # and so reads every row
             conn.commit()
 
     def save(self, key: str, data: bytes, mime_type: str) -> None:
@@ -158,18 +164,7 @@ class BlobStore:
         Returns:
             Number of blobs deleted
         """
-        logger.debug("Deleting blobs by prefix", extra={"prefix": prefix})
-        with self._pool.get_connection() as conn:
-            cursor = self._execute_with_timing(
-                conn,
-                "DELETE FROM blobs WHERE key LIKE ?",
-                (prefix + "%",),
-            )
-            conn.commit()
-            count = cursor.rowcount
-
-        logger.debug("Blobs deleted by prefix", extra={"prefix": prefix, "count": count})
-        return count
+        return self.delete_by_prefixes([prefix])
 
     def delete_by_prefixes(self, prefixes: list[str]) -> int:
         """Delete all blobs with keys starting with any of the given prefixes.
@@ -187,16 +182,16 @@ class BlobStore:
             return 0
 
         logger.debug("Deleting blobs by prefixes", extra={"prefix_count": len(prefixes)})
-        # The WHERE clause is built only from '?' placeholders (one per
+        # The WHERE clause is built only from '?' placeholders (two per
         # prefix, always bound) - chunked so a large batch (e.g. deleting a
         # long conversation) cannot exceed SQLite's bound-variable limit
-        chunk_size = 500
+        chunk_size = 400
         count = 0
         with self._pool.get_connection() as conn:
             for i in range(0, len(prefixes), chunk_size):
                 chunk = prefixes[i : i + chunk_size]
-                conditions = " OR ".join(["key LIKE ?"] * len(chunk))
-                params = tuple(prefix + "%" for prefix in chunk)
+                conditions = " OR ".join(["(key >= ? AND key < ?)"] * len(chunk))
+                params = tuple(bound for prefix in chunk for bound in _prefix_range(prefix))
 
                 cursor = self._execute_with_timing(
                     conn,

@@ -6,8 +6,8 @@ import re
 import sqlite3
 
 from src.db.models.dataclasses import Conversation
-from src.db.models.helpers import build_cursor
-from src.db.models.timestamps import from_db, from_db_or_none
+from src.db.models.helpers import build_cursor, parse_cursor
+from src.db.models.timestamps import from_db, from_db_or_none, normalize_cursor
 
 # A chat search may find (alias c): not the planner or a program chat (Dec 21
 # 2026 - the word index's triggers skip them too). Agent chats stay findable
@@ -20,6 +20,18 @@ SEARCHABLE_CHAT_SQL = """(c.is_planning = 0 OR c.is_planning IS NULL)
 # (agents have their own page). Pinned and archived hold only these.
 LISTED_CHAT_SQL = f"""{SEARCHABLE_CHAT_SQL}
   AND (c.is_agent = 0 OR c.is_agent IS NULL)"""
+
+# A row row_to_conversation_summary reads. The count is a subquery, not a JOIN
+# with GROUP BY: that counted every chat's messages before LIMIT took a page
+CHAT_SUMMARY_SELECT = """SELECT c.*,
+       (SELECT COUNT(*) FROM messages m WHERE m.conversation_id = c.id) AS message_count,
+       (SELECT m2.content FROM messages m2
+        WHERE m2.conversation_id = c.id
+        ORDER BY m2.created_at DESC, m2.id DESC LIMIT 1) AS last_message
+  FROM conversations c"""
+
+# The order page_rows' cursor continues (alias c)
+NEWEST_FIRST_SQL = "ORDER BY c.updated_at DESC, c.id DESC"
 
 _PREVIEW_MAX_CHARS = 120
 
@@ -86,6 +98,19 @@ def row_to_conversation_summary(row: sqlite3.Row) -> tuple[Conversation, int, st
         row_to_conversation(row),
         int(row["message_count"]),
         build_message_preview(row["last_message"]),
+    )
+
+
+def after_cursor(cursor: str | None) -> tuple[str, tuple[str, ...]]:
+    """The condition (alias c) and parameters that continue a list after `cursor`;
+    empty for the first page."""
+    if not cursor:
+        return "", ()
+    timestamp, conv_id = parse_cursor(cursor)
+    timestamp = normalize_cursor(timestamp)
+    return (
+        "AND (c.updated_at < ? OR (c.updated_at = ? AND c.id < ?))",
+        (timestamp, timestamp, conv_id),
     )
 
 

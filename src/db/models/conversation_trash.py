@@ -12,10 +12,16 @@ import sqlite3
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
-from src.db.models.conversation_rows import page_rows, row_to_conversation_summary
+from src.db.models.conversation_rows import (
+    CHAT_SUMMARY_SELECT,
+    NEWEST_FIRST_SQL,
+    after_cursor,
+    page_rows,
+    row_to_conversation_summary,
+)
 from src.db.models.dataclasses import Conversation
-from src.db.models.helpers import delete_messages_blobs, parse_cursor
-from src.db.models.timestamps import normalize_cursor, purge_cutoff, to_db
+from src.db.models.helpers import delete_messages_blobs
+from src.db.models.timestamps import purge_cutoff, to_db
 from src.utils.clock import utc_now
 from src.utils.logging import get_logger
 
@@ -23,15 +29,6 @@ if TYPE_CHECKING:
     from src.utils.connection_pool import ConnectionPool
 
 logger = get_logger(__name__)
-
-_TRASH_LIST_SELECT = """SELECT c.*,
-                          COUNT(m.id) as message_count,
-                          (SELECT m2.content FROM messages m2
-                           WHERE m2.conversation_id = c.id
-                           ORDER BY m2.created_at DESC, m2.id DESC LIMIT 1) as last_message
-                   FROM conversations c
-                   LEFT JOIN messages m ON m.conversation_id = c.id
-                   WHERE c.user_id = ? AND c.deleted_at IS NOT NULL"""
 
 # Rows the chat list shows and bulk delete may trash: regular, live chats.
 # Agent / planner / sports / language chats are owned by their feature.
@@ -223,17 +220,13 @@ class ConversationTrashMixin:
             ).fetchone()
             total_count = int(total_row["count"]) if total_row else 0
 
-            query = _TRASH_LIST_SELECT
-            params: tuple[Any, ...] = (user_id,)
-            if cursor:
-                cursor_timestamp, cursor_id = parse_cursor(cursor)
-                cursor_timestamp = normalize_cursor(cursor_timestamp)
-                query += " AND (c.updated_at < ? OR (c.updated_at = ? AND c.id < ?))"
-                params += (cursor_timestamp, cursor_timestamp, cursor_id)
+            after, after_params = after_cursor(cursor)
             rows = self._execute_with_timing(
                 conn,
-                query + " GROUP BY c.id ORDER BY c.updated_at DESC, c.id DESC LIMIT ?",
-                (*params, limit + 1),
+                f"""{CHAT_SUMMARY_SELECT}
+                   WHERE c.user_id = ? AND c.deleted_at IS NOT NULL {after}
+                   {NEWEST_FIRST_SQL} LIMIT ?""",
+                (user_id, *after_params, limit + 1),
             ).fetchall()
 
         rows, next_cursor, has_more = page_rows(rows, limit)
