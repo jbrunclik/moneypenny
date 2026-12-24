@@ -215,8 +215,8 @@ tokens); the semantic aliases (`--bg-primary`, `--text-primary`, ...) are not
 redefined - they follow the neutrals automatically:
 
 ```css
-:root               { --color-neutral-950: #0f0f0f; --color-neutral-100: #e5e5e5; }
-[data-theme="light"] { --color-neutral-950: #ffffff; --color-neutral-100: #111827; }
+:root               { --color-neutral-950: #101115; --color-neutral-100: #f2f3f7; }
+[data-theme="light"] { --color-neutral-950: #fafbfd; --color-neutral-100: #181b27; }
 /* both themes: --bg-primary: var(--color-neutral-950); */
 ```
 

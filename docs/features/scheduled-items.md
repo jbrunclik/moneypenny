@@ -84,7 +84,7 @@ message, each belonging to the chat that set it
   a reminder's preview warns when none of the user's devices has notifications on.
 - **Silent runs** (full agents too): the autonomous-agent prompt says to reply exactly
   `[SILENT]` when a check finds nothing new; the run saves it as "Nothing new." and
-  skips the push (`is_silent_reply`, `should_push_run`).
+  skips the push (`is_silent_reply`).
 - Evals: `schedule_reminder_preview`, `schedule_reminder_confirm`, `schedule_check_in_preview`,
   `schedule_watcher_preview`, `schedule_weekly_task`.
 

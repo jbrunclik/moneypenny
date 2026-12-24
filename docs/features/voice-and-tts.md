@@ -90,7 +90,7 @@ For existing messages without language data:
 
 ### Key Files
 
-- [tts.ts](../../web/src/core/tts.ts) - `speakMessage()`, `findVoiceForLanguage()`, `initTTSVoices()`, `getSpeechChunks()`
+- [tts.ts](../../web/src/core/tts.ts) - `speakMessageInternal()`, `findVoiceForLanguage()`, `initTTSVoices()`, `getSpeechChunks()`
 - [messages/actions.ts](../../web/src/components/messages/actions.ts) - Speak button in `createMessageActions()`
 - [content.py](../../src/agent/content.py) - `detect_response_language()` (server-side langdetect on the reply)
 - [prompt_texts/core.py](../../src/agent/prompt_texts/core.py) - System prompt text

@@ -282,7 +282,7 @@ When adding a new tool for autonomous agents, update these locations:
 
 **Frontend (required):**
 
-6. **`web/src/components/AgentEditor.ts`** - Add to `BASE_TOOLS` array for permissions UI (`writable: true` for a `WRITE_LEVEL_TOOLS` tool, so it gets the write toggle)
+6. **`web/src/components/agent-permissions.ts`** - Add to `CONNECTIONS` when an agent needs permission for it (a `write` level too for a `WRITE_LEVEL_TOOLS` tool); always-available tools are not listed
 7. **`web/src/utils/icons.ts`** - Add icon if needed (referenced by `TOOL_METADATA`)
 
 **Configuration (if needed):**
@@ -398,7 +398,7 @@ All Playwright operations run on a dedicated daemon thread (`BrowserWorker` in [
 4. A separate `browser-session-cleanup` daemon thread runs every 60 s, evicting sessions idle beyond `BROWSER_SESSION_TTL_SECONDS`
 5. If `BROWSER_MAX_CONCURRENT_SESSIONS` is reached, the oldest session is evicted before creating a new one
 6. All URLs are validated against an SSRF blocklist before any navigation (every step of a batch, before the batch starts)
-7. `atexit` registers `_shutdown_worker()` to gracefully close the browser on process exit
+7. `atexit` registers `shutdown_worker()` to gracefully close the browser on process exit
 
 ### Actions
 

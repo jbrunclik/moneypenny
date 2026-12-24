@@ -124,7 +124,7 @@ looked like a product bug in the baseline. When a component's markup changes, gr
 
 ```typescript
 // web/tests/visual/chat.visual.ts
-import { test } from '@playwright/test';
+import { test } from '../global-setup';
 
 test('chat interface', async ({ page }) => {
   await page.goto('/');

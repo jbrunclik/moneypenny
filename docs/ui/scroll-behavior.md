@@ -150,7 +150,7 @@ The app uses cursor-based pagination for both conversations and messages to effi
 
 **1. Conversations infinite scroll** ([../../web/src/components/Sidebar.ts](../../web/src/components/Sidebar.ts)):
 - Calculates optimal page size based on viewport height (`calculatePageSize()`)
-- Uses `IntersectionObserver` to detect when user scrolls near bottom
+- One scroll listener on the list (`watchListEnd()`, [sidebar-infinite-scroll.ts](../../web/src/components/sidebar-infinite-scroll.ts)); near the bottom, `loadMoreOfView()` loads the next page of the view that is open (chats, archive or trash), never another one
 - Automatically fetches next page when threshold reached (200px from bottom)
 - Shows loading spinner during fetch
 - Debounced scroll handler (100ms) to avoid excessive checks
@@ -165,9 +165,8 @@ The app uses cursor-based pagination for both conversations and messages to effi
 - Cleanup function ensures proper listener removal on conversation switch
 
 **3. Dynamic page sizing**:
-- Conversations: Based on viewport height, ~60px per item, minimum 15 items
-- Messages: ~120px per message estimate, minimum 20 items
-- Buffer multiplier (1.5x) ensures smooth scrolling without gaps
+- Conversations: Based on viewport height, 46px per item, minimum 15 items, with a 1.5x buffer
+- Messages: the server's default page size
 
 ### Configuration
 
@@ -178,10 +177,8 @@ The app uses cursor-based pagination for both conversations and messages to effi
 - `MESSAGES_MAX_PAGE_SIZE`: Server-enforced maximum (200)
 
 **Frontend** ([../../web/src/config.ts](../../web/src/config.ts)):
-- `CONVERSATION_ITEM_HEIGHT_PX`: Estimated item height (60px)
-- `MESSAGE_AVG_HEIGHT_PX`: Estimated message height (120px)
+- `CONVERSATION_ITEM_HEIGHT_PX`: Estimated item height (46px)
 - `CONVERSATIONS_MIN_PAGE_SIZE`: Minimum items (15)
-- `MESSAGES_MIN_PAGE_SIZE`: Minimum items (20)
 - `VIEWPORT_BUFFER_MULTIPLIER`: Buffer for page size calculation (1.5x)
 - `LOAD_MORE_THRESHOLD_PX`: Distance from bottom to trigger loading more conversations (200px)
 - `LOAD_OLDER_MESSAGES_THRESHOLD_PX`: Distance from top to trigger loading older messages (200px)

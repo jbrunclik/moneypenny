@@ -241,7 +241,7 @@ CI enforces these; a green test run alone does not guarantee a green build.
   asserts and registry-validated SQL interpolation in `src/db/models/*` (`S608`).
   New justified findings need an inline `# noqa: SXXX - reason`.
 - **Coverage floors** (T2): backend `fail_under` under `[tool.coverage.report]`
-  (83, against 85.6% actual in Oct 2026), enforced by `make test-cov`; frontend
+  (91 since Dec 24 2026), enforced by `make test-cov`; frontend
   `coverage.thresholds` in `web/vitest.config.ts`, enforced by
   `npm run test:coverage`. Both sit about two points under actual and only go
   up. Adding uncovered code can fail CI even when all tests pass.
@@ -250,7 +250,7 @@ CI enforces these; a green test run alone does not guarantee a green build.
   and fails on a method + path that `static/openapi.json` doesn't define. A new
   client module joins its `MODULES` list; a renamed route needs `make openapi`.
 - **Dependency audit**: the `audit.yml` workflow fails on `pip-audit` findings in both Python locks
-  findings and on `npm audit --audit-level=high` in `web/`. Locally, `make audit` runs
+  and on `npm audit --audit-level=high` in `web/`. Locally, `make audit` runs
   the same scans: findings are reported but don't fail it, while an audit that cannot
   run (pip-audit missing, npm network error) does.
 - **TOML-ordering pitfall**: `[tool.ruff.lint.per-file-ignores]` must come **after**

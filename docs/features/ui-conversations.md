@@ -5,7 +5,7 @@ Renaming, deleting and restoring conversations in the sidebar. Part of
 
 ## Conversation Management
 
-The sidebar displays a list of conversations with hover actions for rename and delete.
+The sidebar lists the conversations; each row's More menu holds its actions.
 
 ### New Chat is the home state
 
@@ -32,8 +32,8 @@ sidebar. The loading skeleton ignores the unsaved chat. Tests:
 
 ### Rename
 
-- **Desktop**: Hover over a conversation to reveal action buttons, click the pencil icon to rename
-- **Mobile**: Swipe left on a conversation to reveal rename and delete buttons
+- **Desktop**: Hover over a conversation, open More, choose Rename
+- **Mobile**: Swipe left on a conversation, tap More, choose Rename
 - Opens a prompt modal with the current title pre-filled
 - Updates both the sidebar title and the chat header title (if viewing that conversation)
 - Shows a success toast on completion
@@ -41,8 +41,8 @@ sidebar. The loading skeleton ignores the unsaved chat. Tests:
 
 ### Delete
 
-- **Desktop**: Hover over a conversation to reveal action buttons, click the trash icon to delete
-- **Mobile**: Swipe left on a conversation to reveal delete button
+- **Desktop**: Hover over a conversation, open More, choose Move to trash
+- **Mobile**: Swipe left on a conversation, tap Delete
 - Deleting moves the conversation to the [trash](#trash): the confirm modal asks "Move chat
   to trash?" and says until which day it can be restored, and a "Moved to trash." toast offers **Undo**
 - Cost data is intentionally preserved after deletion for accurate reporting
@@ -60,9 +60,8 @@ after the title: `filename*` in UTF-8 keeps a Czech title, `filename` is an
 ASCII slug fallback. The client (`exportConversation` in
 [file-actions.ts](../../web/src/core/file-actions.ts)) saves it with the same
 `saveBlob` as attachments - the share sheet in the installed iPhone app, a
-download elsewhere. Entry points: the export icon in the desktop chat header
-(between Pin and Archive) and "Export as Markdown" in the mobile conversation
-action sheet. A brand-new chat shows its header actions only once reopened
+download elsewhere. Entry point: "Export as Markdown" in the chat's More menu
+(its sidebar row and its header). A brand-new chat shows its header actions only once reopened
 (existing behaviour). Each export logs `Conversation exported` with the
 message count. Tests: `test_conversation_export.py`,
 `test_routes_conversation_export.py`, `conversation-export.spec.ts`.

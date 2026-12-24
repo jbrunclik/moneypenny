@@ -21,7 +21,7 @@ cases at $0.93 together, canned web for all but 13 cases) is estimated at
 `--only`, and A/B a suspicious failure against the previous commit in a
 worktree before trusting one run.
 
-**Smoke subset** (Nov 17 2026): `make eval-smoke` runs the 26 cases marked
+**Smoke subset** (Nov 17 2026): `make eval-smoke` runs the cases (30 on Dec 24 2026) marked
 `smoke: true` - a cheap spread over plain answers, Czech, the freshness gate,
 memory, tool-output recall, artifacts, skills, schedules, instructions,
 injection, episodic recall, ask_choice and the deep-research offer - for about

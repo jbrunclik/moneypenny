@@ -8,7 +8,7 @@ Conversation history is enriched with contextual metadata before being sent to t
 
 ### Context Format
 
-Each historical message includes a JSON context block in `<!-- MSG_CONTEXT: -->` format, built by `enrich_history()` in [history.py](../../src/agent/history.py) and rendered by `ChatAgent._format_message_with_metadata()`:
+Each historical message includes a JSON context block in `<!-- MSG_CONTEXT: -->` format, built by `enrich_history()` in [history.py](../../src/agent/history.py) and rendered by `format_message_with_metadata()` in [message_content.py](../../src/agent/message_content.py):
 
 ```
 <!-- MSG_CONTEXT: {"timestamp":"2024-06-15 14:30 CET","files":[{"name":"report.pdf","type":"PDF","id":"msg-abc123:0"}]} -->

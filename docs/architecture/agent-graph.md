@@ -67,8 +67,8 @@ call's own thoughts are lost.
 while Pro was up, and stacked retries (the SDK's own backoff, ~40 s, inside each of
 `AGENT_MAX_RETRIES` attempts) kept turns on "Thinking" for ~3 minutes per call. The chat
 model's SDK retries are capped at `AGENT_MODEL_SDK_MAX_RETRIES` (1), and `chat_node`
-reruns the call on `other_model_tier()` - the other `MODELS` entry, built
-with the same tools - and stays on it for the
+reruns the call on the model's `"fallback"` (`fallback_model_id()`, built by
+`fallback_model_factory()` with the same tools) - and stays on it for the
 rest of the turn (`AgentState.model_fallback`). The reply's `response_metadata` carries
 `model_fallback`, so `usage_info["model_fallback"]` prices the turn at the model that
 answered, and `usage_info["before_fallback"]` keeps the calls made before the switch at the
@@ -217,12 +217,10 @@ This is deliberate: `AgentState.messages` uses the `add_messages` reducer, which
 
 ## AgentState Fields
 
-```python
-class AgentState(TypedDict):
-    messages: Annotated[list[BaseMessage], add_messages]  # Messages for this invoke
-    tool_retries: int   # Consecutive tool failure count (reset to 0 on success)
-    tool_rounds: int    # Tool-execution rounds this turn (soft cap nudges the model to answer)
-```
+[graph_state.py](../../src/agent/graph_state.py) defines and comments them all. Every run has
+`messages`, `tool_retries` (consecutive tool failures, reset to 0 on success) and `tool_rounds`
+(tool-execution rounds this turn; a soft cap nudges the model to answer); the rest are the
+model fallback, the turn's budget and the loop detector (below).
 
 ## Tool Round Economics
 
@@ -278,7 +276,7 @@ Measured Nov 23 2026 (`message_costs`, chat turns): before Nov 9 the round cap s
 
 The wrap-up notice rides on the last tool result once either budget passes `TURN_WRAP_UP_FRACTION` (0.8) - time or cost (cost since Nov 17 2026), so a cost stop is announced a round ahead like a time stop.
 
-State keys (`AgentState`): `turn_started_at`, `turn_cost_usd`, `turn_context_cost_usd`, `failed_calls`, `recent_rounds`, `seen_results`, `final_answer` (the stop reason), `wrap_up_noticed`, `batching_hinted`, `ab_warned`; `initial_state()` seeds them for both invokes.
+State keys (`AgentState`): `turn_started_at`, `turn_time_budget_s`, `turn_cost_usd`, `turn_context_cost_usd`, `failed_calls`, `recent_rounds`, `seen_results`, `final_answer` (the stop reason), `stop_facts`, `wrap_up_noticed`, `batching_hinted`, `ab_warned`; `initial_state()` seeds them for both invokes.
 
 - **Notes on results, never in them** - the wrap-up notice, the batching hint and the unchanged note sit in the ToolMessage's `additional_kwargs` (`with_note`); `chat_node` appends them to the copy it sends (`model_view`, after aging). The stored result stays parseable for source chips, artifacts and grounding.
 - **Wrap-up notice** - once, at `TURN_WRAP_UP_FRACTION` (0.8) of the cost or time budget, appended to the latest tool *result* (the model reads results, not standing guidance). It asks the model to say which parts of the request it could not cover (Dec 9 2026: a briefing cut short dropped sections silently).

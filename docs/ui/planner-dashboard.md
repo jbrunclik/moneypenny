@@ -72,10 +72,10 @@ messagesContainer.scrollTop = 0; // NOT scrollToBottom()
 
 ## Testing
 
-- E2E: 23 tests in [planner.spec.ts](../../web/tests/e2e/planner.spec.ts), including UI
+- E2E: [planner.spec.ts](../../web/tests/e2e/planner.spec.ts), including UI
   state resets when navigating to and from the planner (model selector shows the
   planner's model, cost display cleared)
-- Visual: 24 snapshots in [planner.visual.ts](../../web/tests/visual/planner.visual.ts)
+- Visual: [planner.visual.ts](../../web/tests/visual/planner.visual.ts)
 - Details and fixtures: [Frontend and E2E Testing](../testing/frontend.md#planner-tests)
 
 ## Key Files

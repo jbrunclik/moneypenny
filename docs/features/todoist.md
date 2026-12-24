@@ -14,7 +14,7 @@ Each user connects their own Todoist account via OAuth 2.0 for AI-powered task m
 1. **Authorization URL**: `GET /auth/todoist/auth-url` returns `{auth_url, state}`
 2. **State Storage**: The server issues a single-use `state` (kv_store, 10-minute TTL, [oauth_state.py](../../src/auth/oauth_state.py)); the frontend also keeps it in `sessionStorage` to recognise its own callback
 3. **Redirect**: User authorizes on Todoist, redirected back to app with `?code=...&state=...`
-4. **Callback Handling**: `checkTodoistOAuthCallback()` in SettingsPopup.ts detects the callback
+4. **Callback Handling**: `checkTodoistOAuthCallback()` in [settings/oauth.ts](../../web/src/components/settings/oauth.ts) detects the callback
 5. **Token Exchange**: `POST /auth/todoist/connect` with `{code, state}` consumes the state server-side, then exchanges the code for a token
 6. **User Info**: Backend fetches Todoist user email and stores it with the token
 

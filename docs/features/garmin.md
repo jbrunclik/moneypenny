@@ -58,7 +58,7 @@ All date parameters default to today. `date_str` format: `YYYY-MM-DD`.
 > detection); the distance and elevation gain/loss totals are Garmin's exact
 > values.
 
-> **Weight units:** `get_activity_details` → `exercise_sets` reports weight in **kilograms** (`weight_kg`). The raw Garmin activity endpoint stores weight in grams (e.g. `24000` for 24 kg); `_slim_exercise_set` divides by 1000 so the whole agent surface is consistent with `garmin_workout` (see the gotchas below).
+> **Weight units:** `get_activity_details` → `exercise_sets` reports weight in **kilograms** (`weight_kg`). The raw Garmin activity endpoint stores weight in grams (e.g. `24000` for 24 kg); [garmin_payloads.py](../../src/agent/tools/garmin_payloads.py) divides by 1000 so the whole agent surface is consistent with `garmin_workout` (see the gotchas below).
 
 ### Ride blocks (Dec 21 2026)
 

@@ -405,8 +405,8 @@ A nightly systemd timer consolidates and cleans up user memories using an LLM.
 
 **Manual execution:**
 ```bash
-make defrag-memories              # Run defragmentation
-make defrag-memories -- --dry-run # Preview changes without applying
+make defrag-memories                                       # Run defragmentation
+.venv/bin/python scripts/defragment_memories.py --dry-run  # Preview changes without applying
 ```
 
 **Key files:**

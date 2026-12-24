@@ -15,7 +15,7 @@ load automatically (API, agent, evals, frontend, migrations, programs, tests).
 
 - `make setup` — venv + deps; `make dev` — Flask (8000) + Vite (5173) with HMR
 - `make build` — production frontend build into `static/assets/`
-- `make lint` — ruff + mypy (src, evals) + tsc + eslint (web src and tests)
+- `make lint` — ruff, mypy, import-linter, vulture, deptry; tsc, eslint, knip, prettier; stale generated API files
 - `make test` — backend tests; `make test-all` — backend + frontend (E2E rebuilds first)
 - `make pre-commit` — lint + test-all
 - `make eval` — agent-behavior evals against the live API (costs money; report the cost);

@@ -94,7 +94,7 @@ still rebuilds the agents from the chats and jobs.
 | `src/db/models/scheduled_items.py` | Jobs and light items: claim, due, pause, `job_spend_today` |
 | `src/db/models/job_runs.py` | `JobRunMixin`: run records, `recent_runs`, `get_job_runs`, zombie cleanup |
 | `src/agent/run_approvals.py` | Run cards: the gates file the exact call, answers resume or end the run ([proposals](proposals.md)) |
-| `src/db/models/job_rows.py` | Row -> `JobRun` / `ApprovalRequest` |
+| `src/db/models/job_rows.py` | Row -> `JobRun` |
 | `src/api/routes/jobs.py` | REST: the overview, standing chat CRUD, run, runs, viewed, sync; owns the `jobs` blueprint |
 | `src/api/routes/approvals.py` | REST: the runs waiting on a card (on the `jobs` blueprint); answered via `/api/proposals` |
 | `src/api/routes/schedules.py` | REST: a chat's items, pause/resume/run/cancel |
@@ -130,7 +130,7 @@ user_id)` ([tools/__init__.py](../../src/agent/tools/__init__.py)) binds the run
 | `web/src/components/AgentsPage.ts`, `JobRow.ts` | The page and its rows |
 | `web/src/components/AgentEditor.ts`, `agent-schedule.ts`, `agent-permissions.ts` | The editor |
 | `web/src/utils/cron.ts` | Schedules in words, and the next run |
-| `web/src/api/jobs.ts` | `jobs`: overview, CRUD, run, runs, viewed, sync, approve/reject |
+| `web/src/api/jobs.ts` | `jobs`: overview, CRUD, run, runs, viewed, sync |
 | `web/src/api/assist.ts` | `aiAssist`: parse schedule, enhance prompt |
 | `web/src/state/slices/agents.ts` | The overview (`JobsOverviewResponse`) |
 | `web/src/styles/components/agents.css` | Styling |
@@ -354,8 +354,8 @@ and a plain description of its schedule, rendered as the `# This Chat: <name>` s
 `format_standing_section()` ([prompts.py](../../src/agent/prompts.py), text in
 `prompt_texts/standing.py`). The turn binds the user's chat tools plus `kv_store`
 defaulting to the job's `agent:<id>` namespace; the job's grants and the unattended
-approval gate do not apply while the user is present. A pending approval from a run still
-blocks sending (`prepare_turn` refuses with a validation error until it is resolved).
+approval gate do not apply while the user is present. A run waiting on its card doesn't
+block sending: the user can answer the card or keep chatting.
 Eval: `agent_chat_remind_me`.
 
 ## Transient Failure Retries
@@ -542,7 +542,6 @@ navigation token pattern: see [Components](../ui/components.md#routing-race-cond
 ## Future Enhancements
 
 - Goals, notice jobs and routines from repetition (TODO.md; need a design first)
-- Inline approval display in standing chats
 - Webhook triggers
 
 ## Key Files

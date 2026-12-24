@@ -52,7 +52,7 @@ tests/
 **Mocked external services**:
 - Gemini LLM responses are mocked with proper AIMessage objects
 - Google Auth token verification is mocked
-- Web search is mocked (`mock_ddgs` patches `src.agent.tools.DDGS`)
+- Web search is mocked in the test that needs it (patch the provider)
 - HTTP requests (httpx) are mocked
 
 **Shared fixtures** (from [tests/conftest.py](../../tests/conftest.py)):
@@ -101,13 +101,9 @@ Integration tests verify multiple components working together:
 # tests/integration/test_routes_chat.py
 def test_chat_endpoint(client, test_user, test_conversation, auth_headers):
     response = client.post(
-        '/chat/batch',
+        f'/api/conversations/{test_conversation.id}/chat/batch',
         headers=auth_headers,
-        json={
-            'conversation_id': test_conversation.id,
-            'message': 'Hello',
-            'stream': False,
-        }
+        json={'message': 'Hello'},
     )
     assert response.status_code == 200
     data = response.get_json()
@@ -232,7 +228,7 @@ cd - && git worktree remove --force /tmp/ci-wt
 
 ## Key Files
 
-- [tests/conftest.py](../../tests/conftest.py) - shared fixtures (`client`, `test_user`, `test_conversation`, `auth_headers`, `mock_gemini_llm`, `mock_ddgs`)
+- [tests/conftest.py](../../tests/conftest.py) - shared fixtures (`client`, `test_user`, `test_conversation`, `auth_headers`)
 - [tests/mocks/gemini.py](../../tests/mocks/gemini.py) - mock LLM response builders
 - [tests/fixtures/images.py](../../tests/fixtures/images.py) - test image generators
 

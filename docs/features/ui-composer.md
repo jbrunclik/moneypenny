@@ -87,7 +87,7 @@ Users can paste screenshots directly from the clipboard into the message input (
 2. If clipboard contains image files, they're extracted and processed
 3. Images are renamed with timestamp-based names (`screenshot-YYYY-MM-DDTHH-MM-SS.png`)
 4. Uses the existing `addFilesToPending()` flow for validation and preview
-5. Text paste is handled normally by the browser (not intercepted)
+5. Rich text is converted to markdown; plain text is pasted by the browser (details: [Clipboard Paste](file-handling.md#clipboard-paste))
 
 ### Supported Formats
 

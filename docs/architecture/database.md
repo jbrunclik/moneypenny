@@ -155,6 +155,9 @@ calling thread, including one a live thread was mid-statement on. Test teardown
 connections owned by other live threads. Each one's finalizer closes it when the thread exits.
 Rule: never close a sqlite connection from a thread other than its live owner.
 
+A short-lived thread of our own calls `close_thread_connection()` (on `db` and on
+the blob store) when it ends, instead of waiting for its finalizer.
+
 ### Key Files
 
 - [connection_pool.py](../../src/utils/connection_pool.py) - `ConnectionPool` class (see `_release_connection` / `close_thread_connection` identity guards)
@@ -302,6 +305,17 @@ The blob store uses `log_prefix="Blob "` to distinguish its logs from main datab
 
 ---
 
+## Query Plans (Dec 2026)
+
+[test_query_plans.py](../../tests/integration/test_query_plans.py) runs `EXPLAIN QUERY PLAN`
+on the queries every page load or sync makes and fails when one scans a whole table or
+sorts without its index. A new hot query, or an index change, joins it.
+
+- **Whole-table lists come from one query**, not one per row: the chat list reads each
+  chat's last message with `get_last_messages()` rather than a query per chat.
+- **A blob prefix is a key range** (`key >= prefix AND key < next`), not `LIKE 'prefix%'`:
+  SQLite's `LIKE` ignores case, so it can't use the key's index and scans every blob.
+
 ## Database Connectivity Check
 
 At startup, the application verifies database connectivity before starting the Flask app.
@@ -400,9 +414,9 @@ make backup-list  # List existing backups with sizes and ages
 
 Backups are stored in `backups/{database_name}/` directories alongside the databases:
 - `backups/chatbot.db/chatbot-20240101-120000.db.zst`
-- `backups/files.db/files-20240101-120000.db.zst`
+- `backups/files.db/files-20240101-120000.db` (plain: images and PDFs barely compress)
 
-Plain `.db` copies from before Nov 2026 (or from a failed compression) are listed and cleaned up the same way.
+Plain `chatbot-*.db` copies from before Nov 2026 (or from a failed compression) are listed and cleaned up the same way.
 
 ### Restoring
 

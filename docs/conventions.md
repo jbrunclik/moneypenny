@@ -17,7 +17,7 @@ session and points here for the rest.
   gradually. Never add to a baseline to get a change through. For ruff the
   baseline is a bare `# noqa: CODE` on the line (Oct 25 2026: 407; none left since Oct 26 2026); a
   deliberate exception carries a reason instead: `# noqa: CODE - <why>`.
-  For ESLint it is `web/eslint-suppressions.json` (228): after fixing some,
+  For ESLint it is `web/eslint-suppressions.json` (empty on Dec 24 2026): after fixing some,
   `npx eslint src --prune-suppressions` (ESLint fails on stale entries).
 - **One home per rule.** Other pages link here instead of restating the rule,
   so it can't drift. To change a rule, edit it here and its enforcer in the
@@ -68,7 +68,7 @@ session and points here for the rest.
 | B3 | Routes stay thin: validation, one call into a helper/agent/db, response. No HTTP clients in routes | import-linter (HTTP clients); ruff `PLR0915`; judgment for thinness |
 | B4 | One input mechanism: bodies via `@validate_request`, query strings via a schema too - never raw `request.args`/`get_json` in routes | `tests/unit/test_route_input.py` |
 | B5 | Errors follow [Errors](#errors) | ruff `BLE`, `TRY400`, `N818` (baselined); `tests/unit/test_tool_errors.py` (no `"Error: ..."` tool results) |
-| B6 | Typing follows [Typing](#typing) | mypy strict; `tests/unit/test_any_ratchet.py` (`Any` uses in `src/` only go down: 1,140 on Oct 26 2026, 1,068 on Oct 27 once file attachments (`StoredFile`, `UploadedFile` in `src/utils/files.py`) and the message payloads (`ClaimAnnotation`, `GroundingSummary`, `MessageAction`, `ArtifactShown` in `src/db/models/dataclasses.py`) were typed) |
+| B6 | Typing follows [Typing](#typing) | mypy strict; `tests/unit/test_any_ratchet.py` (`Any` uses in `src/` only go down: 1,140 on Oct 26 2026, 1,068 on Oct 27 once file attachments (`StoredFile`, `UploadedFile` in `src/utils/files.py`) and the message payloads (`ClaimAnnotation`, `GroundingSummary`, `MessageAction`, `ArtifactShown` in `src/db/models/dataclasses.py`) were typed, 956 on Dec 24) |
 | B7 | Module-level mutable state is per-worker: comment `# per-worker: <why safe>` or move it to the DB/`kv_store` ([Multi-worker state](#multi-worker-state)); a lazy singleton is a `Lazy` (`src/utils/lazy.py`), not another hand-written double-checked lock; constant collections are immutable | `tests/unit/test_per_worker_state.py` (the comment); judgment (immutable constants) |
 | B8 | An agent tool is registered in one place (registry entry: tool, availability, exclusions, display metadata) | planned: registry + completeness test; today follow the [checklist](features/agent-tools.md#adding-a-new-tool) |
 | B9 | One HTTP client library: `httpx` | ruff `TID251` |
@@ -111,7 +111,7 @@ Details: [testing.md](testing.md).
 | ID | Rule | Enforced by |
 |----|------|-------------|
 | T1 | Bug fixes are test-first: a failing test, then the fix, then the full suite | judgment (`/fix-bug`) |
-| T2 | Coverage floors follow actual coverage, about two points under it (backend 83%; frontend lines 44%, branches 40%) | `fail_under` (pyproject), vitest `coverage.thresholds` |
+| T2 | Coverage floors follow actual coverage, about two points under it (Dec 24 2026: backend 91%; frontend lines 83%, branches 74%) | `fail_under` (pyproject), vitest `coverage.thresholds` |
 | T3 | No placeholder tests (a body of only `pass`, a docstring or comments) | test (`test_test_hygiene.py`) |
 | T4 | No new fixed sleeps (`time.sleep`, `waitForTimeout`) without a same-line comment saying why; after navigating, an E2E spec waits for `appReady(page)` (startup settled), not a shell element that exists from the first paint | test (`test_test_hygiene.py`, both at 0: `waitForTimeout` since Oct 26 2026, `time.sleep` since Oct 27 - rows written back to back get distinct timestamps from the test clock (`strictly_increasing_clock` in `tests/conftest.py`), a chat turn's threads are joined with the `join_turn_threads` fixture, and in E2E wait on a condition with `web/tests/e2e/waits.ts` (`appReady`, `nextFrames`, `scrollSettled`, `pageSettled`, `serverReplySaved`) or an auto-waiting assertion; a fixed span stays only where elapsed time is the subject; `waitForSelector` on `#app`, `#new-chat-btn`, `#user-info`, `#menu-btn` or `#sidebar` is refused, at 0 since Oct 27) |
 | T5 | E2E mock responses validate against the API schema | test (`test_e2e_mock_schema.py`) |
@@ -130,7 +130,7 @@ Details: [testing.md](testing.md).
 | A1 | Parallel sessions: stage, restore and discard explicit paths only ([AGENTS.md](../AGENTS.md#parallel-sessions)) | hook (`guard-git.py`); heavy test runs take turns (`scripts/heavy_lock.py`) |
 | A2 | Conventional Commits: `type(scope): description` | hook (`guard-git.py`) |
 | A3 | Nothing reaches `main` without the checks its change needs ([the gate table](#the-gate-table)), run and released by `scripts/ship.py` (`/ship`); exit codes are checked directly, never through a pipe | `scripts/ship.py`; tests (`tests/unit/shipping/`) |
-| A4 | Generated files are regenerated, never edited (`make openapi`, `make types`) | hook (`block-generated.sh`); planned: P1 |
+| A4 | Generated files are regenerated, never edited (`make openapi`, `make types`) | hook (`block-generated.sh`); `make lint` (`check-generated` fails on stale ones) |
 | A5 | Docs: a new pattern or pitfall goes into the relevant `docs/` page; numbers in docs carry a date; a shipped feature's plan and spec are deleted | link test; judgment |
 | A6 | TODO items are at most two lines; a finished item is deleted in the commit that finishes it | judgment |
 | A7 | A new feature or behaviour change users can see ships with a What's new announcement (`announcements/`, Czech and English) in the same commit or that day's ([whats-new.md](features/whats-new.md)) | format: test; judgment |
@@ -232,7 +232,7 @@ never a family member's conversation in full.
   `cast` need a reason in a comment.
 - A public function's dict-shaped parameter or result gets a `TypedDict`,
   dataclass or Pydantic model, not `dict[str, Any]`; the existing `Any` count
-  (1,068, Oct 27 2026) may only go down. A file attachment is an
+  (956, Dec 24 2026) may only go down. A file attachment is an
   `UploadedFile` while a turn carries its bytes and a `StoredFile` as
   `messages.files` keeps it (`src/utils/files.py`).
 - Frontend: no `any`, no `as unknown as`; check DOM lookups with

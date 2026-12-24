@@ -219,7 +219,7 @@ Use a plain `docker image prune` (dangling images only).
 The tool uses the same `_full_result` pattern as `generate_image` to avoid sending large file data back to the LLM:
 
 1. **Wrapped execution**: User code is wrapped to create `/output/` directory and list files after execution
-2. **File extraction**: Files are extracted via `session.copy_from_runtime()` to temp files
+2. **File extraction**: Files are extracted by `_extract_output_files()` ([code_execution.py](../../src/agent/tools/code_execution.py))
 3. **LLM sees metadata only**: Response includes file metadata (name, type, size) but NOT the base64 data
 4. **Full data in `_full_result`**: Actual file data is stored in `_full_result.files` for server-side extraction
 5. **Server extracts files**: `extract_code_output_files_from_tool_results()` extracts files from `_full_result`

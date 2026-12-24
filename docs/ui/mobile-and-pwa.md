@@ -17,7 +17,7 @@ The app uses a reusable swipe gesture system (`createSwipeHandler` in [../../web
 
 ### Implemented Gestures
 
-1. **Conversation swipe actions**: Swipe left on a conversation item to reveal rename and delete buttons, swipe right to close
+1. **Conversation swipe actions**: Swipe left on a conversation item to reveal More, Archive and Delete (rename is under More), swipe right to close
 2. **Sidebar swipe-to-open**: Swipe from left edge (within 50px) to open sidebar, swipe left on main content to close
 
 ### Gesture Priority
@@ -186,17 +186,16 @@ iOS Safari in PWA mode miscalculates the scroll position when the keyboard opens
   bottom input BEFORE the inset shrinks the page; WebKit then draws the caret
   at the stale pan position, visibly outside the input. Fix: on the
   keyboard-OPEN transition only, `window.scrollTo(0, 0)` + re-assert the
-  selection range to force a caret redraw (`settleWithKeyboardUp()`, which
-  also re-pins a bottom-following list across the settle). Never re-run this
+  selection range to force a caret redraw (`resetPanAndCaret()`). Never re-run this
   on later inset fluctuations — it fights in-progress user gestures.
-- **Layout of the module (Oct 26 2026 refactor, verbatim moves):**
+- **Layout of the module:**
   `initKeyboardViewportPinning()` registers the listeners and owns `update()`,
-  which calls `measureKeyboardInset()` → `resetStrayWindowScroll()` → (on an
-  inset change) `holdAnchorThroughInsetChange()` for an anchored turn and
-  `settleWithKeyboardUp()` while the inset is > 0. Every write it makes, with
+  which calls `measureKeyboardInset()` → `resetStrayWindowScroll()` → (when the
+  keyboard opens) `resetPanAndCaret()`. The scroll session keeps the reader's
+  place as the list shrinks. Every write it makes, with
   its timing, is recorded in `web/tests/unit/keyboard-viewport-trace.test.ts`
-  (gestures, the hardware-keyboard focus and the smooth scroll-to-bottom have
-  `gestures-trace`, `message-input-hardware-keyboard` and `smooth-scroll-trace`):
+  (gestures and the hardware-keyboard focus have `gestures-trace` and
+  `message-input-hardware-keyboard`):
   a refactor must leave those recordings unchanged.
 
 ### Layout checks (field telemetry)

@@ -127,7 +127,7 @@ Access is controlled via email whitelist in configuration:
 
 ```bash
 # .env
-EMAIL_WHITELIST=user1@example.com,user2@example.com
+ALLOWED_EMAILS=user1@example.com,user2@example.com
 ```
 
 - Only whitelisted emails can authenticate
@@ -140,10 +140,11 @@ EMAIL_WHITELIST=user1@example.com,user2@example.com
 # .env
 GOOGLE_CLIENT_ID=your-google-client-id           # For Sign-In (different from Calendar client)
 JWT_SECRET_KEY=your-secret-key-min-32-chars       # JWT signing key (min 32 chars in prod)
-JWT_EXPIRATION_SECONDS=604800                     # 7 days (default)
-EMAIL_WHITELIST=user1@example.com,user2@example.com
+ALLOWED_EMAILS=user1@example.com,user2@example.com
 FLASK_ENV=development                             # Skip auth in dev mode
 ```
+
+A token lasts 7 days (`Config.JWT_EXPIRATION_SECONDS`, not an env variable).
 
 ## Key Files
 

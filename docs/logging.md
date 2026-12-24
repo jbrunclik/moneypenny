@@ -237,11 +237,13 @@ log.error('API request failed', { endpoint, error, statusCode });
 Override log level at runtime via browser console:
 
 ```javascript
-// Set log level to debug
-window.__LOG_LEVEL__ = 'debug';
+// Then reload: the level is read once, at startup
+localStorage.setItem('log-level', 'debug');
 ```
 
-This is useful for debugging production issues without redeploying.
+This is useful for debugging production issues without redeploying. Undo it with
+`localStorage.removeItem('log-level')`. (`window.__LOG_LEVEL__` works only when set
+before the app loads, e.g. from a test's init script.)
 
 ## Configuration
 
@@ -254,21 +256,12 @@ Set log level via environment variable:
 LOG_LEVEL=INFO  # Valid levels: DEBUG, INFO, WARNING, ERROR, CRITICAL
 ```
 
-**Development defaults**:
-- `FLASK_ENV=development` → `LOG_LEVEL=DEBUG`
-- Shows all logs including debug details
-
-**Production defaults**:
-- `FLASK_ENV=production` → `LOG_LEVEL=INFO`
-- Shows only info, warning, and error logs
+The default is `INFO` everywhere; `FLASK_ENV` doesn't change it. Set `LOG_LEVEL=DEBUG` in
+your local `.env` for debug details.
 
 ### Frontend Configuration
 
-Set log level in [../../web/src/config.ts](../web/src/config.ts):
-
-```typescript
-export const LOG_LEVEL = import.meta.env.PROD ? 'warn' : 'debug';
-```
+`LOG_LEVEL` in [web/src/config.ts](../web/src/config.ts) defaults by build:
 
 **Development** (dev server):
 - `LOG_LEVEL='debug'`
@@ -280,7 +273,7 @@ export const LOG_LEVEL = import.meta.env.PROD ? 'warn' : 'debug';
 - Only warnings and errors
 - JSON-formatted output
 
-Can be overridden via `window.__LOG_LEVEL__` at runtime.
+Override it in one browser as in [Runtime Configuration](#runtime-configuration).
 
 ## Logging Guidelines
 

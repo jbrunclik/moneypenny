@@ -48,7 +48,7 @@ key = lowercase name (e.g. `home`), value = JSON
 There is no dedicated UI — the agent has full CRUD via dedicated tools:
 `save_place(name, address)` (create/update — geocodes and stores),
 `list_places()`, `delete_place(name)`, guided by `TOOLS_SYSTEM_PROMPT_PLACES`
-in [prompts.py](../../src/agent/prompts.py). Users can also view/delete
+in [prompt_texts/core.py](../../src/agent/prompt_texts/core.py). Users can also view/delete
 entries in the Library. Saved place names work directly in
 search_places/get_route and are listed in the user-context prompt.
 
@@ -141,10 +141,8 @@ geocoding + routing in the portal.
   (`tests/e2e-server.py`) serves `static/assets` — run `make build` before
   E2E when frontend code changed, and kill any reused server on port 8001
   (`reuseExistingServer: !CI`) after a rebuild.
-- The chat endpoints' request bodies are NOT in the OpenAPI spec
-  (`@validate_request` is a custom decorator), so `client_location` types
-  are hand-written in [types/api.ts](../../web/src/types/api.ts), matching
-  the existing pattern for `force_tools`/`anonymous_mode`.
+- `client_location` is part of `ChatRequest`, so its type is generated
+  (`make openapi types`).
 
 ## Follow-ups
 

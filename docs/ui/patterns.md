@@ -34,7 +34,7 @@ Every feature's main page follows the same header structure:
   header button is not rendered while the list is empty). `variant: 'success'` for an
   "all clear", `compact: true` for an empty section inside a page. Don't hand-roll one.
 
-**Reference**: `CommandCenter.ts` (agents)
+**Reference**: `AgentsPage.ts`
 
 Redesigned pages (Dec 2026: Planner, Sports, Language) have no title row or cards: the title
 and the create button are in the top bar (`.chat-header-title`, `.chat-header-create`, only an
@@ -64,7 +64,7 @@ the list, the name, and the More menu. The menu holds what the chat has gathered
 (`chatInfoActions()` in `core/chat-info.ts`: schedules, facts, shortened history), the
 chat's own actions, and its cost as a note.
 
-**Reference**: `core/program-header.ts`, `renderAgentConversationHeader()` (agents)
+**Reference**: `core/program-header.ts`, `core/agent-header.ts`
 
 ### Don't Make Anything Sticky Inside a Glass Panel
 

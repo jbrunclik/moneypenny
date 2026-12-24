@@ -3,6 +3,11 @@
 Operator-facing walkthroughs for the optional capabilities and integrations.
 Each one is independent - skip what you don't need, the app degrades gracefully.
 
+The rest is set up from its feature page: [other model providers](features/model-providers.md#credentials),
+[push notifications](features/push-notifications.md#setup), [Rouvy](features/rouvy.md#config) and
+[maps](features/location.md#configuration). Any integration that stores a token needs
+`TOKEN_ENCRYPTION_KEY` in production (`make token-key`).
+
 ## Setting up Code Execution (Docker)
 
 The code execution feature allows the AI to run Python code in a secure, isolated Docker container. This is optional but enables powerful capabilities like data analysis, chart generation, and PDF creation.
@@ -60,7 +65,7 @@ The AI will gracefully handle this and won't offer code execution capabilities.
 - Code runs in isolated containers with no network access
 - Containers have memory and CPU limits
 - Files are only accessible within the sandbox (`/output/` directory)
-- Each execution creates a fresh container that is destroyed after use
+- A chat's executions share one container (`/work` persists between them); it is destroyed when idle, never shared between chats
 
 ## Setting up Browser Automation
 
@@ -376,7 +381,7 @@ curl -X POST "https://graph.facebook.com/v25.0/$WHATSAPP_PHONE_NUMBER_ID/message
 **Limitations:**
 - Template messages required for first contact (outside 24-hour window)
 - Templates must be pre-approved by Meta (usually quick for utility category)
-- Messages have a 4096 character limit (longer content is automatically truncated)
+- A message is cut at 1,024 characters (`WHATSAPP_MAX_MESSAGE_LENGTH`, Meta's limit for a template variable)
 - Rate limits apply based on your messaging tier (starts at 250 messages/day)
 
 **Disabling:** Leave `WHATSAPP_PHONE_NUMBER_ID` empty - the integration won't be available.

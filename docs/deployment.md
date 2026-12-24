@@ -130,10 +130,11 @@ last healthy release before the current one)
 (detached HEAD; the next `make update` goes back to `main`), rebuilds and
 reloads under the same lock. It does not touch the databases. When the bad
 deploy ran migrations, stop the service, restore both databases from the
-backup taken just before it (`make backup-list`; decompress each
-`backups/<db>/<name>-<timestamp>.db.zst` with
-`scripts/backup_databases.py --decompress <file>` and copy the resulting `.db`
-files over `chatbot.db` and `files.db`), then roll back and start it again.
+backup taken just before it (`make backup-list`; decompress
+`backups/chatbot.db/chatbot-<timestamp>.db.zst` with
+`scripts/backup_databases.py --decompress <file>`, then copy the resulting `.db`
+and the plain `backups/files.db/files-<timestamp>.db` over `chatbot.db` and
+`files.db`), then roll back and start it again.
 
 ### Pages Loaded Before a Deploy
 
@@ -290,8 +291,10 @@ journalctl --user -u moneypenny-memory-defrag
 make defrag-memories
 
 # Preview changes without applying (dry run)
-make defrag-memories -- --dry-run
+.venv/bin/python scripts/defragment_memories.py --dry-run
 ```
+
+(`make defrag-memories -- --dry-run` drops the flag and runs for real.)
 
 Only users with `MEMORY_DEFRAG_THRESHOLD` memories or more are processed (default: 30).
 

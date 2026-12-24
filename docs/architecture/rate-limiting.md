@@ -41,8 +41,8 @@ Different rate limits apply to different endpoint categories:
 | Category | Limit | Endpoints |
 |----------|-------|-----------|
 | Auth | 10/min | `/auth/google` |
-| Chat | 30/min | `chat/batch`, `chat/stream`, `chat/interject`, stream resume (all under `/api/conversations/<id>/`) |
-| Conversations | 60/min | Conversation CRUD, messages, sync |
+| Chat | 30/min | `chat/batch`, `chat/stream`, `chat/interject`, `chat/stop`, `chat/finish-now`, stream resume (all under `/api/conversations/<id>/`) |
+| Conversations | 60/min | Conversations (CRUD, messages, archive, trash, search, sync), programs, planner, proposals, feedback, and the routes in other modules that call a model or start a run (`@rate_limit_conversations`) |
 | Files | 120/min | Thumbnails, file downloads |
 | Default | 200/min | All other authenticated endpoints |
 | Exempt | No limit | `/api/health`, `/api/ready`, `/api/version` |

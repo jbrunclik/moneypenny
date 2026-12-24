@@ -162,8 +162,8 @@ keys are not enforced here, and such a column cannot be dropped on rollback).
   the row's hover action, the chat header's Move to project button, and bulk select.
   For a chat in a project the picker also offers Remove from project (back to the
   main list).
-- **Chat header**: a link to the chat's project (desktop; on mobile, the small link
-  before the title, `#current-chat-project`). A memory note in a project chat opens
+- **Chat header**: a link to the chat's project before the title (`.chat-header-project`,
+  `components/ChatHeader.ts`). A memory note in a project chat opens
   the project's page rather than the Library.
 - **Sync**: the sync response carries `projects_version` (count, deleted count, latest
   `updated_at` of the user's projects); when it moves, the client reloads the projects.

@@ -110,7 +110,7 @@ agent loop:
    citation markers. A later round adds `FOLLOWUP_REPORT_RULES`: open with
    whether the recommendation changes, then only what is new or corrected
    (Dec 17 2026: five rounds on one question repeated most of their text). A writer that is unavailable before its first token falls
-   back to its `"fallback"` model (`other_model_tier()`; Carbon -> Hydrogen).
+   back to its `"fallback"` model (`fallback_model_id()`; Carbon -> Hydrogen).
 8. **Check**: `check_grounding_pages()` ([grounding_check.py](../../src/agent/grounding_check.py))
    on the report with the merged pages, the run's search snippets as
    unnumbered text (`board.search_snippets()`: digests carry facts first seen

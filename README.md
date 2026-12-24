@@ -33,8 +33,8 @@ for a few people who trust it with their data.
   resume where they left off, unsent messages survive reloads, and every
   device stays in sync.
 - **Built to be relied on daily.** Every project rule is enforced by a test,
-  not just a review, and about 7,900 backend, frontend, E2E and visual tests
-  run on every change.
+  not just a review, and about 11,400 backend, frontend, E2E (in two browsers)
+  and visual tests run on every change.
 
 ## Features
 

@@ -31,12 +31,12 @@ At stream start, `_yield_user_message_saved()` saves an empty assistant message 
 **Backend lifecycle:**
 1. **Create**: `_yield_user_message_saved()` calls `db.add_message(..., content="")` and sets `context.placeholder_saved = True`
 2. **Update on success**: `save_message_to_db()` calls `db.update_message_content()` instead of `db.add_message()`
-3. **Delete on error**: `_handle_generator_error()` and the `finally` block call `db.delete_message_by_id()` to clean up
+3. **Delete on error**: `handle_generator_error()` and the `finally` block call `db.delete_empty_message()` to clean up
 4. **Filter from API**: `serialize_messages_for_response()` (`src/api/utils.py`) filters out empty placeholders from GET /messages responses
 
-**New DB methods on `MessageMixin`:**
+**DB methods on `MessageMixin`:**
 - `update_message_content()` - Updates placeholder with final content, sources, files, language
-- `delete_message_by_id()` - Lightweight cleanup for placeholder messages
+- `delete_empty_message()` - Deletes a placeholder that never got its content
 
 ### Recovery Flow
 
@@ -110,7 +110,7 @@ STREAM_RECOVERY_DEBOUNCE_MS = 300;    // Prevent rapid retriggers
 - `web/src/core/stream-recovery.ts` - Two-phase recovery logic
 - `web/src/core/stream-send.ts` / `stream-resume.ts` - Integration with streaming
 - `web/src/sync/SyncManager.ts` - Visibility change handling
-- `src/db/models/message.py` - `update_message_content()`, `delete_message_by_id()`
+- `src/db/models/message.py` - `update_message_content()`, `delete_empty_message()`
 - `web/tests/unit/stream-recovery.test.ts` - Unit tests (Phase 2 content polling)
 - `web/tests/e2e/stream-recovery.spec.ts` - E2E tests
 - `tests/unit/test_message_placeholder.py` - Backend placeholder DB tests

@@ -1,6 +1,6 @@
 # Real-Time Synchronization
 
-The app syncs conversation state across multiple devices/tabs using timestamp-based polling.
+The app syncs conversation state across multiple devices/tabs by polling a change log.
 
 ## Architecture Decision: Polling over SSE/WebSockets
 
@@ -233,10 +233,7 @@ Full sync compares local conversation IDs with server response:
 
 ### Backend
 
-```python
-# src/config.py
-SYNC_POLL_INTERVAL_SECONDS = 60  # Not currently used by backend (frontend-only polling)
-```
+`SYNC_CHANGES_PAGE_SIZE` (500): the most change-log rows one sync returns; `has_more` asks for the next page.
 
 ### Frontend
 
@@ -251,7 +248,7 @@ SYNC_FULL_SYNC_THRESHOLD_MS = 5 * 60 * 1000; // 5 minutes
 ### Backend
 
 - [routes/conversations.py](../../src/api/routes/conversations.py) - `GET /api/conversations/sync` endpoint
-- [models/](../../src/db/models/) - `list_conversations_with_message_count()`, `get_conversations_updated_since()`
+- [conversation_listing.py](../../src/db/models/conversation_listing.py) - `list_conversations_with_message_count()` (full sync); [sync_changes.py](../../src/db/models/sync_changes.py) - the change log (cursor sync)
 
 ### Frontend
 

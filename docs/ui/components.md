@@ -288,15 +288,13 @@ into the `#chat-header` mount in the app shell (above `#messages`):
   button. More opens the same action sheet as the chat's sidebar row, with what the
   chat has gathered and what it has cost on top (`openChatHeaderMenu`, core/events.ts).
   The chip elements are reused when the header re-renders, so they keep their content.
-- Program variants: sports/language/agent conversation headers delegate to
-  the same component via `renderSportsProgramHeader` /
-  `renderLanguageProgramHeader` / `renderAgentConversationHeader`, passing
-  a back button, emoji/icon and their action button (Reset / New Lesson /
-  Edit). The variant's legacy class (e.g. `.sports-program-header`) is kept
-  on the mount as a styling/test hook.
+- Program, agent, project and planner pages use the same bar through
+  `renderProgramHeader` / `renderAgentHeader` / `renderProjectHeader` /
+  `renderPlannerHeader` (`core/*-header.ts`), passing a back button and their own actions.
+  A program's or agent's More menu holds what the chat has gathered, its own actions
+  and its cost.
 - Below 960px (the sidebar is a drawer there) it also shows the menu button and New chat
-  (`#header-new-chat-btn`) and drop the chips, which the More menu lists. A standing or
-  program chat has no More menu: its chips and own actions stay, New chat goes.
+  (`#header-new-chat-btn`) and drops the chips, which the More menu lists.
 - `renderChatHeader(null)` (dashboards, new chat): hidden on desktop, the plain page
   title on phones (`.chat-header--page`).
 
@@ -389,7 +387,7 @@ async function navigateToAgents(): Promise<void> {
   }
 
   // 4. Safe to render
-  renderCommandCenter(data);
+  renderAgentsPage(data);
 }
 ```
 

@@ -93,10 +93,10 @@ window to it (or opens one).
 - **Chat turn finished while backgrounded** — when an interactive turn
   completes but no client is connected (mobile screen lock / app
   backgrounded triggers the client's proactive abort), the
-  saved-but-undelivered paths in `src/api/helpers/chat_streaming.py`
-  send "Your answer is ready" (`tag: turn-<conv-id>`). Covered paths:
-  cleanup-thread save, done-event write failure, and the approval
-  finalize with a disconnected client ("Approval needed"). Pairs with
+  saved-but-undelivered paths send "Your answer is ready" ("Your research is
+  ready" for a deep-research run; `src/api/helpers/stream_producer.py`;
+  `tag: turn-<conv-id>`, or `agent-<job-id>` in an agent's chat). Covered
+  paths: cleanup-thread save and done-event write failure. Pairs with
   stream resume: tapping the notification opens the conversation, which
   replays from the journal or loads the saved message.
 

@@ -7,7 +7,7 @@ Vitest unit/component tests and Playwright E2E tests against the mock server. Ru
 ```
 web/tests/
 ├── global-setup.ts                # Playwright fixtures (testExecutionId, font preload)
-├── unit/                          # Vitest unit tests (jsdom), ~45 files, e.g.
+├── unit/                          # Vitest unit tests (jsdom), e.g.
 │   ├── setup.ts                   # Test setup (jsdom config)
 │   ├── api-client.test.ts         # API client utilities
 │   ├── dom.test.ts                # DOM utilities
@@ -69,6 +69,11 @@ web/tests/
 - No Google OAuth in E2E tests
 
 ## Unit Tests (Frontend)
+
+`vitest.config.ts` has two projects (Dec 2026: 3,075 tests in ~3 s). `shared` runs the files
+in VM contexts that share one jsdom per worker; `own-environment` gives each
+file a fresh one. A test that needs what a shared context lacks (`ReadableStream`, performance
+entries, a replaceable `window.location`) joins the `OWN_ENVIRONMENT` list there.
 
 Unit tests for utilities and helpers:
 
@@ -257,7 +262,7 @@ describe('MyComponent', () => {
 
 ```typescript
 // web/tests/e2e/myfeature.spec.ts
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../global-setup';
 
 test('user can do something', async ({ page }) => {
   await page.goto('/');
@@ -329,7 +334,7 @@ The Planner feature has comprehensive E2E and visual test coverage in [web/tests
 **Error States:**
 - Shows error message when integration has error
 
-### Visual Test Coverage (24 snapshots)
+### Visual Test Coverage
 
 Comprehensive pixel-perfect snapshots across:
 - Sidebar entry states (default, hover, active, hidden)

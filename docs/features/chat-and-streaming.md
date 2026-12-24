@@ -31,6 +31,7 @@ Chat endpoints ([routes/chat.py](../../src/api/routes/chat.py), all under `/api`
 |----------|---------|
 | `POST /conversations/<id>/chat/batch` | One request, one complete reply |
 | `POST /conversations/<id>/chat/stream` | Same turn over SSE |
+| `POST /conversations/<id>/chat/stop` | Stop the running turn and keep what it wrote ([Stop Streaming](#stop-streaming)) |
 | `POST /conversations/<id>/chat/finish-now` | Cut a running [deep research](deep-research-pipeline.md#deadlines-finish-now-and-stop) run and write the report now (`{message_id}`, kv flag like Stop) |
 | `POST /conversations/<id>/chat/interject` | Mid-run steering: guidance for the turn that is running (see [Agent Graph](../architecture/agent-graph.md#self-correction-node)) |
 | `GET /conversations/<id>/chat/stream/<message_id>/resume?after_seq=N` | Replay + tail an in-flight stream ([Resumable Streams](#resumable-streams)) |
@@ -85,8 +86,9 @@ generator. The work is split three ways:
 | Module | Role |
 |--------|------|
 | [stream_producer.py](../../src/api/helpers/stream_producer.py) | `stream_events()` runs the agent in a background thread (`turn.apply()`, then `stream_chat_events()`), journals and queues events; `cleanup_and_save()` saves the turn when the client-facing generator could not |
-| [chat_streaming.py](../../src/api/helpers/chat_streaming.py) | Consumer: `StreamContext`, the `user_message_saved` event + placeholder, queue relay with keepalives, timeout and error handling |
-| [stream_finalize.py](../../src/api/helpers/stream_finalize.py) | `finalize_stream()` saves the turn and sends `done`; `_finalize_approval_stream()` for agent turns paused for approval |
+| [chat_streaming.py](../../src/api/helpers/chat_streaming.py) | The client-facing generator: `StreamContext`, the `user_message_saved` event + placeholder |
+| [stream_consumer.py](../../src/api/helpers/stream_consumer.py) | `relay_events()`: queue relay with keepalives, timeout and error handling |
+| [stream_finalize.py](../../src/api/helpers/stream_finalize.py) | `finalize_stream()` saves the turn and sends `done` |
 
 Both paths put `stopped_early` on the reply when a turn budget stopped the turn
 (the reason rides a custom `turn_stop` stream event or the reply's
@@ -125,7 +127,7 @@ starts the plan before saving the user message, and the producer runs
 **stream-only**: the batch endpoint rejects it with 400 and the client sends it
 over the stream even with streaming off. The run emits `research_plan`,
 `research_item`, `research_finding`, `research_sources` and `research_writing`
-(listed in `FORWARDED_EVENT_TYPES` in chat_streaming.py and journaled) before
+(listed in `FORWARDED_EVENT_TYPES` in stream_consumer.py and journaled) before
 its report tokens. Assistant messages carry `research` (`{offer}` or `{run}`,
 `add_research()`) on loaded messages, the batch response and `done`; user
 messages the app sent for the user (Look it up, Start, Continue, a quick action...) carry `action`
@@ -193,7 +195,7 @@ When streaming responses, the connection can drop mid-stream (network issues, pr
 3. **Send ID early**: The ID is included in the `user_message_saved` SSE event, sent at the very start of streaming
 4. **Frontend stores ID**: The frontend captures this ID in `StreamingState.expectedAssistantMessageId`
 5. **Update placeholder on completion**: When streaming finishes, `save_message_to_db()` calls `db.update_message_content()` to fill in the placeholder with final content
-6. **Clean up on failure**: If an error occurs with no content, the placeholder is deleted via `db.delete_message_by_id()`
+6. **Clean up on failure**: If an error occurs with no content, the placeholder is deleted via `db.delete_empty_message()`
 7. **Recovery on failure**: If the stream ends without a `done` event, the frontend can fetch the specific message by its known ID — and since the placeholder exists, the fetch succeeds immediately
 
 **Why pre-generated IDs + placeholders?**
@@ -257,7 +259,7 @@ This belt-and-suspenders approach ensures the message content is always availabl
 **Key files:**
 - [chat_streaming.py](../../src/api/helpers/chat_streaming.py) - `StreamContext.expected_assistant_msg_id`, `_yield_user_message_saved()`, placeholder lifecycle
 - [stream_finalize.py](../../src/api/helpers/stream_finalize.py) - `finalize_stream()` fills the placeholder and builds `done`
-- [message.py](../../src/db/models/message.py) - `update_message_content()`, `delete_message_by_id()`
+- [message.py](../../src/db/models/message.py) - `update_message_content()`, `delete_empty_message()`
 - [stream-recovery.ts](../../web/src/core/stream-recovery.ts) - Two-phase `fetchMessageWithRetry()` (Phase 1: find, Phase 2: content poll)
 - [stream-resume.ts](../../web/src/core/stream-resume.ts) - `handleMissingDoneEvent()`; [stream-session.ts](../../web/src/core/stream-session.ts) - `StreamingState.expectedAssistantMessageId`
 - [conversation_messages.py](../../src/api/routes/conversation_messages.py) - `GET /api/messages/<message_id>` endpoint, placeholder filtering
@@ -325,14 +327,14 @@ thread (`StreamContext.discard_placeholder()`), so a resumed reader gets RESUME_
 The producer/consumer pipeline (see [Chat Turn Lifecycle](#chat-turn-lifecycle)) has several parts that are tightly coupled — changing the shape of streamed events or the accumulated state means updating **all** of them in lockstep, or the stream silently loses data:
 
 ```
-stream_events()        → event_queue → _process_event_queue() → _handle_queue_event() → finalize_stream()   → save_message_to_db()
-(stream_producer.py)                   (chat_streaming.py)                               (stream_finalize.py)   (chat_save.py)
+stream_events()        → event_queue → relay_events() → relay_event() → finalize_stream()   → save_message_to_db()
+(stream_producer.py)                   (stream_consumer.py)              (stream_finalize.py)   (chat_save.py)
 ```
 
 1. `StreamContext` class ([chat_streaming.py](../../src/api/helpers/chat_streaming.py)) — holds the accumulated state (content, thinking, IDs, journal) for the stream
 2. `stream_events()` ([stream_producer.py](../../src/api/helpers/stream_producer.py)) — the producer thread: `turn.apply()`, runs `stream_chat_events()`, journals and pushes events onto `event_queue`
-3. `_handle_queue_event()` — translates each queued event into the client-facing SSE payload
-4. `finalize_stream()` / `_finalize_approval_stream()` ([stream_finalize.py](../../src/api/helpers/stream_finalize.py)) — final processing / `done` event after the queue drains
+3. `relay_event()` ([stream_consumer.py](../../src/api/helpers/stream_consumer.py)) — translates each queued event into the client-facing SSE payload
+4. `finalize_stream()` ([stream_finalize.py](../../src/api/helpers/stream_finalize.py)) — final processing / `done` event after the queue drains
 5. `StreamContext.start_threads()` — starts the producer and the `cleanup_and_save()` thread
 6. `save_message_to_db()` in [chat_save.py](../../src/api/helpers/chat_save.py) — persists the assistant message (`result_messages: list[Any]` of LangChain `BaseMessage` objects)
 7. All mock return values in the integration tests (they stub these return types)
@@ -357,7 +359,8 @@ Generation always survived a client disconnect (the producer thread plus the cle
 
 **Invariants (violating these re-introduces fixed bugs):**
 
-- **Any NEW SSE event type must be added to `JOURNALED_EVENT_TYPES`** in [stream_resume.py](../../src/api/helpers/stream_resume.py), or it will not be journaled and therefore won't replay on resume. (Current set: `token`, `thinking`, `tool_start`, `tool_detail`, `tool_end`, `approval_required`, `timeout`, `stopping`, `grounding_started`, the `research_*` events and `artifact`.) A forwarded agent event must also be in `FORWARDED_EVENT_TYPES` in [chat_streaming.py](../../src/api/helpers/chat_streaming.py), or the consumer drops it live. The synthesized `done` must carry the same decorations as the live one (`add_grounding()`, `add_research()`, `add_artifacts()`), or a reload loses the claims, the research chip and the artifact cards. The one deliberate exception is `retry`: a momentary status that a resumed client has no reason to replay. The `done`/`final` result is intentionally **not** journaled — it isn't reliably JSON-serializable and is instead rebuilt from the saved message.
+- **Any NEW SSE event type must be added to `JOURNALED_EVENT_TYPES`** in [stream_resume.py](../../src/api/helpers/stream_resume.py), or it will not be journaled and therefore won't replay on resume. (Current set: `token`, `thinking`, `tool_start`, `tool_detail`, `tool_end`, `timeout`, `stopping`, `grounding_started`, the `research_*` events and `artifact`.) A forwarded agent event must also be in `FORWARDED_EVENT_TYPES` in [stream_consumer.py](../../src/api/helpers/stream_consumer.py), or the consumer drops it live. The one deliberate exception is `retry`: a momentary status that a resumed client has no reason to replay. The `done`/`final` result is intentionally **not** journaled — it isn't reliably JSON-serializable and is instead rebuilt from the saved message.
+- **A finished reply is built and shown in one place** (Dec 2026: a reconnected reply lost its proposal cards, note changes and Continue, because `done`, resume, batch and recovery each listed the fields themselves). A new field on a reply goes into `_reply_fields()` in [utils.py](../../src/api/utils.py), which the batch response, the live and the resumed `done` and `GET /api/messages/<id>` share; what it adds under the text goes into `decorateReply()` ([decorate-reply.ts](../../web/src/components/messages/decorate-reply.ts)), which a load, a live end and a recovery all call.
 - **A 404 from the resume endpoint must fall back to poll-based recovery immediately, with no retries.** A 404 means there is no journal for this message (expired, or a server build without the endpoint — e.g. the E2E mock server). The instant fallback in `tryResumeStream` is what keeps the existing E2E suite green.
 - The client-side resume invariants (ordering vs. the active-request restore in `switchToConversation`, clearing `inflight-streams` only on terminal outcome, `swapAbortController`, removing the empty placeholder row by `data-message-id`) are tightly coupled — see the resume flow in [stream-resume.ts](../../web/src/core/stream-resume.ts) (entries persisted by [inflight-streams.ts](../../web/src/core/inflight-streams.ts)) / [conversation-switch.ts](../../web/src/core/conversation-switch.ts).
 
