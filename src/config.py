@@ -1107,8 +1107,7 @@ class Config:
     # (kv flag written by POST /chat/stop, possibly on another worker)
     CANCEL_POLL_INTERVAL_SECONDS: float = float(os.getenv("CANCEL_POLL_INTERVAL_SECONDS", "0.5"))
 
-    # Program self-tuning (docs/superpowers/specs/2026-11-11-program-self-tuning-design.md):
-    # the coach proposes changes to its quick actions and instructions.
+    # Program self-tuning: the coach proposes changes to its quick actions and instructions.
     # An expired (ignored) suggestion card may be filed again once, this many days later
     SETUP_REOFFER_AFTER_DAYS: int = int(os.getenv("SETUP_REOFFER_AFTER_DAYS", "3"))
     # Declined suggestions remembered per program (newest kept)
@@ -1127,7 +1126,6 @@ class Config:
 
     # Custom instructions (Settings -> AI Instructions): the longest text a user
     # may keep; it rides in every chat's system prompt
-    # (docs/superpowers/specs/2026-11-11-instructions-self-tuning-design.md)
     CUSTOM_INSTRUCTIONS_MAX_CHARS: int = int(os.getenv("CUSTOM_INSTRUCTIONS_MAX_CHARS", "8000"))
     # Settings' instructions Review: one structured call over the instructions,
     # the memory bank and the user's latest messages in ordinary chats (each with

@@ -1,5 +1,5 @@
 """Turn budgets: every turn is bounded by its cost, its time and loops, not a
-round count (docs/superpowers/plans/2026-11-09-turn-budgets.md)."""
+round count."""
 
 from __future__ import annotations
 

@@ -8,7 +8,7 @@ that it applies to every chat, and the turns it rests on. Only the user's yes
 applies it (src/services/instructions_tuning.py); Decline remembers it, so it
 is not offered again without newer evidence. An ignored card may come back
 once, at least SETUP_REOFFER_AFTER_DAYS later - counted per user, since the
-instructions are (docs/superpowers/specs/2026-11-11-instructions-self-tuning-design.md).
+instructions are.
 """
 
 from __future__ import annotations

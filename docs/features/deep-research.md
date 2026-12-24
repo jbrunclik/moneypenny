@@ -6,7 +6,6 @@ parallel subagents research the sub-questions while sharing a board, a Pro model
 writes a report, and the [grounding check](grounding.md) numbers its claims to
 the pages the run read. A report can lead to another round.
 
-Design: [deep research spec](../superpowers/specs/2026-10-03-deep-research-design.md).
 Where the code and the spec differ, the code wins; the differences are noted
 on these pages.
 

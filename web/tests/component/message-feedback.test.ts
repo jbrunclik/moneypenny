@@ -1,6 +1,5 @@
 /**
- * Answer feedback: a thumbs-down with a reason next to Copy on a reply
- * (docs/superpowers/specs/2026-12-09-answer-feedback-design.md).
+ * Answer feedback: a thumbs-down with a reason next to Copy on a reply.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 

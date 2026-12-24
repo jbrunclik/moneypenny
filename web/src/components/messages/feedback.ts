@@ -1,8 +1,7 @@
 /**
  * Answer feedback: a thumbs-down next to Copy on a reply a model wrote, the
  * reason picked in the action sheet, an "Other" note in the prompt modal.
- * Recording only - the agent never sees it; the review reads it
- * (docs/superpowers/specs/2026-12-09-answer-feedback-design.md).
+ * Recording only - the agent never sees it; the review reads it.
  */
 import { feedback as feedbackApi } from '../../api/feedback';
 import { FEEDBACK_NOTE_MAX_CHARS } from '../../config';

@@ -7,6 +7,7 @@ pages that were never written, and specs split into directories.
 from __future__ import annotations
 
 import re
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -39,3 +40,16 @@ def _broken_links(path: Path) -> list[str]:
 @pytest.mark.parametrize("path", _markdown_files(), ids=lambda p: str(p.relative_to(_ROOT)))
 def test_relative_links_resolve(path: Path) -> None:
     assert _broken_links(path) == []
+
+
+def test_code_never_names_a_plan_or_spec() -> None:
+    """Plans and specs are deleted once the work ships; Dec 2026: 70 files still
+    pointed at them. Migrations are left as they were applied."""
+    listed = subprocess.run(
+        ["git", "grep", "-l", "docs/superpowers/", "--", "*.py", "*.ts", "*.css", ":!migrations"],
+        cwd=_ROOT,
+        capture_output=True,
+        text=True,
+    )
+    named = set(listed.stdout.split()) - {str(Path(__file__).relative_to(_ROOT))}
+    assert named == set()

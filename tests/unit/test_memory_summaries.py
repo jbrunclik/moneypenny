@@ -1,6 +1,5 @@
 """Condensed memories in the per-turn context: a short summary per long
-memory, the full text a search_memory id lookup away
-(docs/superpowers/specs/2026-11-15-cost-telemetry-design.md)."""
+memory, the full text a search_memory id lookup away."""
 
 from __future__ import annotations
 

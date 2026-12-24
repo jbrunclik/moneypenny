@@ -6,7 +6,7 @@ chat's latest messages, and returns suggested changes - each with the dated
 turns it rests on. Every suggestion is validated on its own (allowed keys,
 quick action limits, dated evidence, not declined without newer evidence);
 the invalid ones are dropped, the rest shown in the sheet where the user
-accepts or rejects each (docs/superpowers/specs/2026-11-11-program-self-tuning-design.md).
+accepts or rejects each.
 Nothing here touches the chat.
 """
 

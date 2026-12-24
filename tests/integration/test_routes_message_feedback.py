@@ -1,5 +1,4 @@
-"""Answer feedback routes: a thumbs-down with a reason on a reply a model wrote
-(docs/superpowers/specs/2026-12-09-answer-feedback-design.md)."""
+"""Answer feedback routes: a thumbs-down with a reason on a reply a model wrote."""
 
 from __future__ import annotations
 

@@ -4,8 +4,7 @@ The user's custom instructions (one prose text on ``users.custom_instructions``,
 in every chat's system prompt) and the memories on their border. A suggestion -
 from the Settings Review or a card in an ordinary chat - edits one passage of
 the instructions, changes one memory, or does both as a move; only the user's
-yes applies it, all or nothing (docs/superpowers/specs/
-2026-11-11-instructions-self-tuning-design.md). Declined suggestions are
+yes applies it, all or nothing. Declined suggestions are
 remembered per user so they are not offered again without newer evidence.
 """
 

@@ -211,7 +211,7 @@ so "the model searched itself" = web turns minus gate lookups):
 - **Open: fewer gate lookups since the thinking choice joined the gate**
   (Nov 13). Web use stays near 18% of turns, but the chat model now runs the
   search itself more often - an extra round, without the gate's dated
-  queries. Two days are too few to act on; re-measured ~Nov 21 (TODO.md).
+  queries. Two days were too few to act on.
 
 ### Re-measured Nov 20 2026
 

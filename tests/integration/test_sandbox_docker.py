@@ -2,8 +2,7 @@
 
 Runs only where Docker and the sandbox image are available. Non-root, a
 read-only root, a capped memory-backed /work, a process cap, files in and
-out through staging and exec, and Stop
-(docs/superpowers/specs/2026-11-16-agent-safety-design.md).
+out through staging and exec, and Stop.
 """
 
 from __future__ import annotations

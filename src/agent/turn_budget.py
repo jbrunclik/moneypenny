@@ -1,9 +1,8 @@
 """Turn budgets: what a turn may spend before it stops and answers.
 
 Every turn is bounded by its running cost, its wall-clock time, a loop
-detector and a round backstop (docs/superpowers/specs/2026-10-25-thorough-
-turns-and-conversation-facts-design.md, "Turn budgets replace the round
-cap"). The budget lives in the graph state, so each graph run - a chat turn,
+detector and a round backstop (docs/architecture/agent-graph.md, "Turn
+budgets"). The budget lives in the graph state, so each graph run - a chat turn,
 or a subagent's run inside a tool call - has its own.
 """
 

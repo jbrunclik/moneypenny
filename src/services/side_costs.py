@@ -1,6 +1,6 @@
 """Record what a side call cost (Nov 15 2026 audit: titles, reviews, AI
 assist, compaction and memory review never reached message_costs, so the
-admin page understated the bill; docs/superpowers/specs/2026-11-15-cost-telemetry-design.md).
+admin page understated the bill).
 
 Takes a LangChain reply (its ``usage_metadata`` dict) or a google-genai
 response (its ``usage_metadata`` object). Never raises into the side call.

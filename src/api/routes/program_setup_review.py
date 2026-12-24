@@ -3,7 +3,7 @@
 The coach reviews its own setup - quick actions and standing instructions -
 against the program chat's latest turns and returns suggestions; the sheet
 shows them and the user accepts or rejects each one. Nothing here posts into
-the chat (docs/superpowers/specs/2026-11-11-program-self-tuning-design.md).
+the chat.
 """
 
 from __future__ import annotations

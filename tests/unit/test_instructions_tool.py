@@ -1,5 +1,5 @@
 """propose_instruction_change: the assistant proposes a change to the user's
-custom instructions on a card (docs/superpowers/specs/2026-11-11-instructions-self-tuning-design.md)."""
+custom instructions on a card."""
 
 from __future__ import annotations
 

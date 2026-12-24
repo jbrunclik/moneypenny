@@ -2,8 +2,7 @@
 
 The memory list is re-sent every turn, uncached by design (6-14k characters
 per user, Nov 2026); each long memory shows a Flash-Lite summary there and
-the full text is a search_memory id lookup away
-(docs/superpowers/specs/2026-11-15-cost-telemetry-design.md). The scheduler
+the full text is a search_memory id lookup away. The scheduler
 pass writes summaries for memories that have none - new ones, and edited
 ones whose summary a trigger cleared - so no write path needs a hook.
 """

@@ -7,8 +7,7 @@ files the change as a `program_setup` card: before/after and the turns it
 rests on. Only the user's yes applies it (src/services/program_setup.py);
 Decline remembers it, so it is not offered again without newer evidence. An
 ignored card (expired because the user carried on) may come back once, at
-least SETUP_REOFFER_AFTER_DAYS later
-(docs/superpowers/specs/2026-11-11-program-self-tuning-design.md).
+least SETUP_REOFFER_AFTER_DAYS later.
 """
 
 from __future__ import annotations

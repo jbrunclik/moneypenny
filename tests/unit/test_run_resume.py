@@ -1,8 +1,7 @@
 """An approved run continues from the scheduler, so a deploy cannot lose it.
 
 The continuation used to run on a daemon thread in the web worker: a deploy
-killed it while the card said "Approved - continuing" (Nov 15 2026 audit;
-docs/superpowers/specs/2026-11-15-run-resume-and-tick-deadline-design.md).
+killed it while the card said "Approved - continuing" (Nov 15 2026 audit).
 """
 
 from __future__ import annotations

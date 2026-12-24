@@ -3,8 +3,7 @@
 Gemini 4 has implicit caching only: a call's prefix (model, system prompt,
 tool declarations) is cheap when the same prefix was sent minutes before, by
 any user. Per-user tool sets would split the one prefix the users share; this
-records the data that decides whether that pays
-(docs/superpowers/specs/2026-11-15-cost-telemetry-design.md).
+records the data that decides whether that pays.
 
 The "last sent" record is one kv row per prefix, shared by all workers. Two
 workers writing at once can lose an update: it skews one gap, never errors.

@@ -5,8 +5,7 @@ by hand: its quick actions (inside the program object in the namespace's
 ``programs`` K/V list) and its standing instructions (the program's
 ``{program_id}:<key>`` K/V entries, only the keys in INSTRUCTION_KEYS). The
 coach proposes changes - on a card in the chat or in the Quick actions
-sheet's Review - and only the user's yes applies them (docs/superpowers/
-specs/2026-11-11-program-self-tuning-design.md). Declined suggestions are
+sheet's Review - and only the user's yes applies them. Declined suggestions are
 remembered per program so they are not offered again without new evidence.
 """
 

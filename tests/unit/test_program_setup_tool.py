@@ -1,5 +1,4 @@
-"""propose_setup_change: the coach proposes a change to its own setup on a card
-(docs/superpowers/specs/2026-11-11-program-self-tuning-design.md)."""
+"""propose_setup_change: the coach proposes a change to its own setup on a card."""
 
 from __future__ import annotations
 

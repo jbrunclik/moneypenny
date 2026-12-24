@@ -2,7 +2,7 @@
 
 Non-root, no capabilities but KILL, a process cap, a read-only root and
 memory-backed folders; code and files go in through a read-only staging
-bind mount (docs/superpowers/specs/2026-11-16-agent-safety-design.md).
+bind mount.
 These tests use a fake Docker client; tests/integration/test_sandbox_docker.py
 runs the real thing.
 """

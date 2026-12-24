@@ -7,7 +7,8 @@ Implement a new feature: $ARGUMENTS
 1. **Design first.** Read the code and docs it touches. Then give a short
    design: what changes, the options, a recommendation, open decisions
    numbered. Wait for approval before writing code. A larger design goes to
-   `docs/superpowers/specs/`.
+   `docs/superpowers/specs/`, deleted by the commit that finishes the work;
+   code comments point to the feature page, never to it.
 
 2. **Implement test first.** A failing test, the smallest code that passes it,
    then tidy up. Follow existing patterns; functions <50 lines; type hints

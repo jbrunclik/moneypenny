@@ -1,5 +1,5 @@
 """Projects tool: the agent creates projects, files chats under them, and
-sets their instructions (docs/superpowers/specs/2026-11-24-projects-design.md).
+sets their instructions (docs/features/projects.md).
 
 Sharing and deleting are not here on purpose: who can read a project's
 memory is decided by a person on the project page, never by a turn that may

@@ -369,7 +369,6 @@ class TestSearchAdditions:
 
 
 # --- Nov 16 2026: one ranked list, dates, the listing ----------------------
-# (docs/superpowers/specs/2026-11-16-past-chat-search-design.md)
 
 
 def _at(database: Database, conv: Conversation, when: str) -> None:

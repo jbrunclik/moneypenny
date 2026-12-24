@@ -1,6 +1,6 @@
 """Artifact tools: sandboxed HTML/JS the agent shows inline under its reply.
 
-Spec: docs/superpowers/specs/2026-10-11-inline-artifacts-design.md. The tools
+The tools
 write versions straight to the database (so an id exists within the turn) and
 return a small LLM-visible ``artifact`` ref {id, version, title}: the save path
 reads it from the turn's ToolMessages and the stream turns it into an

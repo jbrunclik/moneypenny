@@ -1,5 +1,5 @@
 """Settings' instructions Review: run it, accept or reject one suggestion
-(instructions self-tuning, docs/superpowers/specs/2026-11-11-instructions-self-tuning-design.md)."""
+(instructions self-tuning)."""
 
 from __future__ import annotations
 

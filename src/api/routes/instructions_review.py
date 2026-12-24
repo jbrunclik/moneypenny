@@ -3,7 +3,7 @@
 The assistant reviews the user's custom instructions and the memories on their
 border against the user's latest ordinary turns and returns suggestions;
 Settings shows them and the user accepts or rejects each one. Nothing here
-posts into a chat (docs/superpowers/specs/2026-11-11-instructions-self-tuning-design.md).
+posts into a chat.
 """
 
 from __future__ import annotations

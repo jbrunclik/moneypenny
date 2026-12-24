@@ -1,8 +1,7 @@
 """Startup timing reports (POST /api/client-timing).
 
 Slow opening was unmeasured; each page load reports how long its stages took,
-so a cached sidebar or lazy KaTeX can be decided from data (Nov 16 2026,
-docs/superpowers/specs/2026-11-16-client-reliability-design.md).
+so a cached sidebar or lazy KaTeX can be decided from data (Nov 16 2026).
 """
 
 from __future__ import annotations

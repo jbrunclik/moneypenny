@@ -3,8 +3,8 @@
 The verifier (src/agent/grounding_check.py) judges each specific claim in an
 answer against the turn's numbered pages (src/agent/source_pages.py). Nothing
 it returns is trusted: a quote must be in the answer, a source passage must be
-in the cited page, or the claim loses its source. Spec:
-docs/superpowers/specs/2026-10-03-grounding-annotations-design.md.
+in the cited page, or the claim loses its source
+(docs/features/grounding.md).
 """
 
 import html

@@ -1,5 +1,5 @@
 """The Quick actions sheet's setup Review: run it, accept or reject one suggestion
-(program self-tuning, docs/superpowers/specs/2026-11-11-program-self-tuning-design.md)."""
+(program self-tuning)."""
 
 from __future__ import annotations
 

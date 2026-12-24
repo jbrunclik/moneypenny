@@ -263,7 +263,6 @@ class TestSearchSnippets:
 
 
 # --- Nov 16 2026: Czech fallback, date bounds, recent-chats listing --------
-# (docs/superpowers/specs/2026-11-16-past-chat-search-design.md)
 
 from datetime import UTC, datetime  # noqa: E402
 

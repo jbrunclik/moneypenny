@@ -2,8 +2,7 @@
 
 Many shops, Wikipedia in bursts and manual sites answer the production host
 with 403 or 429 whatever it sends; Exa reads them from its own network
-(9 of 10 such pages, $0.009, measured Nov 15 2026 -
-docs/superpowers/specs/2026-11-15-web-reading-design.md). The spend shares
+(9 of 10 such pages, $0.009, measured Nov 15 2026). The spend shares
 Exa's search credit: billed into its usage counter by cost, stopped at
 WEB_EXTRACT_QUOTA_SHARE of the quota, and an "out of credit" answer benches
 Exa for search too. Other failures leave search alone.

@@ -2,7 +2,7 @@
 
 A **standing chat** is a chat with standing settings (name, instructions, description,
 built-in type) plus a **standing job** with the same id that runs it unattended on a cron
-schedule ([spec](../superpowers/specs/2026-11-08-standing-chats-design.md)). The UI still
+schedule. The UI still
 calls them "agents". Every reminder, check-in, watcher and recurring check set from a chat
 is a lighter **job** of the same kind (a `scheduled_items` row without grants); the Command
 Center lists them all.

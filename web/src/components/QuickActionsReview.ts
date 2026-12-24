@@ -1,10 +1,10 @@
 /**
  * The Quick actions sheet's Review: the coach's suggested changes to its quick
  * actions and standing instructions, each with the turns it rests on, accepted
- * or rejected one by one (docs/superpowers/specs/2026-11-11-program-self-tuning-design.md).
+ * or rejected one by one.
  * Presentation only: the calls come in as handlers (core/quick-actions.ts for
  * the sheet). Settings' instructions Review renders the same cards with its
- * own texts (docs/superpowers/specs/2026-11-11-instructions-self-tuning-design.md).
+ * own texts.
  */
 import { ApiError } from '../api/http';
 import { SuggestionRefreshed } from '../api/setup-review';

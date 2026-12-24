@@ -1,4 +1,4 @@
-"""Sandbox scripts that call tools (spec: docs/superpowers/specs/2026-11-17-sandbox-tool-calls-design.md).
+"""Sandbox scripts that call tools.
 
 The agent makes one tool call per round, and every round re-sends the whole
 context. An ``execute_code`` script can instead loop over lookups

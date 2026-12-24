@@ -1,8 +1,7 @@
 # Location Awareness
 
 Places search, routing, and device-location context for the agent, backed by
-the Mapy.com REST API. Spec:
-[2026-08-16-location-awareness-design.md](../superpowers/specs/2026-08-16-location-awareness-design.md).
+the Mapy.com REST API.
 
 ## Architecture
 

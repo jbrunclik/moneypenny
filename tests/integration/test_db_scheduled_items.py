@@ -224,7 +224,7 @@ def test_finishing_a_superseded_run_changes_nothing(
     )
 
 
-# Standing jobs (docs/superpowers/plans/2026-11-08-standing-chats-phase-2.md, A1)
+# Standing jobs
 
 
 def test_standing_fields_round_trip(

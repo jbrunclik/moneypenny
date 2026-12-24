@@ -1,6 +1,6 @@
 """Which fixed prefix a model call sent, and how long since anyone sent it:
 the data that decides per-user tool sets (they would split the prefix the
-users share - docs/superpowers/specs/2026-11-15-cost-telemetry-design.md)."""
+users share)."""
 
 from __future__ import annotations
 

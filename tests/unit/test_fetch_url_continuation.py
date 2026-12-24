@@ -1,5 +1,4 @@
-"""fetch_url reads past its cut and lists the page's links
-(docs/superpowers/specs/2026-11-15-web-reading-design.md)."""
+"""fetch_url reads past its cut and lists the page's links."""
 
 from __future__ import annotations
 

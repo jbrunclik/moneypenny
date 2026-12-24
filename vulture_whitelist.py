@@ -255,8 +255,7 @@ _._validated_query
 _.pending_proposals  # src/db/models/proposals.py: the proposal tests read open cards by it
 
 # --- Staged rollout: shipped ahead of their callers ---------------------------
-# Timezone migration step 2a (docs/superpowers/specs/2026-10-26-timezone-aware-
-# datetimes-design.md): step 2b moves the app onto them, then drop these lines
+# Timezone migration step 2a: step 2b moves the app onto them, then drop these lines
 local_today  # src/utils/clock.py
 local_day_start
 local_month_bounds

@@ -6,8 +6,7 @@ chats (each next to the reply it answered), and returns suggested changes:
 new or changed rules (resting on dated turns), and clean-up at the border with
 memory - moves, duplicates, contradictions (resting on the items themselves).
 Each is validated on its own and the invalid ones dropped; Settings shows the
-rest, accepted or rejected one by one
-(docs/superpowers/specs/2026-11-11-instructions-self-tuning-design.md).
+rest, accepted or rejected one by one.
 """
 
 from __future__ import annotations

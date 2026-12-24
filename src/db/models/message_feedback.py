@@ -1,5 +1,4 @@
-"""Answer feedback: a thumbs-down with a reason, per reply and person
-(docs/superpowers/specs/2026-12-09-answer-feedback-design.md).
+"""Answer feedback: a thumbs-down with a reason, per reply and person.
 
 One row holds a person's latest word on a reply; it outlives the reply and
 goes with its conversation (migration 0110).

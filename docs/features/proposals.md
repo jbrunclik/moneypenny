@@ -2,10 +2,9 @@
 
 The one way Moneypenny asks for a yes. Instead of acting, a tool files a
 **proposal**; the reply shows it as a **card**; the user answers on the card or
-by replying; the **server** applies exactly what the card showed. Design:
-[One approval mechanism](../superpowers/specs/2026-11-09-one-approval-mechanism-design.md)
-(step 1 shipped Nov 9 2026: the chat setups; step 2 agent-run approvals,
-step 3 deep research, step 4 chat deletes, step 5 clarifying questions).
+by replying; the **server** applies exactly what the card showed.
+Shipped Nov 9 2026 for chat setups, agent-run approvals, deep research, chat
+deletes and clarifying questions.
 
 ## What proposes today
 

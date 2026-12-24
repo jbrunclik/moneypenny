@@ -419,7 +419,6 @@ def test_non_bash_payloads_pass() -> None:
 
 
 # review-due.py: the session-start line saying the regular review is due
-# (docs/superpowers/specs/2026-12-09-regular-review-prompt-design.md)
 
 _REVIEW_HOOK = Path(__file__).parents[2] / ".claude" / "hooks" / "review-due.py"
 TODAY = date(2026, 12, 9)

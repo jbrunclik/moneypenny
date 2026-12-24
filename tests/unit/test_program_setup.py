@@ -1,5 +1,5 @@
 """A program's setup: quick actions and standing instructions the coach may
-propose changes to (docs/superpowers/specs/2026-11-11-program-self-tuning-design.md)."""
+propose changes to."""
 
 from __future__ import annotations
 

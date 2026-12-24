@@ -66,7 +66,7 @@ class TestGenerateTitle:
 
 class TestTitleSpeed:
     """A new chat's `done` waits for its title: Flash-Lite, a short limit,
-    no retries (docs/superpowers/specs/2026-11-15-title-speed-and-silence-design.md)."""
+    no retries."""
 
     def test_the_title_model_is_quick_and_not_retried(self, monkeypatch) -> None:
         from unittest.mock import MagicMock

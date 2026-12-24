@@ -131,8 +131,7 @@ all agree — the first two are the obvious ones, the third is easy to miss:
   by its `<meta charset>` (`sniffed_encoding` in
   [web_content.py](../../src/agent/tools/web_content.py)), else UTF-8 - httpx's UTF-8
   fallback turned an old windows-1250 Czech page into "B�ve" for the model.
-- **Pages the production host is refused** (Nov 15 2026,
-  [spec](../superpowers/specs/2026-11-15-web-reading-design.md)): a `fetch_url` or
+- **Pages the production host is refused** (Nov 15 2026): a `fetch_url` or
   `research` fetch answering 403 or 429 is read through Exa `/contents`
   ([page_extract.py](../../src/services/page_extract.py)) - shops, Wikipedia in bursts
   and manual sites refuse the host whatever it sends, while Exa read 9 of 10 of them.
@@ -220,8 +219,7 @@ every prompt. Each skill is `src/agent/skills/<name>/SKILL.md` with frontmatter
 loader in [skills/__init__.py](../../src/agent/skills/__init__.py) parses
 and validates every file at import (limits `SKILL_MAX_DESCRIPTION_CHARS` and
 `SKILL_MAX_BODY_CHARS` in [constants.py](../../src/constants.py)), so a broken
-skill fails CI, not a chat turn. Design:
-[skills spec](../superpowers/specs/2026-09-30-skills-design.md).
+skill fails CI, not a chat turn.
 
 **When a skill pays off** (Nov 2026): a load is one extra model round that
 re-sends the whole prefix (~21k tokens) plus the history, so moving text into

@@ -39,7 +39,7 @@ This builds `moneypenny-sandbox:local` with:
 ## Security Constraints
 
 - **No network**: containers run with networking disabled
-- **Non-root, capped** (Nov 16 2026, [spec](../superpowers/specs/2026-11-16-agent-safety-design.md)):
+- **Non-root, capped** (Nov 16 2026):
   code runs as uid 10001 (`sandbox` in the image), `cap_drop` ALL with only KILL
   added (the Stop kill runs as root), `no-new-privileges`, `pids_limit`
   `CODE_SANDBOX_PIDS_LIMIT` (128: a fork bomb stops at ~124).
@@ -124,7 +124,7 @@ With `CODE_SANDBOX_TOOL_CALLS=true`, a script can call read-only tools:
 `tools.search_memory(query)`, with the tools' own results (a failed call or an
 `{"error"}` result raises `tools.ToolError`). It is the structural answer to one
 tool call per round: five independent lookups in one script, and only what it
-prints returns to the model ([spec](../superpowers/specs/2026-11-17-sandbox-tool-calls-design.md)).
+prints returns to the model.
 
 - **Transport** ([sandbox_rpc.py](../../src/agent/tools/sandbox_rpc.py),
   `pump_frames` in [docker_sandbox.py](../../src/agent/tools/docker_sandbox.py)):

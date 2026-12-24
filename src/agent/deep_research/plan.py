@@ -37,7 +37,7 @@ _STATE_WORDS = {
 
 @dataclass
 class DeepResearchPlan:
-    """What one run researches (spec: docs/superpowers/specs/2026-10-03-deep-research-design.md)."""
+    """What one run researches."""
 
     offer_message_id: str
     question: str

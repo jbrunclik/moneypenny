@@ -133,8 +133,7 @@ One-tap saved prompts in sports and language program conversations. Everything l
 
 The coach keeps its own setup up to date - its quick actions and its standing
 instructions (sports `goals`, `preferences`, `routine`; language `profile`,
-`grammar`; `INSTRUCTION_KEYS`) - and only the user's yes applies a change
-([spec](../superpowers/specs/2026-11-11-program-self-tuning-design.md)):
+`grammar`; `INSTRUCTION_KEYS`) - and only the user's yes applies a change:
 
 - **In the moment**: `propose_setup_change` (bound in interactive standing chats,
   refused outside program chats) files a `program_setup` card under the reply

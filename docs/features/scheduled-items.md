@@ -7,8 +7,7 @@ scheduler and run path - see [Standing Chats and Jobs](agents.md).
 The `schedule` tool (`src/agent/tools/scheduling.py`, every non-anonymous chat but the
 planner - standing chats included - and never unattended runs, so a scheduled run cannot
 schedule more) sets four kinds of item from a
-message, each belonging to the chat that set it
-([spec](../superpowers/specs/2026-11-07-lightweight-agents-design.md)):
+message, each belonging to the chat that set it:
 
 | Kind | Example | Runs | Ends |
 |---|---|---|---|

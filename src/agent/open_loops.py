@@ -4,8 +4,7 @@ The background memory review (src/agent/memory_review.py) may return one
 `remind` operation - a commitment the user made about themselves, with a time
 frame. It is checked here like the schedule tool's own input and filed as the
 tool's card (the same kind, fields and apply) on the reply the review notes, so
-nothing is set without the user's yes
-(docs/superpowers/specs/2026-12-09-open-loops-design.md).
+nothing is set without the user's yes.
 """
 
 from __future__ import annotations

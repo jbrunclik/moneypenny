@@ -1,7 +1,6 @@
 """The code sandbox: one Docker container per session, over docker-py.
 
-Replaced llm-sandbox on Nov 16 2026 (agent safety,
-docs/superpowers/specs/2026-11-16-agent-safety-design.md). Code runs as a
+Replaced llm-sandbox on Nov 16 2026 (agent safety). Code runs as a
 non-root user (10001) with no capabilities but KILL (the Stop kill runs as
 root), a process cap, no network, a read-only root filesystem and
 memory-backed /work, /output and /tmp - a full disk is a failed write inside

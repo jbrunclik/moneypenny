@@ -1,5 +1,4 @@
-"""Answer feedback storage: one row per reply and person, outliving the reply
-(docs/superpowers/specs/2026-12-09-answer-feedback-design.md)."""
+"""Answer feedback storage: one row per reply and person, outliving the reply."""
 
 from __future__ import annotations
 

@@ -5,7 +5,6 @@
  * the text just before it. The rendered text differs (emphasis, link syntax),
  * so both sides are normalised - markdown punctuation dropped, whitespace
  * collapsed - and the match is mapped back onto the DOM text nodes.
- * Spec: docs/superpowers/specs/2026-10-03-grounding-annotations-design.md
  */
 import type { ClaimAnnotation, GroundingSummary } from '../../types/api';
 

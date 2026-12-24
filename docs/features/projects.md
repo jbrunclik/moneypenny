@@ -5,8 +5,7 @@ bike, a holiday - with its own **instructions**, **memory** and **documents**. A
 chat in the project starts out knowing what earlier chats in it settled. A project can
 be **shared** with other family members: they share its instructions, memory and
 documents, while each member's chats stay their own (Nov 2026,
-[spec](../superpowers/specs/2026-11-24-projects-design.md),
-[plan](../superpowers/plans/2026-11-24-projects.md)).
+[spec](../superpowers/specs/2026-11-24-projects-design.md)).
 
 ## Design decisions
 

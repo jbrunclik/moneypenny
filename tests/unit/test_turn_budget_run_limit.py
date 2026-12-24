@@ -1,7 +1,6 @@
 """A run's time budget can be capped below the turn default: the scheduler
 pass caps it at the time left before systemd kills the pass, so the run
-stops on time with its wrap-up instead of being killed and replayed
-(docs/superpowers/specs/2026-11-15-run-resume-and-tick-deadline-design.md)."""
+stops on time with its wrap-up instead of being killed and replayed."""
 
 from __future__ import annotations
 

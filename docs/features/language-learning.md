@@ -4,7 +4,7 @@ Language Learning allows users to create dedicated language programs where an AI
 
 ## Overview
 
-Each language program gets its own conversation, a **standing chat** ([spec](../superpowers/specs/2026-11-08-standing-chats-design.md)): every turn is an ordinary chat turn (the normal chat prompt and the user's full chat tools - reminders, facts, calendar, memory, artifacts...) plus a `# This Chat: <program name>` prompt section carrying the tutor instructions and the program's stored data. The AI uses KV storage to persist learner data (profile, assessment, vocabulary, grammar, weak points, session history) across sessions. All quiz evaluation is done by the LLM, not client-side.
+Each language program gets its own conversation, a **standing chat**: every turn is an ordinary chat turn (the normal chat prompt and the user's full chat tools - reminders, facts, calendar, memory, artifacts...) plus a `# This Chat: <program name>` prompt section carrying the tutor instructions and the program's stored data. The AI uses KV storage to persist learner data (profile, assessment, vocabulary, grammar, weak points, session history) across sessions. All quiz evaluation is done by the LLM, not client-side.
 
 ## Architecture
 

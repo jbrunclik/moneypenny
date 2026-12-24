@@ -4,8 +4,7 @@ Every model call runs on one of two providers: **Gemini** (Google AI Studio)
 or **OpenAI** (models deployed on Azure AI Foundry). One admin switch picks
 the provider for everyone; nothing else changes. The app runs entirely on
 either one, and never falls back from one provider to the other, so access
-to one can be cut without touching the code. Shipped Dec 2026
-([design](../superpowers/specs/2026-12-08-model-providers-design.md)).
+to one can be cut without touching the code. Shipped Dec 2026.
 
 ## Roles
 

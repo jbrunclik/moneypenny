@@ -1,8 +1,7 @@
 """kv_store writes stay in the turn's own namespace; reads are open.
 
 An instruction planted in a page could make a run or a chat overwrite
-`sports`, `places` or another agent's data (Nov 15 2026 audit;
-docs/superpowers/specs/2026-11-16-agent-safety-design.md).
+`sports`, `places` or another agent's data (Nov 15 2026 audit).
 """
 
 from __future__ import annotations

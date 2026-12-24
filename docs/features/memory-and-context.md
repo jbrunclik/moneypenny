@@ -157,7 +157,6 @@ every-minute scheduler pass ([memory_summaries.py](../../src/agent/memory_summar
 (migration 0094) clears a summary whenever the text changes, by any path, so
 an edited memory shows whole until the next pass. A failed summary leaves the
 memory whole. Evals: `condensed_memory_detail`, `condensed_memory_patch`.
-[Spec](../superpowers/specs/2026-11-15-cost-telemetry-design.md).
 
 Additional guards:
 
@@ -315,7 +314,7 @@ user turns of a chat, a cheap pass (the `standard` role, low thinking, at standa
 price: it ran on Gemini's Flex tier Nov 17 - Dec 11 2026, but 60% of passes fell back after
 waits of p90 33 s, saving ~$0.60 a month - [cost-tracking.md](cost-tracking.md#flex-tier-nov-17-2026))
 rereads the turns since its last review and may add or patch up to `MEMORY_REVIEW_MAX_OPS`
-(3) memories. Design: [spec](../superpowers/specs/2026-11-08-background-memory-review-design.md).
+(3) memories.
 
 - **Running passes are capped**: a worker runs at most `MEMORY_REVIEW_MAX_RUNNING` (4) at once; a pass over the cap is
   skipped ("Memory review skipped: passes at the cap") and its turns are read
@@ -420,8 +419,7 @@ make defrag-memories                                       # Run defragmentation
 
 The agent keeps a per-user library of important documents (a contract, an equity
 waterfall), lists them in every later chat with what each holds and when to use it, and
-opens the original when a chat needs it (Nov 24 2026). Design:
-[spec](../superpowers/specs/2026-11-24-document-memory-design.md).
+opens the original when a chat needs it (Nov 24 2026).
 
 ### Design Decisions
 
@@ -660,7 +658,7 @@ Users can customize LLM behavior via a free-text custom instructions field in th
 ### Self-tuning
 
 Since Nov 11 2026 the assistant keeps the instructions up to date itself, and
-the user only says yes or no ([spec](../superpowers/specs/2026-11-11-instructions-self-tuning-design.md)).
+the user only says yes or no.
 It follows [program self-tuning](ui-composer.md#self-tuning) for the coaches.
 
 - **The line between instructions and memory.** A lasting rule about the form

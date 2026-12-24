@@ -1,7 +1,7 @@
 """Reading a page through Exa when the direct fetch is refused (403/429).
 
 Measured Nov 15 2026: Exa /contents read 9 of 10 pages that 403 the
-production host, for $0.009 (docs/superpowers/specs/2026-11-15-web-reading-design.md).
+production host, for $0.009.
 Its spend is billed into Exa's search usage counter ($0.007 a unit) by cost.
 """
 

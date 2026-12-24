@@ -306,7 +306,7 @@ def _call_entry(
 ) -> dict[str, object]:
     """One model call's cache use for turn_timing.calls: tokens, time, which
     fixed prefix it sent and how long since anyone sent it (the data behind
-    per-user tool sets; docs/superpowers/specs/2026-11-15-cost-telemetry-design.md)."""
+    per-user tool sets)."""
     usage = getattr(response, "usage_metadata", None) or {}
     details = usage.get("input_token_details") or {}
     bound = getattr(model, "bound", model)  # a model with tools bound is a binding

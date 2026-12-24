@@ -1,6 +1,6 @@
 """Side calls (titles, reviews, AI assist, compaction, memory review and
 summaries) record their spend: none of it reached message_costs (Nov 15 2026
-audit; docs/superpowers/specs/2026-11-15-cost-telemetry-design.md)."""
+audit)."""
 
 from __future__ import annotations
 

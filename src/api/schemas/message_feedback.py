@@ -1,5 +1,4 @@
-"""Answer feedback: a thumbs-down with a reason on a reply
-(docs/superpowers/specs/2026-12-09-answer-feedback-design.md)."""
+"""Answer feedback: a thumbs-down with a reason on a reply."""
 
 from typing import Self
 

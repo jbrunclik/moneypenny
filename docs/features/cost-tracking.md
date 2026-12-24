@@ -215,7 +215,7 @@ Web search runs on provider free tiers (Brave, Exa, Linkup, Tavily, then
 ddgs), counted against monthly quotas (`SEARCH_QUOTA_*_MONTHLY`) rather than
 priced per turn. Pages read through the Exa fallback (403/429, PDFs) bill
 about $0.001 each into Exa's counter, logged as "Page read via fallback" with
-`cost_usd` ([web-reading spec](../superpowers/specs/2026-11-15-web-reading-design.md)).
+`cost_usd`.
 None of this is in `message_costs`.
 
 ## Prompt Caching & Known Limitations
@@ -276,8 +276,8 @@ turns, no job runs):
 ### Cache levers decided (Nov 23 2026)
 
 A week of per-call telemetry (`turn_timing.calls`, Nov 16-23, 600 Hydrogen
-chat turns, $0.068 a turn, 66k input, 53% cached) settled the levers from the
-[cost telemetry spec](../superpowers/specs/2026-11-15-cost-telemetry-design.md):
+chat turns, $0.068 a turn, 66k input, 53% cached) settled which levers
+are worth pulling:
 
 | Gap since the prefix was last sent | First calls | Cached |
 |---|---|---|

@@ -2,8 +2,7 @@
 
 What the user's chats settled about a lasting topic: the conclusions, the context and
 the dated decisions with their reasons. Notes are **not in the prompt**. The agent
-looks them up when a topic comes back. Built Dec 23 2026; the reasoning is in the
-[design](../superpowers/specs/2026-12-23-topic-notes-design.md).
+looks them up when a topic comes back. Built Dec 23 2026.
 
 ## What belongs in a note
 

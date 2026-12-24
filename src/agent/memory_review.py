@@ -3,8 +3,8 @@
 Every few user turns (api/helpers/memory_review_trigger.py) the recent turns of
 a chat are reread by the fast model, which may return a few add/patch
 operations. Each is applied on its own through the memory tool's guards, so one
-rejected op does not block the rest. Conservative by design: see
-docs/superpowers/specs/2026-11-08-background-memory-review-design.md.
+rejected op does not block the rest. Conservative by design
+(docs/features/memory-and-context.md).
 """
 
 from __future__ import annotations

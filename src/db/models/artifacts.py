@@ -1,8 +1,7 @@
 """Artifact database operations mixin.
 
 Artifacts are agent-made HTML/JS pages shown inline under a reply, versioned per
-edit (docs/superpowers/specs/2026-10-11-inline-artifacts-design.md). Cleanup when
-messages or conversations are deleted is done by triggers (migration 0065).
+edit. Cleanup when messages or conversations are deleted is done by triggers (migration 0065).
 """
 
 from __future__ import annotations

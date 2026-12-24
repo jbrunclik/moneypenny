@@ -1,5 +1,4 @@
-"""JSON and XML/RSS/Atom feeds are read as text instead of refused
-(docs/superpowers/specs/2026-11-15-web-reading-design.md)."""
+"""JSON and XML/RSS/Atom feeds are read as text instead of refused."""
 
 from __future__ import annotations
 

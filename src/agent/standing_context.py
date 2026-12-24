@@ -1,7 +1,6 @@
 """What a standing chat adds to an ordinary chat turn.
 
-Agents and sports / language programs are standing chats
-(docs/superpowers/specs/2026-11-08-standing-chats-design.md): writing in one is
+Agents and sports / language programs are standing chats: writing in one is
 an ordinary chat turn - the user's full chat tools, facts, freshness, cache,
 compaction - plus the chat's standing instructions (an agent's goals, a
 program's coaching prompt), its data (a program's stored kv data) and the kv

@@ -1,5 +1,4 @@
-"""Answer feedback routes: give or clear a thumbs-down on a reply
-(docs/superpowers/specs/2026-12-09-answer-feedback-design.md).
+"""Answer feedback routes: give or clear a thumbs-down on a reply.
 
 On conversations.api. Ratable: an assistant reply a model wrote (it has a cost
 row) in a conversation the user owns that is not anonymous - anything else is

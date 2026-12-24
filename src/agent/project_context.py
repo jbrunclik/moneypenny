@@ -1,5 +1,5 @@
 """A project chat's additions to the turn: the project's instructions, memory
-and documents (docs/superpowers/specs/2026-11-24-projects-design.md).
+and documents (docs/features/projects.md).
 
 Loaded once per turn, like a standing chat's context; the prompt section is
 src/agent/prompt_projects.py.

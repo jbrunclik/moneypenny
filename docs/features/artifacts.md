@@ -7,9 +7,6 @@ bare HTML look like Moneypenny in both themes; a `postMessage` bridge lets the
 artifact send a message, save state and follow the theme. Revisions are new
 versions of the same artifact, made by find/replace edits.
 
-Design: [inline artifacts spec](../superpowers/specs/2026-10-11-inline-artifacts-design.md).
-Where the code and the spec differ, the code wins; the differences are noted below.
-
 ## The flow
 
 1. **Tool.** `create_artifact(title, html)` or `update_artifact(artifact_id,
@@ -134,8 +131,7 @@ The global `mp` inside the frame ([bridge-client.ts](../../web/src/artifact/brid
   (`ARTIFACT_STATE_SAVE_DEBOUNCE_MS`) and PUTs `/api/artifacts/<id>/state`
   (limit `ARTIFACT_STATE_MAX_BYTES`, 413 above it). A failed save is logged;
   the next change retries.
-- **Checklist ticks save themselves** (Nov 14 2026,
-  [design](../superpowers/specs/2026-11-14-artifact-checklist-ticks-design.md)):
+- **Checklist ticks save themselves** (Nov 14 2026):
   the stored state is an envelope `{"app": ..., "checklist": {key: true}}`.
   Artifact code only ever sees `app` through `mp.state`; the bridge keeps
   `checklist` itself - a capture-phase `change` listener on `.mp-checklist`
@@ -166,7 +162,7 @@ sides; `isFromFrame()` / `isToFrame()` drop anything else):
 
 A frame that is not ready within `ARTIFACT_READY_TIMEOUT_MS`, or whose version
 fetch fails, shows "Couldn't display" with Retry. "View source" opens the HTML as
-`text/plain` in a new tab (the spec's modal could not show long HTML).
+`text/plain` in a new tab (a modal could not show long HTML).
 
 ## Design system
 
@@ -372,7 +368,7 @@ in each week since Nov 23, so the drop did not last. Count them from the
   `ARTIFACT_HEIGHT_CACHE_MAX_ENTRIES` are dropped; storage errors are ignored.
 - Scroll compensation: when a frame entirely above the viewport changes height,
   `applyHeight()` moves `#messages`' `scrollTop` by the difference. Growth of a
-  visible or lower frame is applied as is (the spec's "defer while scrolling"
+  visible or lower frame is applied as is ("defer while scrolling"
   was dropped; see [Scroll Behavior](../ui/scroll-behavior.md)). The target is
   the `scrollTop` read *before* the resize: WebKit clamps it as soon as the
   content above shrinks, and correcting from the clamped value moved a list at

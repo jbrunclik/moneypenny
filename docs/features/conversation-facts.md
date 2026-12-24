@@ -3,8 +3,7 @@
 A short list of facts the user has settled in one conversation - corrections,
 decisions, constraints, things already done, identifiers and results worked
 out there - kept by the agent and sent with every turn of that conversation.
-Part 1 of the [thorough turns design](../superpowers/specs/2026-10-25-thorough-turns-and-conversation-facts-design.md);
-plan: [2026-11-01-conversation-facts.md](../superpowers/plans/2026-11-01-conversation-facts.md).
+Part 1 of the [thorough turns design](../superpowers/specs/2026-10-25-thorough-turns-and-conversation-facts-design.md).
 
 Behind `CONVERSATION_FACTS_ENABLED` (default `false`); switched on in
 production on Nov 1 2026 (see the rollout status below).

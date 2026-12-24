@@ -2,8 +2,7 @@
 
 Only web results were framed; a stranger's calendar invite, a shared Todoist
 project, an uploaded file or a pasted past chat reached the model as if the
-tool itself said it (Nov 15 2026 audit;
-docs/superpowers/specs/2026-11-16-agent-safety-design.md).
+tool itself said it (Nov 15 2026 audit).
 """
 
 from __future__ import annotations

@@ -1,5 +1,5 @@
 """Custom instructions self-tuning: the change model, its evidence and declines,
-and the all-or-nothing apply (docs/superpowers/specs/2026-11-11-instructions-self-tuning-design.md)."""
+and the all-or-nothing apply."""
 
 from __future__ import annotations
 

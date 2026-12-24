@@ -140,7 +140,7 @@ def test_the_cost_service_passes_the_timing_on() -> None:
 
 
 # The longest silence inside a model call: decides whether a stall watchdog
-# is needed, and its threshold (docs/superpowers/specs/2026-11-15-title-speed-and-silence-design.md)
+# is needed, and its threshold
 
 
 def _ticking(monkeypatch: pytest.MonkeyPatch, start: float = 0.0) -> list[float]:
@@ -240,7 +240,7 @@ def test_the_silence_is_in_the_turns_timing() -> None:
     assert clock.timing(first_token_at=None, decision=None)["max_silence_ms"] == 4200
 
 
-# Per-call cache use (docs/superpowers/specs/2026-11-15-cost-telemetry-design.md)
+# Per-call cache use
 
 
 def test_each_call_records_its_tokens_and_prefix(monkeypatch: pytest.MonkeyPatch) -> None:

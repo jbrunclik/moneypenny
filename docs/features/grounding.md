@@ -8,9 +8,7 @@ that came first is in Agent Tools.
 Because prompt rules did not work, a check runs after the answer, outside the
 model ([grounding_check.py](../../src/agent/grounding_check.py)). It never
 edits the answer: it judges specific claims against the pages the turn read
-and stores the verdicts as annotations beside the unchanged text. Design:
-[annotations spec](../superpowers/specs/2026-10-03-grounding-annotations-design.md)
-(superseding the Oct 2 [in-place marker spec](../superpowers/specs/2026-10-02-grounding-check-design.md)).
+and stores the verdicts as annotations beside the unchanged text.
 
 - **Trigger**: `ChatAgent` calls `grounding_check.apply_grounding()` at the end
   of `chat_batch` and on the `final` event of `stream_chat_events`

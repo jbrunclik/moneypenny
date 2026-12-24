@@ -1,5 +1,5 @@
 """A page the production host is refused (403/429), or a PDF it cannot use,
-is read through Exa (docs/superpowers/specs/2026-11-15-web-reading-design.md)."""
+is read through Exa."""
 
 from __future__ import annotations
 

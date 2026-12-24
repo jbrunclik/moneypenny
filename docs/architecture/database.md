@@ -175,7 +175,7 @@ timestamp is fixed-width UTC (`YYYY-MM-DDTHH:MM:SS.ffffff+00:00`, the string
 the API sends; it sorts chronologically as a string), and a value without an
 offset is an error on read.
 
-History ([the timezone design](../superpowers/specs/2026-10-26-timezone-aware-datetimes-design.md)):
+History:
 until Nov 2026 columns held one of two naive formats - **local-naive** (host
 wall-clock time, Europe/Prague) for conversation data, costs, memories, users,
 push subscriptions, client errors and the agents' `last_viewed_at` (now

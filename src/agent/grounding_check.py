@@ -6,7 +6,6 @@ were measured to have no effect. So after a turn that used web tools, a cheap
 model judges every specific claim in the answer against the numbered pages the
 turn read (src/agent/source_pages.py); the validated claims are stored as
 annotations beside the unchanged answer (src/agent/grounding_annotations.py).
-See docs/superpowers/specs/2026-10-03-grounding-annotations-design.md.
 """
 
 import time

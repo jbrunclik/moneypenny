@@ -87,7 +87,7 @@ User interface patterns and implementations:
 - **[logging.md](logging.md)** - Structured logging (backend JSON format, frontend logger utility), request IDs, logging guidelines
 - **[regular-review.md](regular-review.md)** - The weekly/monthly review checklist (`/product-review`): errors users hit (browser and server), agents, cost and speed, answer quality, code-health baselines, dependencies and parked TODO triggers; report template
 - **[conventions.md](conventions.md)** - Engineering standards: every rule with its ID and enforcer (security, layers, errors, logging, typing, size, testing, agent workflow)
-- **[superpowers/specs/](superpowers/specs/)** - Design specs still referenced by open work (parked or with deferred follow-ups). Shipped specs and plans are deleted; git history keeps them
+- **[superpowers/specs/](superpowers/specs/)** - Design specs with parts still to build (TODO.md links them). Finished specs and plans are deleted; git history keeps them
 
 ## Repository Layout
 
@@ -170,4 +170,5 @@ Common debugging scenarios:
 - **Keep pages under ~500 lines** - split by subsystem. A new page goes into
   this index; `tests/unit/test_docs_links.py` checks links.
 - **Plans and specs** from `/new-feature` live in `superpowers/` while the work
-  is open and are deleted once it ships (git history keeps them).
+  is open and are deleted by the commit that finishes it. Code never names
+  them (`tests/unit/test_docs_links.py`): it points to a feature page.

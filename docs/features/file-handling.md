@@ -101,7 +101,7 @@ Images are downscaled and re-encoded at **attach time** (Aug 2026) in [image-com
 - **Fail-open**: any decode/encode failure (e.g. HEIC in Chrome, where `createImageBitmap` can't decode it) silently sends the original file.
 - The compressed version is used only when it saves ≥ `IMAGE_COMPRESSION_MIN_SAVINGS_RATIO` (10%); JPEG re-encodes get a matching `.jpg` filename.
 - Compression runs **before** the size-limit check, so an oversized photo that compresses under the limit is accepted.
-- Video compression is deferred (see TODO.md) — videos upload unmodified.
+- Videos are not compressed: they upload unmodified.
 - Tests: [image-compression.test.ts](../../web/tests/unit/image-compression.test.ts) (decision logic + jsdom fallback), "Client-side Image Compression" in [attachments.spec.ts](../../web/tests/e2e/chat/attachments.spec.ts) (real-browser end-to-end via request-body inspection).
 
 ## Upload Progress

@@ -1,8 +1,7 @@
 /**
  * The guided device check run (admin page -> Run device checks): open a
  * throwaway fixture conversation through the real path, run the scenario
- * registry, store the results, and put everything back. See
- * docs/superpowers/specs/2026-10-26-device-check-runner-design.md.
+ * registry, store the results, and put everything back.
  */
 import { KEYBOARD_BUILD_MARKER } from '../../config';
 import { admin } from '../../api/admin';
