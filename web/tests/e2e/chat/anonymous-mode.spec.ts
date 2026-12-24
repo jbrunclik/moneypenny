@@ -60,25 +60,6 @@ test.describe('Chat - Anonymous Mode', () => {
     await expect(anonymousBtn).toHaveClass(/active/);
   });
 
-  test('anonymous toggle state resets on new conversation (defaults to off)', async ({ page }) => {
-    const anonymousBtn = page.locator('#anonymous-btn');
-
-    // Activate anonymous mode
-    await anonymousBtn.dispatchEvent('click');
-    await expect(anonymousBtn).toHaveClass(/active/);
-
-    // Send message to persist the conversation
-    await page.fill('#message-input', 'Test message');
-    await page.click('#send-btn');
-    await page.waitForSelector('.message.assistant:not(.streaming)', { timeout: 10000 });
-
-    // Create new conversation
-    await page.click('#new-chat-btn');
-
-    // Anonymous mode should be OFF by default for new conversations
-    await expect(anonymousBtn).not.toHaveClass(/active/);
-  });
-
   test('anonymous toggle state is independent per conversation', async ({ page }) => {
     const anonymousBtn = page.locator('#anonymous-btn');
 
@@ -263,7 +244,7 @@ test.describe('Anonymous Mode - Persist Failure Rollback', () => {
         status: 500,
         contentType: 'application/json',
         body: JSON.stringify({
-          error: { code: 'SERVER_ERROR', message: 'boom', retryable: true },
+          error: { code: 'SERVER_ERROR', message: 'boom', retryable: false },
         }),
       })
     );

@@ -85,9 +85,7 @@ def _mock_artifact_turn(
 
     from src.agent.artifact_refs import artifact_ref_from_tool_content
     from src.agent.tools.artifacts import create_artifact, update_artifact
-    from src.agent.tools.context import set_conversation_context
 
-    set_conversation_context(conversation_id, user_id)
     if spec.get("update"):
         name, args = (
             "update_artifact",
@@ -257,12 +255,15 @@ def create_mock_stream_chat_events() -> Any:
         custom_instructions: str | None = None,
         is_planning: bool = False,
         dashboard_data: dict[str, Any] | None = None,
-        conversation_id: str | None = None,
         conversation_title: str | None = None,
         conversation_facts: list[Any] | None = None,
         freshness_gate: object = None,
     ) -> Generator[dict[str, Any]]:
         """Mock streaming that yields structured events."""
+        from src.agent.tools.context import get_conversation_context
+
+        # The turn's chat, from where the real tools read it
+        conversation_id, _ = get_conversation_context()
         response_text = _mock_response_text(text)
         delay_s = MOCK_CONFIG["stream_delay_ms"] / 1000
 

@@ -158,6 +158,10 @@ test.describe('Conversations', () => {
     // Wait for the conversation to load and messages to update
     // The first conversation should show "First conversation" as the user message
     await expect(page.locator('.message.user')).toContainText('First conversation', { timeout: 20000 });
+
+    // And back
+    await convItems.first().click();
+    await expect(page.locator('.message.user')).toContainText('Second conversation', { timeout: 20000 });
   });
 
   test('shows message after sending', async ({ page }) => {
@@ -502,30 +506,15 @@ test.describe('Conversation rename', () => {
     await page.waitForSelector('.message.assistant', { timeout: 20000 });
   });
 
-  test('clicking rename opens prompt modal', async ({ page }) => {
+  test('can rename a conversation, and its header follows', async ({ page }) => {
     const convItem = page.locator('.conversation-item-wrapper').first();
+    await expect(convItem).toHaveClass(/active/);
     await rowAction(convItem, 'Rename');
 
     // Wait for prompt modal to appear
     const modal = page.locator('.modal-container:not(.modal-hidden)');
     await expect(modal).toBeVisible();
-
-    // Should have its title
-    const title = modal.locator('.modal-title');
-    await expect(title).toContainText('Rename chat');
-
-    // Should have an input field
-    const input = modal.locator('.modal-input');
-    await expect(input).toBeVisible();
-  });
-
-  test('can rename a conversation', async ({ page }) => {
-    const convItem = page.locator('.conversation-item-wrapper').first();
-    await rowAction(convItem, 'Rename');
-
-    // Wait for prompt modal to appear
-    const modal = page.locator('.modal-container:not(.modal-hidden)');
-    await expect(modal).toBeVisible();
+    await expect(modal.locator('.modal-title')).toContainText('Rename chat');
 
     // Clear existing value and type new name
     const input = modal.locator('.modal-input');
@@ -541,6 +530,7 @@ test.describe('Conversation rename', () => {
     // Conversation title in sidebar should be updated
     const convTitle = convItem.locator('.conversation-title');
     await expect(convTitle).toContainText('My Renamed Conversation');
+    await expect(page.locator('#current-chat-title')).toContainText('My Renamed Conversation');
 
     // Success toast should appear
     const toast = page.locator('.toast-success');
@@ -574,27 +564,9 @@ test.describe('Conversation rename', () => {
     await expect(convTitle).toContainText(originalTitle!);
   });
 
-  test('updates chat title when renaming current conversation', async ({ page }) => {
-    // Verify we're viewing the current conversation
-    const convItem = page.locator('.conversation-item-wrapper').first();
-    await expect(convItem).toHaveClass(/active/);
-
-    // Rename the conversation
-    await rowAction(convItem, 'Rename');
-
-    const modal = page.locator('.modal-container:not(.modal-hidden)');
-    const input = modal.locator('.modal-input');
-    await input.clear();
-    await input.fill('Updated Chat Title');
-    await modal.locator('.modal-confirm').click();
-
-    // Chat header title should be updated
-    const chatTitle = page.locator('#current-chat-title');
-    await expect(chatTitle).toContainText('Updated Chat Title');
-  });
-
   test('rejects empty name', async ({ page }) => {
     const convItem = page.locator('.conversation-item-wrapper').first();
+    const originalTitle = await convItem.locator('.conversation-title').textContent();
     await rowAction(convItem, 'Rename');
 
     // Wait for prompt modal to appear
@@ -612,8 +584,7 @@ test.describe('Conversation rename', () => {
     await expect(modal).not.toBeVisible();
 
     // Title should remain unchanged (no error, just no change)
-    const convTitle = convItem.locator('.conversation-title');
-    await expect(convTitle).toBeVisible();
+    await expect(convItem.locator('.conversation-title')).toHaveText(originalTitle!);
   });
 });
 

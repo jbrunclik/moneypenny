@@ -80,27 +80,13 @@ test.describe('Chat - Streaming Mode', () => {
     }
   });
 
-  test('streams response tokens progressively via SSE', async ({ page }) => {
-    await page.fill('#message-input', 'Hello streaming');
-    await page.click('#send-btn');
-
-    // Wait for assistant message to appear (streaming creates element immediately)
-    const assistantMessage = page.locator('.message.assistant');
-    await expect(assistantMessage).toBeVisible({ timeout: 20000 });
-
-    // Wait for streaming to complete - content should contain mock response
-    // The mock streams "This is a mock response to: Hello streaming" word by word
-    await expect(assistantMessage).toContainText('mock response', { timeout: 20000 });
-    await expect(assistantMessage).toContainText('Hello streaming', { timeout: 20000 });
-  });
-
   test('shows both user and assistant messages after streaming', async ({ page }) => {
     await page.fill('#message-input', 'Stream test');
     await page.click('#send-btn');
 
-    // Wait for streaming to complete
+    // The mock streams "This is a mock response to: Stream test" word by word
     const assistantMessage = page.locator('.message.assistant');
-    await expect(assistantMessage).toContainText('mock response', { timeout: 20000 });
+    await expect(assistantMessage).toContainText('mock response to: Stream test', { timeout: 20000 });
 
     // Both messages should be visible
     const userMessage = page.locator('.message.user');
@@ -167,41 +153,6 @@ test.describe('Chat - Streaming Auto-Scroll', () => {
     // User message should be visible (scrolled to bottom after send)
     const userMessage = page.locator('.message.user >> text=New message to test scroll');
     await expect(userMessage).toBeInViewport();
-  });
-
-  test('auto-scroll can be interrupted by scrolling up during streaming', async ({ page }) => {
-    // Send a message to start streaming
-    await page.fill('#message-input', 'Tell me a long story');
-    await page.click('#send-btn');
-
-    // Wait for streaming to start (assistant message appears)
-    const assistantMessage = page.locator('.message.assistant');
-    await expect(assistantMessage).toBeVisible({ timeout: 5000 });
-
-    const messagesContainer = page.locator('#messages');
-    // Let the send-to-top glide finish: it only aborts on a move of more than
-    // a few px, and its target here sits ~5px from the top
-    await scrollSettled(page);
-
-    // Scroll up during streaming to interrupt auto-scroll
-    await messagesContainer.evaluate((el) => {
-      el.scrollTop = 0;
-    });
-
-    // Wait for scroll event to be processed
-    await nextFrames(page);
-
-    // Verify we're at the top
-    const scrollTopAfterScrollUp = await messagesContainer.evaluate((el) => el.scrollTop);
-    expect(scrollTopAfterScrollUp).toBe(0);
-
-    // Wait for streaming to continue/complete
-    await expect(assistantMessage).toContainText('mock response', { timeout: 20000 });
-
-    // After streaming completes, we should still be at top (scroll was interrupted)
-    const scrollTopAfterStream = await messagesContainer.evaluate((el) => el.scrollTop);
-    // Allow some tolerance - should be near the top (not at bottom)
-    expect(scrollTopAfterStream).toBeLessThan(200);
   });
 
   test('auto-scroll resumes when scrolling back to bottom during streaming', async ({ page }) => {
@@ -573,19 +524,12 @@ test.describe('Chat - Stop Streaming', () => {
     await resetStreamDelay(page);
   });
 
-  test('send button shows send icon initially', async ({ page }) => {
+  test('send button transforms to stop button during streaming', async ({ page }) => {
+    await setStreamDelay(page, 250); // 12 words: about 3 s
     const sendBtn = page.locator('#send-btn');
-
-    // Should have send icon (btn-send class) initially
     await expect(sendBtn).toHaveClass(/btn-send/);
     await expect(sendBtn).not.toHaveClass(/btn-stop/);
-
-    // Should have correct title
     await expect(sendBtn).toHaveAttribute('title', 'Send message');
-  });
-
-  test('send button transforms to stop button during streaming', async ({ page }) => {
-    const sendBtn = page.locator('#send-btn');
 
     // Type a message
     await page.fill('#message-input', 'Tell me a very long story');
@@ -603,9 +547,6 @@ test.describe('Chat - Stop Streaming', () => {
     await expect(sendBtn).toHaveAttribute('title', 'Stop generating');
 
     // Wait for streaming to complete naturally by waiting for the button to revert.
-    // The mock streams one word per second (set in beforeEach) and the reply is
-    // 12 words, so the nominal stream is ~12s: 15s left no margin on a loaded
-    // CI runner (the last webkit retry in the suite). Give it 2.5x.
     // Note: We wait for btn-send class instead of text because the response text
     // ("mock response") appears early in the stream, before it's complete
     await expect(sendBtn).toHaveClass(/btn-send/, { timeout: 30000 });
@@ -618,9 +559,9 @@ test.describe('Chat - Stop Streaming', () => {
     await page.click('#send-btn');
     const assistant = page.locator('.message.assistant');
     await expect(assistant).toBeVisible({ timeout: 5000 });
-    // Wait for real streamed text (the mock echoes the prompt), not the
+    // Wait for real streamed text (the mock reply's first words), not the
     // loading placeholder: Stop before the server acked the turn is a plain abort
-    await expect(assistant.locator('.message-content')).toContainText('Tell me', { timeout: 10000 });
+    await expect(assistant.locator('.message-content')).toContainText('This is', { timeout: 10000 });
 
     await clickStop(page);
 
@@ -686,7 +627,7 @@ test.describe('Chat - Stop Streaming', () => {
     await page.fill('#message-input', 'Tell me a very long story please');
     await page.click('#send-btn');
     const assistant = page.locator('.message.assistant');
-    await expect(assistant.locator('.message-content')).toContainText('Tell me', { timeout: 10000 });
+    await expect(assistant.locator('.message-content')).toContainText('This is', { timeout: 10000 });
     await clickStop(page);
     await expect(assistant.locator('.message-stopped-early')).toContainText('Stopped.', { timeout: 5000 });
 
@@ -1012,9 +953,12 @@ test.describe('Chat - Send-to-top', () => {
       test('a long reply streams below the message without moving the view', async ({ page }) => {
         // A first turn so the second has history to scroll past
         await setMockResponse(page, LONG_RESPONSE);
+        await setStreamDelay(page, 0);
         await page.fill('#message-input', 'First question');
         await page.click('#send-btn');
+        await expect(page.locator('.message.assistant').last()).toContainText('Line 120', { timeout: 20000 });
         await expect(page.locator('.message.assistant').last()).not.toHaveClass(/streaming/, { timeout: 20000 });
+        await resetStreamDelay(page);
 
         await page.fill('#message-input', 'Tell me everything');
         await page.click('#send-btn');
@@ -1069,9 +1013,11 @@ test.describe('Chat - Send-to-top', () => {
           await expect(page.locator('#stream-btn')).toHaveAttribute('aria-pressed', 'false');
         }
         await setMockResponse(page, LONG_RESPONSE);
+        await setStreamDelay(page, 0);
         await page.fill('#message-input', 'First question');
         await page.click('#send-btn');
         await expect(page.locator('.message.assistant')).toContainText('Line 120', { timeout: 20000 });
+        await resetStreamDelay(page);
 
         let release!: () => void;
         const uploaded = new Promise<void>((resolve) => (release = resolve));
@@ -1257,11 +1203,11 @@ test.describe('Send-to-top - a stopped turn', () => {
     await page.click('#send-btn');
     await expect(page.locator('.message.assistant')).not.toHaveClass(/streaming/, { timeout: 10000 });
 
-    await page.request.post('/test/set-emit-thinking', { data: { emit: true, text: 'Pondering...', hold_ms: 5000 } });
+    await page.request.post('/test/set-emit-thinking', { data: { emit: true, text: 'Pondering...', until_released: true } });
     await page.fill('#message-input', 'Second question');
     await page.click('#send-btn');
     await expect(page.locator('.message.assistant.streaming')).toBeVisible();
-    // Into the thinking hold
+    // Into the thinking hold (Stop ends it)
     await expect(page.locator('.message.assistant.streaming .thinking-indicator')).toBeVisible();
     await clickStop(page);
     await expect(page.locator('.message.assistant.streaming')).toHaveCount(0, { timeout: 15000 });
@@ -1291,8 +1237,10 @@ test.describe('Send-to-top - following resumes only for the user', () => {
     await enableStreaming(page);
     // A first turn so the second has history to scroll past
     await setMockResponse(page, LONG_RESPONSE);
+    await setStreamDelay(page, 0);
     await page.fill('#message-input', 'First question');
     await page.click('#send-btn');
+    await expect(page.locator('.message.assistant').last()).toContainText('Line 120', { timeout: 20000 });
     await expect(page.locator('.message.assistant').last()).not.toHaveClass(/streaming/, { timeout: 20000 });
 
     await setStreamDelay(page, 10);
@@ -1628,7 +1576,7 @@ test.describe('Chat - Stop Streaming on a phone', () => {
     await page.fill('#message-input', 'Tell me a very long story please');
     await page.click('#send-btn');
     const assistant = page.locator('.message.assistant');
-    await expect(assistant.locator('.message-content')).toContainText('Tell me', { timeout: 10000 });
+    await expect(assistant.locator('.message-content')).toContainText('This is', { timeout: 10000 });
 
     await clickStop(page);
 

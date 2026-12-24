@@ -46,58 +46,17 @@ test.describe('Search - Input', () => {
     // Input should be cleared
     await expect(searchInput).toHaveValue('');
 
-    // Search mode should be deactivated - search empty should not be visible
+    // Search mode is over: the chat list is back (there are none yet)
     await expect(searchEmpty).not.toBeVisible({ timeout: 2000 });
-  });
-
-  test('clear button appears when typing and clears text on click', async ({ page }) => {
-    const searchInput = page.locator('#search-input');
-    const clearBtn = page.locator('.search-clear-btn');
-
-    // Clear button should be hidden initially (before focus)
-    await expect(clearBtn).toHaveClass(/hidden/);
-
-    // Type something (this focuses the input)
-    await searchInput.fill('test');
-
-    // Clear button should be visible
-    await expect(clearBtn).not.toHaveClass(/hidden/);
-
-    // Click clear button - first click clears text but keeps search mode active
-    await clearBtn.click();
-
-    // Input should be cleared
-    await expect(searchInput).toHaveValue('');
-
-    // Clear button should still be visible (search mode is still active)
-    await expect(clearBtn).not.toHaveClass(/hidden/);
-
-    // Focus should remain on input
-    await expect(searchInput).toBeFocused();
-
-    // Search mode should still be active (search empty state visible)
-    const searchEmpty = page.locator('#conversations-list .list-notice', { hasText: 'Search titles, messages' });
-    await expect(searchEmpty).toBeVisible();
-  });
-
-  test('clear button is visible immediately when search is focused', async ({ page }) => {
-    const searchInput = page.locator('#search-input');
-    const clearBtn = page.locator('.search-clear-btn');
-
-    // Clear button should be hidden initially
-    await expect(clearBtn).toHaveClass(/hidden/);
-
-    // Focus the search input (without typing)
-    await searchInput.focus();
-
-    // Clear button should now be visible (so user can exit search mode)
-    await expect(clearBtn).not.toHaveClass(/hidden/);
+    await expect(page.locator('#conversations-list .list-notice')).toContainText('No chats yet');
   });
 
   test('clear button exits search mode when clicked with empty input', async ({ page }) => {
     const searchInput = page.locator('#search-input');
     const clearBtn = page.locator('.search-clear-btn');
     const searchEmpty = page.locator('#conversations-list .list-notice', { hasText: 'Search titles, messages' });
+
+    await expect(clearBtn).toHaveClass(/hidden/);
 
     // Focus to activate search mode
     await searchInput.focus();
@@ -130,6 +89,7 @@ test.describe('Search - Input', () => {
     // First click - clears text, keeps search mode active
     await clearBtn.click();
     await expect(searchInput).toHaveValue('');
+    await expect(searchInput).toBeFocused();
     await expect(searchEmpty).toBeVisible();
     await expect(clearBtn).not.toHaveClass(/hidden/);
 
@@ -290,7 +250,7 @@ test.describe('Search - Mock Results', () => {
     let failing = true;
     await page.route('**/api/search?*', (route) =>
       failing
-        ? route.fulfill({ status: 500, json: { error: { code: 'SERVER_ERROR', message: 'x' } } })
+        ? route.fulfill({ status: 500, json: { error: { code: 'SERVER_ERROR', message: 'x', retryable: false } } })
         : route.fulfill({ json: { results: [], total: 0, query: 'boiler' } })
     );
     await page.locator('#search-input').fill('boiler');
@@ -300,97 +260,6 @@ test.describe('Search - Mock Results', () => {
     failing = false;
     await notice.getByRole('button', { name: 'Retry' }).click();
     await expect(notice).toContainText('No matching chats');
-  });
-});
-
-test.describe('Search - Debounce', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/');
-    await appReady(page);
-    // Wait for search input to be rendered
-    await page.waitForSelector('#search-input', { timeout: 5000 });
-
-    // Disable streaming
-    const streamBtn = page.locator('#stream-btn');
-    const isPressed = await streamBtn.getAttribute('aria-pressed');
-    if (isPressed === 'true') {
-      await streamBtn.dispatchEvent('click');
-    }
-  });
-
-  test('debounces rapid typing', async ({ page }) => {
-    // Create a conversation first
-    await page.click('#new-chat-btn');
-    await page.fill('#message-input', 'Test message');
-    await page.click('#send-btn');
-    await page.waitForSelector('.message.assistant', { timeout: 10000 });
-
-    // Type rapidly
-    const searchInput = page.locator('#search-input');
-    await searchInput.type('Test', { delay: 50 }); // Fast typing
-
-    // Now results should be visible (if there are matches)
-    // The test verifies debounce works by not crashing with rapid input
-    // and eventually showing results after the debounce period
-  });
-});
-
-test.describe('Search - Navigation', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/');
-    await appReady(page);
-    // Wait for search input to be rendered
-    await page.waitForSelector('#search-input', { timeout: 5000 });
-
-    // Disable streaming
-    const streamBtn = page.locator('#stream-btn');
-    const isPressed = await streamBtn.getAttribute('aria-pressed');
-    if (isPressed === 'true') {
-      await streamBtn.dispatchEvent('click');
-    }
-  });
-
-  test('keeps search results visible after clicking on result', async ({ page }) => {
-    // Create a conversation
-    await page.click('#new-chat-btn');
-    await page.fill('#message-input', 'Navigation test message');
-    await page.click('#send-btn');
-    await page.waitForSelector('.message.assistant', { timeout: 10000 });
-
-    // Search for it
-    const searchInput = page.locator('#search-input');
-    await searchInput.fill('Navigation test');
-
-    // Click result
-    const resultItem = page.locator('.search-result-item').first();
-    await expect(resultItem).toBeVisible({ timeout: 5000 });
-    await resultItem.click();
-
-    // Search query should persist
-    await expect(searchInput).toHaveValue('Navigation test');
-
-    // Search results should still be visible with the clicked result highlighted
-    await expect(resultItem).toBeVisible();
-    await expect(resultItem).toHaveClass(/active/);
-  });
-
-  test('returns to conversation list when search is cleared', async ({ page }) => {
-    // Create a conversation first
-    await page.click('#new-chat-btn');
-    await page.fill('#message-input', 'Test');
-    await page.click('#send-btn');
-    await page.waitForSelector('.message.assistant', { timeout: 10000 });
-
-    // Activate search
-    const searchInput = page.locator('#search-input');
-    await searchInput.fill('something');
-
-    // Clear search with escape
-    await searchInput.press('Escape');
-
-    // Should show conversations list again
-    const conversationItem = page.locator('.conversation-item-wrapper').first();
-    await expect(conversationItem).toBeVisible({ timeout: 5000 });
   });
 });
 
@@ -953,9 +822,8 @@ test.describe('Search - Navigation with Pagination', () => {
     await convItem.click();
     await page.waitForSelector('.message', { timeout: 5000 });
 
-    // Set a very long stream delay AND long mock response so streaming doesn't complete
-    // before we can click the search result
-    await page.request.post('/test/set-stream-delay', { data: { delay: 500 } });
+    // Slow enough (about 26 words) that the reply still streams at the click
+    await page.request.post('/test/set-stream-delay', { data: { delay_ms: 250 } });
     await page.request.post('/test/set-mock-response', {
       data: { response: 'This is a very long streaming response that will take a long time to complete because each word is streamed with a delay between them.' },
     });
@@ -979,11 +847,13 @@ test.describe('Search - Navigation with Pagination', () => {
     const toast = page.locator('.toast:has-text("Wait for the reply")');
     await expect(toast).toBeVisible({ timeout: 3000 });
 
-    // Wait for streaming to finish (longer timeout due to slow streaming)
-    await page.waitForSelector('.message.assistant:not(.streaming)', { timeout: 60000 });
+    // The reply was not disturbed: it finishes in the same chat
+    const reply = page.locator('.message.assistant').last();
+    await expect(reply).toContainText('a delay between them.', { timeout: 20000 });
+    await expect(reply).not.toHaveClass(/streaming/);
 
     // Reset stream delay and mock response
-    await page.request.post('/test/set-stream-delay', { data: { delay: 10 } });
+    await page.request.post('/test/set-stream-delay', { data: { delay_ms: 10 } });
     await page.request.post('/test/set-mock-response', { data: { response: null } });
   });
 });

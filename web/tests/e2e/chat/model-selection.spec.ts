@@ -22,11 +22,6 @@ test.describe('Chat - Model Selection', () => {
     await waitForModels(page);
   });
 
-  test('model selector button is visible', async ({ page }) => {
-    const modelSelectorBtn = page.locator('#model-selector-btn');
-    await expect(modelSelectorBtn).toBeVisible();
-  });
-
   test('can open model dropdown', async ({ page }) => {
     const modelSelectorBtn = page.locator('#model-selector-btn');
     const modelDropdown = page.locator('#model-dropdown');

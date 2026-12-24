@@ -185,6 +185,7 @@ test.describe('Mobile - iPhone', () => {
 
     const sidebar = page.locator('#sidebar');
     await expect(sidebar).toHaveClass(/open/);
+    await expect(page.locator('.sidebar-overlay')).toHaveClass(/visible/);
   });
 
   test('overlay closes sidebar when clicked', async ({ page }) => {

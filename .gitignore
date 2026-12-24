@@ -50,6 +50,7 @@ static/assets.keep
 .coverage
 htmlcov/
 test-results/
+web/coverage/
 web/playwright-report/
 web/e2e-results.json
 web/test-results/

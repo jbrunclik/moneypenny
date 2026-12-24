@@ -416,49 +416,6 @@ def test_agent(test_database: Database, test_user: User):
     )
 
 
-# -----------------------------------------------------------------------------
-# Mock fixtures for external services
-# -----------------------------------------------------------------------------
-
-
-@pytest.fixture
-def mock_gemini_llm() -> Generator[MagicMock]:
-    """Mock ChatGoogleGenerativeAI to avoid real API calls."""
-    with patch("src.agent.chat_model.ChatGoogleGenerativeAI") as mock:
-        mock_instance = MagicMock()
-        mock_instance.invoke.return_value = MagicMock(
-            content="Test response from LLM",
-            tool_calls=[],
-            usage_metadata={"input_tokens": 100, "output_tokens": 50},
-        )
-        mock.return_value = mock_instance
-        yield mock
-
-
-@pytest.fixture
-def mock_genai_client() -> Generator[MagicMock]:
-    """Mock genai.Client for image generation."""
-    with patch("src.agent.tools.genai.Client") as mock:
-        yield mock
-
-
-@pytest.fixture
-def mock_httpx() -> Generator[MagicMock]:
-    """Mock httpx for URL fetching."""
-    with patch("src.agent.tools.httpx.Client") as mock:
-        mock_instance = MagicMock()
-        mock_instance.__enter__ = MagicMock(return_value=mock_instance)
-        mock_instance.__exit__ = MagicMock(return_value=False)
-        mock_response = MagicMock()
-        mock_response.status_code = 200
-        mock_response.text = "<html><body><p>Test content</p></body></html>"
-        mock_response.headers = {"content-type": "text/html"}
-        mock_response.raise_for_status = MagicMock()
-        mock_instance.get.return_value = mock_response
-        mock.return_value = mock_instance
-        yield mock
-
-
 @pytest.fixture
 def mock_google_tokeninfo() -> Generator[MagicMock]:
     """Mock Google tokeninfo endpoint."""

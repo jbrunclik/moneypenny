@@ -66,7 +66,7 @@ test.describe('Deep research', () => {
 
   test('a reload mid-run resumes the progress panel', async ({ page, request }) => {
     test.setTimeout(60_000);
-    await offerTurn(page, request, { stepMs: 1000 });
+    await offerTurn(page, request, { stepMs: 500 });
     await card(page).locator('.research-offer__start').click({ timeout: 15000 });
     await expect(page.locator('.research-progress__item')).toHaveCount(3);
     await page.reload();

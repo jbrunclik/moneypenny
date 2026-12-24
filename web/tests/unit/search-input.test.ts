@@ -54,6 +54,26 @@ describe('Search input', () => {
     expect(state.isSearching).toBe(false);
   });
 
+  it('fast typing sends one search, for the last text', async () => {
+    const { initSearchInput } = await import('@/components/SearchInput');
+    const { SEARCH_DEBOUNCE_MS } = await import('@/config');
+    const { search } = await import('@/api/search');
+    vi.mocked(search.query).mockClear();
+    initSearchInput();
+
+    const input = document.getElementById('search-input') as HTMLInputElement;
+    input.focus();
+    for (const text of ['Te', 'Tes', 'Test']) {
+      input.value = text;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      await vi.advanceTimersByTimeAsync(SEARCH_DEBOUNCE_MS / 2);
+    }
+    expect(search.query).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(SEARCH_DEBOUNCE_MS);
+    expect(vi.mocked(search.query).mock.calls.map(([query]) => query)).toEqual(['Test']);
+  });
+
   it('arrows move through the results and Enter opens the selected one', async () => {
     const { initSearchInput } = await import('@/components/SearchInput');
     document.body.innerHTML = `

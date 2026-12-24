@@ -5,6 +5,7 @@ real-time synchronization between multiple clients/devices.
 """
 
 import json
+from datetime import datetime
 from typing import TYPE_CHECKING
 
 import pytest
@@ -35,7 +36,7 @@ class TestSyncConversationsEndpoint:
         assert response.status_code == 200
         data = json.loads(response.data)
         assert "conversations" in data
-        assert "server_time" in data
+        datetime.fromisoformat(data["server_time"])  # the client's baseline for what is new
         assert len(data["conversations"]) == 2
 
         # Check message counts
@@ -446,6 +447,23 @@ class TestCursorSync:
 
         assert data["cursor"] == test_database.get_sync_cursor()
         assert self._cursor_sync(client, auth_headers, data["cursor"])["conversations"] == []
+
+    def test_cursor_sync_returns_only_the_chat_with_a_new_message(
+        self,
+        client: FlaskClient,
+        auth_headers: dict[str, str],
+        test_database: Database,
+        test_user: User,
+    ) -> None:
+        test_database.create_conversation(test_user.id, "Quiet")
+        busy = test_database.create_conversation(test_user.id, "Busy")
+        test_database.add_message(busy.id, "user", "Hello")
+        cursor = test_database.get_sync_cursor()
+
+        test_database.add_message(busy.id, "assistant", "Hi")
+
+        data = self._cursor_sync(client, auth_headers, cursor)
+        assert [(c["id"], c["message_count"]) for c in data["conversations"]] == [(busy.id, 2)]
 
     def test_cursor_sync_returns_changed_conversations_with_their_state(
         self,
