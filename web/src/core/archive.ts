@@ -7,10 +7,8 @@ import { useStore } from '../state/store';
 import { createLogger } from '../utils/logger';
 import { conversations } from '../api/conversations';
 import { toast } from '../components/Toast';
-import {
-  renderConversationsList,
-  loadArchivedConversations,
-} from '../components/Sidebar';
+import { renderConversationsList } from '../components/Sidebar';
+import { loadArchivedConversations } from '../components/ArchiveView';
 import { renderMessages, updateChatTitle } from '../components/messages';
 import { setArchiveHash, setConversationHash, clearConversationHash } from '../router/deeplink';
 import { renderChatHeader } from '../components/ChatHeader';
@@ -103,7 +101,7 @@ export function navigateToArchive(): void {
 
   // Lazy-load archived conversations on first open
   if (store.archivedConversations.length === 0) {
-    void loadArchivedConversations();
+    void loadArchivedConversations(renderConversationsList);
     return; // loadArchivedConversations will re-render
   }
 

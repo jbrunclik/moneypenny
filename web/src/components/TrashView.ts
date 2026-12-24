@@ -17,6 +17,7 @@ import { MS_PER_DAY } from '../constants';
 import { TRASH_RETENTION_DAYS } from '../config';
 import { folderHead, listNotice } from './FolderView';
 import { createLoadingLine } from './PageParts';
+import { loadMoreDots } from './SidebarRows';
 
 const log = createLogger('sidebar');
 
@@ -80,13 +81,6 @@ function trashHead(totalCount: number, hasItems: boolean): HTMLElement {
   return folderHead({ title: 'Trash', count: totalCount, backAttribute: 'data-trash-back', action: emptyBtn });
 }
 
-/** Three bouncing dots under the list while more rows can load. */
-function loadMoreDots(loading: boolean): HTMLElement {
-  return createElement('div', { class: `archive-load-more ${loading ? 'loading' : ''}` }, [
-    createElement('div', { class: 'loading-dots' }, [createElement('span'), createElement('span'), createElement('span')]),
-  ]);
-}
-
 /** Render the full trash view (replaces the conversation list content). */
 export function renderTrashView(container: HTMLDivElement): void {
   renderTrashEntry();
@@ -106,7 +100,7 @@ export function renderTrashView(container: HTMLDivElement): void {
   container.replaceChildren(
     header,
     ...trashedConversations.map(trashedConversationItem),
-    ...(trashPagination.hasMore ? [loadMoreDots(trashPagination.isLoadingMore)] : [])
+    ...(trashPagination.hasMore ? [loadMoreDots('archive-load-more', trashPagination.isLoadingMore)] : [])
   );
 }
 

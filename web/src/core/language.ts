@@ -2,7 +2,7 @@
  * Language: language programs, each with its own tutor chat (core/programs.ts).
  */
 import { language } from '../api/programs';
-import { setLanguageActive } from '../components/Sidebar';
+import { setLanguageActive } from '../components/SidebarNav';
 import { setLanguageHash } from '../router/deeplink';
 import { useStore } from '../state/store';
 import { createProgramArea } from './programs';

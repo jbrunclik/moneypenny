@@ -53,12 +53,12 @@ vi.mock('@/components/Toast', () => ({
 }));
 
 vi.mock('@/components/WelcomeMessage', () => ({ createWelcomeMessage: vi.fn(() => document.createElement('div')) }));
-vi.mock('@/components/Sidebar', () => ({
+vi.mock('@/components/Sidebar', () => ({ renderConversationsList: vi.fn() }));
+vi.mock('@/components/SidebarDrawer', () => ({ closeSidebar: vi.fn() }));
+vi.mock('@/components/SidebarNav', () => ({
   setActiveConversation: vi.fn(),
-  closeSidebar: vi.fn(),
   setPlannerActive: vi.fn(),
   setAgentsActive: vi.fn(),
-  renderConversationsList: vi.fn(),
 }));
 
 vi.mock('@/components/messages', () => ({

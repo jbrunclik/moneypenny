@@ -53,12 +53,9 @@ vi.mock('@/core/outbox', () => ({
 vi.mock('@/api/conversations', () => ({ conversations: { get: m.getConversation } }));
 vi.mock('@/sync/SyncManager', () => ({ getSyncManager: () => null }));
 vi.mock('@/router/deeplink', () => ({ pushEmptyHash: vi.fn() }));
-vi.mock('@/components/Sidebar', () => ({
-  renderConversationsList: vi.fn(),
-  setActiveConversation: vi.fn(),
-  closeSidebar: vi.fn(),
-  setPlannerActive: vi.fn(),
-}));
+vi.mock('@/components/Sidebar', () => ({ renderConversationsList: vi.fn() }));
+vi.mock('@/components/SidebarDrawer', () => ({ closeSidebar: vi.fn() }));
+vi.mock('@/components/SidebarNav', () => ({ setActiveConversation: vi.fn(), setPlannerActive: vi.fn() }));
 vi.mock('@/components/messages', () => ({
   renderMessages: m.renderMessages,
   showConversationLoader: vi.fn(),
@@ -82,7 +79,7 @@ vi.mock('@/components/ModelSelector', () => ({ renderModelDropdown: vi.fn() }));
 import { useStore } from '@/state/store';
 import { createConversation, reloadCurrentConversation, selectConversation } from '@/core/conversation';
 import { initNavigation } from '@/core/startup/navigation';
-import { setActiveConversation } from '@/components/Sidebar';
+import { setActiveConversation } from '@/components/SidebarNav';
 
 function detail(id: string): ConversationDetailResponse {
   return {

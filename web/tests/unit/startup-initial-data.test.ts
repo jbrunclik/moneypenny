@@ -42,13 +42,15 @@ vi.mock('@/components/MessageInput', () => ({ updateSendButtonState: h.rec('upda
 vi.mock('@/components/ModelSelector', () => ({ renderModelDropdown: h.rec('renderModelDropdown') }));
 vi.mock('@/components/Sidebar', () => ({
   renderConversationsList: h.rec('renderConversationsList'),
-  renderUserInfo: h.rec('renderUserInfo'),
+  initSidebarTimeRefresh: h.rec('initSidebarTimeRefresh'),
+}));
+vi.mock('@/components/ArchiveView', () => ({
   loadArchivedConversations: vi.fn(async () => {
     h.calls.push('loadArchivedConversations');
     throw new Error('archive is optional');
   }),
-  initSidebarTimeRefresh: h.rec('initSidebarTimeRefresh'),
 }));
+vi.mock('@/components/UserMenu', () => ({ renderUserInfo: h.rec('renderUserInfo') }));
 vi.mock('@/components/SpendBanner', () => ({ refreshSpendWarning: vi.fn(async () => undefined) }));
 vi.mock('@/components/Toast', () => ({ toast: { error: vi.fn() } }));
 vi.mock('@/core/push', () => ({ resyncPushSubscription: vi.fn(async () => undefined) }));

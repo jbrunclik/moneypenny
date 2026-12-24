@@ -4,19 +4,10 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { useStore } from "@/state/store";
 import { clearListCache, showCachedNav } from "@/state/list-cache";
-import {
-  renderConversationsList,
-  renderUserInfo,
-  setActiveConversation,
-  setPlannerActive,
-  setSportsActive,
-  toggleProjectsGroup,
-  toggleSidebar,
-  closeSidebar,
-  initDrawerFocus,
-  initSidebarTimeRefresh,
-  cleanupSidebarTimeRefresh,
-} from "@/components/Sidebar";
+import { renderConversationsList, toggleProjectsGroup, initSidebarTimeRefresh, cleanupSidebarTimeRefresh } from "@/components/Sidebar";
+import { renderUserInfo } from "@/components/UserMenu";
+import { setActiveConversation, setPlannerActive, setSportsActive } from "@/components/SidebarNav";
+import { toggleSidebar, closeSidebar, initDrawerFocus } from "@/components/SidebarDrawer";
 import type { Conversation, Project, User } from "@/types/api";
 
 // Helper to create mock conversation

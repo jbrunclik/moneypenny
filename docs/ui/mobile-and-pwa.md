@@ -520,7 +520,7 @@ The conversation cost display below the input area has `min-height: 16px` and is
 
 **Components:**
 - [../../web/src/components/MessageInput.ts](../../web/src/components/MessageInput.ts) - iOS detection, keyboard handling
-- [../../web/src/components/Sidebar.ts](../../web/src/components/Sidebar.ts) - Conversation swipe actions
+- [../../web/src/components/SidebarRows.ts](../../web/src/components/SidebarRows.ts) - Conversation swipe actions
 
 **Styles:**
 - [../../web/src/styles/layout.css](../../web/src/styles/layout.css) - PWA viewport height fix

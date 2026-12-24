@@ -7,7 +7,7 @@ import { renderChatHeader } from '../components/ChatHeader';
 import { createEmptyState } from '../components/EmptyState';
 import { hideInputArea } from '../components/MessageInput';
 import { createErrorLine, createPage } from '../components/PageParts';
-import { setActiveConversation } from '../components/Sidebar';
+import { setActiveConversation } from '../components/SidebarNav';
 import { setConversationHash } from '../router/deeplink';
 import { useStore } from '../state/store';
 import { createElement, getElementById } from '../utils/dom';

@@ -11,7 +11,8 @@ import { conversations } from '../api/conversations';
 import { ApiError } from '../api/http';
 import { toast } from '../components/Toast';
 import { showConfirm } from '../components/Modal';
-import { renderConversationsList, loadArchivedConversations } from '../components/Sidebar';
+import { renderConversationsList } from '../components/Sidebar';
+import { loadArchivedConversations } from '../components/ArchiveView';
 import { getSyncManager } from '../sync/SyncManager';
 import { setTrashHash, setConversationHash, clearConversationHash } from '../router/deeplink';
 import type { Conversation } from '../types/api';
@@ -50,7 +51,7 @@ export async function restoreConversation(convId: string, conv?: Conversation): 
     } else {
       // No local copy to re-insert: pull it back from the server (the
       // restore is in the sync change log, so incremental sync returns it)
-      void loadArchivedConversations();
+      void loadArchivedConversations(renderConversationsList);
       void getSyncManager()?.incrementalSync();
     }
     toast.success(source ? `Restored ${quotedName(source)}.` : 'Chat restored.');

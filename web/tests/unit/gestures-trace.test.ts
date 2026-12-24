@@ -11,7 +11,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 const calls: string[] = [];
-vi.mock('@/components/Sidebar', () => ({
+vi.mock('@/components/SidebarDrawer', () => ({
   toggleSidebar: () => calls.push('toggleSidebar'),
   closeSidebar: () => calls.push('closeSidebar'),
 }));

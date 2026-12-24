@@ -2,7 +2,7 @@
  * Sports: training programs, each with its own coach chat (core/programs.ts).
  */
 import { sports } from '../api/programs';
-import { setSportsActive } from '../components/Sidebar';
+import { setSportsActive } from '../components/SidebarNav';
 import { setSportsHash } from '../router/deeplink';
 import { useStore } from '../state/store';
 import { createProgramArea } from './programs';

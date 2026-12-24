@@ -36,10 +36,8 @@ vi.mock('@/components/Toast', () => ({
   },
 }));
 
-vi.mock('@/components/Sidebar', () => ({
-  renderConversationsList: vi.fn(),
-  setActiveConversation: vi.fn(),
-}));
+vi.mock('@/components/Sidebar', () => ({ renderConversationsList: vi.fn() }));
+vi.mock('@/components/SidebarNav', () => ({ setActiveConversation: vi.fn() }));
 
 vi.mock('@/components/messages', () => ({
   addMessageToUI: vi.fn(),

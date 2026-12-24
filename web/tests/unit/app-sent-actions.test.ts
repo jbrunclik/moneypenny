@@ -9,7 +9,8 @@ import type { Conversation } from '@/types/api';
 vi.mock('@/core/stream-send', () => ({ sendStreamingMessage: vi.fn(() => Promise.resolve()) }));
 vi.mock('@/core/batch-send', () => ({ sendBatchMessage: vi.fn(() => Promise.resolve()) }));
 vi.mock('@/utils/location', () => ({ getClientLocation: vi.fn(() => Promise.resolve(null)) }));
-vi.mock('@/components/Sidebar', () => ({ renderConversationsList: vi.fn(), setActiveConversation: vi.fn() }));
+vi.mock('@/components/Sidebar', () => ({ renderConversationsList: vi.fn() }));
+vi.mock('@/components/SidebarNav', () => ({ setActiveConversation: vi.fn() }));
 vi.mock('@/components/Toast', () => ({
   toast: { info: vi.fn(), error: vi.fn(), warning: vi.fn(), success: vi.fn() },
 }));

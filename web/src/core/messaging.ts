@@ -12,10 +12,8 @@ import { createLogger } from '../utils/logger';
 import { conversations } from '../api/conversations';
 import { ApiError } from '../api/http';
 import { toast } from '../components/Toast';
-import {
-  renderConversationsList,
-  setActiveConversation,
-} from '../components/Sidebar';
+import { renderConversationsList } from '../components/Sidebar';
+import { setActiveConversation } from '../components/SidebarNav';
 import {
   addMessageToUI,
   hideLoadingIndicator,

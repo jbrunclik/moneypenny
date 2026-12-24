@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const api = vi.hoisted(() => ({ listArchived: vi.fn() }));
 vi.mock('@/api/conversations', () => ({ conversations: api, messages: {} }));
 
-import { loadArchivedConversations } from '@/components/Sidebar';
+import { loadArchivedConversations } from '@/components/ArchiveView';
 import { useStore } from '@/state/store';
 import type { Conversation } from '@/types/api';
 
@@ -30,8 +30,8 @@ describe('loadArchivedConversations', () => {
       .mockReturnValueOnce(new Promise((resolve) => (answerStartup = resolve)))
       .mockResolvedValueOnce({ conversations: [conv('a')], pagination: page(1) });
 
-    const startup = loadArchivedConversations();
-    await loadArchivedConversations();
+    const startup = loadArchivedConversations(vi.fn());
+    await loadArchivedConversations(vi.fn());
     answerStartup({ conversations: [], pagination: page(0) });
     await startup;
 

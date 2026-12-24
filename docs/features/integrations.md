@@ -83,7 +83,7 @@ Used by `todoist`, `google_calendar`, `garmin_connect`, `garmin_workout` and
 `calendar_connected`, read from the stored tokens only (Calendar also needs
 `is_google_calendar_configured()`) - no call to Todoist or Google. The sidebar's
 Planner entry shows when either is true (`shouldShowPlanner` in
-[Sidebar.ts](../../web/src/components/Sidebar.ts)). Startup no longer calls
+[SidebarNav.ts](../../web/src/components/SidebarNav.ts)). Startup no longer calls
 `/auth/todoist/status` or `/auth/calendar/status` (Nov 30 2026): they call Todoist and
 may refresh a Google token, and the chat list waited on them (~300 ms at p50, seconds at
 worst). Those endpoints stay for Settings, which validates the tokens; a flag can

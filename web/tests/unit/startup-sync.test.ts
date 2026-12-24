@@ -19,10 +19,8 @@ vi.mock('@/sync/SyncManager', () => ({
   getSyncManager: () => ({ start: h.start, fullSync: h.fullSync, incrementalSync: h.incrementalSync }),
 }));
 vi.mock('@/components/ChatHeader', () => ({ renderChatHeader: vi.fn() }));
-vi.mock('@/components/Sidebar', () => ({
-  renderConversationsList: vi.fn(),
-  loadArchivedConversations: vi.fn(async () => undefined),
-}));
+vi.mock('@/components/Sidebar', () => ({ renderConversationsList: vi.fn() }));
+vi.mock('@/components/ArchiveView', () => ({ loadArchivedConversations: vi.fn(async () => undefined) }));
 vi.mock('@/components/messages', () => ({ renderMessages: vi.fn(), updateChatTitle: vi.fn() }));
 vi.mock('@/components/Toast', () => ({ toast: { info: vi.fn() } }));
 vi.mock('@/router/deeplink', () => ({ clearConversationHash: vi.fn(), pushEmptyHash: vi.fn() }));
@@ -38,7 +36,8 @@ vi.mock('@/core/trash', () => ({ loadTrashedConversations: vi.fn(async () => und
 
 import { startSync } from '@/core/startup/sync';
 import { renderChatHeader } from '@/components/ChatHeader';
-import { loadArchivedConversations, renderConversationsList } from '@/components/Sidebar';
+import { loadArchivedConversations } from '@/components/ArchiveView';
+import { renderConversationsList } from '@/components/Sidebar';
 import { renderMessages, updateChatTitle } from '@/components/messages';
 import { toast } from '@/components/Toast';
 import { clearConversationHash, pushEmptyHash } from '@/router/deeplink';

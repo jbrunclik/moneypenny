@@ -11,7 +11,7 @@ import type { DocumentActions } from './DocumentSection';
 import type { MemoryActions } from './MemorySection';
 import { createPage, sectionHead } from './PageParts';
 import { renderProjectKnowledge } from './project-knowledge';
-import { projectConversationRows } from './Sidebar';
+import { projectConversationRows } from './SidebarRows';
 
 /** What the project page can do. */
 export interface ProjectPageActions {

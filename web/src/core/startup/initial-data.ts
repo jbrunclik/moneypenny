@@ -6,12 +6,9 @@ import { models, config } from '../../api/app';
 import { conversations } from '../../api/conversations';
 import { updateSendButtonState } from '../../components/MessageInput';
 import { renderModelDropdown } from '../../components/ModelSelector';
-import {
-  renderConversationsList,
-  renderUserInfo,
-  loadArchivedConversations,
-  initSidebarTimeRefresh,
-} from '../../components/Sidebar';
+import { renderConversationsList, initSidebarTimeRefresh } from '../../components/Sidebar';
+import { renderUserInfo } from '../../components/UserMenu';
+import { loadArchivedConversations } from '../../components/ArchiveView';
 import { refreshSpendWarning } from '../../components/SpendBanner';
 import { toast } from '../../components/Toast';
 import type { InitialRoute } from '../../router/deeplink';
@@ -110,7 +107,7 @@ function renderInitialData(): void {
  */
 async function loadArchiveAndTrash(initialRoute: InitialRoute | null | undefined): Promise<void> {
   await Promise.all([
-    loadArchivedConversations().catch(() => {
+    loadArchivedConversations(renderConversationsList).catch(() => {
       // Ignore errors - archive section is optional
     }),
     // Skipped when the trash view itself is the initial route - navigateToTrash loads it

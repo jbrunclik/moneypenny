@@ -58,7 +58,8 @@ const h = vi.hoisted(() => ({
 
 vi.mock('@/api/programs', () => ({ language: h.api }));
 vi.mock('@/components/Toast', () => ({ toast: h.toast }));
-vi.mock('@/components/Sidebar', () => h.sidebar);
+vi.mock('@/components/SidebarDrawer', () => h.sidebar);
+vi.mock('@/components/SidebarNav', () => h.sidebar);
 vi.mock('@/components/messages', () => h.messages);
 vi.mock('@/components/ModelSelector', () => ({ renderModelDropdown: vi.fn() }));
 vi.mock('@/components/ScrollToBottom', () => ({ checkScrollButtonVisibility: vi.fn() }));

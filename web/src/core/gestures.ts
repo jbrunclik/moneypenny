@@ -3,7 +3,7 @@
  * Handles touch gestures and swipe handling for mobile.
  */
 
-import { toggleSidebar, closeSidebar } from '../components/Sidebar';
+import { toggleSidebar, closeSidebar } from '../components/SidebarDrawer';
 import { getElementById } from '../utils/dom';
 import { createSwipeHandler, isTouchDevice, resetSwipeStates, type SwipeHandlers } from '../gestures/swipe';
 import { hapticTick } from '../utils/haptics';

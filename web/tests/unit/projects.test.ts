@@ -31,10 +31,10 @@ vi.mock('@/components/Toast', () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() },
 }));
 vi.mock('@/components/Modal', () => ({ showConfirm: vi.fn(), showPrompt: vi.fn() }));
-vi.mock('@/components/Sidebar', () => ({
-  setActiveConversation: vi.fn(),
-  closeSidebar: vi.fn(),
-  renderConversationsList: vi.fn(),
+vi.mock('@/components/Sidebar', () => ({ renderConversationsList: vi.fn() }));
+vi.mock('@/components/SidebarDrawer', () => ({ closeSidebar: vi.fn() }));
+vi.mock('@/components/SidebarNav', () => ({ setActiveConversation: vi.fn() }));
+vi.mock('@/components/SidebarRows', () => ({
   // The sidebar's rows (their own component tests cover them)
   projectConversationRows: (convs: Array<{ id: string }>) =>
     convs.map((c) => {
@@ -42,7 +42,7 @@ vi.mock('@/components/Sidebar', () => ({
       row.dataset.convId = c.id;
       return row;
     }),
-}))
+}));
 vi.mock('@/components/messages', () => ({
   updateChatTitle: vi.fn(),
   hasActiveStreamingContext: vi.fn(() => false),

@@ -172,11 +172,11 @@ vi.mock('@/api/integrations', () => ({
 }));
 vi.mock('@/components/Sidebar', () => ({
   renderConversationsList: h.rec('renderConversationsList'),
-  renderUserInfo: h.rec('renderUserInfo'),
-  loadArchivedConversations: h.recAsync('loadArchivedConversations'),
   initSidebarTimeRefresh: h.rec('initSidebarTimeRefresh'),
-  openSidebar: h.rec('openSidebar'),
 }));
+vi.mock('@/components/ArchiveView', () => ({ loadArchivedConversations: h.recAsync('loadArchivedConversations') }));
+vi.mock('@/components/SidebarDrawer', () => ({ openSidebar: h.rec('openSidebar') }));
+vi.mock('@/components/UserMenu', () => ({ renderUserInfo: h.rec('renderUserInfo') }));
 vi.mock('@/components/SpendBanner', () => ({
   refreshSpendWarning: h.recAsync('refreshSpendWarning'),
 }));

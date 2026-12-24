@@ -9,7 +9,9 @@ import { createLogger } from '../utils/logger';
 import { followRemoteStream, offerLostReplyRetry, resumeInflightStreamIfAny } from './stream-resume';
 import { readInflightStream } from './inflight-streams';
 import { resumeInflightBatchIfAny } from './batch-resume';
-import { renderConversationsList, setActiveConversation, closeSidebar } from '../components/Sidebar';
+import { renderConversationsList } from '../components/Sidebar';
+import { setActiveConversation } from '../components/SidebarNav';
+import { closeSidebar } from '../components/SidebarDrawer';
 import {
   renderMessages,
   updateChatTitle,

@@ -9,12 +9,9 @@ import { jobs } from '../api/jobs';
 import { schedules } from '../api/schedules';
 import { ApiError } from '../api/http';
 import { toast } from '../components/Toast';
-import {
-  setActiveConversation,
-  closeSidebar,
-  setAgentsActive,
-  renderConversationsList,
-} from '../components/Sidebar';
+import { setActiveConversation, setAgentsActive } from '../components/SidebarNav';
+import { closeSidebar } from '../components/SidebarDrawer';
+import { renderConversationsList } from '../components/Sidebar';
 import { hasActiveStreamingContext, cleanupStreamingContext, cleanupNewerMessagesScrollListener } from '../components/messages';
 import { renderModelDropdown } from '../components/ModelSelector';
 import { createErrorLine, createLoadingLine, createPage } from '../components/PageParts';

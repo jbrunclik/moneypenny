@@ -8,7 +8,7 @@ import {
   getLanguageProgramFromHash,
 } from '../../router/deeplink';
 import type { InitialRoute } from '../../router/deeplink';
-import { openSidebar } from '../../components/Sidebar';
+import { openSidebar } from '../../components/SidebarDrawer';
 import { navigateToAgents } from '../agents';
 import { navigateToArchive } from '../archive';
 import { loadDeepLinkedConversation } from '../conversation-deeplink';

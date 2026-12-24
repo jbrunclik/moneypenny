@@ -8,7 +8,7 @@ import { createLogger } from '../utils/logger';
 import { conversations } from '../api/conversations';
 import { ApiError } from '../api/http';
 import { toast } from '../components/Toast';
-import { closeSidebar } from '../components/Sidebar';
+import { closeSidebar } from '../components/SidebarDrawer';
 import {
   renderMessages,
   setupOlderMessagesScrollListener,

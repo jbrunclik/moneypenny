@@ -4,7 +4,7 @@
  */
 import { describe, it, expect, beforeEach } from 'vitest';
 import { getSwipeQuickAction, setSwipeQuickAction } from '@/utils/preferences';
-import { swipeActions } from '@/components/Sidebar';
+import { swipeActions } from '@/components/SidebarRows';
 
 describe('swipe quick action preference', () => {
   beforeEach(() => {

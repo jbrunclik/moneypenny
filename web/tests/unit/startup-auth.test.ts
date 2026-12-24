@@ -28,9 +28,7 @@ vi.mock('@/components/messages', () => ({
   cleanupOlderMessagesScrollListener: h.rec('cleanupOlderMessagesScrollListener'),
   cleanupNewerMessagesScrollListener: h.rec('cleanupNewerMessagesScrollListener'),
 }));
-vi.mock('@/components/Sidebar', () => ({
-  renderConversationsList: h.rec('renderConversationsList'),
-}));
+vi.mock('@/components/Sidebar', () => ({ renderConversationsList: h.rec('renderConversationsList') }));
 vi.mock('@/components/Toast', () => ({ toast: { error: vi.fn() } }));
 vi.mock('@/router/deeplink', () => ({
   initDeepLinking: h.rec('initDeepLinking'),

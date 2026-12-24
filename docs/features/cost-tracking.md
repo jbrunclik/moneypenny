@@ -433,7 +433,7 @@ STREAM_CLEANUP_WAIT_DELAY_SECONDS = 1.0      # Delay before checking if message 
 - [CostHistoryPopup.ts](../../web/src/components/CostHistoryPopup.ts) - Cost history: this month and its days, the months before it, and for admins the way to the admin tools
 - [MessageCostPopup.ts](../../web/src/components/MessageCostPopup.ts) - Message cost popup component
 - [ImageGenPopup.ts](../../web/src/components/ImageGenPopup.ts) - Image generation popup (shows image generation cost)
-- [Sidebar.ts](../../web/src/components/Sidebar.ts) - Monthly cost display in footer
+- [UserMenu.ts](../../web/src/components/UserMenu.ts) - Cost history entry
 - [messages/actions.ts](../../web/src/components/messages/actions.ts) - Cost button rendering in message actions
 
 ### Systemd

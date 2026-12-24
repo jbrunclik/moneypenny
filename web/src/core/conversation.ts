@@ -13,12 +13,9 @@ import { jobs } from '../api/jobs';
 import { conversations } from '../api/conversations';
 import { toast } from '../components/Toast';
 import { reconcileOutboxWithServer } from './outbox';
-import {
-  renderConversationsList,
-  setActiveConversation,
-  closeSidebar,
-  setPlannerActive,
-} from '../components/Sidebar';
+import { renderConversationsList } from '../components/Sidebar';
+import { setActiveConversation, setPlannerActive } from '../components/SidebarNav';
+import { closeSidebar } from '../components/SidebarDrawer';
 import {
   renderMessages,
   showConversationLoader,

@@ -11,7 +11,9 @@ import { toast } from '../components/Toast';
 import { showConfirm } from '../components/Modal';
 import { showNewProjectDialog } from '../components/NewProjectDialog';
 import { createErrorLine, createLoadingLine, createPage } from '../components/PageParts';
-import { closeSidebar, renderConversationsList, setActiveConversation } from '../components/Sidebar';
+import { closeSidebar } from '../components/SidebarDrawer';
+import { renderConversationsList } from '../components/Sidebar';
+import { setActiveConversation } from '../components/SidebarNav';
 import {
   cleanupNewerMessagesScrollListener,
   cleanupStreamingContext,

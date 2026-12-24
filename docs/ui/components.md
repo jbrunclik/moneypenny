@@ -446,7 +446,7 @@ other views, the input area must be restored. This is handled by `ensureInputAre
 
 **Components:**
 - [web/src/components/messages/](../../web/src/components/messages/) - Message display
-- [web/src/components/Sidebar.ts](../../web/src/components/Sidebar.ts) - Conversation list
+- [web/src/components/Sidebar.ts](../../web/src/components/Sidebar.ts) - Conversation list; its parts: `SidebarNav.ts` (places), `SidebarRows.ts`, `ArchiveView.ts`, `TrashView.ts`, `SidebarDrawer.ts` (small screens), `UserMenu.ts`
 - [web/src/components/MessageInput.ts](../../web/src/components/MessageInput.ts) - Input area
 - [web/src/components/Modal.ts](../../web/src/components/Modal.ts) - Modal dialogs
 - [web/src/components/Toast.ts](../../web/src/components/Toast.ts) - Toast notifications

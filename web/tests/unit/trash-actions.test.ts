@@ -20,10 +20,8 @@ const confirmMock = vi.hoisted(() => vi.fn());
 vi.mock('@/api/conversations', () => ({ conversations: api, messages: {} }));
 vi.mock('@/components/Toast', () => ({ toast: toastMock }));
 vi.mock('@/components/Modal', () => ({ showConfirm: confirmMock, showPrompt: vi.fn() }));
-vi.mock('@/components/Sidebar', () => ({
-  renderConversationsList: vi.fn(),
-  loadArchivedConversations: vi.fn(),
-}));
+vi.mock('@/components/Sidebar', () => ({ renderConversationsList: vi.fn() }));
+vi.mock('@/components/ArchiveView', () => ({ loadArchivedConversations: vi.fn() }));
 vi.mock('@/components/messages', () => ({ renderMessages: vi.fn(), updateChatTitle: vi.fn() }));
 vi.mock('@/components/ChatHeader', () => ({ renderChatHeader: vi.fn() }));
 vi.mock('@/core/toolbar', () => ({ updateConversationCost: vi.fn() }));

@@ -14,7 +14,8 @@ vi.mock('@/api/documents', () => ({ documents: { list: vi.fn() } }));
 vi.mock('@/api/notes', () => ({ notes: { list: vi.fn() } }));
 vi.mock('@/api/projects', () => ({ projects: { deleted: vi.fn(), restore: vi.fn() } }));
 vi.mock('@/core/file-actions', () => ({ downloadDocument: vi.fn() }));
-vi.mock('@/components/Sidebar', () => ({ setActiveConversation: vi.fn(), closeSidebar: vi.fn() }));
+vi.mock('@/components/SidebarDrawer', () => ({ closeSidebar: vi.fn() }));
+vi.mock('@/components/SidebarNav', () => ({ setActiveConversation: vi.fn() }));
 vi.mock('@/components/messages', () => ({
   updateChatTitle: vi.fn(),
   hasActiveStreamingContext: vi.fn(() => false),

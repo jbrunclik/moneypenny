@@ -60,11 +60,9 @@ vi.mock('@/core/stream-resume', () => ({
 }));
 vi.mock('@/core/inflight-streams', () => ({ readInflightStream: m.readInflightStream }));
 vi.mock('@/core/batch-resume', () => ({ resumeInflightBatchIfAny: m.resumeInflightBatchIfAny }));
-vi.mock('@/components/Sidebar', () => ({
-  renderConversationsList: m.renderConversationsList,
-  setActiveConversation: m.setActiveConversation,
-  closeSidebar: m.closeSidebar,
-}));
+vi.mock('@/components/Sidebar', () => ({ renderConversationsList: m.renderConversationsList }));
+vi.mock('@/components/SidebarDrawer', () => ({ closeSidebar: m.closeSidebar }));
+vi.mock('@/components/SidebarNav', () => ({ setActiveConversation: m.setActiveConversation }));
 vi.mock('@/components/messages', () => ({
   renderMessages: m.renderMessages,
   updateChatTitle: m.updateChatTitle,

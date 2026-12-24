@@ -161,7 +161,7 @@ Pitfalls:
 
 ### Key Files
 
-- [Sidebar.ts](../../web/src/components/Sidebar.ts) - Conversation list rendering, rename/delete handlers
+- [Sidebar.ts](../../web/src/components/Sidebar.ts) - The list: projects, groups, loading more; [SidebarRows.ts](../../web/src/components/SidebarRows.ts) - its rows and their actions; [ArchiveView.ts](../../web/src/components/ArchiveView.ts) - the archive
 - [conversation-actions.ts](../../web/src/core/conversation-actions.ts) - `renameConversation()`, `deleteConversation()` (trash + Undo)
 - [core/trash.ts](../../web/src/core/trash.ts), [TrashView.ts](../../web/src/components/TrashView.ts) - Trash actions and view
 - [Modal.ts](../../web/src/components/Modal.ts) - `showPrompt()` and `showConfirm()` dialogs

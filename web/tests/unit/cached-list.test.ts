@@ -6,9 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({ rendered: 0 }));
 
-vi.mock('@/components/Sidebar', () => ({
-  renderConversationsList: vi.fn(() => void (h.rendered += 1)),
-}));
+vi.mock('@/components/Sidebar', () => ({ renderConversationsList: vi.fn(() => void (h.rendered += 1)) }));
 vi.mock('@/core/startup/boot-timing', () => ({ markListReady: vi.fn() }));
 
 import { drawCachedList } from '@/core/startup/cached-list';

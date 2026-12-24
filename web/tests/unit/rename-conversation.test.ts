@@ -15,10 +15,8 @@ vi.mock('@/api/conversations', () => ({ conversations: api, messages: {} }));
 vi.mock('@/components/Toast', () => ({ toast: toastMock }));
 vi.mock('@/components/Modal', () => ({ showConfirm: vi.fn(), showPrompt: vi.fn() }));
 vi.mock('@/sync/SyncManager', () => ({ getSyncManager: () => syncMock }));
-vi.mock('@/components/Sidebar', () => ({
-  renderConversationsList: uiMock.renderConversationsList,
-  loadArchivedConversations: vi.fn(),
-}));
+vi.mock('@/components/Sidebar', () => ({ renderConversationsList: uiMock.renderConversationsList }));
+vi.mock('@/components/ArchiveView', () => ({ loadArchivedConversations: vi.fn() }));
 vi.mock('@/components/SidebarSelection', () => ({ renderSelectionChrome: vi.fn() }));
 vi.mock('@/components/messages', () => ({ renderMessages: vi.fn(), updateChatTitle: uiMock.updateChatTitle }));
 vi.mock('@/components/ChatHeader', () => ({ renderChatHeader: vi.fn() }));

@@ -260,7 +260,7 @@ SYNC_FULL_SYNC_THRESHOLD_MS = 5 * 60 * 1000; // 5 minutes
 - [read-reporting.ts](../../web/src/sync/read-reporting.ts) - Server read-state reports
 - [api/conversations.ts](../../web/src/api/conversations.ts) - `conversations.sync()` method
 - [startup/sync.ts](../../web/src/core/startup/sync.ts) - SyncManager initialization and callbacks
-- [Sidebar.ts](../../web/src/components/Sidebar.ts) - Unread badge rendering
+- [SidebarRows.ts](../../web/src/components/SidebarRows.ts) - Unread badge rendering
 - [config.ts](../../web/src/config.ts) - Configuration constants
 
 ### Styles

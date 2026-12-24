@@ -7,11 +7,8 @@ import { useStore } from '../state/store';
 import { createLogger } from '../utils/logger';
 import { planner } from '../api/planner';
 import { toast } from '../components/Toast';
-import {
-  setActiveConversation,
-  closeSidebar,
-  setPlannerActive,
-} from '../components/Sidebar';
+import { setActiveConversation, setPlannerActive } from '../components/SidebarNav';
+import { closeSidebar } from '../components/SidebarDrawer';
 import { renderMessages } from '../components/messages';
 import { renderModelDropdown } from '../components/ModelSelector';
 import { checkScrollButtonVisibility } from '../components/ScrollToBottom';

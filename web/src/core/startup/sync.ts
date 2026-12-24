@@ -3,7 +3,8 @@
  * reacts to what the sync manager reports.
  */
 import { renderChatHeader } from '../../components/ChatHeader';
-import { renderConversationsList, loadArchivedConversations } from '../../components/Sidebar';
+import { renderConversationsList } from '../../components/Sidebar';
+import { loadArchivedConversations } from '../../components/ArchiveView';
 import { renderMessages, updateChatTitle } from '../../components/messages';
 import { toast } from '../../components/Toast';
 import { clearConversationHash, pushEmptyHash } from '../../router/deeplink';
@@ -73,7 +74,7 @@ const SYNC_CALLBACKS: SyncManagerCallbacks = {
   },
   onArchiveOrTrashChanged: ({ archive, trash }) => {
     // Rows and counts come from the server (a trash row needs its purge date)
-    if (archive) void loadArchivedConversations();
+    if (archive) void loadArchivedConversations(renderConversationsList);
     if (trash) void loadTrashedConversations();
   },
   onProjectsChanged: () => {

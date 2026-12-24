@@ -1,7 +1,7 @@
 /**
  * Sidebar selection mode for bulk delete: the selection bar and footer,
  * row checkboxes, and select all. Selection state lives in the store
- * (state/slices/selection.ts); Sidebar.ts only asks for each row's checkbox.
+ * (state/slices/selection.ts); SidebarRows.ts only asks for each row's checkbox.
  */
 import { useStore } from '../state/store';
 import { isConversationSelected, selectedCount } from '../state/slices/selection';

@@ -9,7 +9,7 @@ import type { Conversation, Project, ProjectDetail } from '@/types/api';
 const sheet = vi.hoisted(() => ({ show: vi.fn() }));
 vi.mock('@/components/ActionSheet', () => ({ showActionSheet: sheet.show }));
 vi.mock('@/components/Modal', () => ({ showConfirm: vi.fn() }));
-vi.mock('@/components/Sidebar', () => ({
+vi.mock('@/components/SidebarRows', () => ({
   projectConversationRows: (convs: Array<{ id: string }>) =>
     convs.map((c) => {
       const row = document.createElement('div');

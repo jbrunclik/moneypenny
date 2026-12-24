@@ -29,6 +29,7 @@ const noteLocalChange = vi.hoisted(() => vi.fn());
 vi.mock('@/api/conversations', () => ({ conversations: api, messages: {} }));
 vi.mock('@/components/Toast', () => ({ toast: toastMock }));
 vi.mock('@/components/Sidebar', () => sidebar);
+vi.mock('@/components/ArchiveView', () => sidebar);
 vi.mock('@/components/messages', () => ({
   renderMessages: view.renderMessages,
   updateChatTitle: view.updateChatTitle,
