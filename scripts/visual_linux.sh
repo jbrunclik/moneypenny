@@ -41,10 +41,22 @@ curl -sf -o /dev/null http://localhost:$E2E_PORT/ || { echo "e2e server failed t
 
 # The browser must see the app on localhost, as in CI: any other http:// address
 # is not a secure context, and the app never gets past its opening screen. So a
-# small forwarder in the container passes localhost on to the host.
+# small forwarder in the container passes localhost on to the host. Docker Desktop
+# silently drops some new connections (3% in a load test, Dec 24 2026), and the
+# page then waited until its test timed out: one that has not opened in 250 ms is
+# opened again. Nothing is sent before it is open, so no request goes out twice.
 FORWARD="require('net').createServer((c) => {
-  const s = require('net').connect($E2E_PORT, 'host.docker.internal');
-  c.pipe(s).pipe(c); c.on('error', () => s.destroy()); s.on('error', () => c.destroy());
+  let s;
+  const open = () => {
+    s = require('net').connect($E2E_PORT, 'host.docker.internal');
+    const lost = setTimeout(() => { s.destroy(); open(); }, 250);
+    s.once('connect', () => { clearTimeout(lost); c.pipe(s).pipe(c); });
+    s.on('error', () => { clearTimeout(lost); c.destroy(); });
+    s.once('close', () => clearTimeout(lost));
+  };
+  open();
+  c.on('error', () => s.destroy());
+  c.on('close', () => s.destroy());
 }).listen($E2E_PORT, '127.0.0.1')"
 
 # --init: a stop request reaches the tests; the container's first process would ignore it.
