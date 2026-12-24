@@ -9,7 +9,7 @@ messages from full text (see ``compaction_segments.py``).
 Unlike the autonomous-agent path in ``compaction.py``, this is **non-destructive**:
 the full message history stays in the database for display. Only the enriched
 history handed to the agent is compacted, and the running summary is persisted
-in ``kv_store`` (DB-backed, safe across the 4 gunicorn workers) so it is
+in ``kv_store`` (DB-backed, safe across gunicorn workers) so it is
 recomputed only every few turns instead of on every request.
 """
 
@@ -341,7 +341,7 @@ def _schedule_summary_refresh(
                 _inflight_refreshes.discard(conversation_id)
             # Close thread-local DB connections so the pool doesn't leak them
             try:
-                db._pool.close_thread_connection()
+                db.close_thread_connection()
             except Exception:
                 logger.debug("Closing thread-local db connection failed", exc_info=True)
 

@@ -124,10 +124,9 @@ def record_lost_actions(user_id: str, conv_id: str, message_id: str) -> None:
 def pop_lost_actions_note(user_id: str, conv_id: str) -> str | None:
     """The note for the conversation's next turn, once. Best-effort."""
     try:
-        stored = db.kv_get(user_id, KV_NAMESPACE, conv_id)
+        stored = db.kv_pop(user_id, KV_NAMESPACE, conv_id)
         if not stored:
             return None
-        db.kv_delete(user_id, KV_NAMESPACE, conv_id)
         kept: dict[str, list[str]] = json.loads(stored)
         return _NOTE.format(actions="\n".join(a for actions in kept.values() for a in actions))
     except Exception:

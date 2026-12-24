@@ -165,7 +165,7 @@ def _generate_thumbnail_task(
     finally:
         # Close thread-local DB connections so the pool doesn't leak them
         try:
-            db._pool.close_thread_connection()
+            db.close_thread_connection()
         except Exception:
             logger.debug("Thread-local db connection close failed", exc_info=True)
 

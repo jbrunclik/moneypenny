@@ -106,11 +106,11 @@ def _close_thread_db_connections() -> None:
     ConnectionPool doesn't keep a reference to the connection forever.
     """
     try:
-        db._pool.close_thread_connection()
+        db.close_thread_connection()
     except Exception:
         logger.debug("Closing thread-local db connection failed", exc_info=True)
     try:
-        get_blob_store()._pool.close_thread_connection()
+        get_blob_store().close_thread_connection()
     except Exception:
         logger.debug("Closing thread-local blob connection failed", exc_info=True)
 

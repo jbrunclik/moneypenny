@@ -358,9 +358,10 @@ def _replace_last_reply(conv_id: str, user_id: str, reply_id: str) -> list[str]:
     """
     if running_turn_id(conv_id) is not None:
         raise_conflict_error("Please wait for the current response to finish.")
-    existing = db.get_messages(conv_id)
-    if not any(m.id == reply_id for m in existing):
+    target = db.get_message_by_id(reply_id)
+    if target is None or target.conversation_id != conv_id:
         return []
+    existing = db.get_last_messages(conv_id, 2)
     last = existing[-1]
     # Checked before anything is deleted: the re-run must then find the chat
     # ending on the question it answers (two replies in a row - a continue from
@@ -564,7 +565,6 @@ class TurnContext:
             "custom_instructions": self.custom_instructions,
             "is_planning": self.is_planning,
             "dashboard_data": self.dashboard_data,
-            "conversation_id": self.conv_id,
             "conversation_title": self.conversation_title,
             "conversation_facts": self.conversation_facts,
             "freshness_gate": self.freshness_gate,

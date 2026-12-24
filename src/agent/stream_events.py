@@ -238,7 +238,7 @@ class StreamEventProcessor:
         self.chunk_count += 1
         self.totals.add_from(message_chunk)
 
-        # Filter out non-chat node output (plan classifier, plan generation)
+        # Only the chat node writes the reply; its usage above counts either way
         if source_node and source_node != CHAT_NODE_NAME:
             return
 

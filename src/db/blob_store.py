@@ -49,6 +49,10 @@ class BlobStore:
         """
         self._pool.close_all()
 
+    def close_thread_connection(self) -> None:
+        """Close the calling thread's connection (see DatabaseBase)."""
+        self._pool.close_thread_connection()
+
     def _execute_with_timing(
         self,
         conn: sqlite3.Connection,

@@ -105,6 +105,14 @@ def _gate_spend(decision: FreshnessDecision | None) -> float:
     return calculate_freshness_cost({"freshness_usage": decision.usage})
 
 
+def _record_gate(usage_info: dict[str, object], decision: FreshnessDecision | None) -> None:
+    """What the freshness gate spent and the thinking level it chose."""
+    if decision and decision.usage:
+        usage_info["freshness_usage"] = decision.usage
+    if decision and decision.thinking:
+        usage_info["thinking"] = decision.thinking
+
+
 class ChatAgent:
     """Agent for handling chat conversations with tool support."""
 
@@ -382,7 +390,6 @@ class ChatAgent:
         custom_instructions: str | None = None,
         is_planning: bool = False,
         dashboard_data: dict[str, Any] | None = None,
-        conversation_id: str | None = None,
         conversation_title: str | None = None,
         conversation_facts: list[ConversationFact] | None = None,
         freshness_gate: PendingGate | None = None,
@@ -467,10 +474,7 @@ class ChatAgent:
 
         # Aggregate usage metadata from all AIMessages
         usage_info = batch_usage_info(result_messages, turn_duration_ms)
-        if decision and decision.usage:
-            usage_info["freshness_usage"] = decision.usage
-        if decision and decision.thinking:
-            usage_info["thinking"] = decision.thinking
+        _record_gate(usage_info, decision)
         usage_info["timing"] = clock.timing(None, decision)
         grounding_check.apply_grounding(response_text, result_messages, usage_info, None, history)
 
@@ -487,7 +491,6 @@ class ChatAgent:
         custom_instructions: str | None = None,
         is_planning: bool = False,
         dashboard_data: dict[str, Any] | None = None,
-        conversation_id: str | None = None,
         conversation_title: str | None = None,
         conversation_facts: list[ConversationFact] | None = None,
         freshness_gate: PendingGate | None = None,
@@ -557,10 +560,7 @@ class ChatAgent:
 
         for event in processor.finish(turn_started, stop_reason=stop_reason):
             if event.get("type") == "final":
-                if decision and decision.usage:
-                    event["usage_info"]["freshness_usage"] = decision.usage
-                if decision and decision.thinking:
-                    event["usage_info"]["thinking"] = decision.thinking
+                _record_gate(event["usage_info"], decision)
                 event["usage_info"]["timing"] = clock.timing(processor.first_token_at, decision)
                 args = (event["content"], event["result_messages"])
                 stop = event.get("stop_reason")

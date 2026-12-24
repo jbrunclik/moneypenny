@@ -1420,7 +1420,6 @@ def _agent_turn(
                 history=history,
                 user_name="Eval User",
                 user_id=user.id,
-                conversation_id=conversation_id,
                 conversation_facts=facts,
                 is_planning=dashboard is not None,
                 dashboard_data=asdict(dashboard) if dashboard else None,

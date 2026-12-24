@@ -259,7 +259,6 @@ def _chat(
         user_id=user.id if item.standing else None,
         custom_instructions=user.custom_instructions,
         is_planning=False,
-        conversation_id=item.conversation_id,
         prefetched=prefetched,
     )
     tool_results = get_full_tool_results(request_id)  # pops: read once, now

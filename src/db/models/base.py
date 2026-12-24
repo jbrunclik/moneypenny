@@ -66,6 +66,11 @@ class DatabaseBase:
         """
         self._pool.close_all()
 
+    def close_thread_connection(self) -> None:
+        """Close the calling thread's connection: a short-lived thread does this
+        before it ends, or the pool keeps the connection."""
+        self._pool.close_thread_connection()
+
     def _execute_with_timing(
         self,
         conn: sqlite3.Connection,

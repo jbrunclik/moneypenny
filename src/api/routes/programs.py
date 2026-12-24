@@ -79,33 +79,39 @@ def program_to_item(
     user_id: str,
     namespace: str,
     program: dict[str, Any],
-    conv_program_ids: set[str] | None = None,
+    conv_ids: dict[str, str] | None = None,
 ) -> dict[str, Any]:
-    """Shape a stored program dict as the API's program item."""
-    if conv_program_ids is None:
-        column = PROGRAM_FEATURES[namespace].program_column
-        conv_program_ids = {
-            getattr(c, column) for c in db.list_program_conversations(namespace, user_id)
-        }
+    """Shape a stored program dict as the API's program item (conv_ids: the
+    programs' chats by program id, when the caller has them)."""
+    if conv_ids is None:
+        conv_ids = _program_conv_ids(user_id, namespace)
+    conv_id = conv_ids.get(program["id"])
     item: dict[str, object] = {
         "id": program["id"],
         "name": program["name"],
         "emoji": program["emoji"],
         "created_at": program["created_at"],
-        "has_conversation": program["id"] in conv_program_ids,
+        "has_conversation": conv_id is not None,
         "quick_actions": resolve_quick_actions(program, namespace),
     }
-    if item["has_conversation"]:
-        item.update(_program_activity(user_id, namespace, program["id"]))
+    if conv_id is not None:
+        item.update(_program_activity(user_id, namespace, program["id"], conv_id))
     return item
 
 
-def _program_activity(user_id: str, namespace: str, program_id: str) -> dict[str, int | str | None]:
+def _program_conv_ids(user_id: str, namespace: str) -> dict[str, str]:
+    """The user's program chats: program id -> conversation id."""
+    column = PROGRAM_FEATURES[namespace].program_column
+    return {getattr(c, column): c.id for c in db.list_program_conversations(namespace, user_id)}
+
+
+def _program_activity(
+    user_id: str, namespace: str, program_id: str, conv_id: str
+) -> dict[str, int | str | None]:
     """The row's "Last session · Yesterday, 18:40 · 12 sessions": the local days the user
     wrote in the program's chat, and when the coach last logged a session (its
     last_session note), else the user's last message there."""
-    conv = db.get_or_create_program_conversation(namespace, user_id, program_id)
-    times = db.user_message_times(conv.id)
+    times = db.user_message_times(conv_id)
     logged = db.kv_updated_at(user_id, namespace, f"{program_id}:last_session")
     last = logged or (times[-1] if times else None)
     return {
@@ -156,15 +162,9 @@ def _register_program_crud_routes(api: APIBlueprint, cfg: ProgramRoutesConfig) -
     @require_auth
     def list_programs(user: User) -> dict[str, Any]:
         """List user's programs."""
+        conv_ids = _program_conv_ids(user.id, ns)
         programs = get_programs(user.id, ns)
-
-        # Check which programs have conversations
-        convs = db.list_program_conversations(ns, user.id)
-
-        program_column = PROGRAM_FEATURES[ns].program_column
-        conv_programs = {getattr(c, program_column) for c in convs}
-
-        return {"programs": [program_to_item(user.id, ns, p, conv_programs) for p in programs]}
+        return {"programs": [program_to_item(user.id, ns, p, conv_ids) for p in programs]}
 
     @api.route(f"/{ns}/programs", methods=["POST"])
     @api.output(cfg.programs_response)
@@ -193,7 +193,7 @@ def _register_program_crud_routes(api: APIBlueprint, cfg: ProgramRoutesConfig) -
             extra={"namespace": ns, "user_id": user.id, "program_id": program_id},
         )
 
-        return {"programs": [program_to_item(user.id, ns, new_program, set())]}
+        return {"programs": [program_to_item(user.id, ns, new_program, {})]}
 
     @api.route(f"/{ns}/programs/<program_id>", methods=["DELETE"])
     @api.output(cfg.status_response)

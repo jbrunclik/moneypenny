@@ -91,14 +91,14 @@ class FakeGarmin:
 
 
 class FakeDb:
-    """The database surface the dashboard uses: cache, user lookup, pool."""
+    """The database surface the dashboard uses: cache, user lookup, closing."""
 
     def __init__(self, selected_ids: list[str] | None = None) -> None:
         self.cached: dict[str, Any] | None = None
         self.cache_calls: list[tuple[str, dict[str, Any], int]] = []
         self.user = MagicMock(google_calendar_selected_ids=selected_ids)
         self.user_error: Exception | None = None
-        self._pool = MagicMock()
+        self.close_thread_connection = MagicMock()
 
     def get_cached_dashboard(self, _user_id: str) -> dict[str, Any] | None:
         return self.cached
@@ -508,7 +508,7 @@ class TestFullDashboard:
         weather.assert_called_once_with("Prague", db=db, force_refresh=False)
         assert db.cache_calls == [("user-1", asdict(dashboard), Config.DASHBOARD_CACHE_TTL_SECONDS)]
         # calendar, Garmin and weather read the db in pool threads
-        assert db._pool.close_thread_connection.call_count == 3
+        assert db.close_thread_connection.call_count == 3
 
     def test_a_cached_dashboard_round_trips_without_fetching(
         self, http: FakeHttp, weather: MagicMock

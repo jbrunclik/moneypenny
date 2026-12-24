@@ -92,12 +92,19 @@ class ProgramConversationMixin:
             now = utc_now()
             title = f"{f.title_prefix}: {program}"
 
-            self._execute_with_timing(
+            # A concurrent first open (another device or tab) may have created
+            # it since the SELECT: this one statement inserts nothing then, and
+            # both requests return that conversation
+            inserted = self._execute_with_timing(
                 conn,
                 f"""INSERT INTO conversations
                    (id, user_id, title, model, {f.flag_column}, {f.program_column},
                     created_at, updated_at)
-                   VALUES (?, ?, ?, ?, 1, ?, ?, ?)""",
+                   SELECT ?, ?, ?, ?, 1, ?, ?, ?
+                   WHERE NOT EXISTS (
+                       SELECT 1 FROM conversations
+                       WHERE user_id = ? AND {f.flag_column} = 1 AND {f.program_column} = ?
+                   )""",
                 (
                     conv_id,
                     user_id,
@@ -106,9 +113,13 @@ class ProgramConversationMixin:
                     program,
                     to_db(now),
                     to_db(now),
+                    user_id,
+                    program,
                 ),
-            )
+            ).rowcount
             conn.commit()
+            if not inserted:
+                return self.get_or_create_program_conversation(namespace, user_id, program, model)
 
             logger.info(
                 "Program conversation created",
