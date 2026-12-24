@@ -147,6 +147,7 @@ function markAgentConversationViewed(response: { is_agent?: boolean | null; job_
 async function mergeOnce(convId: string): Promise<void> {
   if (shouldSkipMerge(convId)) return;
 
+  const asked = useStore.getState().getMessages(convId);
   const response = await conversations.get(convId);
   const container = mergeContainerFor(convId);
   if (!container) return;
@@ -163,8 +164,8 @@ async function mergeOnce(convId: string): Promise<void> {
 
   reconcileUnfinished(convId, container, local, server);
   patchMemoryNotes(convId, container, local, server);
-  patchProposals(convId, container, local, server);
-  patchFeedback(convId, container, local, server);
+  patchProposals(convId, container, unchangedSince(asked, local, 'proposals'), server);
+  patchFeedback(convId, container, unchangedSince(asked, local, 'feedback'), server);
 
   const localById = new Map(local.map((m) => [m.id, m]));
   const rendered = new Set(
@@ -189,6 +190,15 @@ async function mergeOnce(convId: string): Promise<void> {
   if (toRender.length > 0) markAgentConversationViewed(response);
 
   if (live && !rendered.has(live)) void followRemoteStream(convId, live);
+}
+
+/**
+ * The messages whose `key` is as it was when the request went out. One answered
+ * here since is newer than the response, which would undo the answer.
+ */
+function unchangedSince(asked: readonly Message[], local: readonly Message[], key: 'proposals' | 'feedback'): Message[] {
+  const askedById = new Map(asked.map((m) => [m.id, m]));
+  return local.filter((m) => askedById.get(m.id)?.[key] === m[key]);
 }
 
 /**

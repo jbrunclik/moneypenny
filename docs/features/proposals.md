@@ -194,7 +194,9 @@ The background memory review files the schedule tool's reminder card itself, aft
 - A typed yes resolves an earlier reply's card on the server: after a turn in
   a conversation that showed an open card, the client runs the external-changes
   merge (`core/proposal-sync.ts`, `patchProposals` in `remote-merge.ts`), which
-  also re-renders cards answered on another device.
+  also re-renders cards answered on another device. A card (or thumb) answered
+  here while that merge's request was out keeps its answer: the response is
+  older (`unchangedSince`; until Dec 24 2026 it put a declined card back as open).
 
 ## Measuring (rule A8)
 
