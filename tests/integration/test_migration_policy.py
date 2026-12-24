@@ -126,7 +126,7 @@ def test_migration_lock_timeout_comes_from_config(
     monkeypatch.setattr(Config, "MIGRATION_LOCK_TIMEOUT_SECONDS", 7)
     backend = MagicMock()
     backend.to_apply.return_value = ["pending"]
-    with patch.object(db_base, "get_backend", return_value=backend):
+    with patch.object(db_base, "open_migration_backend", return_value=backend):
         Database(db_path=test_db_path)
 
     backend.lock.assert_called_once_with(timeout=7)

@@ -8,9 +8,10 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from yoyo import get_backend, read_migrations
+from yoyo import read_migrations
 
 from src.config import Config
+from src.db.models.migration_backend import open_migration_backend
 from src.db.models.timestamps import register_sql_functions
 from src.utils.connection_pool import ConnectionPool
 from src.utils.db_helpers import execute_with_timing, init_query_logging
@@ -53,7 +54,7 @@ class DatabaseBase:
 
     def pending_migration_count(self) -> int:
         """Number of migrations this code has that the database lacks (no lock taken)."""
-        backend = get_backend(f"sqlite:///{self.db_path}")
+        backend = open_migration_backend(self.db_path)
         try:
             return len(backend.to_apply(read_migrations(str(MIGRATIONS_DIR))))
         finally:
@@ -92,7 +93,7 @@ class DatabaseBase:
     def _init_db(self) -> None:
         """Run yoyo migrations to initialize/update the database schema."""
         logger.debug("Initializing database", extra={"db_path": str(self.db_path)})
-        backend = get_backend(f"sqlite:///{self.db_path}")
+        backend = open_migration_backend(self.db_path)
         migrations = read_migrations(str(MIGRATIONS_DIR))
         try:
             # Lock only when something is pending: every process that opens

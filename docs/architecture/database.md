@@ -349,6 +349,15 @@ deploy's workers crash-looped on `LockTimeout`. If that ever recurs (`yoyo_lock`
 that no longer runs, and `_yoyo_migration` has the newest migration), clear it with
 `.venv/bin/yoyo break-lock --batch --database sqlite:///chatbot.db` and restart the service.
 
+Migrations run while the old workers and the timers may still write.
+[migration_backend.py](../../src/db/models/migration_backend.py) takes SQLite's write lock at
+the start of every transaction (`BEGIN IMMEDIATE`), so a migration waits for another writer.
+With yoyo's plain `BEGIN`, a write that landed between its read and its own write failed it at
+once. On Dec 24 2026 that hit the record of a migration whose changes were already committed:
+every restart ran it again, failed on `index already exists`, and the app was down for 10
+minutes. A process killed at that point can still do the same, so write steps that can run
+twice where SQLite allows it (`IF NOT EXISTS`, `IF EXISTS`).
+
 ### Key Files
 
 - [models/helpers.py](../../src/db/models/helpers.py) - `check_database_connectivity()`

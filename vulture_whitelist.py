@@ -198,6 +198,9 @@ history_file_id  # src/utils/files.py UploadedFile (read as file.get("history_fi
 
 # --- Framework interfaces -----------------------------------------------------
 _.row_factory  # sqlite3.Connection
+init_connection  # yoyo DatabaseBackend (src/db/models/migration_backend.py)
+_.begin
+_._in_transaction
 raise_error  # langchain BaseCallbackHandler (src/agent/cancellation.py)
 _.on_llm_new_token
 _.base_exceptions  # limits Storage (src/utils/rate_limit_storage.py)
