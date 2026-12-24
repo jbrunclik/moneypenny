@@ -94,7 +94,7 @@ The application uses thread-local connection pooling to avoid the overhead of re
 1. Each thread gets its own connection that's reused for all operations
 2. Connections are stored in a thread-local variable and tracked for cleanup
 3. Broken connections are detected and replaced automatically
-4. WAL (Write-Ahead Logging) mode is enabled for better concurrent read/write performance
+4. WAL (Write-Ahead Logging) mode is enabled for better concurrent read/write performance, with `synchronous=NORMAL` (Dec 24 2026): commits don't wait for the disk, so a power cut can lose the last ones but never corrupts the file; an app crash or restart loses nothing
 
 ### Why Thread-Local Instead of Traditional Pool
 

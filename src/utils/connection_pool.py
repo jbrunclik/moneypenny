@@ -126,6 +126,9 @@ class ConnectionPool:
         conn.row_factory = sqlite3.Row
         # Enable WAL mode for better concurrent read/write performance
         conn.execute("PRAGMA journal_mode=WAL")
+        # Wait for the disk at checkpoints, not at every commit: a power cut can
+        # lose the last commits, never corrupt the file (an app crash loses none)
+        conn.execute("PRAGMA synchronous=NORMAL")
         if self._on_connect is not None:
             self._on_connect(conn)
         # Note: Foreign keys are intentionally NOT enabled because the app

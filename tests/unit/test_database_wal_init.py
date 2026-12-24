@@ -14,6 +14,7 @@ import threading
 from pathlib import Path
 
 from src.db.models import Database
+from src.utils.connection_pool import ConnectionPool
 
 
 def test_init_leaves_a_new_database_in_wal_mode(tmp_path: Path) -> None:
@@ -28,6 +29,15 @@ def test_init_leaves_a_new_database_in_wal_mode(tmp_path: Path) -> None:
             conn.close()
     finally:
         database.close()
+
+
+def test_connections_sync_the_disk_at_checkpoints_only(tmp_path: Path) -> None:
+    pool = ConnectionPool(tmp_path / "pool.db")
+    try:
+        with pool.get_connection() as conn:
+            assert conn.execute("PRAGMA synchronous").fetchone()[0] == 1  # NORMAL
+    finally:
+        pool.close_all()
 
 
 def test_concurrent_first_connections_do_not_lock(tmp_path: Path) -> None:
