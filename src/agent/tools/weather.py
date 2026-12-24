@@ -86,6 +86,7 @@ def _next_hours(forecast: WeatherForecast) -> list[ForecastEntry]:
             "wind_ms": p.wind_speed,
             "symbol": p.symbol_code,
         }
+        # cut: a forecast window; each row carries its time
         for p in upcoming[:NEXT_HOURS]
     ]
 

@@ -469,7 +469,7 @@ def search_notes(query: str) -> str:
         return tool_error("'query' is required.")
     notes = db.list_notes(user_id)
     found = rank_notes(user_id, query.strip(), notes)
-    shown = found[: Config.NOTES_SEARCH_MAX_RESULTS]
+    shown = found[: Config.NOTES_SEARCH_MAX_RESULTS]  # cut: the first line below
     logger.info(
         "Notes searched",
         extra={"user_id": user_id, "results": len(found), "notes": len(notes)},

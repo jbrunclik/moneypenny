@@ -265,7 +265,7 @@ def _normalized_power(stream: Stream, a: int, b: int) -> int | None:
     for start, end in _moving_parts(stream):
         lo, hi = max(start, a), min(end, b)
         values = [p or 0.0 for p in stream.power[lo:hi]]
-        window = sum(values[:NP_WINDOW_SECONDS])
+        window = sum(values[:NP_WINDOW_SECONDS])  # cut: the first rolling window
         for i in range(NP_WINDOW_SECONDS, len(values) + 1):
             if i > NP_WINDOW_SECONDS:
                 window += values[i - 1] - values[i - 1 - NP_WINDOW_SECONDS]
@@ -398,6 +398,7 @@ def blocks_payload(details: GarminJson, segments: str | None) -> BlocksResult | 
     else:
         windows = find_blocks(stream)
         source = "detected from power steps and pauses" if stream.has_power else "split at pauses"
+    # cut: _auto_note (more segments than SEGMENTS_MAX are refused)
     blocks = [s for a, b in windows[:BLOCKS_MAX] if (s := block_stats(stream, a, b))]
     payload: BlocksResult = {
         "clock": "h:mm:ss from the start, pauses included; durations count riding time only",
@@ -405,7 +406,9 @@ def blocks_payload(details: GarminJson, segments: str | None) -> BlocksResult | 
         "moving": clock(sum(stream.moving)),
         "source": source,
         "pauses": [
-            {"at": clock(a), "duration": _duration(n)} for a, n in stream.pauses[:PAUSES_MAX]
+            {"at": clock(a), "duration": _duration(n)}
+            # cut: pauses_note
+            for a, n in stream.pauses[:PAUSES_MAX]
         ],
         "blocks": [{"n": i, **block} for i, block in enumerate(blocks, start=1)],
         "profile": _profile(stream),

@@ -151,7 +151,14 @@ def _file_lines(name: str, found: _Found) -> tuple[list[str], bool]:
     if problems:
         return problems, True
     pages = found.get("pages", 0)
-    return [f"{name}: {pages} pages, all text on the page, no lines on top of each other."], False
+    partly = (
+        f" (only the first {PDF_CHECK_MAX_PAGES} were checked)"
+        if pages > PDF_CHECK_MAX_PAGES
+        else ""
+    )
+    return [
+        f"{name}: {pages} pages{partly}, all text on the page, no lines on top of each other."
+    ], False
 
 
 def _report(session: _Runner, names: list[str]) -> dict[str, _Found] | None:

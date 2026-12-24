@@ -170,20 +170,25 @@ def extract_text_from_html(html: str, max_length: int | None = None) -> str:
     # Every pass below parses the page (trafilatura, html2text, the date and
     # price markup): a huge page is cut once, here, so none of them can tie the
     # worker up with it - the text is cut to far less anyway
-    html = html[:TRAFILATURA_MAX_HTML_CHARS]
+    html = html[:TRAFILATURA_MAX_HTML_CHARS]  # cut: the text is cut to far less
     text = _readable_text(html)
 
     # Truncate if too long
     limit = max_length if max_length is not None else Config.HTML_TEXT_MAX_LENGTH
     if len(text) > limit:
+        # cut: the text itself says so
         text = text[:limit] + "\n\n[Content truncated...]"
     return _with_page_header(html, text)
 
 
+_TOO_BIG_NOTE = "\n\n[The page is too big to read whole: the rest of it is not here.]"
+
+
 def page_text(html: str) -> str:
     """The page's whole readable text (no cut; fetch_url slices it)."""
-    html = html[:TRAFILATURA_MAX_HTML_CHARS]
-    return _with_page_header(html, _readable_text(html))
+    kept = html[:TRAFILATURA_MAX_HTML_CHARS]  # cut: _TOO_BIG_NOTE
+    text = _with_page_header(kept, _readable_text(kept))
+    return text + _TOO_BIG_NOTE if len(html) > len(kept) else text
 
 
 def _readable_text(html: str) -> str:
@@ -207,6 +212,7 @@ def extract_links(html: str, base_url: str, limit: int) -> list[tuple[str, str]]
     of each URL, fragments to the page itself dropped, at most ``limit``."""
     links: list[tuple[str, str]] = []
     seen: set[str] = set()
+    # cut: the links are capped at far fewer
     with parsed_html(html[:TRAFILATURA_MAX_HTML_CHARS]) as soup:
         for anchor in soup.find_all("a", href=True):
             href = str(anchor.get("href", "")).strip()
@@ -228,14 +234,16 @@ def data_text(raw: str, content_type: str) -> str:
     """A data response as text: JSON pretty-printed (letters kept), anything
     else - XML, feeds, broken JSON - as it came."""
     if len(raw) > TRAFILATURA_MAX_HTML_CHARS:  # too big to parse; cut JSON is not JSON
-        return raw[:TRAFILATURA_MAX_HTML_CHARS]
+        return raw[:TRAFILATURA_MAX_HTML_CHARS] + _TOO_BIG_NOTE  # cut: the note
     mime_type = content_type.split(";")[0].strip().lower()
     if mime_type == "application/json" or mime_type.endswith("+json"):
         try:
             pretty = json.dumps(json.loads(raw), indent=2, ensure_ascii=False)
         except ValueError, RecursionError:  # broken, or nested past the parser's depth
             return raw
-        return pretty[:TRAFILATURA_MAX_HTML_CHARS]
+        if len(pretty) > TRAFILATURA_MAX_HTML_CHARS:
+            return pretty[:TRAFILATURA_MAX_HTML_CHARS] + _TOO_BIG_NOTE  # cut: the note
+        return pretty
     return raw
 
 
@@ -284,6 +292,7 @@ def sniffed_encoding(content: bytes) -> str:
     Oct 2026: an old Czech page declared windows-1250 only in a meta tag and
     httpx's UTF-8 fallback turned "Břve" into "B�ve" for the model.
     """
+    # cut: where a charset is declared
     match = _META_CHARSET.search(content[:_META_SNIFF_BYTES])
     if match:
         name = match.group(1).decode("ascii", "ignore")

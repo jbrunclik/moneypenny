@@ -249,6 +249,7 @@ def run_artifact_check(
             probes.append(
                 _Probe(
                     tabs=tabs if isinstance(tabs, int) else 0,
+                    # cut: any dead tab fails the check; the next run shows what is left
                     dead=[str(d)[:40] for d in dead[:MAX_TABS]] if isinstance(dead, list) else [],
                 )
             )
@@ -274,6 +275,7 @@ def run_artifact_check(
         "rendered": bool(rendered),
         "probe_finished": bool(probes),
         # The frame's report and the page crash of one error both arrive
+        # cut: the check fails on the first one; the next run shows what is left
         "errors": _distinct(errors)[:MAX_ERRORS],
         "tabs": probe["tabs"],
         "dead": probe["dead"],

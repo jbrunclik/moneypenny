@@ -86,12 +86,12 @@ def product_data_line(html: str) -> str:
     or '' when the page carries no product price."""
     try:
         with parsed_html(html) as soup:
-            products = _json_ld_products(soup)[:_MAX_PRODUCTS] or [
-                p for p in [_meta_price(soup)] if p
-            ]
+            products = _json_ld_products(soup) or [p for p in [_meta_price(soup)] if p]
     except Exception:  # untrusted markup; product data is an optional extra
         logger.debug("Product data extraction failed", exc_info=True)
         return ""
     if not products:
         return ""
-    return "Product data (page markup): " + "; ".join(products)
+    shown = products[:_MAX_PRODUCTS]  # cut: the end of the line
+    more = f" ({len(products) - len(shown)} more on the page)" if len(products) > len(shown) else ""
+    return "Product data (page markup): " + "; ".join(shown) + more

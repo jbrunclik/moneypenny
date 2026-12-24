@@ -47,6 +47,7 @@ logger = get_logger(__name__)
 
 
 _MAX_SEARCH_RESULTS = 15
+_MAX_WORKOUTS = 100
 
 # The edit-ops manual: on the get result (which always precedes an update) and
 # on an invalid-edits error, not in the declaration re-sent on every model call
@@ -71,7 +72,7 @@ def _search_exercises(query: str | None) -> str:
             "action": "search_exercises",
             "query": query,
             "count": len(hits),
-            "results": hits[:_MAX_SEARCH_RESULTS],
+            "results": hits[:_MAX_SEARCH_RESULTS],  # cut: count and truncated
             "truncated": len(hits) > _MAX_SEARCH_RESULTS,
         }
     )
@@ -79,7 +80,7 @@ def _search_exercises(query: str | None) -> str:
 
 def _list_workouts(garmin: Any) -> str:
     """The user's saved workouts (id, name, sport)."""
-    result = safe_api_call(garmin, "get_workouts", 0, 100)
+    result = safe_api_call(garmin, "get_workouts", 0, _MAX_WORKOUTS)
     workouts = [
         {
             "workout_id": w.get("workoutId"),
@@ -89,7 +90,10 @@ def _list_workouts(garmin: Any) -> str:
         for w in (result or [])
         if isinstance(w, dict)
     ]
-    return json.dumps({"action": "list", "count": len(workouts), "workouts": workouts})
+    payload: dict[str, object] = {"action": "list", "count": len(workouts), "workouts": workouts}
+    if len(result or []) >= _MAX_WORKOUTS:
+        payload["note"] = f"only the first {_MAX_WORKOUTS} workouts; there may be more"
+    return json.dumps(payload)
 
 
 def _update_workout(garmin: Any, workout_id: str | None, edits: str | None) -> str:

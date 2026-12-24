@@ -137,6 +137,7 @@ def _attach_activity_breakdowns(garmin: Any, activity_id: str, payload: dict[str
         splits = safe_api_call(garmin, "get_activity_splits", activity_id)
         laps = splits.get("lapDTOs") if isinstance(splits, dict) else None
         if isinstance(laps, list) and len(laps) >= 2:
+            # cut: laps_note
             payload["laps"] = [slim_lap(lap, i) for i, lap in enumerate(laps[:_MAX_LAPS], start=1)]
             if len(laps) > _MAX_LAPS:
                 payload["laps_note"] = f"showing first {_MAX_LAPS} of {len(laps)} laps"
@@ -183,7 +184,13 @@ def _readiness_snapshot(garmin: Any, target_date: str, limit: int | None) -> dic
         try:
             result = safe_api_call(garmin, "get_activities_by_date", start, end, None)
             if isinstance(result, list):
-                result = result[: limit or 5]
+                total = len(result)
+                result = result[: limit or 5]  # cut: recent_activities_note
+                if total > len(result):
+                    payload["recent_activities_note"] = (
+                        f"the newest {len(result)} of {total} in the last 90 days "
+                        "(get_activities lists them)"
+                    )
             payload["recent_activities"] = strip_bulky_fields(result, max_list_items=50)
         except Exception as e:  # best-effort section; the error goes to the model
             logger.debug(
@@ -384,7 +391,7 @@ def _activities_result(
     result = _activities_by_date(garmin, start, end, activity_type)
     total = len(result) if isinstance(result, list) else 0
     if isinstance(result, list):
-        result = result[: limit or 10]
+        result = result[: limit or 10]  # cut: count and total below
     shown = len(result) if isinstance(result, list) else 0
     # Up to 10 in full; a longer list as headline numbers, all of them (Dec 9
     # 2026 review: past 50 the list became "[N items omitted]", nothing to count)

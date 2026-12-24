@@ -193,6 +193,7 @@ def _response_text(
     if category in {"text", "data"}:
         text = data_text(response.text, content_type)
         if len(text) > limit:
+            # cut: the text itself says so
             text = text[:limit] + "\n\n[Content truncated...]"
         return text.strip(), None
     if category == "binary" and _is_pdf(content_type) and try_exa:
@@ -650,7 +651,7 @@ def web_search(
         return tool_error("No search query provided", results=[])
 
     dropped = len(all_queries) - Config.WEB_SEARCH_MAX_BATCH_QUERIES
-    all_queries = all_queries[: Config.WEB_SEARCH_MAX_BATCH_QUERIES]
+    all_queries = all_queries[: Config.WEB_SEARCH_MAX_BATCH_QUERIES]  # cut: note
 
     # Counted per CALL, not per query: batching is exactly the behaviour we
     # want, so a five-query call is one search round, not five.

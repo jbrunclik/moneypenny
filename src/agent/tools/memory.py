@@ -802,7 +802,7 @@ def search_memory(query: str) -> str:
                 matched_ids.append(ref_id)
 
     found = len(matched_ids)
-    matched_ids = matched_ids[:_SEARCH_MEMORY_MAX_RESULTS]
+    matched_ids = matched_ids[:_SEARCH_MEMORY_MAX_RESULTS]  # cut: the first line below
     logger.info(
         "Memory search via tool",
         extra={"user_id": user_id, "query": query, "results": len(matched_ids)},

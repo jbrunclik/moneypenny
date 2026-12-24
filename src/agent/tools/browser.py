@@ -357,7 +357,12 @@ def _download_result(download: dict[str, object]) -> dict[str, object]:
     }
     if mime_type.startswith(_TEXT_MIME_PREFIXES):
         text = base64.b64decode(str(download["data"])).decode("utf-8", errors="replace")
+        # cut: excerpt_note
         result["excerpt"] = wrap_untrusted_content(text[:DOWNLOAD_EXCERPT_CHARS], name)
+        if len(text) > DOWNLOAD_EXCERPT_CHARS:
+            result["excerpt_note"] = (
+                f"the first {DOWNLOAD_EXCERPT_CHARS} of {len(text)} characters of the file"
+            )
     return result
 
 

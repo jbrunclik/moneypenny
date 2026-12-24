@@ -127,8 +127,9 @@ def cut_page_text(text: str, url: str, limit: int) -> str:
     """
     if len(text) <= limit:
         return text
+    shown = text[:limit]  # cut: the note after it
     return (
-        f"{text[:limit]}\n\n[Cut: the first {limit} of {len(text)} characters shown. "
+        f"{shown}\n\n[Cut: the first {limit} of {len(text)} characters shown. "
         f'For a public page, fetch_url(url="{url}", start={limit}) reads on.]'
     )
 

@@ -141,8 +141,10 @@ def build_execution_response(
     # large DataFrame would otherwise be unbounded)
     max_chars = Config.CODE_EXECUTION_MAX_STDOUT_CHARS
     if len(clean_stdout) > max_chars:
+        # cut: _cut_note
         clean_stdout = clean_stdout[:max_chars] + _cut_note("stdout", max_chars, len(clean_stdout))
     if len(stderr) > max_chars:
+        # cut: _cut_note
         stderr = stderr[:max_chars] + _cut_note("stderr", max_chars, len(stderr))
 
     response: dict[str, Any] = {

@@ -16,7 +16,7 @@ from collections.abc import Mapping
 # Activities a morning view lists (newest first, as Garmin returns them)
 MORNING_ACTIVITIES = 3
 NOTE = (
-    "Compact morning view. For every field (sleep levels, HRV readings, splits, "
+    f"Compact morning view, with the newest {MORNING_ACTIVITIES} activities. For every field (sleep levels, HRV readings, splits, "
     "training load details) call get_readiness_snapshot."
 )
 
@@ -152,6 +152,7 @@ def morning_summary(snapshot: Mapping[str, object], target_date: str) -> dict[st
         "hrv": _hrv(section("hrv")),
         "training_readiness": _readiness(section("training_readiness"), target_date),
         "training_status": _find(section("training_status"), "trainingStatusFeedbackPhrase"),
+        # cut: NOTE
         "recent_activities": [
             activity_summary(a) for a in (activities if isinstance(activities, list) else [])
         ][:MORNING_ACTIVITIES],

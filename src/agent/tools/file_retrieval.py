@@ -155,8 +155,9 @@ def build_file_content(
         else:
             max_chars = Config.RETRIEVE_FILE_TEXT_MAX_CHARS
             if len(text_content) > max_chars:
+                shown = text_content[:max_chars]  # cut: the note after it
                 text_content = (
-                    f"{text_content[:max_chars]}\n\n[... truncated: showing the first "
+                    f"{shown}\n\n[... truncated: showing the first "
                     f"{max_chars} of {len(text_content)} characters]"
                 )
             return f"Here is the content of {file_name} ({mime_type}):\n\n{text_content}"

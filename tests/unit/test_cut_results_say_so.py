@@ -6,6 +6,11 @@
 - google_calendar given only time_min (or only time_max) dropped both and listed
   the next 7 days from now; with neither it started at "now", losing today's
   earlier meetings.
+
+Dec 24 2026, found while adding the scan for such cuts (rule B13): the recent
+chats, past-chat hits, saved workouts, recent activities, extra research
+queries and a page's products were cut without a word, and a PDF past the
+checked pages was reported as checked.
 """
 
 from __future__ import annotations
@@ -154,3 +159,101 @@ class TestCalendarRange:
         for key, sent in (("time_min", start), ("time_max", end)):
             if key in args:
                 assert sent == datetime.fromisoformat(args[key]).replace(tzinfo=app_tz())
+
+
+class TestPastChats:
+    @pytest.fixture
+    def chats(
+        self, test_database: Database, test_user: User, monkeypatch: pytest.MonkeyPatch
+    ) -> Generator[None]:
+        import src.agent.tools.conversation_search as module
+
+        monkeypatch.setattr(module, "db", test_database)
+        set_conversation_context("current-conv", test_user.id)
+        for i in range(5):
+            conv = test_database.create_conversation(test_user.id, f"Trip {i}")
+            test_database.add_message(conv.id, "user", "packing list for the mountains")
+        yield
+        set_conversation_context(None, None)
+
+    @pytest.mark.usefixtures("chats")
+    @pytest.mark.parametrize("args", [{}, {"query": "packing list"}])
+    def test_a_cut_list_says_there_are_more(self, args: dict[str, str]) -> None:
+        from src.agent.tools.conversation_search import search_conversations
+
+        cut = str(search_conversations.invoke({**args, "limit": 3}))
+        whole = str(search_conversations.invoke({**args, "limit": 5}))
+
+        assert "there are more" in cut.splitlines()[0]
+        assert "there are more" not in whole
+
+
+@pytest.mark.parametrize(("saved", "more"), [(100, True), (99, False)])
+def test_a_full_page_of_workouts_says_there_may_be_more(saved: int, more: bool) -> None:
+    from src.agent.tools.garmin_workout import garmin_workout
+
+    with (
+        patch("src.agent.tools.garmin_workout.get_garmin_client", return_value=MagicMock()),
+        patch(
+            "src.agent.tools.garmin_workout.safe_api_call",
+            return_value=[{"workoutId": i} for i in range(saved)],
+        ),
+    ):
+        result = json.loads(garmin_workout.invoke({"action": "list"}))
+
+    assert ("note" in result) is more
+
+
+def test_a_readiness_snapshot_says_its_activities_are_the_newest_few() -> None:
+    with (
+        patch("src.agent.tools.garmin.get_garmin_client", return_value=MagicMock()),
+        patch(
+            "src.agent.tools.garmin.safe_api_call",
+            return_value=[{"activityId": i} for i in range(12)],
+        ),
+    ):
+        result = json.loads(garmin_connect.invoke({"action": "get_readiness_snapshot"}))
+
+    assert len(result["recent_activities"]) == 5
+    assert "5 of 12" in result["recent_activities_note"]
+
+
+def test_research_names_the_queries_it_did_not_run() -> None:
+    from src.agent.tools.research import research
+    from src.config import Config
+
+    queries = [f"query {i}" for i in range(Config.WEB_SEARCH_MAX_BATCH_QUERIES + 2)]
+    page = {"title": "T", "url": "https://a", "snippet": "s"}
+    with (
+        patch("src.agent.tools.research.search_web", return_value=[page]),
+        patch("src.agent.tools.research.fetch_page_text", return_value=("page", None)),
+    ):
+        result = json.loads(research.invoke({"question": "q", "queries": queries}))
+
+    assert result["not_searched"] == queries[-2:]
+
+
+def test_a_page_with_more_products_gives_their_number() -> None:
+    from src.agent.tools.product_data import product_data_line
+
+    offer = '"offers":{"@type":"Offer","price":"10","priceCurrency":"CZK"}'
+    markup = "".join(
+        f'<script type="application/ld+json">{{"@type":"Product","name":"P{i}",{offer}}}</script>'
+        for i in range(5)
+    )
+
+    assert "2 more on the page" in product_data_line(f"<html>{markup}</html>")
+
+
+def test_a_long_pdf_is_confirmed_only_as_far_as_it_was_checked() -> None:
+    from src.agent.tools.docker_sandbox import ExecResult
+    from src.agent.tools.pdf_check import PDF_CHECK_MAX_PAGES, check_pdfs
+
+    session = MagicMock()
+    report = {"plan.pdf": {"pages": PDF_CHECK_MAX_PAGES + 5, "off_page": [], "overlaps": []}}
+    session.run.return_value = ExecResult(exit_code=0, stdout=json.dumps(report), stderr="")
+
+    note = check_pdfs(session, ["plan.pdf"])
+
+    assert note is not None
+    assert f"only the first {PDF_CHECK_MAX_PAGES} were checked" in note

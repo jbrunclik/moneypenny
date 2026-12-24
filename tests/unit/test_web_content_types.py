@@ -87,4 +87,6 @@ def test_huge_json_is_cut_before_it_is_parsed() -> None:
     with patch("src.agent.tools.web_content.json.loads") as loads:
         text = data_text(raw, "application/json")
     loads.assert_not_called()  # cut JSON is no longer valid: shown as it came, cut
-    assert len(text) <= TRAFILATURA_MAX_HTML_CHARS
+    kept, note = text[:TRAFILATURA_MAX_HTML_CHARS], text[TRAFILATURA_MAX_HTML_CHARS:]
+    assert raw.startswith(kept)
+    assert "too big to read whole" in note

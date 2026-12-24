@@ -159,7 +159,7 @@ def todoist_list_tasks(
 
     # Cap the result count - every task is serialized into LLM context
     truncated_count = max(0, len(tasks) - Config.TODOIST_MAX_TASK_RESULTS)
-    tasks = tasks[: Config.TODOIST_MAX_TASK_RESULTS]
+    tasks = tasks[: Config.TODOIST_MAX_TASK_RESULTS]  # cut: truncated
 
     # Build section and project maps for enrichment, fetching all sections
     # and projects once (more efficient than per-item requests) - and only

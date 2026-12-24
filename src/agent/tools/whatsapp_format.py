@@ -69,7 +69,7 @@ def truncate_message(message: str, max_length: int, suffix: str = "...") -> str:
     # Account for suffix length
     truncate_at = max_length - len(suffix)
     if truncate_at <= 0:
-        return suffix[:max_length]
+        return suffix[:max_length]  # cut: no room for text
 
     # Try to truncate at a word boundary
     truncated = message[:truncate_at]

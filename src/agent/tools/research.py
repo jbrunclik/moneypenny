@@ -187,7 +187,8 @@ def run_research(question: str = "", queries: list[str] | None = None, max_sourc
     # Normalize queries: default to the question, drop blanks/dupes, cap batch
     merged = [question] if not queries else list(queries)
     all_queries = list(dict.fromkeys(q.strip() for q in merged if q and q.strip()))
-    all_queries = all_queries[: Config.WEB_SEARCH_MAX_BATCH_QUERIES]
+    not_searched = all_queries[Config.WEB_SEARCH_MAX_BATCH_QUERIES :]
+    all_queries = all_queries[: Config.WEB_SEARCH_MAX_BATCH_QUERIES]  # cut: not_searched
 
     # On the ddgs fallback the ranking is weaker and snippets are short, so
     # read more pages by default - fetched content is what survives a bad
@@ -217,14 +218,15 @@ def run_research(question: str = "", queries: list[str] | None = None, max_sourc
     if not candidates:
         # Searches worked but found nothing: a legitimate outcome, NOT an
         # error - an "error" key would make self-correction push retries
-        return json.dumps(
-            {
-                "question": question,
-                "sources": [],
-                "unfetched": [],
-                "note": NO_RESULTS_NOTE,
-            }
-        )
+        nothing: dict[str, object] = {
+            "question": question,
+            "sources": [],
+            "unfetched": [],
+            "note": NO_RESULTS_NOTE,
+        }
+        if not_searched:
+            nothing["not_searched"] = not_searched
+        return json.dumps(nothing)
 
     started = time.monotonic()
     sources = _fetch_sources(candidates[:n_sources])
@@ -260,4 +262,6 @@ def run_research(question: str = "", queries: list[str] | None = None, max_sourc
         "_warning": _RESEARCH_WARNING,
         "_grounding": GROUNDING_DIRECTIVE,
     }
+    if not_searched:
+        response["not_searched"] = not_searched
     return json.dumps(response)

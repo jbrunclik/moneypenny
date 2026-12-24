@@ -422,6 +422,7 @@ class _CappedOutput:
                 continue
             kept = self._streams[index]
             room = OUTPUT_CAP_BYTES - len(kept)
+            # cut: build_execution_response cuts further and says so
             kept += chunk[: max(room, 0)]
             if len(chunk) > room:
                 self._dropped[index] = True

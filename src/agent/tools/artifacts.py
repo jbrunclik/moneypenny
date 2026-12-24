@@ -44,7 +44,7 @@ class EditError(ValueError):
 
 def _excerpt(html: str, needle: str) -> str:
     """The document around the needle's first chars, or its start."""
-    probe = needle[:_PROBE_CHARS]
+    probe = needle[:_PROBE_CHARS]  # cut: only finds the place
     at = html.find(probe) if probe else -1
     start = max(0, at - _EXCERPT_CHARS // 2) if at >= 0 else 0
     return html[start : start + _EXCERPT_CHARS]

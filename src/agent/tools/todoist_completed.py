@@ -72,7 +72,7 @@ def todoist_list_completed(
     tasks = items if isinstance(items, list) else []
     truncated = max(0, len(tasks) - Config.TODOIST_MAX_TASK_RESULTS)
     tasks = sorted(tasks, key=lambda t: str(t.get("completed_at") or ""), reverse=True)
-    tasks = tasks[: Config.TODOIST_MAX_TASK_RESULTS]
+    tasks = tasks[: Config.TODOIST_MAX_TASK_RESULTS]  # cut: truncated
     projects: dict[str, str] = {}
     if any(t.get("project_id") for t in tasks):
         projects = fetch_name_map(

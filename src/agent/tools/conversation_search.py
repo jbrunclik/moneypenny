@@ -112,6 +112,7 @@ def _semantic_hits(rows: list[tuple[str, str, str, str, str]]) -> list[_Hit]:
             when: datetime | None = from_db(created_at)
         except ValueError, TypeError:
             when = None
+        # cut: a snippet; read_conversation gives the message
         snippet = (content or "").strip().replace("\n", " ")[:_EXCERPT_CHARS]
         hits.append(_Hit(conv_id, message_id, title or "Untitled", when, snippet))
     return hits
@@ -143,14 +144,21 @@ def _scope_tag(conversation_id: str, project_ids: set[str] | None) -> str:
     return " (this project)" if conversation_id in project_ids else " (other)"
 
 
+# The count alone reads as everything there is
+_MORE_NOTE = " - there are more (raise limit, or narrow with after/before)"
+
+
 def _format_hits(
     hits: list[_Hit],
     current_id: str | None,
     agent_ids: set[str],
     project_ids: set[str] | None = None,
+    *,
+    more: bool = False,
 ) -> str:
     """Render fused hits as compact lines for the model."""
-    lines = [f"Found {len(hits)} match(es) in past conversations, showing {len(hits)}:"]
+    rest = _MORE_NOTE if more else ""
+    lines = [f"Found {len(hits)} match(es) in past conversations{rest}:"]
     for hit in hits:
         where = _where(hit.conversation_id, hit.message_id, current_id, agent_ids)
         tag = _scope_tag(hit.conversation_id, project_ids)
@@ -168,11 +176,14 @@ def _format_listing(
     agent_ids: set[str],
     dated: bool,
     project_ids: set[str] | None = None,
+    *,
+    more: bool = False,
 ) -> str:
     """Render the recent-chats listing (newest activity first)."""
     if not chats:
         return "No past conversations in that period." if dated else "No past conversations yet."
-    lines = [f"{len(chats)} conversation(s), most recent activity first:"]
+    rest = _MORE_NOTE if more else ""
+    lines = [f"{len(chats)} conversation(s), most recent activity first{rest}:"]
     for chat in chats:
         where = _where(chat.conversation_id, None, None, agent_ids)
         tag = _scope_tag(chat.conversation_id, project_ids)
@@ -283,8 +294,11 @@ def _listing(
     chats.sort(key=lambda chat: chat.conversation_id in agent_ids)
     if project_ids is not None:  # this project's chats first (stable: by recency)
         chats.sort(key=lambda chat: chat.conversation_id not in project_ids)
-    chats = chats[:limit]
-    return _format_listing(chats, agent_ids, bool(after or before), project_ids), len(chats)
+    shown = chats[:limit]  # cut: the listing's first line
+    text = _format_listing(
+        shown, agent_ids, bool(after or before), project_ids, more=len(chats) > limit
+    )
+    return text, len(shown)
 
 
 def _search(
@@ -296,8 +310,8 @@ def _search(
     before: datetime | None,
     project_ids: set[str] | None = None,
 ) -> tuple[list[_Hit], str, set[str]]:
-    """Fused hits for a query (agents' runs last), the keyword mode used and
-    which hits are scheduled agents' runs."""
+    """All fused hits for a query (agents' runs last), the keyword mode used
+    and which hits are scheduled agents' runs."""
     # The current conversation is already in the prompt - except the part
     # compaction replaced with a summary, which stays searchable
     summarized = summarized_message_ids(user_id, conversation_id) if conversation_id else set()
@@ -324,7 +338,7 @@ def _search(
     hits.sort(key=lambda hit: hit.conversation_id in agent_ids)
     if project_ids is not None:  # this project's chats first (stable: by rank)
         hits.sort(key=lambda hit: hit.conversation_id not in project_ids)
-    return hits[:limit], mode, agent_ids
+    return hits, mode, agent_ids
 
 
 def _project_chat_ids(conversation_id: str | None, user_id: str) -> set[str] | None:
@@ -390,14 +404,15 @@ def search_conversations(
         text, count = _listing(user_id, conversation_id, limit, start, end, project_ids)
         mode, keyword, semantic, fused = "list", count, 0, 0
     else:
-        hits, mode, agent_ids = _search(
+        found, mode, agent_ids = _search(
             user_id, conversation_id, query, limit, start, end, project_ids
         )
+        hits = found[:limit]  # cut: the first line of _format_hits
         keyword = sum("words" in hit.how for hit in hits)
         semantic = sum(hit.how == ["meaning"] for hit in hits)
         fused = sum(len(hit.how) == 2 for hit in hits)
         text = (
-            _format_hits(hits, conversation_id, agent_ids, project_ids)
+            _format_hits(hits, conversation_id, agent_ids, project_ids, more=len(found) > limit)
             if hits
             else (
                 f"No past conversations matched '{query}'. Try different or fewer keywords "
