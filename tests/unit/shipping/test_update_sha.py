@@ -4,16 +4,7 @@ Without a SHA it deploys the newest main, so a deploy after someone else's push
 shipped commits nobody had looked at (Dec 18 2026).
 """
 
-from pathlib import Path
-
-import pytest
-
-from tests.unit.shipping.fake_host import World, build_world, commit, git, push
-
-
-@pytest.fixture
-def world(tmp_path: Path) -> World:
-    return build_world(tmp_path)
+from tests.unit.shipping.fake_host import World, commit, git, push
 
 
 def _push_two(world: World) -> tuple[str, str]:

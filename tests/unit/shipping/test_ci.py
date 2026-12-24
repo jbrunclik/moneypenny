@@ -9,7 +9,7 @@ import pytest
 
 from scripts.shipping.ci import CI
 from scripts.shipping.repo import Repo, StopRelease
-from tests.unit.shipping.fake_host import World, build_world, commit, push
+from tests.unit.shipping.fake_host import World, commit, push
 
 
 class FakeGh(CI):
@@ -61,10 +61,9 @@ def _run(
     }
 
 
-@pytest.fixture
-def world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> World:
+@pytest.fixture(autouse=True)
+def state_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("SHIP_STATE_DIR", str(tmp_path / "state"))
-    return build_world(tmp_path)
 
 
 @pytest.fixture

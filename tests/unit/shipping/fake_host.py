@@ -7,6 +7,7 @@ the git steps and their order is fake. Nothing here can reach production.
 
 import json
 import os
+import shutil
 import subprocess
 import textwrap
 from dataclasses import dataclass
@@ -106,6 +107,38 @@ def _clone(origin: Path, path: Path, name: str) -> Path:
     return path
 
 
+def copy_world(template: Path, tmp_path: Path) -> World:
+    """A world of its own from the one `build_world` made in `template`.
+
+    Building takes ~25 git processes; a copy takes none. The clones name their
+    origin by absolute path, so that is the one thing to rewrite.
+    """
+    shutil.copytree(template, tmp_path, dirs_exist_ok=True, symlinks=True)
+    for clone in ("checkout", "other", "host"):
+        config = tmp_path / clone / ".git" / "config"
+        text = config.read_text()
+        assert str(template) in text, f"{clone} does not name its origin"
+        config.write_text(text.replace(str(template), str(tmp_path)))
+    return _world(tmp_path)
+
+
+def _world(root: Path) -> World:
+    home, state = root / "home", root / "host-state"
+    return World(
+        origin=root / "origin.git",
+        checkout=root / "checkout",
+        other=root / "other",
+        host=root / "host",
+        state=state,
+        env={
+            "HOME": str(home),
+            "PATH": f"{home / '.local' / 'bin'}:{os.environ['PATH']}",
+            "HOST_STATE": str(state),
+            "GIT_CONFIG_GLOBAL": "/dev/null",
+        },
+    )
+
+
 def build_world(tmp_path: Path) -> World:
     origin = tmp_path / "origin.git"
     subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
@@ -128,25 +161,14 @@ def build_world(tmp_path: Path) -> World:
     push(checkout)
     git(checkout, "fetch", "-q")
 
-    home, state = tmp_path / "home", tmp_path / "host-state"
-    stubs = home / ".local" / "bin"
+    _clone(origin, tmp_path / "other", "someone")
+    _clone(origin, tmp_path / "host", "host")
+
+    stubs = tmp_path / "home" / ".local" / "bin"
     stubs.mkdir(parents=True)
-    state.mkdir()
+    (tmp_path / "host-state").mkdir()
     for name, body in _STUBS.items():
         stub = stubs / name
         stub.write_text("#!/usr/bin/env bash\n" + textwrap.dedent(body).strip() + "\n")
         stub.chmod(0o755)
-    env = {
-        "HOME": str(home),
-        "PATH": f"{stubs}:{os.environ['PATH']}",
-        "HOST_STATE": str(state),
-        "GIT_CONFIG_GLOBAL": "/dev/null",
-    }
-    return World(
-        origin=origin,
-        checkout=checkout,
-        other=_clone(origin, tmp_path / "other", "someone"),
-        host=_clone(origin, tmp_path / "host", "host"),
-        state=state,
-        env=env,
-    )
+    return _world(tmp_path)

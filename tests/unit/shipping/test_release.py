@@ -20,7 +20,7 @@ import pytest
 from scripts.shipping import checks, locks, production, store
 from scripts.shipping.release import Release, Report, Request
 from scripts.shipping.repo import Repo, StopRelease
-from tests.unit.shipping.fake_host import World, build_world, commit, git, push
+from tests.unit.shipping.fake_host import World, commit, git, push
 
 Scenario = Callable[["Bench"], None]
 _FILE = "src/agent/title"
@@ -71,8 +71,7 @@ class Bench:
 
 
 @pytest.fixture
-def bench(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Bench:
-    world = build_world(tmp_path)
+def bench(world: World, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Bench:
     (tmp_path / "fails").mkdir()
     monkeypatch.setenv("CHECK_LOG", str(tmp_path / "checks.log"))
     monkeypatch.setenv("CHECK_FAILS", str(tmp_path / "fails"))
