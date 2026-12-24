@@ -80,7 +80,7 @@ class ProgramConversationMixin:
             row = self._execute_with_timing(
                 conn,
                 f"SELECT * FROM conversations WHERE user_id = ? AND {f.flag_column} = 1 "
-                f"AND {f.program_column} = ?",
+                f"AND {f.program_column} = ? ORDER BY created_at, id",
                 (user_id, program),
             ).fetchone()
 

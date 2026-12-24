@@ -100,9 +100,12 @@ def program_to_item(
 
 
 def _program_conv_ids(user_id: str, namespace: str) -> dict[str, str]:
-    """The user's program chats: program id -> conversation id."""
+    """The user's program chats: program id -> conversation id. Of two chats (first opens
+    raced until Dec 2026) the oldest, which is the one that opens."""
     column = PROGRAM_FEATURES[namespace].program_column
-    return {getattr(c, column): c.id for c in db.list_program_conversations(namespace, user_id)}
+    chats = db.list_program_conversations(namespace, user_id)
+    chats.sort(key=lambda c: (c.created_at, c.id), reverse=True)  # the last one stays
+    return {getattr(c, column): c.id for c in chats}
 
 
 def _program_activity(
