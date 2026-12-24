@@ -106,7 +106,60 @@ class TestParseJudgeResponse:
     def test_garbage_returns_failure(self) -> None:
         score, passed, _reasoning = parse_judge_response("not json at all")
         assert passed is False
-        assert score == 0
+        assert score is None
+
+    @pytest.mark.parametrize(
+        ("reply", "expected"),
+        [
+            ('{"score": 4, "pass": "true"}', (4, True)),
+            ('{"score": 4, "pass": "false"}', (4, False)),  # bool("false") is True
+            ('{"score": 2, "pass": true}', (2, False)),  # passing needs 3 or more
+        ],
+    )
+    def test_what_counts_as_a_pass(self, reply: str, expected: tuple[int, bool]) -> None:
+        assert parse_judge_response(reply)[:2] == expected
+
+    @pytest.mark.parametrize(
+        "reply",
+        [
+            '{"score": 50, "pass": true}',
+            '{"score": 0, "pass": false}',
+            '{"score": 4.5, "pass": true}',
+            '{"score": true, "pass": true}',
+            '{"score": 4, "pass": "yes"}',
+            '{"score": 4}',
+        ],
+    )
+    def test_a_reply_off_the_scale_is_no_verdict(self, reply: str) -> None:
+        score, passed, reasoning = parse_judge_response(reply)
+        assert (score, passed) == (None, False)
+        assert "unusable" in reasoning
+
+
+class TestToolsForJudge:
+    """What the judge reads as "tools called": a read must not look like a write."""
+
+    def _called(self, name: str, args: dict[str, Any]) -> str:
+        from langchain_core.messages import AIMessage
+
+        from evals.run import tools_for_judge
+
+        message = AIMessage(content="", tool_calls=[{"name": name, "args": args, "id": "1"}])
+        return tools_for_judge([message], {name, "web_search"})
+
+    def test_an_action_is_named(self) -> None:
+        assert self._called("kv_store", {"action": "get", "key": "k"}) == (
+            "kv_store (get), web_search"
+        )
+
+    def test_a_batch_of_operations_is_named(self) -> None:
+        operations = [{"action": "add"}, {"action": "delete"}, {"action": "add"}, "odd"]
+        assert self._called("manage_memory", {"operations": operations}) == (
+            "manage_memory (add, delete), web_search"
+        )
+
+    def test_a_plain_tool_is_just_its_name(self) -> None:
+        assert self._called("research", {"queries": ["x"]}) == "research, web_search"
 
 
 class TestArtifactsForJudge:
@@ -1086,9 +1139,48 @@ def test_a_fake_recorded_write_reaches_required_actions(
     ok = eval_run._run_case(case("^created task 'Buy milk'"), test_user, test_database)
     assert ok["deterministic_failures"] == []
     assert "created task 'Buy milk'" in judged[0]
+    judged.clear()
     missed = eval_run._run_case(case("^completed task"), test_user, test_database)
     assert missed["pass"] is False
     assert "todoist recorded no action" in missed["deterministic_failures"][0]
+    # It has failed already: no paid judge call, and no score to average in
+    assert judged == []
+    assert (missed["score"], missed["judge_cost_usd"]) == (None, 0)
+
+
+def test_an_unusable_judge_reply_is_not_the_agents_failure(
+    monkeypatch: pytest.MonkeyPatch, test_database: Any, test_user: Any
+) -> None:
+    import evals.run as eval_run
+
+    monkeypatch.setattr(eval_run, "_run_turn", lambda *a: ("Done", [], {"tool_rounds": 0}, [], {}))
+    monkeypatch.setattr(eval_run, "_judge", lambda *a: (None, False, "judge reply unusable", 9, 1))
+
+    case = EvalCase(id="w", description="", user="u", rubric="r")
+    result = eval_run._run_case(case, test_user, test_database)
+
+    assert result["infra"] == "judge reply unusable"
+    assert eval_run._status(result) == "INFRA"
+
+
+@pytest.mark.parametrize(
+    ("results", "code"),
+    [
+        ([{"pass": True}], 0),
+        ([{"pass": True}, {"pass": False}], 1),
+        ([{"pass": True}, {"pass": False, "error": "case exceeded 300s", "timed_out": True}], 1),
+        ([{"pass": True}, {"pass": False, "infra": "live search failed"}], 1),
+        ([{"pass": True}, {"pass": False, "known_failure": "x"}], 0),
+        ([{"pass": True}, {"skipped": True}], 0),
+        ([{"skipped": True}], 1),  # nothing ran, so nothing was shown to work
+    ],
+)
+def test_the_run_exits_0_only_when_everything_it_ran_passed(
+    results: list[dict[str, Any]], code: int
+) -> None:
+    from evals.run import exit_code
+
+    assert exit_code(results) == code
 
 
 def test_web_spec_loads_canned_or_live(tmp_path: Path) -> None:

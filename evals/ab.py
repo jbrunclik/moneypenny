@@ -44,15 +44,17 @@ class CaseStats:
     runs: int = 0
     passed: int = 0
     score_sum: float = 0.0
-    judged: int = 0  # runs that reached the judge (not infrastructure)
+    judged: int = 0  # runs with a verdict (not infrastructure)
+    scored: int = 0  # of them, those the judge scored (a failed check is not judged)
     rounds_sum: float = 0.0
     cost_usd: float = 0.0
+    unpriced: int = 0  # timed out or crashed: spent money nobody counted
     infra: int = 0
     gate_low: int = 0  # judged runs the freshness gate rated easy
 
     @property
     def mean_score(self) -> float:
-        return self.score_sum / self.judged if self.judged else 0.0
+        return self.score_sum / self.scored if self.scored else 0.0
 
     @property
     def mean_rounds(self) -> float:
@@ -79,13 +81,16 @@ def aggregate(runs: list[list[dict[str, Any]]]) -> dict[str, CaseStats]:
             case = stats.setdefault(str(result["id"]), CaseStats())
             case.runs += 1
             case.cost_usd += float(result.get("cost_usd") or 0)
+            case.unpriced += result.get("cost_usd") is None
             if _is_infra(result):
                 case.infra += 1
                 continue
             case.judged += 1
             case.gate_low += (result.get("gate") or {}).get("thinking") == "low"
             case.passed += bool(result.get("pass"))
-            case.score_sum += float(result.get("score") or 0)
+            if result.get("score") is not None:
+                case.scored += 1
+                case.score_sum += float(result["score"])
             case.rounds_sum += float(result.get("tool_rounds") or 0)
     return stats
 
@@ -94,18 +99,24 @@ def _cell(stats: CaseStats | None) -> str:
     if stats is None:
         return "-"
     infra = f", {stats.infra} infra" if stats.infra else ""
-    return (
-        f"{stats.passed}/{stats.judged} score {stats.mean_score:.1f} "
-        f"rounds {stats.mean_rounds:.1f}{infra}"
-    )
+    score = f"{stats.mean_score:.1f}" if stats.scored else "-"
+    return f"{stats.passed}/{stats.judged} score {score} rounds {stats.mean_rounds:.1f}{infra}"
+
+
+def _spend(sides: list[CaseStats]) -> str:
+    """What the runs cost; a minimum when some ended without a price."""
+    cost = f"${sum(s.cost_usd for s in sides):.2f}"
+    unpriced = sum(s.unpriced for s in sides)
+    if not unpriced:
+        return cost
+    return f"at least {cost} ({unpriced} run{'s' if unpriced > 1 else ''} not priced)"
 
 
 def _moved(base: CaseStats | None, head: CaseStats | None) -> bool:
     if base is None or head is None or not base.judged or not head.judged:
         return False
-    return (
-        abs(base.pass_rate - head.pass_rate) >= _PASS_RATE_FLAG
-        or abs(base.mean_score - head.mean_score) >= _SCORE_FLAG
+    return abs(base.pass_rate - head.pass_rate) >= _PASS_RATE_FLAG or (
+        bool(base.scored and head.scored) and abs(base.mean_score - head.mean_score) >= _SCORE_FLAG
     )
 
 
@@ -124,17 +135,17 @@ def format_report(
     for label, side in ((base_label, base), (head_label, head)):
         judged = sum(s.judged for s in side.values())
         passed = sum(s.passed for s in side.values())
-        cost = sum(s.cost_usd for s in side.values())
         infra = sum(s.infra for s in side.values())
-        lines.append(f"{label}: {passed}/{judged} passed, {infra} infra, ${cost:.2f}")
+        lines.append(
+            f"{label}: {passed}/{judged} passed, {infra} infra, {_spend(list(side.values()))}"
+        )
     for label, side in ((base_label, base), (head_label, head)):
         # A case counts as easy when the gate rated most of its runs low
         low = [s for s in side.values() if s.judged and s.gate_low * 2 > s.judged]
         passed = sum(s.passed for s in low)
         judged = sum(s.judged for s in low)
         lines.append(f"{label} gate-low cases: {passed}/{judged} passed ({len(low)} cases)")
-    total = sum(s.cost_usd for side in (base, head) for s in side.values())
-    lines.append(f"Total spend: ${total:.2f}")
+    lines.append(f"Total spend: {_spend([*base.values(), *head.values()])}")
     return "\n".join(lines)
 
 
@@ -255,10 +266,14 @@ def main() -> int:
     (a_label, *_), (b_label, *_) = sides
     report = format_report(aggregate(runs[a_label]), aggregate(runs[b_label]), a_label, b_label)
     print("\n" + report)
+    died = {label: sum(not results for results in runs[label]) for label in runs}
+    for label, count in died.items():
+        if count:
+            print(f"{label}: {count} of {args.runs} runs left no results - the comparison is short")
     if not args.keep:
         for tree in {tree for _, tree, *_ in sides} - {_ROOT}:
             subprocess.run(["git", "worktree", "remove", "--force", str(tree)], cwd=_ROOT)
-    return 0
+    return 1 if any(died.values()) else 0
 
 
 if __name__ == "__main__":

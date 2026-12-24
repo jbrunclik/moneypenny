@@ -114,7 +114,14 @@ capture) instead of steering the agent back to the old tool.
 5. Results print as a summary and land in `evals/results/<timestamp>.json`
    (gitignored).
 
-A case passes only if the judge passes it AND no deterministic check failed.
+A case passes only if no deterministic check failed AND the judge passes it
+with a score of 3 or more. Since Dec 24 2026 a case that failed a check is not
+judged (no cost, no score: `score` is `null` and left out of the averages), a
+judge reply off the scale is `INFRA`, and the judge reads what a tool with
+several actions was asked to do (`kv_store (get)` against `kv_store (set)`),
+so compare scores across that date with care. The command exits 0 only when
+every case that ran passed, known targets aside; `ab.py` exits 1 when a run
+left no results.
 Cases with unmet `requires` (e.g. `code_sandbox` without Docker) are skipped.
 
 ## Case format

@@ -65,9 +65,10 @@ harness after the claim they judge: they are the grounding check's verdicts,
 shown to the user as underlines, not text the assistant wrote. Grade the
 claims they mark; never fail the answer for "leaking" them.)
 
-Tools the assistant actually called during the turn (tool calls are real
-actions - e.g. kv_store listed here means stored data WAS updated; judge
-persistence/actions by this list, not by the answer text):
+Tools the assistant actually called during the turn, with what it asked for
+where one tool does several things - kv_store (set) wrote stored data,
+kv_store (get) only read it. Judge persistence/actions by this list, not by
+the answer text:
 {tools_called}
 
 Sources shown to the user as source links below the answer (derived
@@ -521,20 +522,27 @@ def annotate_for_judge(response: str, grounding: dict[str, Any] | None) -> str:
     return text
 
 
-def parse_judge_response(text: str) -> tuple[int, bool, str]:
-    """Extract (score, pass, reasoning) from the judge's reply; safe on garbage."""
+_VERDICTS = {True: True, False: False, "true": True, "false": False}
+
+
+def parse_judge_response(text: str) -> tuple[int | None, bool, str]:
+    """(score, pass, reasoning) from the judge's reply. No score means no
+    verdict: the reply was garbage, or off the scale it was given."""
     match = re.search(r"\{.*\}", text, re.DOTALL)
-    if not match:
-        return 0, False, f"judge reply unparseable: {text[:120]}"
     try:
-        data = json.loads(match.group(0))
-        return (
-            int(data.get("score", 0)),
-            bool(data.get("pass", False)),
-            str(data.get("reasoning", "")),
-        )
-    except json.JSONDecodeError, TypeError, ValueError:
-        return 0, False, f"judge reply unparseable: {text[:120]}"
+        data = json.loads(match.group(0)) if match else {}
+    except json.JSONDecodeError:
+        data = {}
+    score, verdict = data.get("score"), data.get("pass")
+    if (
+        type(score) is not int
+        or not 1 <= score <= 5
+        or not isinstance(verdict, bool | str)
+        or verdict not in _VERDICTS
+    ):
+        return None, False, f"judge reply unusable: {text[:120]}"
+    # The instruction's own rule: a pass needs a 3
+    return score, _VERDICTS[verdict] and score >= 3, str(data.get("reasoning", ""))
 
 
 def _judge_tokens(reply: Any) -> tuple[int, int]:
@@ -1485,6 +1493,24 @@ def _tools_used(result_messages: list[Any]) -> set[str]:
     return tools_used
 
 
+def tools_for_judge(result_messages: list[Any], tools_used: set[str]) -> str:
+    """The turn's tools by name, with the actions asked of those that have several."""
+    actions: dict[str, set[str]] = {}
+    for call in tool_calls_in(result_messages):
+        operations = call["args"].get("operations")
+        batch = operations if isinstance(operations, list) else []
+        for args in [call["args"], *batch]:
+            if isinstance(args, dict) and isinstance(args.get("action"), str):
+                actions.setdefault(str(call["name"]), set()).add(args["action"])
+    return (
+        ", ".join(
+            f"{name} ({', '.join(sorted(actions[name]))})" if name in actions else name
+            for name in sorted(tools_used)
+        )
+        or "none"
+    )
+
+
 def _judge(
     case: EvalCase,
     response: str,
@@ -1492,7 +1518,7 @@ def _judge(
     result_messages: list[Any],
     tools_used: set[str],
     integration_changes: str,
-) -> tuple[int, bool, str, int, int]:
+) -> tuple[int | None, bool, str, int, int]:
     """Grade the response: (score, pass, reasoning, judge input tokens, judge output tokens)."""
     from langchain_core.messages import HumanMessage
     from langchain_google_genai import ChatGoogleGenerativeAI
@@ -1520,7 +1546,7 @@ def _judge(
                     response=with_artifacts_for_judge(
                         annotate_for_judge(response, usage.get("grounding")), result_messages
                     )[:JUDGE_RESPONSE_MAX_CHARS],
-                    tools_called=", ".join(sorted(tools_used)) or "none",
+                    tools_called=tools_for_judge(result_messages, tools_used),
                     cited_sources=json.dumps(cited, ensure_ascii=False) if cited else "none",
                     integration_changes=integration_changes,
                 )
@@ -1562,6 +1588,17 @@ def _case_user(case: EvalCase, user: Any, db: Any) -> Any:
     import uuid
 
     return db.get_or_create_user(f"eval-{case.id}-{uuid.uuid4().hex[:8]}@example.com", "Eval User")
+
+
+def _infra_reason(
+    case: EvalCase, passed: bool, checks_failed: bool, score: int | None, result_messages: list[Any]
+) -> str | None:
+    """Why a case that did not pass says nothing about the agent, if so."""
+    if passed:
+        return None
+    if case.web == "live" and search_outage(result_messages):
+        return "live search failed"
+    return "judge reply unusable" if score is None and not checks_failed else None
 
 
 def _run_case(case: EvalCase, user: Any, db: Any) -> dict[str, Any]:
@@ -1627,8 +1664,11 @@ def _run_case(case: EvalCase, user: Any, db: Any) -> dict[str, Any]:
         actions=actions,
         gate=_gate_summary(gate_decisions),
     )
-    score, judge_pass, reasoning, judge_input, judge_output = _judge(
-        case, response, usage, result_messages, tools_used, describe_recorded(actions)
+    # A case that failed a check has failed: no verdict to pay the judge for
+    score, judge_pass, reasoning, judge_input, judge_output = (
+        (None, False, "not judged: a check failed first", 0, 0)
+        if failures
+        else _judge(case, response, usage, result_messages, tools_used, describe_recorded(actions))
     )
 
     # The judge is a real billed API call - roughly a third of a run's spend,
@@ -1642,12 +1682,7 @@ def _run_case(case: EvalCase, user: Any, db: Any) -> dict[str, Any]:
     )
 
     passed = judge_pass and not failures
-    # A live case that failed while every search it made failed: infrastructure
-    infra = (
-        "live search failed"
-        if not passed and case.web == "live" and search_outage(result_messages)
-        else None
-    )
+    infra = _infra_reason(case, passed, bool(failures), score, result_messages)
     return {
         "id": case.id,
         "pass": passed,
@@ -1733,6 +1768,13 @@ def _status(result: dict[str, Any]) -> str:
     return "TARGET" if result.get("known_failure") else "FAIL"
 
 
+def exit_code(results: list[dict[str, Any]]) -> int:
+    """0 only when every case that ran passed, known targets aside: a crash,
+    a timeout or an outage is no pass either."""
+    statuses = {_status(r) for r in results if not r.get("skipped")}
+    return 0 if statuses and statuses <= {"PASS", "TARGET"} else 1
+
+
 def _print_result(result: dict[str, Any]) -> None:
     if result.get("skipped"):
         print(f"SKIP  {result['id']} (requirements not met)", flush=True)
@@ -1794,7 +1836,7 @@ def _print_summary(
     if ran:
         priciest = max(ran, key=lambda r: float(r.get("cost_usd") or 0))
         print(
-            f"  mean {_usd(cost['total_usd'] / len(ran))}/case, "
+            f"  mean {_usd(cost['total_usd'] / max(1, cost['cases_priced']))}/priced case, "
             f"priciest {priciest['id']} at {_usd(float(priciest.get('cost_usd') or 0))}"
         )
     if any(r.get("cost_usd") is None for r in ran):
@@ -1884,6 +1926,12 @@ def _gate_thinking(result: dict[str, Any]) -> str | None:
     return gate.get("thinking")
 
 
+def _mean_score(runs: list[dict[str, Any]]) -> float | None:
+    """Over the runs that have a score; None when no run was judged."""
+    scores = [float(r["score"]) for r in runs if r.get("score") is not None]
+    return round(sum(scores) / len(scores), 2) if scores else None
+
+
 def _per_case(ran: list[dict[str, Any]], repeat: int) -> dict[str, list[Any]]:
     """[pass, score, gate] per case; with repeats [passes, runs, mean score, gate]."""
     if repeat <= 1:
@@ -1895,7 +1943,7 @@ def _per_case(ran: list[dict[str, Any]], repeat: int) -> dict[str, list[Any]]:
         case_id: [
             sum(bool(r.get("pass")) for r in runs),
             len(runs),
-            round(sum(float(r.get("score") or 0) for r in runs) / len(runs), 2),
+            _mean_score(runs),
             _gate_thinking(runs[-1]),
         ]
         for case_id, runs in grouped.items()
@@ -1931,6 +1979,8 @@ def history_line(
         "known_failing": sorted({r["id"] for r in ran if _status(r) == "TARGET"}),
         "cost_usd": round(float(cost["total_usd"]), 4),
         "live_web_usd": round(float(cost.get("live_web_usd") or 0), 4),
+        # Cases that ended without a price: cost_usd is then a minimum
+        "unpriced": len(cost.get("unpriced_cases") or []),
         "minutes": round(elapsed / 60, 1),
         "web": {
             "canned": sum(1 for r in first.values() if r.get("web") != "live"),
@@ -2021,7 +2071,7 @@ def main() -> int:
     _print_summary(results, cost, elapsed, min(workers, len(cases)))
     _print_repeats(results, repeat)
     print(f"\nResults: {out_path} (one line appended to {HISTORY_PATH.name})")
-    return 0
+    return exit_code(results)
 
 
 if __name__ == "__main__":
