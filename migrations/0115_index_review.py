@@ -26,8 +26,13 @@ _DROPPED = {
     "idx_kv_store_user_namespace": "kv_store(user_id, namespace)",
 }
 
+# Safe to run again: the steps are committed before yoyo records the migration,
+# so a run cut off in between is repeated at the next start
 steps = [
-    *(step(f"CREATE INDEX {name} ON {on}", f"DROP INDEX {name}") for name, on in _ADDED.items()),
+    *(
+        step(f"CREATE INDEX IF NOT EXISTS {name} ON {on}", f"DROP INDEX {name}")
+        for name, on in _ADDED.items()
+    ),
     *(
         step(f"DROP INDEX IF EXISTS {name}", f"CREATE INDEX {name} ON {on}")
         for name, on in _DROPPED.items()
