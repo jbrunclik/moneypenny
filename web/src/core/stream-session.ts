@@ -37,6 +37,8 @@ export interface StreamingState {
   /** The sent message's id (a new send, not a re-run): a Stop before the
    * server's first event names the turn by it */
   clientMessageId?: string | undefined;
+  /** The files are still on their way: the server can't have the turn yet */
+  uploading?: boolean;
   /** Highest journal seq rendered so far (resume offset for resumable streams) */
   lastSeq: number;
   /** Set before aborting the reader to resume proactively (foreground/pageshow) */
@@ -115,6 +117,9 @@ export function registerStreamRequest(
  */
 export function requestServerStop(convId: string, state: StreamingState): boolean {
   if (state.stopRequested) return true;
+  // A half-sent message never becomes a turn: Stop cancels the upload. Asking
+  // the server left a pending Stop there that ended a quick Retry
+  if (state.uploading) return false;
   // Before the server's first event only the sent message names the turn:
   // the server stops the turn already running, or the turn adopts the Stop
   // when it starts (before, it kept generating while this showed "Not sent")
@@ -163,8 +168,8 @@ export function initStreamingRequest(
   const abortController = new AbortController();
   registerStreamRequest(convId, requestId, abortController);
 
-  // Show upload progress if needed. The streaming path uploads via fetch,
-  // which has no progress events - show the indeterminate spin.
+  // Show upload progress if needed. The streaming path doesn't report
+  // its progress here - show the indeterminate spin.
   if (hasFiles) {
     showUploadProgress(true);
   }

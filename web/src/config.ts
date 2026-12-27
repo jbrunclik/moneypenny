@@ -94,7 +94,11 @@ export const STEER_ACK_WAIT_MS = 10_000;
 /** After a server-side Stop, how long to wait for the done event before aborting the reader */
 export const STOP_DONE_GRACE_MS = 5 * MS_PER_SECOND;
 
-/** Timeout for the initial chat POST to respond (before any stream event arrives) */
+/** A streaming send with files fails when its upload makes no progress for this long */
+export const API_UPLOAD_STALL_TIMEOUT_MS = 30 * MS_PER_SECOND;
+
+/** Timeout for the initial chat POST to respond (before any stream event arrives);
+ * with files it starts once they are uploaded */
 export const API_CHAT_CONNECT_TIMEOUT_MS = 30 * MS_PER_SECOND;
 
 /** Delay before the single automatic retry of a transient send failure */

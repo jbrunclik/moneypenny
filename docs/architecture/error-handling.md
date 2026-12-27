@@ -99,7 +99,7 @@ const value = await showPrompt({
 The HTTP layer ([api/http.ts](../../web/src/api/http.ts), used by the per-domain modules in [web/src/api/](../../web/src/api/); SSE reading in [api/sse.ts](../../web/src/api/sse.ts)) provides:
 
 1. **Retry logic with exponential backoff** - opt-in per call (`requestWithRetry`), used for idempotent reads
-2. **Request timeouts** - `API_DEFAULT_TIMEOUT_MS` (30s), `API_CHAT_TIMEOUT_MS` (5 min) for chat, and a 30s connect timeout on the streaming POST (`API_CHAT_CONNECT_TIMEOUT_MS`)
+2. **Request timeouts** - `API_DEFAULT_TIMEOUT_MS` (30s), `API_CHAT_TIMEOUT_MS` (5 min) for chat, and a 30s connect timeout on the streaming POST (`API_CHAT_CONNECT_TIMEOUT_MS`), which with files starts after the upload; the upload fails after 30s without progress (`API_UPLOAD_STALL_TIMEOUT_MS`)
 3. **Streaming per-read timeout** - `API_STREAM_READ_TIMEOUT_MS` (60s) per read; the backend sends keepalives every `SSE_KEEPALIVE_INTERVAL_SECONDS` (15s)
 4. **Extended ApiError class** with semantic properties
 

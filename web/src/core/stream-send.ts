@@ -120,6 +120,21 @@ function handleUserStop(send: StreamSend, logMessage: string): void {
   clearPendingRecovery(send.convId);
 }
 
+/** A server-side Stop whose done event never arrived in time. */
+function settleUnansweredStop({ convId, tempUserMessageId, state }: StreamSend): void {
+  if (state.expectedAssistantMessageId) {
+    // The partial is (or will be) saved - keep the bubble; sync replaces it later
+    state.messageEl.classList.add('message-incomplete');
+  } else {
+    // The server never confirmed the message: without Retry and Discard it
+    // stayed "sending" for good (a merge confirms it if it landed after all)
+    state.messageEl.remove();
+    markSendFailed(convId, tempUserMessageId);
+  }
+  toast.info('Reply stopped.');
+  clearPendingRecovery(convId);
+}
+
 /**
  * Attempt resume/recovery for network/timeout errors if we have an expected
  * message ID. Returns 'delivered' when the reply was recovered, 'ended'
@@ -174,11 +189,7 @@ async function handleStreamFailure(send: StreamSend, error: unknown): Promise<vo
   const { convId, tempUserMessageId, state } = send;
   if (error instanceof Error && error.name === 'AbortError' && !state.resumeViaAbort) {
     if (state.stopRequested) {
-      // Server-side stop whose done event never arrived in time: the partial
-      // is (or will be) saved - keep the bubble; sync replaces it later
-      state.messageEl.classList.add('message-incomplete');
-      toast.info('Reply stopped.');
-      clearPendingRecovery(convId);
+      settleUnansweredStop(send);
       return;
     }
     // Stopped before the server confirmed receipt: surface as a failed
@@ -259,6 +270,7 @@ export async function sendStreamingMessage(
   const { state, requestId, abortController } = initStreamingRequest(convId, hasFiles);
   if (hasFiles) {
     setUserMessageUploading(tempUserMessageId, true);
+    state.uploading = true;
   }
   state.clientMessageId = sentMessageId(tempUserMessageId, rerunMode);
   const send: StreamSend = { convId, tempUserMessageId, hasFiles, state };
@@ -270,7 +282,10 @@ export async function sendStreamingMessage(
 
   try {
     const location = await clientLocation;
-    await consumeStream(send, chat.stream(convId, message, files, forceTools, abortController, anonymousMode, location, rerunMode ? undefined : tempUserMessageId, rerunMode, extras));
+    const onUploaded = (): void => {
+      state.uploading = false;
+    };
+    await consumeStream(send, chat.stream(convId, message, files, forceTools, abortController, anonymousMode, location, rerunMode ? undefined : tempUserMessageId, rerunMode, extras, onUploaded));
 
     // Handle stream ending without done event (connection dropped mid-stream)
     // The message may have been saved server-side, so try to recover it

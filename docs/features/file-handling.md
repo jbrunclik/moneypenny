@@ -112,9 +112,13 @@ When sending messages with file attachments, upload progress renders as a conic-
 
 1. When files are attached and the user clicks send, `showUploadProgress()` is called
 2. In batch mode: Uses XMLHttpRequest with `upload.onprogress` to track actual upload progress (0-100%), shown as a determinate ring sweep
-3. In streaming mode: `showUploadProgress(true)` shows the indeterminate spin, since fetch doesn't support upload progress events
+3. In streaming mode: `showUploadProgress(true)` shows the indeterminate spin. The upload itself is XHR here too, for its timeout (below)
 4. At 100% the ring switches to the indeterminate spin (`.processing`) while the server processes the upload
 5. `hideUploadProgress()` is called in the finally block to ensure cleanup
+
+### Upload timeouts
+
+A streaming send with files goes through `uploadForStream()` in [api/upload-stream.ts](../../web/src/api/upload-stream.ts), not `fetch`: it fails when the upload makes no progress for `API_UPLOAD_STALL_TIMEOUT_MS`, and gives the server `API_CHAT_CONNECT_TIMEOUT_MS` to answer once the files are up. `fetch` can't tell a slow upload from a dead connection, so until Dec 27 2026 its 30 s connect timer cut off every upload that took longer. The two failures have their own messages in the browser errors: "The upload stopped moving" and "Request timed out before streaming started". Batch sends keep one 5-minute limit.
 
 ### UI Behavior
 
@@ -134,14 +138,15 @@ When sending messages with file attachments, upload progress renders as a conic-
 
 ### Key Files
 
-- [api/http.ts](../../web/src/api/http.ts) - `requestWithProgress()` XHR wrapper
+- [api/http.ts](../../web/src/api/http.ts) - `requestWithProgress()` XHR wrapper (batch)
+- [api/upload-stream.ts](../../web/src/api/upload-stream.ts) - `uploadForStream()` XHR with a streamed response
 - [MessageInput.ts](../../web/src/components/MessageInput.ts) - Progress UI functions
 - [batch-send.ts](../../web/src/core/batch-send.ts) / [stream-send.ts](../../web/src/core/stream-send.ts) - Integration in `sendBatchMessage()` and `sendStreamingMessage()`
 - [buttons.css](../../web/src/styles/components/buttons.css) - `.uploading` / `.processing` ring styles
 
 ### Testing
 
-- Unit tests: "Upload Progress UI Functions" describe block in [message-input.test.ts](../../web/tests/unit/message-input.test.ts)
+- Unit tests: [stream-upload.test.ts](../../web/tests/unit/stream-upload.test.ts) (timeouts), "Upload Progress UI Functions" describe block in [message-input.test.ts](../../web/tests/unit/message-input.test.ts)
 - E2E tests: "Chat - Upload Progress" describe block in [attachments.spec.ts](../../web/tests/e2e/chat/attachments.spec.ts)
 
 ## Background Thumbnail Generation

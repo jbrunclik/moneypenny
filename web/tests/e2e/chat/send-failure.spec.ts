@@ -136,6 +136,22 @@ test.describe('Chat - Send Failure Handling', () => {
     await page.waitForSelector('#message-input', { timeout: 20000 });
     await expect(page.locator('.message.user')).toHaveCount(0);
   });
+
+  test('Stop on a send with a file the server never got offers Discard', async ({ page }) => {
+    await page.route(CHAT_ENDPOINTS, () => {}); // never answered
+    await page.locator('#file-input').setInputFiles({ name: 'a.csv', mimeType: 'text/csv', buffer: Buffer.from('id\n1\n') });
+    await expect(page.locator('.file-preview-item')).toBeVisible();
+    await page.fill('#message-input', 'Stop me');
+    const sent = page.waitForRequest(CHAT_ENDPOINTS);
+    await page.click('#send-btn');
+    await sent;
+    await page.click('#send-btn'); // Stop
+
+    await expect(page.locator('.message.user.message--send-failed')).toBeVisible({ timeout: 15000 });
+    await expect(page.locator('.message.assistant')).toHaveCount(0);
+    await page.click('[data-action="discard-send"]');
+    await expect(page.locator('.message.user')).toHaveCount(0);
+  });
 });
 
 test.describe('Chat - Send Auto-Retry', () => {

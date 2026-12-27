@@ -13,7 +13,7 @@ import { addMessageToUI, hideLoadingIndicator, removeRenderedMessagesFrom, updat
 import { beginInlineEdit } from '../components/messages/edit';
 import { getElementById } from '../utils/dom';
 import { getClientLocation } from '../utils/location';
-import { removeOutboxEntry, restoreOutboxEntry } from './outbox';
+import { getOutboxEntry, removeOutboxEntry, restoreOutboxEntry } from './outbox';
 import { resetAutoRetry } from './send-delivery';
 import { sendStreamingMessage } from './stream-send';
 import { sendBatchMessage } from './batch-send';
@@ -301,7 +301,8 @@ async function withMessageLock(messageId: string, fn: () => Promise<void>): Prom
 async function resendNow(convId: string, messageId: string): Promise<void> {
   // Attachments too big for localStorage come back from IndexedDB
   const entry = await restoreOutboxEntry(convId, messageId);
-  if (!entry) return;
+  // Discarded while the files loaded (a large video takes a while): nothing to send
+  if (!entry || !getOutboxEntry(convId, messageId)) return;
   // A resend earns a fresh automatic retry on transient failure
   resetAutoRetry(messageId);
   if (entry.filesDropped) {

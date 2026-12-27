@@ -61,6 +61,8 @@ hold per-person numbers; the repo is public).
   `Stream read timed out` 26, `signal is aborted without reason` 19 - steady
   per-day rates spread over builds, no growth: phone backgrounding and networks. A timeout followed by "Message already received"
   at a deploy is the retry hitting the duplicate guard, which is harmless.
+  `The upload stopped moving` is a stalled file upload (30 s without progress,
+  since Dec 27 2026): a rise means the limit is too tight or uploads break.
 - **Layout checks** - the admin page's "Layout checks" section: a check the
   deployed build fails and the build before it didn't is an iOS layout
   regression. See [Layout checks](ui/mobile-and-pwa.md#layout-checks-field-telemetry).

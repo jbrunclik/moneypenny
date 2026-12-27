@@ -16,6 +16,7 @@ Every item with a date, in date order (add a line here when an item gets one):
 | ~Jan 7 | Cost limit and research rounds; texts from the user's material; saved workouts, schoolwork and ready-made first |
 | ~Jan 8 | Failed steps, PDF and artifact checks |
 | ~Jan 9 | Review prompt; answer feedback use |
+| ~Jan 10 | Upload timeouts: "The upload stopped moving" and "timed out before streaming started" in the browser errors |
 | ~Jan 11 | Garmin ride blocks |
 | **before Jan 12** | **Gemini cache writes**: size, price, opt out (re-measure ~Jan 19) |
 | ~Jan 13 | App-sent messages; topic notes |

@@ -8,8 +8,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const pending: Array<() => void> = [];
 const releaseRestore = (): void => pending.splice(0).forEach((resolve) => resolve());
+const discarded = new Set<string>();
 vi.mock('@/core/outbox', () => ({
-  removeOutboxEntry: vi.fn(),
+  removeOutboxEntry: vi.fn((_convId: string, id: string) => discarded.add(id)),
+  getOutboxEntry: vi.fn((_convId: string, id: string) => (discarded.has(id) ? undefined : { id })),
   restoreOutboxEntry: vi.fn(async (_convId: string, id: string) => {
     await new Promise<void>((resolve) => pending.push(resolve));
     return { id, content: id, files: [], forceTools: [], anonymousMode: false };
@@ -27,10 +29,12 @@ vi.mock('@/components/Toast', () => ({
 vi.mock('@/components/messages', () => ({
   hideLoadingIndicator: vi.fn(),
   removeRenderedMessagesFrom: vi.fn(),
+  updateLatestAssistantMarker: vi.fn(),
 }));
 
-import { resendOutboxEntry } from '@/core/rerun';
+import { initOutboxHandlers, resendOutboxEntry } from '@/core/rerun';
 import { dispatchSend } from '@/core/messaging';
+import { useStore } from '@/state/store';
 
 /** A stand-in for the browser's Web Locks: one holder per name, across "tabs". */
 function fakeLocks(held: Set<string>): void {
@@ -62,6 +66,7 @@ describe('overlapping resends of one failed message', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     pending.length = 0;
+    discarded.clear();
     Reflect.deleteProperty(navigator, 'locks');
   });
 
@@ -94,6 +99,19 @@ describe('overlapping resends of one failed message', () => {
 
     expect(held.size).toBe(0);
     expect(dispatchSend).toHaveBeenCalledTimes(1);
+  });
+
+  it('a message discarded while its attachments load is not sent', async () => {
+    // A large video takes a while to load, with Discard still on screen
+    initOutboxHandlers();
+    useStore.setState({ currentConversation: { id: 'c1' } as never });
+    const resend = resendOutboxEntry('c1', 'm1');
+    await settle();
+    document.dispatchEvent(new CustomEvent('outbox:discard', { detail: { messageId: 'm1' } }));
+    releaseRestore();
+    await resend;
+
+    expect(dispatchSend).not.toHaveBeenCalled();
   });
 
   it('once the first resend settled, a later one goes', async () => {

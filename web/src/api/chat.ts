@@ -13,6 +13,7 @@ import { API_CHAT_CONNECT_TIMEOUT_MS, API_CHAT_TIMEOUT_MS } from '../config';
 import { createLogger } from '../utils/logger';
 import { ApiError, getToken, request, requestWithProgress, fetchWithConnectTimeout } from './http';
 import { readSseEvents } from './sse';
+import { uploadForStream } from './upload-stream';
 
 const log = createLogger('api');
 
@@ -134,7 +135,8 @@ export const chat = {
     clientLocation?: ClientLocation | null,
     clientMessageId?: string,
     rerunMode?: 'regenerate',
-    extras: SendExtras = {}
+    extras: SendExtras = {},
+    onUploaded?: () => void
   ): AsyncGenerator<StreamEvent> {
     log.debug('Starting stream', { conversationId, messageLength: message.length, fileCount: files?.length ?? 0 });
     const token = getToken();
@@ -147,27 +149,28 @@ export const chat = {
     // A user-provided controller previously disabled ALL timeouts here.
     let connectTimedOut = false;
     const connectTimeoutMs = abortController ? API_CHAT_CONNECT_TIMEOUT_MS : API_CHAT_TIMEOUT_MS;
-    const fetchTimeoutId = setTimeout(() => {
-      connectTimedOut = true;
-      controller.abort();
-    }, connectTimeoutMs);
+    // Files: uploadForStream has its own timers, which don't count a moving upload
+    const hasFiles = files !== undefined && files.length > 0;
+    const fetchTimeoutId = hasFiles
+      ? undefined
+      : setTimeout(() => {
+          connectTimedOut = true;
+          controller.abort();
+        }, connectTimeoutMs);
 
     let response: Response;
     try {
-      response = await fetch(
-        `/api/conversations/${conversationId}/chat/stream`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-          body: JSON.stringify(
-            streamRequestBody(message, files, forceTools, anonymousMode, clientLocation, clientMessageId, rerunMode, extras)
-          ),
-          signal: controller.signal,
-        }
+      const url = `/api/conversations/${conversationId}/chat/stream`;
+      const headers = {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      };
+      const body = JSON.stringify(
+        streamRequestBody(message, files, forceTools, anonymousMode, clientLocation, clientMessageId, rerunMode, extras)
       );
+      response = hasFiles
+        ? await uploadForStream(url, headers, body, controller.signal, onUploaded)
+        : await fetch(url, { method: 'POST', headers, body, signal: controller.signal });
       clearTimeout(fetchTimeoutId);
     } catch (error) {
       clearTimeout(fetchTimeoutId);
