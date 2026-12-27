@@ -384,7 +384,9 @@
        scrim mid-screen. Half the app's REAL height (the #app formula), not
        50vh: iPad Safari's 100vh exceeds the visible height, and a hardware
        keyboard's shortcut bar sets --keyboard-inset on focus - either lifted
-       the composer onto the greeting (Oct 2026). */
+       the composer onto the greeting (Oct 2026).
+       No transition on the way up: Send moved out from under a press made
+       right after New Chat, and the message was not sent (Dec 2026). */
     .main:has(.welcome-message) .input-area {
         transform: translateY(
             min(
@@ -395,6 +397,7 @@
                 )
             )
         );
+        transition: none;
         background: transparent;
     }
 

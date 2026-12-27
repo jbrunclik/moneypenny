@@ -52,7 +52,8 @@ per 5 minutes). `initWelcome` redraws it as the user, chats or calendar arrive.
 On desktop the message box is lifted with a transform to stand near the middle
 (`.main:has(.welcome-message) .input-area`, `--welcome-composer-lift-px`), the welcome sits on
 top of it using the same sum plus `--composer-height`, and the bar above is hidden. The box
-slides down when the first message replaces the welcome: transform only, so
+is in place at once on New Chat (while it glided up, a press on Send could end beside the
+button: no click, nothing sent) and slides down when the first message replaces the welcome: transform only, so
 `composer-height.ts` and scroll anchoring are unaffected. Phones keep the box at the bottom
 (keyboard geometry) and the greeting in the upper part. No suggestion chips. Screenshots:
 `pageSettled` (`tests/e2e/waits.ts`) writes a fixed day and "afternoon".
