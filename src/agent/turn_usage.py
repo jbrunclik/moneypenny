@@ -15,6 +15,7 @@ from langchain_core.messages import AIMessage, AIMessageChunk, BaseMessage, Tool
 
 from src.agent.tool_round_check import tool_message_error
 from src.agent.tools.turn_usage import get_tool_call_count
+from src.services.costs import cache_write_tokens
 from src.utils.logging import get_logger
 
 logger = get_logger(__name__)
@@ -31,14 +32,6 @@ def usage_tokens(usage: Mapping[str, Any]) -> tuple[int, int, int]:
     details = usage.get("input_token_details")
     cache_read = details.get("cache_read", 0) if isinstance(details, dict) else 0
     return usage.get("input_tokens", 0), usage.get("output_tokens", 0), cache_read
-
-
-def cache_write_tokens(usage: Mapping[str, object]) -> int:
-    """The subset of input_tokens written to the prompt cache (cache_creation:
-    OpenAI on Azure bills it at 1.25x input; Gemini reports none)."""
-    details = usage.get("input_token_details")
-    written = details.get("cache_creation", 0) if isinstance(details, dict) else 0
-    return written if isinstance(written, int) else 0
 
 
 def tool_telemetry(messages: Iterable[BaseMessage]) -> tuple[int, int]:
@@ -110,7 +103,7 @@ class TokenTotals:
         self.input_tokens += input_tokens
         self.output_tokens += output_tokens
         self.cached_tokens += cache_read
-        self.cache_write_tokens += cache_write_tokens(usage)
+        self.cache_write_tokens += cache_write_tokens(message)
         return input_tokens, output_tokens, cache_read
 
     @property

@@ -106,7 +106,8 @@ failed call itself is not billed (Google: 4xx/5xx errors cost no tokens).
 so costs compare per provider ([model-providers.md](model-providers.md)). OpenAI prices come from
 the Azure Retail Prices API (Global Standard, dated next to the `MODEL_PRICING`
 entries); Azure bills automatic prompt-cache writes at 1.25x input
-(`cache_write`, `calculate_token_cost(cache_write_tokens=)`). Flex exists on
+(`cache_write`, `calculate_token_cost(cache_write_tokens=)`). Gemini 4 does the
+same from Jan 12 2027 ([below](#gemini-cache-writes-from-jan-12-2027)). Flex exists on
 Foundry for Sol, Astra and Luna but not Terra, so OpenAI's `standard`-role side
 calls run at the full price.
 
@@ -249,6 +250,23 @@ caching affects tracked cost:
   full tool-schema declarations. Even at the implicit-cache rate, a turn with N
   sequential tool rounds pays this fixed overhead N times — the main reason
   multi-round tool turns dominate cost.
+
+### Gemini cache writes (from Jan 12 2027)
+
+From that day Gemini 4 bills tokens written to its implicit cache at 1.25x input
+(`MODEL_PRICING_CHANGES`); reads stay at 0.05x, and Gemini 3 models and the Batch
+API are exempt ([Google's caching page](https://aistudio.google.com/docs/caching),
+read Jan 2 2027). December's use puts it at about $20-25 a month.
+
+- **The count is an estimate.** Neither SDK's usage carries the written tokens, so
+  `cache_write_tokens()` ([costs.py](../../src/services/costs.py)) takes all
+  uncached input of a call with at least `GEMINI_CACHE_MIN_INPUT_TOKENS` (4,096).
+  That is an upper bound: Google recomputes the last ~2,000 tokens of a follow-up
+  at the plain rate. Gemini is recognised by `response_metadata.model_provider`,
+  not by a missing count: LangChain also drops OpenAI's when it is empty.
+- **No opt-out for us.** `cache_control: {"mode": "off"}` exists on the
+  Interactions API only; the app calls `generateContent` (google-genai 3.7.0 has
+  no such field). It would save about $1 a month on the one-shot side calls.
 
 ### Per-turn cost after the prompt cuts (Nov 20 2026)
 

@@ -12,7 +12,7 @@ from collections.abc import Mapping
 
 from src.config import Config
 from src.db.models import db
-from src.services.costs import calculate_token_cost
+from src.services.costs import cache_write_tokens, calculate_token_cost
 from src.utils.logging import get_logger
 from src.utils.model_roles import provider_or_none
 from src.utils.service_tier import FLEX, served_tier
@@ -43,15 +43,6 @@ def _tokens(usage: object) -> tuple[int, int, int] | None:
     return None
 
 
-def _cache_writes(usage: object) -> int:
-    """Input tokens written to the prompt cache (OpenAI on Azure bills them)."""
-    metadata = getattr(usage, "usage_metadata", None)
-    if not isinstance(metadata, Mapping):
-        return 0
-    details = metadata.get("input_token_details")
-    return _int(details.get("cache_creation")) if isinstance(details, Mapping) else 0
-
-
 def record_side_cost(feature: str, model: str, usage: object, user_id: str | None = None) -> None:
     """Record one side call's tokens and cost; logged, never raised, on failure."""
     tokens = _tokens(usage)
@@ -63,7 +54,7 @@ def record_side_cost(feature: str, model: str, usage: object, user_id: str | Non
         return
     try:
         cost = calculate_token_cost(
-            model, tokens[0], tokens[2], tokens[1], cache_write_tokens=_cache_writes(usage)
+            model, tokens[0], tokens[2], tokens[1], cache_write_tokens=cache_write_tokens(usage)
         )
         tier = served_tier(usage)
         if tier == FLEX:

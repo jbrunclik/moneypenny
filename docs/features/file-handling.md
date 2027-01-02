@@ -30,6 +30,7 @@ The `id` format is `"message_id:file_index"` which maps directly to the tool par
 **Size handling** (everything returned is resent inline on each later model call in the turn, and Gemini's inline request limit is ~20 MB):
 - Images are downscaled to `IMAGE_REFERENCE_MAX_EDGE_PX` (2048) before being returned inline.
 - Videos always go through the Gemini Files API (`media` block with `file_uri`). Images and PDFs above `GEMINI_INLINE_FILE_MAX_BYTES` (8 MB) do too, since a 20 MB PDF upload is ~27 MB as base64.
+- PDFs are always sent whole, on OpenAI too, where a page is ~3,100 input tokens (an 87-page saved document: ~270k tokens a read, $3-7 a turn on Astra in December 2026). Intentional: do not cut them to save cost (Jiri, Jan 2 2027).
 - Text files are truncated to `RETRIEVE_FILE_TEXT_MAX_CHARS` (200k chars, ~50k tokens), with a note giving the full length.
 - Other binary files return metadata only; base64 text is unreadable to the model and costs tokens in proportion to its size.
 - Known gap: files attached to the *current* message are still sent inline at full size (`src/agent/message_content.py`), so many large uploads in one message can still exceed the limit.

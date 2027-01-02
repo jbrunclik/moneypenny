@@ -52,6 +52,32 @@ def get_model_pricing(model_name: str, at: datetime | None = None) -> dict[str, 
     return pricing
 
 
+def cache_write_tokens(reply: object) -> int:
+    """The input tokens of one model call that were written to the prompt cache.
+
+    OpenAI reports them (cache_creation). Gemini bills them from Jan 12 2027
+    without a count, so a Gemini call counts all its uncached input once the
+    prompt is long enough to cache: an upper bound. Takes a LangChain reply or
+    a google-genai response; MODEL_PRICING_CHANGES decides whether they cost
+    extra (calculate_token_cost).
+    """
+    usage = getattr(reply, "usage_metadata", None)
+    if not usage:
+        return 0
+    if isinstance(usage, Mapping):  # LangChain
+        details = usage.get("input_token_details") or {}
+        provider = getattr(reply, "response_metadata", {}).get("model_provider")
+        if provider != "google_genai":
+            return int(details.get("cache_creation") or 0)
+        total, cached = usage.get("input_tokens"), details.get("cache_read")
+    else:  # google-genai
+        total = getattr(usage, "prompt_token_count", 0)
+        cached = getattr(usage, "cached_content_token_count", 0)
+    if not isinstance(total, int) or total < Config.GEMINI_CACHE_MIN_INPUT_TOKENS:
+        return 0
+    return max(total - (cached if isinstance(cached, int) else 0), 0)
+
+
 def calculate_token_cost(
     model_name: str,
     input_tokens: int,
@@ -70,8 +96,8 @@ def calculate_token_cost(
             cache (usage_metadata.input_token_details.cache_read), billed at
             the discounted cached_input rate
         cache_write_tokens: Subset of the uncached input_tokens written to the
-            prompt cache (input_token_details.cache_creation), billed at the
-            cache_write rate where the model has one (Azure OpenAI)
+            prompt cache (cache_write_tokens()), billed at the cache_write
+            rate where the model has one
 
     Returns:
         Cost in USD

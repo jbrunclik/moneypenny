@@ -397,6 +397,13 @@ class Config:
         },
     }
 
+    # Gemini 4 cache writes cost 1.25x input from then on (aistudio.google.com
+    # pricing and caching, read Jan 2 2027); they were plain input before
+    _GEMINI_CACHE_WRITES_FROM = datetime(2027, 1, 12, tzinfo=UTC)
+    # Gemini reports no written-token count: services.costs.cache_write_tokens
+    # takes the uncached input of a prompt this long, the shortest it caches
+    GEMINI_CACHE_MIN_INPUT_TOKENS = 4096
+
     # Dated price changes, applied by services.costs.get_model_pricing to costs
     # recorded from that instant on (MODEL_PRICING holds the rates before the
     # first change), in date order. Rates are per million tokens, as in
@@ -408,7 +415,11 @@ class Config:
                 datetime(2026, 12, 1, tzinfo=UTC),
                 {"input": 4.00, "cached_input": 0.20, "output": 20.00},
             ),
+            (_GEMINI_CACHE_WRITES_FROM, {"cache_write": 5.00}),
         ],
+        "gemini-4-hydrogen": [(_GEMINI_CACHE_WRITES_FROM, {"cache_write": 1.875})],
+        "gemini-4-helium": [(_GEMINI_CACHE_WRITES_FROM, {"cache_write": 1.875})],
+        "gemini-4-neon": [(_GEMINI_CACHE_WRITES_FROM, {"cache_write": 3.75})],
         "gemini-3.8-flash": [
             # ai.google.dev pricing: the introductory rates double (context
             # cache storage too, $0.50 -> $1.00 per 1M tokens per hour)

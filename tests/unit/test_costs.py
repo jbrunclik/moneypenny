@@ -3,11 +3,14 @@
 import json
 from collections.abc import Generator
 from datetime import UTC, datetime
+from types import SimpleNamespace
 from typing import ClassVar
 
 import pytest
+from langchain_core.messages import AIMessage
 
 from src.services.costs import (
+    cache_write_tokens,
     calculate_image_generation_cost,
     calculate_image_generation_cost_from_tool_results,
     calculate_token_cost,
@@ -76,6 +79,24 @@ class TestDatedPricing:
     def test_neon_has_no_dated_change(self) -> None:
         pricing = get_model_pricing("gemini-4-neon", at=datetime(2027, 1, 2, tzinfo=UTC))
         assert (pricing["input"], pricing["cached_input"], pricing["output"]) == (3.00, 0.15, 15.00)
+
+    @pytest.mark.parametrize(
+        ("model", "rate"),
+        [
+            ("gemini-4-hydrogen", 1.875),
+            ("gemini-4-helium", 1.875),
+            ("gemini-4-neon", 3.75),
+            ("gemini-4-carbon", 5.00),
+        ],
+    )
+    def test_gemini_4_cache_writes_cost_more_from_jan_12_2027(
+        self, model: str, rate: float
+    ) -> None:
+        before = get_model_pricing(model, at=datetime(2027, 1, 11, 23, 59, tzinfo=UTC))
+        after = get_model_pricing(model, at=datetime(2027, 1, 12, tzinfo=UTC))
+
+        assert "cache_write" not in before
+        assert after == {**before, "cache_write": rate}
 
     def test_the_schedule_does_not_mutate_the_base_table(self) -> None:
         get_model_pricing("gemini-3.8-flash", at=_JAN_1_2027)
@@ -445,6 +466,45 @@ class TestImageCostFromToolResults:
         with patch.object(costs.logger, "warning") as warning:
             assert calculate_image_generation_cost_from_tool_results([self._result(image)]) == 0.0
         warning.assert_called_once()
+
+
+class TestCacheWriteTokens:
+    """Gemini bills cache writes from Jan 12 2027 but reports no count."""
+
+    @staticmethod
+    def _reply(provider: str, tokens: int, **details: int) -> AIMessage:
+        return AIMessage(
+            content="ok",
+            response_metadata={"model_provider": provider},
+            usage_metadata={
+                "input_tokens": tokens,
+                "output_tokens": 1,
+                "total_tokens": tokens + 1,
+                "input_token_details": details,  # type: ignore[typeddict-item]
+            },
+        )
+
+    def test_gemini_is_estimated_as_the_uncached_input(self) -> None:
+        assert cache_write_tokens(self._reply("google_genai", 10_000, cache_read=4_000)) == 6_000
+
+    def test_a_short_gemini_prompt_is_never_cached(self) -> None:
+        assert cache_write_tokens(self._reply("google_genai", 4_095)) == 0
+        assert cache_write_tokens(self._reply("google_genai", 4_096)) == 4_096
+
+    def test_openai_reports_its_own_count(self) -> None:
+        assert cache_write_tokens(self._reply("openai", 10_000, cache_creation=300)) == 300
+
+    def test_openai_without_a_count_is_not_estimated(self) -> None:
+        """LangChain drops the count when it is missing."""
+        assert cache_write_tokens(self._reply("openai", 10_000, cache_read=0)) == 0
+
+    def test_a_google_genai_response_is_estimated_too(self) -> None:
+        usage = SimpleNamespace(prompt_token_count=10_000, cached_content_token_count=None)
+
+        assert cache_write_tokens(SimpleNamespace(usage_metadata=usage)) == 10_000
+
+    def test_no_usage_is_no_writes(self) -> None:
+        assert cache_write_tokens(AIMessage(content="ok")) == 0
 
 
 class TestCacheWritesInSidePaths:

@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Literal
 from src.agent.content import extract_text_content
 from src.agent.round_cap import tool_round_cap
 from src.config import Config
-from src.services.costs import calculate_token_cost
+from src.services.costs import cache_write_tokens, calculate_token_cost
 from src.utils.logging import get_logger
 
 if TYPE_CHECKING:
@@ -94,7 +94,7 @@ def tool_spend_usd(messages: list[BaseMessage]) -> float:
 
 def call_cost_usd(response: AIMessage, model_name: str) -> float:
     """One model call's cost, priced with the model that answered it."""
-    from src.agent.turn_usage import cache_write_tokens, usage_tokens  # noqa: PLC0415 - cycle: turn_usage -> tool_round_check -> turn_budget
+    from src.agent.turn_usage import usage_tokens  # noqa: PLC0415 - cycle: turn_usage -> tool_round_check -> turn_budget
 
     usage = getattr(response, "usage_metadata", None)
     if not usage:
@@ -105,7 +105,7 @@ def call_cost_usd(response: AIMessage, model_name: str) -> float:
         inp,
         out,
         cached_input_tokens=cached,
-        cache_write_tokens=cache_write_tokens(usage),
+        cache_write_tokens=cache_write_tokens(response),
     )
 
 
