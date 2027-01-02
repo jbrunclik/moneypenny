@@ -6,8 +6,8 @@ cursor (key "<conv>": the last message a pass reviewed). Separate keys because
 two workers write them: a turn only touches the counter, a pass only the
 cursor. Every MEMORY_REVIEW_EVERY_TURNS turns a daemon thread reviews the
 messages after the cursor, up to the triggering reply
-(agent/memory_review.py), labels that reply with what it saved, adds the
-pass's cost to it and moves the cursor. A turn whose manage_memory call was
+(agent/memory_review.py), labels that reply with what it saved and moves the
+cursor. A turn whose manage_memory call was
 applied resets the counter but not the cursor: the next pass still reads the turns
 before it. A failed pass leaves the cursor, so the next retries. Agent runs
 never come through here (the executor saves its own turns).
@@ -187,7 +187,7 @@ def messages_to_review(conv_id: str, window: _Window) -> list[Message]:
 
 
 def _note_target(conv_id: str, window: _Window) -> str | None:
-    """The reply that carries the note and cost: the trigger, or the reply
+    """The reply that carries the note: the trigger, or the reply
     that replaced it when the user regenerated mid-pass."""
     if db.get_message_by_id(window.until_id) is not None:
         return window.until_id
@@ -209,15 +209,13 @@ def _run_pass(conv_id: str, user_id: str, window: _Window) -> None:
         result = review_messages(user_id, conv_id, messages, project)
         target = _note_target(conv_id, window)
         cost = calculate_token_cost(result.model, result.input_tokens, result.output_tokens)
-        if target is not None:
-            if result.applied:
-                db.set_memory_note(
-                    target,
-                    review_note(
-                        result, project.name if project else None, bool(project and project.shared)
-                    ),
-                )
-            _record_cost(target, cost)
+        if target is not None and result.applied:
+            db.set_memory_note(
+                target,
+                review_note(
+                    result, project.name if project else None, bool(project and project.shared)
+                ),
+            )
         last = messages[-1]
         _save_cursor(user_id, conv_id, _Cursor(last.id, to_db(last.created_at)))
         logger.info(
@@ -240,10 +238,3 @@ def _run_pass(conv_id: str, user_id: str, window: _Window) -> None:
     finally:
         with _running_lock:
             _running.discard(conv_id)
-
-
-def _record_cost(message_id: str, cost: float) -> None:
-    try:
-        db.add_message_cost_usd(message_id, cost)
-    except Exception:  # the memories landed: a lost cost row is not a failed pass
-        logger.warning("Memory review cost not recorded", exc_info=True)

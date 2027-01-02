@@ -86,6 +86,9 @@ class TokenTotals:
     output_tokens: int = 0
     cached_tokens: int = 0
     cache_write_tokens: int = 0
+    # The same tokens per model, filled by record_model_usage only: a fallback
+    # or a delegate can answer part of a turn
+    by_model: dict[str, TokenTotals] = field(default_factory=dict)
 
     def add_from(self, message: BaseMessage) -> tuple[int, int, int] | None:
         """Add a message's usage_metadata; returns the added counts, or None.
@@ -353,8 +356,11 @@ def collecting_model_usage(totals: TokenTotals) -> Iterator[TokenTotals]:
         _model_usage.reset(token)
 
 
-def record_model_usage(message: BaseMessage) -> None:
+UNKNOWN_MODEL = "unknown"
+
+
+def record_model_usage(message: BaseMessage, model_name: str = UNKNOWN_MODEL) -> None:
     """Called after each model call; a no-op outside collecting_model_usage."""
     totals = _model_usage.get()
-    if totals is not None:
-        totals.add_from(message)
+    if totals is not None and totals.add_from(message):
+        totals.by_model.setdefault(model_name, TokenTotals()).add_from(message)

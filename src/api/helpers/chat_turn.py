@@ -51,7 +51,7 @@ from src.agent.tools import (
     set_location_context,
     set_standing_namespace,
 )
-from src.agent.turn_usage import TokenTotals, collecting_model_usage
+from src.agent.turn_usage import UNKNOWN_MODEL, TokenTotals, collecting_model_usage
 from src.api.errors import raise_conflict_error, raise_not_found_error, raise_validation_error
 from src.api.helpers.conversation_facts import load_turn_facts
 from src.api.helpers.lost_actions import pop_lost_actions_note
@@ -435,9 +435,8 @@ def _stored_turn_files(message: Message) -> list[UploadedFile]:
 def recording_lost_usage(model: str, user_id: str, delivered: Callable[[], bool]) -> Iterator[None]:
     """Count the turn's completed model calls; when the turn ends without
     delivering its usage (a crash or a timeout), record them as a `lost_turn`
-    side cost. Nov 27 2026: a 504 on the last call of a 13-tool turn left
-    every billed call unrecorded. Calls a fallback model made are priced at
-    the turn's model."""
+    side cost per model that answered. Nov 27 2026: a 504 on the last call of
+    a 13-tool turn left every billed call unrecorded."""
     totals = TokenTotals()
     try:
         with collecting_model_usage(totals):
@@ -453,12 +452,14 @@ def recording_lost_usage(model: str, user_id: str, delivered: Callable[[], bool]
                     "output_tokens": totals.output_tokens,
                 },
             )
-            record_side_tokens(
-                "lost_turn",
-                model,
-                (totals.input_tokens, totals.cached_tokens, totals.output_tokens),
-                user_id,
-            )
+            for name, used in totals.by_model.items():
+                record_side_tokens(
+                    "lost_turn",
+                    model if name == UNKNOWN_MODEL else name,
+                    (used.input_tokens, used.cached_tokens, used.output_tokens),
+                    user_id,
+                    cache_write_tokens=used.cache_write_tokens,
+                )
 
 
 @dataclass

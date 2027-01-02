@@ -214,9 +214,11 @@ def test_skips_anonymous_planning_and_disabled(
     assert _turns(test_database, conv) is None
 
 
-def test_records_cost_on_the_triggering_reply(
+def test_the_pass_leaves_the_replys_cost_alone(
     reviewer: _Reviewer, test_database: Database, test_conversation: Conversation
 ) -> None:
+    """Its side_costs row has the cost (side_models.py); adding it here too
+    counted every review twice in the admin totals."""
     for i in range(5):
         _turn(test_database, test_conversation, i)
     test_database.add_message(test_conversation.id, MessageRole.USER, "q")
@@ -227,8 +229,9 @@ def test_records_cost_on_the_triggering_reply(
 
     trigger.note_turn(test_conversation.id, test_conversation.user_id, reply.id, [])
 
+    assert reviewer.calls
     cost = test_database.get_message_cost(reply.id)
-    assert cost is not None and cost["cost_usd"] > 0.01
+    assert cost is not None and cost["cost_usd"] == 0.01
 
 
 def test_deleted_cursor_falls_back_to_its_time(
@@ -323,7 +326,7 @@ def test_pass_stops_at_its_triggering_reply(
     assert _state(test_database, test_conversation)["cursor"] == trigger_id
 
 
-def test_regenerated_reply_gets_the_note_and_cost(
+def test_regenerated_reply_gets_the_note(
     reviewer: _Reviewer,
     test_database: Database,
     test_conversation: Conversation,
@@ -334,16 +337,11 @@ def test_regenerated_reply_gets_the_note_and_cost(
     trigger_id = [_turn(test_database, test_conversation, i) for i in range(6)][-1]
     test_database.delete_message(trigger_id, test_conversation.user_id)
     redo = test_database.add_message(test_conversation.id, MessageRole.ASSISTANT, "answer 5 again")
-    test_database.save_message_cost(
-        redo.id, test_conversation.id, test_conversation.user_id, "m", 1, 1, 0.01
-    )
 
     held[0]()
 
     assert reviewer.calls[0][-1].content == "question 5"
     assert _note(test_database, test_conversation, redo.id) == "Ema - ballet on Tuesdays"
-    cost = test_database.get_message_cost(redo.id)
-    assert cost is not None and cost["cost_usd"] > 0.01
 
 
 def test_trigger_failure_log_names_the_chat(

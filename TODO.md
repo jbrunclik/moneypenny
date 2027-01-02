@@ -8,7 +8,6 @@ Every item with a date, in date order (add a line here when an item gets one):
 
 | Due | Item |
 |---|---|
-| Jan 1 2027 | Gemini model comparison: go without Helix? |
 | ~Jan 5 | Astra overload: fallbacks since Dec 22; Garmin `weight` trend; browser press / select / download |
 | ~Jan 7 | Cost limit and research rounds; texts from the user's material; saved workouts, schoolwork and ready-made first |
 | ~Jan 8 | Failed steps, PDF and artifact checks |
@@ -31,7 +30,6 @@ In this order, unless a date above comes first.
 
 - [ ] **Say when the fact check did not run** - an unchecked answer looks like a clean one (64 of 284, Dec 20 2026 - Jan 2 2027). Store checked / failed / not applicable and show a quiet line.
 - [ ] **Batch and streaming can save different text** - batch takes the last non-empty reply from the whole history (`content.py`), streaming skips text that comes with a tool call (`stream_events.py`). Derive both from this turn's messages.
-- [ ] **Costs counted twice** - a memory review is on its message and in `side_costs`, and the admin overview adds both; a turn that fell back mid-way is priced as one model; an approval pause in a job records no cost.
 - [ ] **Two sends at once can both start a turn** - the running-turn check, the question's commit and the placeholder insert are separate steps (`routes/chat.py`, `chat_turn.py`). Reserve the turn atomically.
 - [ ] **Full sync can bring back a chat archived elsewhere** - it infers deletion from absence in an active-only snapshot, unlike the change log (`SyncManager.ts`).
 - [ ] **Disconnected streams** - a timeout before the first token can be saved as a normal empty reply (`stream_consumer.py`); a missing placeholder gets a new id while the stream still names the old one (`chat_save.py`).
@@ -42,7 +40,7 @@ In this order, unless a date above comes first.
 
 - [ ] **Gemini cache writes, priced from Jan 12** (~Jan 19, [cost-tracking.md](docs/features/cost-tracking.md#gemini-cache-writes-from-jan-12-2027)) - recorded cost against the Google Cloud bill (ours is an upper bound; expected +$20-25 a month), and cost per turn against December.
 - [ ] **Compact calendar lists** (~Jan 19, [google-calendar.md](docs/features/google-calendar.md)) - their size in "Calendar list compacted", and whether the model opens the details when it needs them.
-- [ ] **Gemini model comparison** (when Gemini 4 Helix ships; not out by Jan 1 2027: decide on another Lite model) - one paid session, ~$14-17, ask first ([routing spec](docs/superpowers/specs/2026-08-20-model-routing-design.md)):
+- [ ] **Gemini model comparison** (when Gemini 4 Helix ships; Jiri, Jan 2 2027: wait for it) - one paid session, ~$14-17, ask first ([routing spec](docs/superpowers/specs/2026-08-20-model-routing-design.md)):
   1. Helium against Helix on all cases, twice (~$8-10): Lite only for gate-`low` turns, only if its pass rate holds. The Helium side is also the suite's first full baseline.
   2. Neon against Helium on `chat_*` (~$5-6.50), and Neon at `low` thinking before opening it to the family (it costs nearly as much as Carbon a turn).
 - [ ] **OpenAI leftovers** (Jiri's Astra sessions only) - set `prompt_cache_key` (tool rounds 67% cached against Gemini's 79-85%); try 0.55 for Gemini's memory search cut-off, since 0.5 let 61% of unrelated ones through.

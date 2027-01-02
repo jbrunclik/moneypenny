@@ -495,6 +495,64 @@ def test_standing_job_approval_request_is_recorded_and_pushed(
     assert execution.status == "waiting_approval"
 
 
+@pytest.mark.parametrize("ending", ["approval", "failed"])
+def test_a_run_that_did_not_finish_still_records_what_it_spent(
+    db: Database,
+    test_user: User,
+    test_conversation: Conversation,
+    fake_llm: type[FakeChatAgent],
+    ending: str,
+) -> None:
+    """A run that paused for an approval, or crashed, recorded no cost at all."""
+    from langchain_core.messages import AIMessage
+
+    from src.agent.tool_results import get_current_request_id, store_tool_result
+    from src.agent.tools.request_approval import ApprovalRequestedException
+    from src.agent.turn_usage import record_model_usage
+    from src.services.costs import calculate_token_cost
+
+    # The sub-task's own calls are counted as they happen, like the run's
+    delegated = {
+        "_delegate_usage": {
+            "model": "gemini-4-carbon",
+            "input_tokens": 9_000_000,
+            "output_tokens": 0,
+        }
+    }
+
+    def spend_then_stop(self: FakeChatAgent, **kwargs: Any) -> Any:
+        usage = {"input_tokens": 1000, "output_tokens": 100, "total_tokens": 1100}
+        for model in ("gemini-4-helium", "gemini-4-helium", "gemini-4-carbon"):
+            record_model_usage(AIMessage(content="", usage_metadata=usage), model)
+        store_tool_result(get_current_request_id() or "", json.dumps(delegated))
+        if ending == "approval":
+            raise ApprovalRequestedException("ap-1", "Delete the Todoist task", "todoist")
+        raise RuntimeError("504 DEADLINE_EXCEEDED")
+
+    job = _job(test_user, test_conversation)
+    with (
+        patch.object(FakeChatAgent, "chat_batch", spend_then_stop),
+        patch("src.agent.run_context.send_push_to_user"),
+    ):
+        outcome = run_model_item(job, test_user)
+
+    assert outcome.status == ending
+    with db._pool.get_connection() as conn:
+        rows = conn.execute(
+            "SELECT message_id, model, input_tokens, cost_usd, job_id FROM message_costs"
+            " ORDER BY input_tokens"
+        ).fetchall()
+    assert [(r["model"], r["input_tokens"]) for r in rows] == [
+        ("gemini-4-carbon", 1000),
+        ("gemini-4-helium", 2000),
+    ]
+    assert rows[1]["cost_usd"] == pytest.approx(calculate_token_cost("gemini-4-helium", 2000, 200))
+    assert rows[0]["cost_usd"] == pytest.approx(calculate_token_cost("gemini-4-carbon", 1000, 100))
+    # Its daily budget counts them
+    assert {r["job_id"] for r in rows} == {job.id}
+    assert all(str(r["message_id"]).startswith("unfinished:") for r in rows)
+
+
 def test_standing_job_records_an_execution(
     db: Database,
     test_user: User,

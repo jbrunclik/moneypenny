@@ -229,6 +229,8 @@ hold per-person numbers; the repo is public).
   `side_costs` `lost_turn` rows per week (count, `cost_usd`) and the "Turn lost
   its usage" lines - billed calls of turns that crashed or timed out. More than a
   few a week means failures are costing real money; find which error ends them.
+  The same for scheduled runs (from Jan 2 2027): `message_costs` rows whose
+  `message_id` starts `unfinished:` (paused for an approval, or failed).
 - Web reading (from Nov 15 2026; [agent-tools.md](features/agent-tools.md#tool-security)):
   the share of research page fetches that fail ("research completed"
   `fetch_failures` against `fetched_ok`; baseline 27%, 937 of 3,475 in the 30 days to

@@ -146,15 +146,17 @@ def build_prompt(user_id: str, messages: list[Message], project: Project | None 
     )
 
 
-def _call_model(prompt: str) -> SideText:
+def _call_model(prompt: str, user_id: str) -> SideText:
     """The review's answer, the model that gave it, its tokens (thinking billed
-    as output) and the tier that served it."""
+    as output) and the tier that served it. Its side_costs row is the only
+    place the cost is recorded."""
     return run_side_text(
         "standard",
         prompt,
         feature="memory_review",
         temperature=0.2,
         thinking_level="low",
+        user_id=user_id,
     )
 
 
@@ -167,7 +169,7 @@ def review_messages(
     Raises when the model call fails - the caller logs and retries next time.
     """
     started = time.monotonic()
-    answer = _call_model(build_prompt(user_id, messages, project))
+    answer = _call_model(build_prompt(user_id, messages, project), user_id)
     result = ReviewResult(
         input_tokens=answer.input_tokens,
         output_tokens=answer.output_tokens,

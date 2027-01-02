@@ -2423,6 +2423,30 @@ class TestLostTurnCost:
         )
         assert row["cost_usd"] > 0
 
+    def test_a_lost_turn_prices_each_model_it_used(self, test_database: Database) -> None:
+        from langchain_core.messages import AIMessage
+
+        from src.agent.turn_usage import record_model_usage
+        from src.api.helpers.chat_turn import recording_lost_usage
+        from src.db.models import use_database
+        from src.services.costs import calculate_token_cost
+
+        usage = {"input_tokens": 1000, "output_tokens": 50, "total_tokens": 1050}
+        with (
+            use_database(test_database),
+            pytest.raises(RuntimeError),
+            recording_lost_usage("gemini-4-helium", "u", delivered=lambda: False),
+        ):
+            record_model_usage(AIMessage(content="", usage_metadata=usage), "gemini-4-helium")
+            record_model_usage(AIMessage(content="", usage_metadata=usage), "gemini-4-carbon")
+            raise RuntimeError("504")
+
+        rows = {r["model"]: r["cost_usd"] for r in self._lost_rows(test_database)}
+        assert rows == {
+            model: pytest.approx(calculate_token_cost(model, 1000, 50))
+            for model in ("gemini-4-helium", "gemini-4-carbon")
+        }
+
     def test_a_crashed_batch_turn_records_its_completed_calls(
         self,
         client: FlaskClient,

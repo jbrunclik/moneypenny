@@ -352,8 +352,8 @@ rereads the turns since its last review and may add or patch up to `MEMORY_REVIE
   `messages/memory-note.ts`; a tap opens Memories. The update bumps the sync
   change log and the open chat's merge patches it in place
   (`patchMemoryNotes` in `core/remote-merge.ts`), no re-render.
-- **Cost**: added to that reply's cost row (`add_message_cost_usd`), thinking
-  tokens billed as output; about $0.0006 a pass in the evals, $0.014 in
+- **Cost**: a `memory_review` row in `side_costs` (until Jan 2 2027 also on the
+  reply's own cost row, which counted it twice), thinking tokens billed as output; about $0.0006 a pass in the evals, $0.014 in
   production (Nov 16-23 2026: 64 passes, $0.89, ~$3.80 a month).
 - **Measured Nov 16-23 2026**: 64 passes wrote 14 times (9 patches, 5 adds);
   none of the written memories was deleted afterwards, so no sign of noise.

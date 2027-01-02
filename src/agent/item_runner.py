@@ -14,8 +14,9 @@ JobContext that permission checks and the schedule tool read.
   memories only when manage_memory is granted. Its approvals and run rows name
   the job, and its cost rows carry job_id (its daily budget).
 
-Cost is recorded against the item's chat: on the delivered message, or for a
-silent run under a synthetic message id.
+Cost is recorded against the item's chat: on the delivered message, or under a
+synthetic message id for a silent run ("silent:") and for one that paused for
+an approval or failed ("unfinished:").
 """
 
 from __future__ import annotations
@@ -53,6 +54,7 @@ from src.agent.tool_outputs import build_tool_outputs
 from src.agent.tool_results import get_full_tool_results, set_current_request_id
 from src.agent.tools import set_conversation_context, tools_for_grants
 from src.agent.tools.request_approval import ApprovalRequestedException
+from src.agent.turn_usage import TokenTotals, collecting_model_usage
 from src.config import Config
 from src.db.models import db
 from src.db.models.dataclasses import NoteShown
@@ -298,6 +300,38 @@ def _chat(
     }
 
 
+def _save_unfinished_cost(item: ScheduledItem, request_id: str, spent: TokenTotals) -> None:
+    """Record what a run spent before it paused for an approval or failed: no
+    usage comes back then. One row per model that answered; never raises."""
+    # A delegate's own calls are in `spent` already: only images are left to add
+    results = [
+        r for r in get_full_tool_results(request_id) if "_delegate_usage" not in str(r["content"])
+    ]
+    for model, used in spent.by_model.items():
+        try:
+            calculate_and_save_message_cost(
+                f"unfinished:{uuid.uuid4()}",
+                item.conversation_id,
+                item.user_id,
+                model,
+                {
+                    "input_tokens": used.input_tokens,
+                    "output_tokens": used.output_tokens,
+                    "cached_input_tokens": used.cached_tokens,
+                    "cache_write_tokens": used.cache_write_tokens,
+                },
+                results,
+                0,
+                mode="item",
+                job_id=item.id,
+            )
+        except Exception:  # the run's outcome stands without its cost row
+            logger.warning(
+                "Scheduled item cost not recorded", extra={"item_id": item.id}, exc_info=True
+            )
+        results = []  # counted once
+
+
 def run_model_item(
     item: ScheduledItem,
     user: User,
@@ -320,9 +354,12 @@ def run_model_item(
         item=item, user=user, name=setup.name, trigger_chain=[*(trigger_chain or []), item.id]
     )
     set_job_context(context)
+    spent = TokenTotals()
     try:
-        raw, extras = _chat(setup, user, item, request_id, (trigger, message))
+        with collecting_model_usage(spent):
+            raw, extras = _chat(setup, user, item, request_id, (trigger, message))
     except ApprovalRequestedException as e:
+        _save_unfinished_cost(item, request_id, spent)
         if execution_id is None:  # a light item has no request_approval tool
             return RunOutcome("failed", "", error=str(e))
         record_approval_request(e, context, item.conversation_id, execution_id)
@@ -333,6 +370,7 @@ def run_model_item(
             extra={"item_id": item.id, "user_id": user.id, "error": str(e)},
             exc_info=True,
         )
+        _save_unfinished_cost(item, request_id, spent)
         if execution_id is not None:
             db.update_execution(execution_id, status="failed", error_message=str(e))
         return RunOutcome("failed", "", error=str(e))

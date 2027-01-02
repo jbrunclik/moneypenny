@@ -31,7 +31,7 @@ from src.agent.turn_budget import (
     input_cost_usd,
     model_view,
 )
-from src.agent.turn_usage import model_timing_of, record_model_usage
+from src.agent.turn_usage import UNKNOWN_MODEL, model_timing_of, record_model_usage
 from src.config import Config
 from src.utils.logging import get_logger
 from src.utils.model_roles import shown_model
@@ -92,13 +92,13 @@ def _invoke_with_fallback(
     invoke = with_retry(_invoke_model, on_retry=_emit_retry_status)
     if state.get("model_fallback") and fallback:
         name, backup = fallback()
-        return invoke(backup, messages, config), name
+        return invoke(backup, messages, config, name), name
     if fallback is None:
-        return invoke(model, messages, config), None
+        return invoke(model, messages, config, primary), None
     try:
         return with_retry(
             _invoke_model, on_retry=_emit_retry_status, give_up=is_model_unresponsive
-        )(model, messages, config), None
+        )(model, messages, config, primary), None
     except Exception as error:
         if not is_model_unresponsive(error):
             raise
@@ -108,7 +108,7 @@ def _invoke_with_fallback(
             extra={"model": primary, "fallback": name, "reason": fallback_reason(error)},
         )
         _emit_model_fallback(primary, name)
-        return invoke(backup, messages, config), name
+        return invoke(backup, messages, config, name), name
 
 
 def _log_response(response: BaseMessage) -> None:
@@ -172,7 +172,7 @@ def _answer_without_tools(
     plain = create_chat_model(model_name, with_tools=False)
     prompt = final_prompt(messages, facts)
     try:
-        reply = _invoke_model(plain, prompt, config)
+        reply = _invoke_model(plain, prompt, config, model_name)
     except Exception:
         logger.exception("Turn final answer without tools failed")
         return None
@@ -269,7 +269,10 @@ def _final_answer(
 
 
 def _invoke_model(
-    model: BaseChatModel, messages: list[BaseMessage], config: RunnableConfig | None
+    model: BaseChatModel,
+    messages: list[BaseMessage],
+    config: RunnableConfig | None,
+    model_name: str = UNKNOWN_MODEL,
 ) -> BaseMessage:
     """One model call that Stop can abort mid-stream (checked per attempt and
     per token). A failure after text streamed is a PartialStreamError, which
@@ -293,7 +296,7 @@ def _invoke_model(
     if timing:
         timing.record(started, response, handler.longest_gap_s())
         timing.entries.append(_call_entry(model, messages, response, started, timing.user_id))
-    record_model_usage(response)
+    record_model_usage(response, model_name)
     return response
 
 

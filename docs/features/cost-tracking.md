@@ -96,9 +96,17 @@ out after completed model calls recorded nothing although Google billed them
 (a 13-tool turn whose last call hit a 504). `recording_lost_usage` in
 [chat_turn.py](../../src/api/helpers/chat_turn.py) counts every completed call
 (`collecting_model_usage`) and, when no usage was delivered, writes them as one
-`lost_turn` row at the turn model's standard rates (a fallback model's calls
-included), with a "Turn lost its usage; recorded as a side cost" warning. The
+`lost_turn` row per model that answered, at its standard rates, with a "Turn
+lost its usage; recorded as a side cost" warning. The
 failed call itself is not billed (Google: 4xx/5xx errors cost no tokens).
+
+**Each cost in one place (Jan 2 2027):** the memory review's cost was added to
+the reply's `message_costs` row as well as to `side_costs`, and the admin totals
+add both tables: about $2.90 too much from December 1 to January 2. It is in
+`side_costs` only now (older rows are not corrected). A scheduled run that
+paused for an approval or failed recorded nothing; it now saves one
+`message_costs` row per model with a `message_id` starting `unfinished:` and its
+`job_id`, so the job's daily budget counts it.
 
 ### Providers (Dec 2026)
 
