@@ -123,6 +123,8 @@ const OVERVIEW = {
 };
 
 async function openAdmin(page: Page): Promise<void> {
+  // The fixtures' dates are in 2026: in another year they would show theirs
+  await page.clock.setFixedTime(new Date('2026-12-16T10:00:00'));
   await page.route('**/api/admin/overview', (route) => route.fulfill({ json: OVERVIEW }));
   await page.goto('/');
   const menu = page.locator('#menu-btn');

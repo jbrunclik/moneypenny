@@ -255,6 +255,8 @@ for (const [name, viewport] of [
 ] as const) {
   test.describe(`Visual: Agents page (${name})`, () => {
     test.use({ viewport });
+    // The fixtures' dates are in 2026: in another year they would show theirs
+    test.beforeEach(({ page }) => page.clock.setFixedTime(new Date('2026-12-16T10:00:00')));
 
     test('nothing scheduled', async ({ page }) => {
       await page.goto('/#/agents');
@@ -308,6 +310,9 @@ for (const [name, viewport] of [
 }
 
 test.describe('Visual: Agent Trigger Messages', () => {
+  // The fixtures' dates are in 2026: in another year they would show theirs
+  test.beforeEach(({ page }) => page.clock.setFixedTime(new Date('2026-12-16T10:00:00')));
+
   test('manual trigger message', async ({ page }) => {
     // Seed a conversation with a trigger message
     await page.request.post('/test/seed', {
