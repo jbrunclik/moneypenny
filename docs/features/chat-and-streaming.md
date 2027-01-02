@@ -113,7 +113,8 @@ the last token and `done` while the verifier runs (the client shows the footer's
 `grounding` on `MessageResponse` (loaded messages), `ChatBatchResponse` and the
 stream `done` event (schemas in [schemas/chat.py](../../src/api/schemas/chat.py);
 all three are filled by `add_grounding()` in [api/utils.py](../../src/api/utils.py)).
-Both are omitted on unchecked messages; in the generated client types unset
+Both are omitted on unchecked messages, and a check that failed has `grounding`
+only (`checked: false`); in the generated client types unset
 optional fields may be `null`. Later turns see the unsourced and contradicted
 claims as the `grounding` key of that message's `MSG_CONTEXT`
 ([Conversation Context](../architecture/conversation-context.md)); the history text

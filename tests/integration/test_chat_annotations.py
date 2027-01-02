@@ -70,6 +70,29 @@ class TestBatchAnnotations:
         assert [_without_nulls(a) for a in assistant["annotations"]] == _ANNS
         assert _without_nulls(assistant["grounding"]) == _SUMMARY
 
+    def test_a_failed_check_reaches_the_reply_and_a_reload(
+        self,
+        client: FlaskClient,
+        auth_headers: dict[str, str],
+        test_conversation: Conversation,
+    ) -> None:
+        failed = {"annotations": [], "summary": {"checked": False}}
+        with patch("src.api.helpers.chat_turn.ChatAgent") as mock_agent_class:
+            mock_agent = MagicMock()
+            usage = {**_USAGE, "grounding": failed}
+            mock_agent.chat_batch.return_value = (_ANSWER, [], usage, [])
+            mock_agent_class.return_value = mock_agent
+            body = client.post(
+                f"/api/conversations/{test_conversation.id}/chat/batch",
+                headers=auth_headers,
+                json={"message": "Who does it?"},
+            ).get_json()
+
+        loaded = client.get(f"/api/conversations/{test_conversation.id}", headers=auth_headers)
+        for reply in (body, loaded.get_json()["messages"][-1]):
+            assert _without_nulls(reply["grounding"]) == {"checked": False}
+            assert not reply.get("annotations")
+
 
 class TestStreamAnnotations:
     def test_done_event_carries_annotations(

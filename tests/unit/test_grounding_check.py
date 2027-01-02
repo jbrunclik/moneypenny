@@ -242,8 +242,26 @@ class TestCheckGrounding:
         outcome = check_grounding(_ANSWER, _WEB_TURN)
 
         assert outcome.annotations == []
-        assert outcome.summary is None
+        assert outcome.summary == {"checked": False}
         assert outcome.usage is None
+
+    def test_a_failed_check_is_stored_with_the_reply(self, fake_verifier: MagicMock) -> None:
+        """An unchecked answer looked like a clean one (68 timeouts in Dec 2026)."""
+        fake_verifier.side_effect = TimeoutError("deadline exceeded")
+        usage_info: dict[str, Any] = {}
+
+        grounding_check.apply_grounding(_ANSWER, _WEB_TURN, usage_info)
+
+        assert usage_info["grounding"] == {"annotations": [], "summary": {"checked": False}}
+
+    def test_a_check_with_nothing_to_report_stores_nothing(self, fake_verifier: MagicMock) -> None:
+        """63 of 285 checks (Dec 20 - Jan 2): no price, hours or contact in the answer."""
+        fake_verifier.return_value = (GroundingVerdict(unsupported=[], supported=[]), None)
+        usage_info: dict[str, Any] = {}
+
+        grounding_check.apply_grounding(_ANSWER, _WEB_TURN, usage_info)
+
+        assert "grounding" not in usage_info
 
     def test_schema_miss_keeps_usage(self, fake_verifier: MagicMock) -> None:
         usage = {"model": "m", "input_tokens": 900, "output_tokens": 5, "cached_input_tokens": 0}
@@ -252,7 +270,7 @@ class TestCheckGrounding:
         outcome = check_grounding(_ANSWER, _WEB_TURN)
 
         assert outcome.annotations == []
-        assert outcome.summary is None
+        assert outcome.summary == {"checked": False}
         assert outcome.usage == usage
 
 

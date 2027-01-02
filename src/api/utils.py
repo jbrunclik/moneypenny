@@ -105,11 +105,14 @@ def build_response_files(
 
 
 def add_grounding(data: dict[str, Any], msg: Any) -> None:
-    """Grounding-check annotations and their summary, when the message has them."""
+    """Grounding-check annotations and their summary, when the message has them
+    (a check that could not run has a summary only)."""
     annotations = getattr(msg, "annotations", None)
+    grounding = getattr(msg, "grounding", None)
     if annotations:
         data["annotations"] = annotations
-        data["grounding"] = getattr(msg, "grounding", None)
+    if annotations or grounding:
+        data["grounding"] = grounding
 
 
 def add_action(data: dict[str, Any], msg: Any) -> None:

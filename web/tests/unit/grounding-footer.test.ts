@@ -68,6 +68,16 @@ describe('decorateGrounding', () => {
     expect(container.querySelector('.grounding-footer')!.textContent!.trim()).toBe('1 unverified');
   });
 
+  it('says so, quietly, when the check could not run', () => {
+    const el = bubble('q0');
+    showGroundingChecking(el);
+    decorateGrounding(el, { grounding: { checked: false } });
+    const footers = el.querySelectorAll('.grounding-footer');
+    expect([...footers].map((f) => f.textContent)).toEqual(["Couldn't check this against the sources"]);
+    expect(el.querySelector('.grounding-footer--checking, .grounding-footer[role="button"]')).toBeNull();
+    expect(el.querySelector('.grounding-footer-icon')).toBeNull();
+  });
+
   it('replaces the checking state and does nothing without annotations', () => {
     const el = bubble('q0');
     showGroundingChecking(el);

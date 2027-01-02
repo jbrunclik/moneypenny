@@ -3,6 +3,7 @@ import type { ClaimVerdict } from '../../types/api';
 
 export interface GroundingStrings {
   checking: string;
+  notChecked: string;
   sources: (n: number) => string;
   supported: (n: number) => string;
   unsourced: (n: number) => string;
@@ -21,6 +22,7 @@ export interface GroundingStrings {
 
 const EN: GroundingStrings = {
   checking: 'Checking against sources…',
+  notChecked: "Couldn't check this against the sources",
   sources: (n) => `${n} ${n === 1 ? 'source' : 'sources'}`,
   supported: (n) => `${n} supported`,
   unsourced: (n) => `${n} unverified`,

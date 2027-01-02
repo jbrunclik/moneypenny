@@ -9,6 +9,26 @@ const ANNOTATIONS = {
   ],
 };
 
+for (const [streaming, width, height] of [
+  [true, 1280, 800],
+  [false, 390, 844],
+] as const) {
+  test(`a check that failed says so, also after a reload (${streaming ? 'stream, desktop' : 'batch, phone'})`, async ({ page, request }) => {
+    await page.setViewportSize({ width, height });
+    await request.post('/test/set-grounding-result', { data: { summary: { checked: false }, annotations: [] } });
+    await page.goto('/');
+    await appReady(page);
+    const streamBtn = page.locator('#stream-btn');
+    if ((await streamBtn.getAttribute('aria-pressed')) !== String(streaming)) await streamBtn.dispatchEvent('click');
+    await page.fill('#message-input', 'Check my claims please');
+    await page.click('#send-btn');
+    const footer = page.locator('.message.assistant .grounding-footer');
+    await expect(footer).toHaveText("Couldn't check this against the sources", { timeout: 15000 });
+    await page.reload();
+    await expect(footer).toHaveText("Couldn't check this against the sources", { timeout: 15000 });
+  });
+}
+
 for (const streaming of [true, false]) {
   test.describe(`Grounding annotations (${streaming ? 'stream' : 'batch'})`, () => {
     test.beforeEach(async ({ page, request }) => {

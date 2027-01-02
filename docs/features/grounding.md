@@ -215,7 +215,11 @@ Pitfalls learned:
   claim itself in the UI, and in place for the eval judge
   (`annotate_for_judge()` in [run.py](../../evals/run.py)).
 - The Gemini API rejects deadlines under 10 s, so a shorter timeout made every
-  check fail open (silently, apart from the warning).
+  check fail open.
+- A check that fails (error, timeout, unreadable verdict) stores
+  `{"checked": false}` and the footer reads "Couldn't check this against the
+  sources" (Jan 2 2027). A check that found nothing to source stores nothing and
+  shows nothing: of the 285 checks from Dec 20 to Jan 2, 63 were that and 1 failed.
 - Without known facts the verifier flagged today's date (which the model gets
   from the system prompt) under a fully sourced answer.
 - Without the user's images it flagged seat counts read off a user's poll

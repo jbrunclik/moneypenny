@@ -274,12 +274,24 @@ class GroundingResult(TypedDict):
 
 @dataclass
 class GroundingOutcome:
-    """Annotations to store, the footer summary, and verifier usage."""
+    """Annotations to store, the footer summary, and verifier usage.
+
+    No summary: no check was due, or it found nothing that needs a source."""
 
     annotations: list[ClaimAnnotation] = field(default_factory=list)
     summary: GroundingSummary | None = None
     usage: dict[str, Any] | None = None
 
+    def stored(self) -> GroundingResult | None:
+        """What the reply stores (`usage_info["grounding"]`), if anything."""
+        if self.summary is None:
+            return None
+        return {"annotations": self.annotations, "summary": self.summary}
+
+
+# The check was due but the verifier failed: the footer says so, or the answer
+# looks like a clean one
+_NOT_CHECKED: GroundingSummary = {"checked": False}
 
 _UNCITED_HEADER = "UNNUMBERED (may support a claim, cannot be cited):"
 
@@ -328,7 +340,7 @@ def check_grounding(
 ) -> GroundingOutcome:
     """Every specific claim in a web-tool answer, judged against its pages.
 
-    Fails open: any verifier error returns an empty outcome.
+    Fails open: any verifier error returns no annotations, marked not checked.
     """
     if not should_check(answer, result_messages, stop_reason):
         return GroundingOutcome()
@@ -378,7 +390,7 @@ def check_grounding_pages(
             exc_info=True,
             extra={"source_chars": len(sources), "provider": provider},
         )
-        return GroundingOutcome()
+        return GroundingOutcome(summary=_NOT_CHECKED)
     claims = (verdict.unsupported + verdict.supported) if verdict else []
     if claims:
         # The verifier skips a price now and then; an empty verdict means a
@@ -402,6 +414,8 @@ def check_grounding_pages(
         },
     )
     summary = summarize(len(pages)) if annotations else None
+    if verdict is None:
+        summary = _NOT_CHECKED
     return GroundingOutcome(annotations=annotations, summary=summary, usage=usage)
 
 
@@ -421,6 +435,5 @@ def apply_grounding(
     outcome = check_grounding(answer, result_messages, stop_reason, history)
     if outcome.usage:
         usage_info["grounding_usage"] = outcome.usage
-    if outcome.annotations:
-        result: GroundingResult = {"annotations": outcome.annotations, "summary": outcome.summary}
-        usage_info["grounding"] = result
+    if (stored := outcome.stored()) is not None:
+        usage_info["grounding"] = stored

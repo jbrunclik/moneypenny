@@ -28,7 +28,6 @@ In this order, unless a date above comes first.
 
 ### 1. Reliability
 
-- [ ] **Say when the fact check did not run** - an unchecked answer looks like a clean one (64 of 284, Dec 20 2026 - Jan 2 2027). Store checked / failed / not applicable and show a quiet line.
 - [ ] **Batch and streaming can save different text** - batch takes the last non-empty reply from the whole history (`content.py`), streaming skips text that comes with a tool call (`stream_events.py`). Derive both from this turn's messages.
 - [ ] **Two sends at once can both start a turn** - the running-turn check, the question's commit and the placeholder insert are separate steps (`routes/chat.py`, `chat_turn.py`). Reserve the turn atomically.
 - [ ] **Full sync can bring back a chat archived elsewhere** - it infers deletion from absence in an active-only snapshot, unlike the change log (`SyncManager.ts`).

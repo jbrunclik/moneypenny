@@ -40,6 +40,12 @@ export function decorateGrounding(
   message: Pick<Message, 'annotations' | 'grounding'>
 ): void {
   const annotations = message.annotations ?? [];
+  if (message.grounding && !message.grounding.checked) {
+    // The check was due but failed: without a word the answer looks verified
+    const footer = placeFooter(messageEl);
+    if (footer) footer.textContent = groundingStrings().notChecked;
+    return;
+  }
   if (!annotations.length || !message.grounding) {
     messageEl.querySelector(`.${FOOTER_CLASS}`)?.remove();
     return;

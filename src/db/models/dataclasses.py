@@ -33,7 +33,7 @@ class ClaimAnnotation(TypedDict):
 class GroundingSummary(TypedDict):
     """The footer of a grounding-checked message."""
 
-    checked: bool
+    checked: bool  # False: the check was due but could not run
     source_count: NotRequired[int]
     legacy: NotRequired[bool]  # converted from pre-Oct-3-2026 inline markers
 

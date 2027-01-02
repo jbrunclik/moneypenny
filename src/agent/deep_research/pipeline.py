@@ -262,8 +262,8 @@ def _usage(
     }
     if outcome and outcome.usage:
         usage["grounding_usage"] = outcome.usage
-    if outcome and outcome.annotations:
-        usage["grounding"] = {"annotations": outcome.annotations, "summary": outcome.summary}
+    if outcome and (stored := outcome.stored()) is not None:
+        usage["grounding"] = stored
     return usage
 
 
