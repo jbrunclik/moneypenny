@@ -29,7 +29,6 @@ In this order, unless a date above comes first.
 ### 1. Reliability
 
 - [ ] **Batch and streaming can save different text** - batch takes the last non-empty reply from the whole history (`content.py`), streaming skips text that comes with a tool call (`stream_events.py`). Derive both from this turn's messages.
-- [ ] **Two sends at once can both start a turn** - the running-turn check, the question's commit and the placeholder insert are separate steps (`routes/chat.py`, `chat_turn.py`). Reserve the turn atomically.
 - [ ] **Full sync can bring back a chat archived elsewhere** - it infers deletion from absence in an active-only snapshot, unlike the change log (`SyncManager.ts`).
 - [ ] **Disconnected streams** - a timeout before the first token can be saved as a normal empty reply (`stream_consumer.py`); a missing placeholder gets a new id while the stream still names the old one (`chat_save.py`).
 - [ ] **Deep research evidence** - the board keeps the first page per URL and ignores a later read's offset (`board.py`); a retried item is keyed by offer and question only, not the edited context or its age (`item_store.py`).

@@ -231,6 +231,9 @@ hold per-person numbers; the repo is public).
   few a week means failures are costing real money; find which error ends them.
   The same for scheduled runs (from Jan 2 2027): `message_costs` rows whose
   `message_id` starts `unfinished:` (paused for an approval, or failed).
+- Sends at once (from Jan 2 2027; [chat-and-streaming.md](features/chat-and-streaming.md#chat-turn-lifecycle)):
+  "Send waited for another send's turn to start" lines. Expected near zero (2 pairs
+  within 3 s in 60 days); `claimed` false means a start took over 5 s: find what was slow.
 - Web reading (from Nov 15 2026; [agent-tools.md](features/agent-tools.md#tool-security)):
   the share of research page fetches that fail ("research completed"
   `fetch_failures` against `fetched_ok`; baseline 27%, 937 of 3,475 in the 30 days to

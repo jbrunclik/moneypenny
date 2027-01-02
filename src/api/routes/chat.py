@@ -47,6 +47,7 @@ from src.api.helpers.chat_turn import (
 )
 from src.api.helpers.stream_producer import end_batch_stop_watch, watch_batch_stop
 from src.api.helpers.stream_resume import stream_resume_events
+from src.api.helpers.turn_start import starting_turn
 from src.api.helpers.turn_steering import (
     can_steer,
     defer_unanswered_steering,
@@ -102,13 +103,37 @@ def chat_batch(user: User, data: ChatRequest, conv_id: str) -> tuple[Mapping[str
     if data.deep_research:
         # A multi-minute run cannot live in one HTTP request; the stream has resume
         raise_validation_error("Deep research runs on the stream endpoint", field="deep_research")
-    running = _steerable_running_turn(user, data, conv_id)
-    if running is not None:
-        return _steer_batch_send(user, data, conv_id, running)
-    turn = prepare_turn(user, data, conv_id, streaming=False)
+    turn = _start_turn(user, data, conv_id, streaming=False)
+    if isinstance(turn, str):
+        return _steer_batch_send(user, data, conv_id, running=turn)
     if turn.answer_only:  # a typed answer to a run's card: the run is the reply
         return answer_only_body(turn), 200
     return _batch_response(turn, _run_batch_turn(user, conv_id, turn)), 200
+
+
+def _start_turn(
+    user: User, data: ChatRequest, conv_id: str, *, streaming: bool
+) -> PreparedTurn | str:
+    """The send's new turn, its question and empty reply saved - or the id of
+    the running turn it should steer. One send at a time (turn_start.py)."""
+    with starting_turn(conv_id):
+        running = _steerable_running_turn(user, data, conv_id)
+        if running is not None:
+            return running
+        turn = prepare_turn(user, data, conv_id, streaming=streaming)
+        if not turn.answer_only:
+            # After the history was read: the empty reply must not be part of it
+            turn.reply_id = mark_turn_in_flight(conv_id)
+        return turn
+
+
+def _context_of(user: User, turn: PreparedTurn) -> TurnContext:
+    """The turn's context; a failure takes the turn's empty reply with it."""
+    try:
+        return build_turn_context(user, turn, request_id=str(uuid.uuid4()))
+    except Exception:
+        discard_unused_placeholder(turn.reply_id)
+        raise
 
 
 @dataclass(frozen=True)
@@ -125,10 +150,9 @@ def _run_batch_turn(user: User, conv_id: str, turn: PreparedTurn) -> _BatchTurn:
     Raises the route's error responses; whatever happens, the turn's context,
     leftover steering and an unused empty placeholder are cleaned up.
     """
-    ctx = build_turn_context(user, turn, request_id=str(uuid.uuid4()))
+    ctx = _context_of(user, turn)
     ctx.apply()
-    # After the history was read: the empty reply must not be part of it
-    placeholder_id = mark_turn_in_flight(conv_id)
+    placeholder_id = turn.reply_id
     saved = None
     turn_done = threading.Event()
     watch_batch_stop(user.id, conv_id, turn.user_msg.id, placeholder_id, ctx.request_id, turn_done)
@@ -318,17 +342,16 @@ def chat_stream(
     """
 
     logger.info("Stream chat request", extra={"user_id": user.id, "conversation_id": conv_id})
-    running = _steerable_running_turn(user, data, conv_id)
-    if running is not None:
-        return _steer_stream_send(user, data, conv_id, running)
-    turn = prepare_turn(user, data, conv_id)
+    turn = _start_turn(user, data, conv_id, streaming=True)
+    if isinstance(turn, str):
+        return _steer_stream_send(user, data, conv_id, running=turn)
     if turn.answer_only:  # a typed answer to a run's card: the run is the reply
         return Response(
             answer_only_stream(turn),
             mimetype="text/event-stream",
             headers={"Cache-Control": "no-cache"},
         )
-    ctx = build_turn_context(user, turn, request_id=str(uuid.uuid4()))
+    ctx = _context_of(user, turn)
     logger.debug(
         "Starting stream chat agent",
         extra={

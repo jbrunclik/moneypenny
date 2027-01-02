@@ -57,8 +57,18 @@ streaming producer re-set a hand-picked subset of them):
    both methods - see [Agent Tools](agent-tools.md#three-layers-decide-tool-availability).
 4. `create_agent()` + `agent_call_kwargs()` build the `ChatAgent` and its arguments.
 
-**Batch** (`chat_batch`): `apply()` → `mark_turn_in_flight()` (the reply's empty
-placeholder, as a stream saves one) → `ChatAgent.chat_batch()` → `save_message_to_db()`
+**One send at a time starts a turn** (Jan 2 2027, `_start_turn()` in
+[chat.py](../../src/api/routes/chat.py)): the check for a running turn,
+`prepare_turn()` and `mark_turn_in_flight()` (the reply's empty placeholder, which
+makes the turn visible to that check) run under a claim per conversation in `kv_store`
+([turn_start.py](../../src/api/helpers/turn_start.py), namespace `turn_start`), so it
+holds across workers. Two sends at once both found nothing running and started parallel
+turns; the second now waits for the first one's placeholder and steers that turn. The
+claim ends before the context is built (the slow part). A send waits at most 5 s and
+then goes ahead unclaimed; a dead worker's claim expires after 30 s. A wait logs "Send
+waited for another send's turn to start" with `waited_ms` and `claimed`.
+
+**Batch** (`chat_batch`): `apply()` → `ChatAgent.chat_batch()` → `save_message_to_db()`
 ([chat_save.py](../../src/api/helpers/chat_save.py), filling that placeholder) →
 `build_chat_response()` → `clear()` in `finally`, which deletes the placeholder of a
 turn that saved nothing. Before Oct 2026 a batch turn left no trace while it ran:
@@ -86,7 +96,7 @@ generator. The work is split three ways:
 | Module | Role |
 |--------|------|
 | [stream_producer.py](../../src/api/helpers/stream_producer.py) | `stream_events()` runs the agent in a background thread (`turn.apply()`, then `stream_chat_events()`), journals and queues events; `cleanup_and_save()` saves the turn when the client-facing generator could not |
-| [chat_streaming.py](../../src/api/helpers/chat_streaming.py) | The client-facing generator: `StreamContext`, the `user_message_saved` event + placeholder |
+| [chat_streaming.py](../../src/api/helpers/chat_streaming.py) | The client-facing generator: `StreamContext`, the `user_message_saved` event, the unused placeholder's removal |
 | [stream_consumer.py](../../src/api/helpers/stream_consumer.py) | `relay_events()`: queue relay with keepalives, timeout and error handling |
 | [stream_finalize.py](../../src/api/helpers/stream_finalize.py) | `finalize_stream()` saves the turn and sends `done` |
 
@@ -191,8 +201,8 @@ When streaming responses, the connection can drop mid-stream (network issues, pr
 
 **How it works:**
 
-1. **Pre-generate ID on server**: When a stream starts, `StreamContext` generates a UUID (`expected_assistant_msg_id`) for the assistant message
-2. **Save placeholder to DB**: `_yield_user_message_saved()` saves an empty assistant message with this ID to the database immediately, so `GET /api/messages/{id}` returns 200 from the start
+1. **Save placeholder to DB**: `mark_turn_in_flight()` saves an empty assistant message as the turn starts, so `GET /api/messages/{id}` returns 200 from the start
+2. **Its ID is the reply's**: `StreamContext.expected_assistant_msg_id` (a new UUID if the placeholder could not be saved)
 3. **Send ID early**: The ID is included in the `user_message_saved` SSE event, sent at the very start of streaming
 4. **Frontend stores ID**: The frontend captures this ID in `StreamingState.expectedAssistantMessageId`
 5. **Update placeholder on completion**: When streaming finishes, `save_message_to_db()` calls `db.update_message_content()` to fill in the placeholder with final content

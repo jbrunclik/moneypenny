@@ -48,6 +48,7 @@ RESERVED_NAMESPACES = frozenset(
         "gemini_files",
         "instructions_tuning",
         "turn_owner",
+        "turn_start",
         "model_provider",
     }
 )

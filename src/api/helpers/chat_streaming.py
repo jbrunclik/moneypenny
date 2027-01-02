@@ -20,10 +20,8 @@ from src.api.helpers.lost_actions import record_lost_actions
 from src.api.helpers.stream_consumer import handle_generator_error, relay_events
 from src.api.helpers.stream_finalize import finalize_stream
 from src.api.helpers.stream_producer import cleanup_and_save, stream_events
-from src.api.helpers.turn_owner import record_turn_owner
 from src.api.utils import proposal_to_response
 from src.db.models import db
-from src.enums import MessageRole
 from src.utils.logging import carry_request_id, get_logger
 
 if TYPE_CHECKING:
@@ -47,11 +45,15 @@ def create_stream_generator(user: User, turn: PreparedTurn, ctx: TurnContext) ->
     def generate() -> Generator[str]:
         """Generator that streams tokens as SSE events with keepalive support."""
         # Initialize context
-        context = StreamContext(user=user, conv=turn.conv, user_msg=turn.user_msg, turn=ctx)
-        ctx.apply()
-
-        # Start background threads
-        context.start_threads()
+        context = StreamContext(
+            user=user, conv=turn.conv, user_msg=turn.user_msg, turn=ctx, reply_id=turn.reply_id
+        )
+        try:
+            ctx.apply()
+            context.start_threads()
+        except Exception:  # no turn: its empty reply must not look like a running one
+            context.discard_placeholder()
+            raise
 
         # Send initial user_message_saved event
         yield from _yield_user_message_saved(context)
@@ -106,7 +108,12 @@ class StreamContext:
     """Encapsulates all state for a streaming request."""
 
     def __init__(
-        self, user: User, conv: Conversation, user_msg: Message, turn: TurnContext
+        self,
+        user: User,
+        conv: Conversation,
+        user_msg: Message,
+        turn: TurnContext,
+        reply_id: str | None = None,
     ) -> None:
         self.user = user
         self.conv = conv
@@ -132,12 +139,11 @@ class StreamContext:
         self.stop_reason: str | None = None
         self.client_connected = True
 
-        # Pre-generate assistant message ID for streaming recovery
-        # This allows the frontend to fetch the specific message if the stream fails
-        self.expected_assistant_msg_id = str(uuid.uuid4())
-
-        # Whether a placeholder message was saved to DB at stream start
-        self.placeholder_saved: bool = False
+        # The reply's id, known from the start: the frontend fetches the message
+        # by it if the stream fails. The turn saved it empty as it started
+        # (mark_turn_in_flight); without that the final save inserts it
+        self.expected_assistant_msg_id = reply_id or str(uuid.uuid4())
+        self.placeholder_saved: bool = reply_id is not None
 
         # Threading
         self.event_queue: queue.Queue[dict[str, Any] | Exception | None] = queue.Queue()
@@ -234,33 +240,18 @@ class StreamContext:
 def _yield_user_message_saved(context: StreamContext) -> Generator[str]:
     """Yield the user_message_saved event.
 
-    Saves an empty placeholder assistant message to DB first so that
-    GET /api/messages/{id} returns 200 during stream recovery (instead of 404).
-    Then includes the expected assistant message ID so the frontend can recover
+    Includes the expected assistant message ID so the frontend can recover
     the message if the stream fails (e.g., connection drops mid-stream).
     """
-    # Save empty placeholder so GET /api/messages/{id} returns 200 during recovery
+    # A Stop pressed before this event reached the client named the message
     try:
-        db.add_message(
-            context.conv_id,
-            MessageRole.ASSISTANT,
-            "",
-            message_id=context.expected_assistant_msg_id,
-        )
-        context.placeholder_saved = True
-        record_turn_owner(context.expected_assistant_msg_id)
-        # A Stop pressed before this event reached the client named the message
         adopt_pending_stop(
             context.user_id, context.conv_id, context.user_msg.id, context.expected_assistant_msg_id
         )
-    except Exception:  # the final save falls back to INSERT-at-end
+    except Exception:
         logger.warning(
-            "Failed to save placeholder message, falling back to INSERT-at-end",
-            extra={
-                "user_id": context.user_id,
-                "conversation_id": context.conv_id,
-                "message_id": context.expected_assistant_msg_id,
-            },
+            "Pending stop not adopted",
+            extra={"user_id": context.user_id, "conversation_id": context.conv_id},
             exc_info=True,
         )
 

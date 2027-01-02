@@ -108,6 +108,8 @@ class PreparedTurn:
     answered_proposals: list[Proposal] = field(default_factory=list)
     # The notes the reply this regenerate replaced had used: their changes stay
     replaced_note_ids: list[str] = field(default_factory=list)
+    # The turn's empty reply, saved as the turn starts (None: it could not be)
+    reply_id: str | None = None
 
     @property
     def answer_only(self) -> bool:

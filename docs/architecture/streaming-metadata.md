@@ -26,10 +26,10 @@ When streams are interrupted (mobile disconnect, network failure, timeout), the 
 
 ### Placeholder Message Pattern
 
-At stream start, `_yield_user_message_saved()` saves an empty assistant message (placeholder) to the database with the pre-generated ID. This ensures `GET /api/messages/{id}` returns 200 immediately during recovery, eliminating the 404 race condition. When streaming completes, the placeholder is updated (UPDATE) with the final content. On error/failure, the placeholder is deleted.
+As a turn starts, `mark_turn_in_flight()` saves an empty assistant message (placeholder) to the database; its ID is the reply's. This ensures `GET /api/messages/{id}` returns 200 immediately during recovery, eliminating the 404 race condition. When streaming completes, the placeholder is updated (UPDATE) with the final content. On error/failure, the placeholder is deleted.
 
 **Backend lifecycle:**
-1. **Create**: `_yield_user_message_saved()` calls `db.add_message(..., content="")` and sets `context.placeholder_saved = True`
+1. **Create**: `_start_turn()` (`src/api/routes/chat.py`) calls `mark_turn_in_flight()`; the stream gets the ID as `PreparedTurn.reply_id`
 2. **Update on success**: `save_message_to_db()` calls `db.update_message_content()` instead of `db.add_message()`
 3. **Delete on error**: `handle_generator_error()` and the `finally` block call `db.delete_empty_message()` to clean up
 4. **Filter from API**: `serialize_messages_for_response()` (`src/api/utils.py`) filters out empty placeholders from GET /messages responses

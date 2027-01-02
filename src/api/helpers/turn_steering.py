@@ -58,20 +58,23 @@ def running_turn_id(conv_id: str) -> str | None:
 
 
 def mark_turn_in_flight(conv_id: str) -> str | None:
-    """Save a batch turn's empty reply now, as a stream saves its placeholder.
+    """Save a turn's empty reply as it starts, before its context is built.
 
     Oct 2026: a batch turn left no trace while it ran, so sends from the
     phone during a ~170 s stall each started a parallel turn, and its reply -
     inserted at the end - landed after all of them. The placeholder makes the
-    turn steerable (running_turn_id), lets other devices follow it, and keeps
-    the reply under its question. None when it cannot be saved: the turn then
-    runs untracked and its reply is inserted at the end, as before.
+    turn steerable (running_turn_id), lets other devices follow it (and a lost
+    stream recover it by id), and keeps the reply under its question. None
+    when it cannot be saved: the turn then runs untracked and its reply is
+    inserted at the end, as before.
     """
     try:
         placeholder_id = db.add_message(conv_id, MessageRole.ASSISTANT, "").id
     except Exception:
         logger.warning(
-            "Failed to save batch placeholder", extra={"conversation_id": conv_id}, exc_info=True
+            "Failed to save placeholder message, falling back to INSERT-at-end",
+            extra={"conversation_id": conv_id},
+            exc_info=True,
         )
         return None
     record_turn_owner(placeholder_id)

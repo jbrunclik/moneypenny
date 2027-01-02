@@ -135,6 +135,45 @@ class KVStoreMixin:
             )
             conn.commit()
 
+    def kv_claim(
+        self, user_id: str, namespace: str, key: str, holder: str, ttl_seconds: int
+    ) -> bool:
+        """Take a key for `holder` unless another one holds it (claimed less
+        than ttl_seconds ago), in one statement; whether it was taken."""
+        now = utc_now()
+        with self._pool.get_connection() as conn:
+            cursor = self._execute_with_timing(
+                conn,
+                """
+                INSERT INTO kv_store (user_id, namespace, key, value, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT(user_id, namespace, key)
+                DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
+                WHERE kv_store.updated_at < ?
+                """,
+                (
+                    user_id,
+                    namespace,
+                    key,
+                    holder,
+                    to_db(now),
+                    to_db(now),
+                    to_db(now - timedelta(seconds=ttl_seconds)),
+                ),
+            )
+            conn.commit()
+            return cursor.rowcount > 0
+
+    def kv_release(self, user_id: str, namespace: str, key: str, holder: str) -> None:
+        """Give up a claim, unless another holder has taken it over."""
+        with self._pool.get_connection() as conn:
+            self._execute_with_timing(
+                conn,
+                "DELETE FROM kv_store WHERE user_id = ? AND namespace = ? AND key = ? AND value = ?",
+                (user_id, namespace, key, holder),
+            )
+            conn.commit()
+
     def kv_pop(self, user_id: str, namespace: str, key: str) -> str | None:
         """Delete a key and return its value, in one statement - nothing
         written between a read and a delete can be lost."""
