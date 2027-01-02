@@ -45,6 +45,14 @@ async function grow(page: Page, text: string, px: number): Promise<void> {
   await nextFrames(page, 3);
 }
 
+/** Wheel up from the end. mouse.wheel returns before the list moves, and on a
+ * slow WebKit runner scrollSettled then saw it still at the end (Jan 2 2027). */
+async function scrollUp(page: Page, by: number): Promise<void> {
+  await wheelMessages(page, -by);
+  await expect.poll(() => fromEnd(page)).toBeGreaterThan(by / 2);
+  await scrollSettled(page);
+}
+
 for (const [name, viewport] of [
   ['desktop', { width: 1280, height: 800 }],
   ['phone', { width: 390, height: 664 }],
@@ -61,8 +69,7 @@ for (const [name, viewport] of [
       await nextFrames(page, 3);
       expect(await fromEnd(page)).toBeLessThan(2);
 
-      await wheelMessages(page, -700);
-      await scrollSettled(page);
+      await scrollUp(page, 700);
       const before = await page.locator('#messages').evaluate((el) => el.scrollTop);
       await grow(page, 'Message 30', 400);
       expect(await page.locator('#messages').evaluate((el) => el.scrollTop)).toBe(before);
@@ -70,8 +77,7 @@ for (const [name, viewport] of [
 
     test('keeps the text being read still while something above it grows', async ({ page }) => {
       await openLongChat(page);
-      await wheelMessages(page, -1200);
-      await scrollSettled(page);
+      await scrollUp(page, 1200);
       const seen = await page.evaluate(() => {
         const list = document.getElementById('messages')!.getBoundingClientRect();
         const el = [...document.querySelectorAll<HTMLElement>('#messages > .message')].find(
