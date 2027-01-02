@@ -57,8 +57,12 @@ keys are not enforced here, and such a column cannot be dropped on rollback).
   one stays under Pinned. The sync listing keeps every chat, and the client files them.
 - **Leaving / removal**: the member's chats in the project return to their main list;
   what they wrote stays with the project.
-- **Delete**: soft; the project, its memories and documents share one `deleted_at`, so
-  a restore brings exactly those back (not the chats). A restore counts toward
+- **Delete**: soft; the project, its memories, its documents and the owner's chats in it
+  share one `deleted_at`, so a restore brings exactly those back. The chats are in the
+  trash (since Jan 2027; before, they spilled into the main list), so they can also be
+  restored one by one, and after `TRASH_RETENTION_DAYS` (14) the project comes back
+  without them. Other members' chats are theirs to delete: they return to their own
+  lists, and a restore does not take them back. A restore counts toward
   `PROJECTS_MAX_PER_USER` like a create (409 past it). Project memories wait for the
   project's purge (`DOCUMENTS_SOFT_DELETE_RETENTION_DAYS`, 30) rather than the memory
   purge's 7 days; `purge_deleted_projects` runs after the document purge in the nightly
@@ -184,7 +188,8 @@ a limit past which a section shows "N of limit").
 
 ## Instrumentation
 
-Log lines (ids and counts only): "Project created", "Project deleted", "Project member
+Log lines (ids and counts only): "Project created", "Project deleted"
+(`chats_trashed`), "Project member
 added" / "removed", "Chat moved to project", "Project memory write", "Project context"
 (`chars` of the section per turn), "Project tool", "Shared project memory noted". The
 regular-review check is in [regular-review.md](../regular-review.md).

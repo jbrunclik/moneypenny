@@ -197,7 +197,8 @@ def update_project(user: User, data: UpdateProjectRequest, project_id: str) -> d
 @api.doc(responses=[403, 404])
 @require_auth
 def delete_project(user: User, project_id: str) -> tuple[dict[str, str], int]:
-    """Delete a project (owner only): its chats return to the main lists."""
+    """Delete a project (owner only): the owner's chats in it go to the trash,
+    other members' return to their lists."""
     project = _owned_project(user, project_id)
     db.delete_project(project.id, user.id)
     return {"status": "deleted"}, 200
@@ -208,7 +209,7 @@ def delete_project(user: User, project_id: str) -> tuple[dict[str, str], int]:
 @api.doc(responses=[404, 409])
 @require_auth
 def restore_project(user: User, project_id: str) -> tuple[dict[str, str], int]:
-    """Bring a deleted project back with its memory and documents."""
+    """Bring a deleted project back with its memory, documents and chats."""
     try:
         restored = db.restore_project(project_id, user.id)
     except ProjectWriteError as e:

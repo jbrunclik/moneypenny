@@ -37,6 +37,10 @@ import { renderSelectionChrome } from '../components/SidebarSelection';
 import { buildBulkTrashRequest } from '../state/slices/selection';
 import { isTempConversation, projectDraftKey } from '../utils/conversation-id';
 import { returnToChat } from './chat-start';
+import { removeConversationsFromUI } from './conversation-actions';
+import { loadTrashedConversations } from './trash';
+import { getSyncManager } from '../sync/SyncManager';
+import { TRASH_RETENTION_DAYS } from '../config';
 
 const log = createLogger('projects');
 
@@ -68,6 +72,18 @@ function releaseChats(projectId: string): void {
   for (const conv of store.conversations.filter((c) => c.project_id === projectId)) {
     store.updateConversation(conv.id, { project_id: null });
   }
+}
+
+/** Take a deleted project's chats out of the lists: the server moved them to the trash. */
+function trashChats(projectId: string): void {
+  const store = useStore.getState();
+  const inProject = (c: Conversation): boolean => c.project_id === projectId;
+  const archived = store.archivedConversations.filter(inProject).map((c) => c.id);
+  const ids = [...store.conversations.filter(inProject).map((c) => c.id), ...archived];
+  ids.forEach((id) => getSyncManager()?.noteLocalChange(id));
+  archived.forEach((id) => store.removeArchivedConversation(id));
+  removeConversationsFromUI(ids);
+  void loadTrashedConversations();
 }
 
 function getMessagesContainer(): HTMLDivElement | null {
@@ -327,7 +343,7 @@ async function deleteProject(project: Project): Promise<void> {
   const confirmed = await showConfirm({
     title: 'Delete project?',
     subject: project.name,
-    message: `: its chats go back to ${project.shared ? 'everyone’s own chat lists' : 'your chat list'}. The project, its memories and documents can be restored from the Library for 30 days.`,
+    message: `: your chats in it move to the trash.${project.shared ? ' Other members keep theirs.' : ''} You can restore the project from the Library for 30 days, and its chats for ${TRASH_RETENTION_DAYS} days.`,
     confirmLabel: 'Delete project',
     danger: true,
   });
@@ -339,12 +355,12 @@ async function deleteProject(project: Project): Promise<void> {
     return;
   }
   useStore.getState().removeProject(project.id);
-  releaseChats(project.id);
+  trashChats(project.id);
   // The page's unsent text goes with the project (a pending save first, or it refills the slot)
   flushComposerDraft();
   useStore.getState().setConversationDraft(projectDraftKey(project.id), '');
   leaveProjectView();
-  toast.success('Project deleted.');
+  toast.success('Project deleted. Its chats are in the trash.');
 }
 
 async function leaveProject(project: Project): Promise<void> {

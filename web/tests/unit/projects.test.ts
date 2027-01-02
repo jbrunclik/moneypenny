@@ -61,6 +61,8 @@ vi.mock('@/components/MessageInput', () => ({
   clearMessageInput: input.clear,
 }));
 vi.mock('@/core/toolbar', () => ({ updateConversationCost: vi.fn(), updateAnonymousButtonState: vi.fn() }));
+const loadTrash = vi.hoisted(() => vi.fn());
+vi.mock('@/core/trash', () => ({ loadTrashedConversations: loadTrash, restoreConversation: vi.fn(), restoreConversations: vi.fn() }));
 vi.mock('@/core/conversation', () => ({ createConversation: vi.fn(), selectConversation: vi.fn() }));
 vi.mock('@/router/deeplink', () => ({ clearConversationHash: vi.fn(), setProjectHash: vi.fn() }));
 vi.mock('@/components/SidebarSelection', () => ({ renderSelectionChrome: vi.fn() }));
@@ -314,9 +316,9 @@ describe('navigateToProject', () => {
     expect(useStore.getState().isProjectView).toBe(false);
   });
 
-  it('deletes the project after a confirm and frees its chats', async () => {
+  it('deletes the project after a confirm, and its chats go to the trash', async () => {
     const p = project('p1', 'Home');
-    useStore.setState({ projects: [p], conversations: [chat('c1', { project_id: 'p1' })] });
+    useStore.setState({ projects: [p], conversations: [chat('c1', { project_id: 'p1' }), chat('c2')] });
     (projects.get as Mock).mockResolvedValue(detail(p));
     (projects.conversations as Mock).mockResolvedValue(page([]));
     (showConfirm as Mock).mockResolvedValue(true);
@@ -327,7 +329,9 @@ describe('navigateToProject', () => {
     await vi.waitFor(() => expect(useStore.getState().projects).toEqual([]));
 
     expect(projects.remove).toHaveBeenCalledWith('p1');
-    expect(useStore.getState().conversations[0]?.project_id).toBeNull();
+    expect(useStore.getState().conversations.map((c) => c.id)).toEqual(['c2']);
+    expect((showConfirm as Mock).mock.lastCall?.[0].message).toContain('trash');
+    expect(loadTrash).toHaveBeenCalled();
   });
 
   it("deleting the project drops the page's draft and empties the composer", async () => {

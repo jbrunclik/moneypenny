@@ -4107,7 +4107,10 @@ export interface paths {
         };
         put?: never;
         post?: never;
-        /** Delete a project (owner only): its chats return to the main lists. */
+        /**
+         * Delete a project (owner only): the owner's chats in it go to the trash,
+         * @description other members' return to their lists.
+         */
         delete: {
             parameters: {
                 query?: never;
@@ -6489,7 +6492,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Bring a deleted project back with its memory and documents. */
+        /** Bring a deleted project back with its memory, documents and chats. */
         post: {
             parameters: {
                 query?: never;

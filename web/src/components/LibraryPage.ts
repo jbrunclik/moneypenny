@@ -59,7 +59,7 @@ function deletedProjects(projects: Project[], restore: LibraryActions['restorePr
             left = left.filter((other) => other.id !== project.id);
             if (left.length > 0) render(true);
             else section.remove();
-            toast.success('Project restored with its memories and documents.');
+            toast.success('Project restored.');
           })
           .catch(() => toast.error('Couldn’t restore this project. Try again.'));
       })

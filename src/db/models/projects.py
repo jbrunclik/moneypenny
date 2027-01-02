@@ -6,9 +6,10 @@ A project memory or document is a user_memories / user_documents row with a
 project_id (its user_id stays the author). Each member's chats stay theirs:
 counts and listings here only ever cover the caller's own chats.
 
-Deletes are soft: the project, its memories and documents share one
-deleted_at, so a restore brings exactly those back. Chats are never deleted
-with a project - they return to their owners' main lists.
+Deletes are soft: the project, its memories and documents and the owner's
+chats share one deleted_at, so a restore brings exactly those back. The chats
+wait in the trash like any other; other members' chats are theirs to delete,
+so they return to their main lists.
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 
 from src.config import Config
+from src.db.models.conversation_trash import RESTORE_SET, TRASH_SET
 from src.db.models.dataclasses import Person, Project, ProjectSummary
 from src.db.models.timestamps import from_db, from_db_or_none, purge_cutoff, to_db
 from src.utils.clock import utc_now
@@ -292,9 +294,11 @@ class ProjectMixin:
         )
 
     def delete_project(self, project_id: str, owner_id: str) -> bool:
-        """Soft-delete a project with its live memories and documents (one
-        shared deleted_at); every member's chats return to their main list."""
+        """Soft-delete a project with its live memories and documents and the
+        owner's chats in it (one shared deleted_at; the chats are in the trash).
+        Other members' chats return to their main lists."""
         now = to_db(utc_now())
+        trashed = 0
         with self._pool.get_connection() as conn:
             self._execute_with_timing(conn, "BEGIN IMMEDIATE")
             try:
@@ -312,9 +316,18 @@ class ProjectMixin:
                                 WHERE project_id = ? AND deleted_at IS NULL""",
                             (now, project_id),
                         )
+                    trashed = self._execute_with_timing(
+                        conn,
+                        f"""UPDATE conversations SET {TRASH_SET}
+                            WHERE project_id = ? AND user_id = ? AND deleted_at IS NULL
+                              AND {ELIGIBLE_CHAT_SQL}""",
+                        (now, now, project_id, owner_id),
+                    ).rowcount
+                    # A chat in the trash keeps naming the project, for a restore
                     self._execute_with_timing(
                         conn,
-                        "UPDATE conversations SET project_id = NULL WHERE project_id = ?",
+                        """UPDATE conversations SET project_id = NULL
+                           WHERE project_id = ? AND deleted_at IS NULL""",
                         (project_id,),
                     )
             except BaseException:
@@ -323,12 +336,15 @@ class ProjectMixin:
             conn.commit()
             deleted = cursor.rowcount > 0
         if deleted:
-            logger.info("Project deleted", extra={"project_id": project_id, "user_id": owner_id})
+            logger.info(
+                "Project deleted",
+                extra={"project_id": project_id, "user_id": owner_id, "chats_trashed": trashed},
+            )
         return deleted
 
     def restore_project(self, project_id: str, owner_id: str) -> bool:
-        """Bring a deleted project back with the memories and documents that
-        were deleted with it (not its chats: they may have moved since).
+        """Bring a deleted project back with the memories, documents and chats
+        that were deleted with it (chats the trash has purged since are gone).
 
         Raises:
             ProjectWriteError: the owner already has PROJECTS_MAX_PER_USER live projects
@@ -354,6 +370,13 @@ class ProjectMixin:
                         conn,
                         "UPDATE projects SET deleted_at = NULL, updated_at = ? WHERE id = ?",
                         (to_db(utc_now()), project_id),
+                    )
+                    # After the project: RESTORE_SET keeps the filing only in a live one
+                    self._execute_with_timing(
+                        conn,
+                        f"""UPDATE conversations SET {RESTORE_SET}
+                            WHERE project_id = ? AND user_id = ? AND deleted_at = ?""",
+                        (project_id, owner_id, row["deleted_at"]),
                     )
             except BaseException:
                 conn.rollback()

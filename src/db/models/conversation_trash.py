@@ -42,10 +42,10 @@ _TRASHABLE_WHERE = """user_id = ? AND deleted_at IS NULL
 # Trash bumps updated_at (the trash list sorts by it) and remembers the old
 # value once; restore puts it back. A re-trash keeps the first deleted_at and
 # the original updated_at. Params: (deleted_at, updated_at).
-_TRASH_SET = """trashed_updated_at = CASE WHEN deleted_at IS NULL
+TRASH_SET = """trashed_updated_at = CASE WHEN deleted_at IS NULL
                                        THEN updated_at ELSE trashed_updated_at END,
     deleted_at = COALESCE(deleted_at, ?), updated_at = ?"""
-_RESTORE_SET = """updated_at = CASE WHEN deleted_at IS NULL THEN updated_at
+RESTORE_SET = """updated_at = CASE WHEN deleted_at IS NULL THEN updated_at
                      ELSE COALESCE(trashed_updated_at, updated_at) END,
     deleted_at = NULL, trashed_updated_at = NULL,
     project_id = CASE WHEN project_id IN (
@@ -108,7 +108,7 @@ class ConversationTrashMixin:
             now = to_db(utc_now())
             cursor = self._execute_with_timing(
                 conn,
-                f"""UPDATE conversations SET {_TRASH_SET}
+                f"""UPDATE conversations SET {TRASH_SET}
                    WHERE id = ? AND user_id = ?""",
                 (now, now, conv_id, user_id),
             )
@@ -126,7 +126,7 @@ class ConversationTrashMixin:
         with self._pool.get_connection() as conn:
             cursor = self._execute_with_timing(
                 conn,
-                f"""UPDATE conversations SET {_RESTORE_SET}
+                f"""UPDATE conversations SET {RESTORE_SET}
                    WHERE id = ? AND user_id = ?""",
                 (conv_id, user_id),
             )
@@ -163,11 +163,11 @@ class ConversationTrashMixin:
         if not ids:
             return []
         where = f"user_id = ? AND deleted_at IS NOT NULL AND id IN ({_placeholders(ids)})"
-        return self._update_where(where, (user_id, *ids), _RESTORE_SET, ())
+        return self._update_where(where, (user_id, *ids), RESTORE_SET, ())
 
     def _trash_where(self, where: str, params: tuple[Any, ...]) -> list[str]:
         now = utc_now()
-        return self._update_where(where, params, _TRASH_SET, (now, now))
+        return self._update_where(where, params, TRASH_SET, (now, now))
 
     def _update_where(
         self,

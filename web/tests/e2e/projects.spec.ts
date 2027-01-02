@@ -265,6 +265,43 @@ for (const viewport of [
       expect(((await detail.json()) as { instructions: string }).instructions).toBe('Metric units, prices in CZK');
     });
 
+    test('a deleted project takes its chats to the trash, and a restore brings them back', async ({ page }) => {
+      const created = await page.request.post('/api/projects', { data: { name: 'Bikes' } });
+      const { id } = (await created.json()) as { id: string };
+      await seedChats(page, ['Winter tyres', 'Wallbox']);
+      const list = await page.request.get('/api/conversations');
+      const { conversations } = (await list.json()) as { conversations: { id: string; title: string }[] };
+      const tyres = conversations.find((c) => c.title === 'Winter tyres');
+      const filed = await page.request.put(`/api/conversations/${tyres?.id}/project`, { data: { project_id: id } });
+      expect(filed.ok()).toBeTruthy();
+
+      await page.goto(`/#/projects/${id}`);
+      await appReady(page);
+      const projectChats = page.locator('.project-page .project-chat-list [data-conv-id]');
+      await expect(projectChats).toHaveCount(1);
+      await page.click('.chat-header-more');
+      await page.getByRole('menuitem', { name: 'Delete project' }).click();
+      await expect(page.locator('.modal-container')).toContainText('your chats in it move to the trash');
+      await page.getByRole('button', { name: 'Delete project' }).click();
+
+      // Gone with the project, also after a reload; the other chat stays
+      await expect(page.locator('.toast', { hasText: 'Its chats are in the trash' })).toBeVisible();
+      const rows = page.locator('#conversations-list [data-conv-id]');
+      await openSidebar(page);
+      await expect(rows).toHaveText([/Wallbox/]);
+      await page.reload();
+      await appReady(page);
+      await openSidebar(page);
+      await expect(rows).toHaveText([/Wallbox/]);
+
+      await page.goto('/#/storage');
+      await page.getByText('Recently deleted projects').click();
+      await page.getByRole('button', { name: 'Restore Bikes' }).click();
+      await expect(page.locator('.toast', { hasText: 'Project restored' })).toBeVisible();
+      await page.goto(`/#/projects/${id}`);
+      await expect(projectChats).toHaveText([/Winter tyres/]);
+    });
+
     test("the folder icon is centred on the project's name, in the list, the bar and the selection", async ({ page }) => {
       const created = await page.request.post('/api/projects', { data: { name: 'Bikes' } });
       const { id } = (await created.json()) as { id: string };

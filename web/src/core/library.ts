@@ -24,6 +24,7 @@ import { setCurrentConversationForBlobs } from '../utils/thumbnail-blob-urls';
 import { documentActions, memoryActions, noteActions } from './knowledge';
 import { updateAnonymousButtonState, updateConversationCost } from './toolbar';
 import { returnToChat } from './chat-start';
+import { loadTrashedConversations } from './trash';
 
 const log = createLogger('library');
 
@@ -69,6 +70,8 @@ const actions: LibraryActions = {
     // Not a static import: core/projects opens pages this module leaves
     const { loadProjects } = await import('./projects');
     await loadProjects();
+    // Its chats left the trash with it
+    void loadTrashedConversations();
   },
   onRetry: () => void refreshLibrary(),
 };

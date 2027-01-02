@@ -132,7 +132,7 @@ class TestProjects:
         assert not test_database.remove_project_member(project.id, test_user.id, test_user.id)
         assert not test_database.remove_project_member(project.id, other_user.id, test_user.id)
 
-    def test_delete_soft_deletes_memories_documents_and_frees_chats(
+    def test_delete_soft_deletes_memories_documents_and_trashes_chats(
         self, test_database: Database, test_user: User
     ) -> None:
         project = test_database.create_project(test_user.id, "Home")
@@ -145,7 +145,11 @@ class TestProjects:
         assert test_database.delete_project(project.id, test_user.id)
 
         assert test_database.get_project(project.id, test_user.id) is None
-        assert _project_id_of(test_database, "conversations", conv.id) is None
+        assert test_database.get_conversation(conv.id, test_user.id) is None
+        trashed, _cursor, _more, _n = test_database.list_trashed_conversations_paginated(
+            test_user.id
+        )
+        assert [c.id for c, _count, _preview in trashed] == [conv.id]
         with test_database._pool.get_connection() as conn:
             deleted = {
                 r[0]: r[1]
@@ -175,21 +179,48 @@ class TestProjects:
         test_database.set_conversation_anonymous_mode(conv.id, test_user.id, True)
         assert _project_id_of(test_database, "conversations", conv.id) is None
 
-    def test_restore_brings_back_memories_not_chats(
+    def test_restore_brings_back_what_was_deleted_with_the_project(
         self, test_database: Database, test_user: User
     ) -> None:
         project = test_database.create_project(test_user.id, "Home")
-        conv = test_database.create_conversation(test_user.id, "Wallbox")
-        test_database.set_conversation_project(conv.id, test_user.id, project.id)
+        conv, earlier = (
+            test_database.create_conversation(test_user.id, title, project_id=project.id)
+            for title in ("Wallbox", "Binned before")
+        )
+        before = test_database.get_conversation(conv.id, test_user.id)
+        assert before is not None
         memory = test_database.add_memory(test_user.id, "Garage has 3-phase power")
         _set(test_database, "user_memories", memory.id, "project_id", project.id)
+        test_database.trash_conversation(earlier.id, test_user.id)
         test_database.delete_project(project.id, test_user.id)
 
         assert test_database.restore_project(project.id, test_user.id)
 
         assert test_database.get_project(project.id, test_user.id) is not None
         assert [m.id for m in test_database.list_project_memories(project.id)] == [memory.id]
-        assert _project_id_of(test_database, "conversations", conv.id) is None
+        after = test_database.get_conversation(conv.id, test_user.id)
+        assert after is not None
+        assert (after.project_id, after.updated_at) == (project.id, before.updated_at)
+        # Trashed on its own before the project went: it stays there
+        assert test_database.get_conversation(earlier.id, test_user.id) is None
+
+    def test_delete_returns_other_members_chats_to_their_lists(
+        self, test_database: Database, test_user: User
+    ) -> None:
+        """A chat is its member's own: the owner cannot put it in the trash."""
+        member = test_database.get_or_create_user("member@example.com", "Member")
+        project = test_database.create_project(test_user.id, "Home")
+        test_database.add_project_member(project.id, test_user.id, member.id)
+        theirs = test_database.create_conversation(member.id, "Theirs", project_id=project.id)
+
+        assert test_database.delete_project(project.id, test_user.id)
+
+        kept = test_database.get_conversation(theirs.id, member.id)
+        assert kept is not None
+        assert kept.project_id is None
+        # and a restore does not take it back
+        assert test_database.restore_project(project.id, test_user.id)
+        assert _project_id_of(test_database, "conversations", theirs.id) is None
 
     @pytest.mark.parametrize(
         ("column", "value"),

@@ -27,7 +27,7 @@ const log = createLogger('conversation');
 /**
  * Remove conversations from the UI; clears the open chat if it was one of them.
  */
-function removeConversationsFromUI(ids: string[]): void {
+export function removeConversationsFromUI(ids: string[]): void {
   const store = useStore.getState();
   store.removeConversations(ids);
   store.removeSearchResults(ids);
