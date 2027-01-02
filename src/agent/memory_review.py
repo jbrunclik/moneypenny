@@ -16,7 +16,6 @@ import time
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, cast
 
-from src.agent.open_loops import ReminderOffer, parse_reminder
 from src.agent.prompt_texts.memory_review import (
     MEMORY_REVIEW_PROJECT_BLOCK,
     MEMORY_REVIEW_PROMPT,
@@ -26,7 +25,7 @@ from src.agent.side_models import SideText, run_side_text
 from src.agent.tools.memory import MemoryOp, apply_single_op
 from src.config import Config
 from src.db.models import db
-from src.utils.clock import local_today, utc_now
+from src.utils.clock import local_today
 from src.utils.logging import get_logger
 from src.utils.memory_ids import matching_memory_ids
 
@@ -55,12 +54,6 @@ class ReviewResult:
     model_ms: int = 0
     # The model that served the call, for pricing the pass
     model: str = ""
-    # A promise the user made, offered back as a reminder card (open_loops.py)
-    reminder: ReminderOffer | None = None
-    # Why a remind op the model returned was not kept
-    dropped_reminder: str | None = None
-    # Remind ops past the first (at most one is offered)
-    extra_reminders: int = 0
 
 
 class UnreadableReviewError(ValueError):
@@ -75,42 +68,18 @@ def parse_ops(text: str) -> list[MemoryOp]:
     "nothing to remember" (before Dec 9 2026), the cursor moved past those
     messages for good.
     """
-    data = _decoded(text)
-    ops = [
-        cast(MemoryOp, item)
-        for item in data
-        if isinstance(item, dict) and item.get("action") in ("add", "patch")
-    ]
-    return ops[: Config.MEMORY_REVIEW_MAX_OPS]
-
-
-def _decoded(text: str) -> list[object]:
     try:
         data = json.loads(_FENCE.sub("", text.strip()))
     except ValueError as e:
         raise UnreadableReviewError(f"not JSON ({len(text)} chars)") from e
     if not isinstance(data, list):
         raise UnreadableReviewError(f"not a list but {type(data).__name__}")
-    return data
-
-
-def parse_reminder_ops(text: str) -> list[dict[str, object]]:
-    """The reply's remind ops (open loops), in order."""
-    return [
-        item for item in _decoded(text) if isinstance(item, dict) and item.get("action") == "remind"
+    ops = [
+        cast(MemoryOp, item)
+        for item in data
+        if isinstance(item, dict) and item.get("action") in ("add", "patch")
     ]
-
-
-def _reminder(text: str) -> tuple[ReminderOffer | None, str | None, int]:
-    """The first remind op as an offer, why it was dropped (or None), and how
-    many more the model returned."""
-    ops = parse_reminder_ops(text)
-    if not ops:
-        return None, None, 0
-    parsed = parse_reminder(ops[0], utc_now())
-    if isinstance(parsed, str):
-        return None, parsed, len(ops) - 1
-    return parsed, None, len(ops) - 1
+    return ops[: Config.MEMORY_REVIEW_MAX_OPS]
 
 
 def format_note(applied: list[str], project_name: str | None = None) -> str:
@@ -205,11 +174,6 @@ def review_messages(
         model_ms=round((time.monotonic() - started) * 1000),
         model=answer.model,
     )
-    try:
-        result.reminder, result.dropped_reminder, result.extra_reminders = _reminder(answer.text)
-    except Exception:  # a reminder problem never costs the memory ops
-        logger.warning("Open loop not parsed", extra={"user_id": user_id}, exc_info=True)
-        result.dropped_reminder = "error"
     project_id = project.id if project else None
     for op in parse_ops(answer.text):
         to_project = _targets_project(op, project_id)

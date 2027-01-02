@@ -1334,12 +1334,10 @@ def _memory_review_turn(
     The ops it applied come back as one manage_memory tool call, so the usual
     required/forbidden tool and argument checks grade it.
     """
-    from zoneinfo import ZoneInfo
 
     from langchain_core.messages import AIMessage
 
     from src.agent import memory_review
-    from src.config import Config
     from src.db import models
 
     db = models.db
@@ -1358,12 +1356,6 @@ def _memory_review_turn(
         result, project.name if project else None, bool(project and project.shared)
     )
     response = f"Memory updated: {saved}" if result.ops else "Memory review: nothing saved."
-    if offer := result.reminder:
-        # The card the pass would file (src/agent/open_loops.py), as the schedule call it stands for
-        at = offer.at.astimezone(ZoneInfo(Config.APP_TIMEZONE)).strftime("%a %Y-%m-%d %H:%M")
-        args = {"action": "create", "kind": "reminder", "text": offer.text, "at": at}
-        calls.append({"name": "schedule", "args": args, "id": "review-remind"})
-        response += f"\nReminder offered: {offer.text!r} at {at}."
     usage = {
         "answer_model": result.model,
         "input_tokens": result.input_tokens,

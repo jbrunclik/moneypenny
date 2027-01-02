@@ -41,7 +41,7 @@ for (const viewport of [
     });
 
     test('a card filed after the reply shows without a reload', async ({ page }) => {
-      // The memory review files its card on the latest reply after the reply was shown
+      // As when the turn that filed it ran on another device
       const seed = await page.request.post('/test/seed', {
         data: { conversations: [{ title: 'Boiler', messages: [
           { role: 'user', content: 'I have to call the plumber by Friday' },
@@ -54,7 +54,7 @@ for (const viewport of [
       await expect(page.locator('.message.assistant')).toContainText('the boiler cannot wait');
       await expect(page.locator('.proposal-card')).toHaveCount(0);
 
-      const filed = await page.request.post('/test/file-late-proposal', {
+      const filed = await page.request.post('/test/seed-proposal', {
         data: { conversation_id: conversationId },
       });
       expect(filed.status()).toBe(200);

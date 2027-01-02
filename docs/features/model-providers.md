@@ -40,7 +40,9 @@ fails on Hydrogen) but cost ~12% more ($1.01 against $0.90 without that case)
 and took ~10% longer: Helium writes a little less on `low`/`medium` turns and
 thinks far longer on `high` ones (`ask_choice_real_fork` 7.0k output tokens
 against 2.7k). Hydrogen keeps its price entry for past costs and maps to Fast
-in `LEGACY_MODEL_SLOTS`. TODO.md holds the re-measure from production.
+in `LEGACY_MODEL_SLOTS`. In production it held up (822 turns to Jan 2 2027 against
+1,032 Hydrogen turns): $0.064 a turn on both, p50 7.7 s against 9.4, p90 23 s
+against 34, and `high` turns cheaper ($0.100 against $0.149), so they have no cap.
 
 ## Slots, not model ids
 

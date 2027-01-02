@@ -154,7 +154,8 @@ def seed_whats_new() -> tuple[dict[str, Any], int]:
 def seed_proposal() -> tuple[dict[str, Any], int]:
     """A chat whose last reply shows one pending reminder card (a real
     schedule_item proposal: approving it stores the reminder). With
-    `time_blocks` ({details}) the card is the planner's, in the planner chat."""
+    `time_blocks` ({details}) the card is the planner's, in the planner chat;
+    with `conversation_id` it goes on that chat's latest reply, already shown."""
     import uuid
 
     from src.agent.tools import scheduling  # noqa: F401 - registers the kind
@@ -163,11 +164,15 @@ def seed_proposal() -> tuple[dict[str, Any], int]:
     from src.utils.clock import utc_now
 
     user = g.db.get_or_create_user(email="local@localhost", name="Local User")
-    conv = g.db.create_conversation(user.id, "Plumber")
-    g.db.add_message(conv.id, MessageRole.USER, "Remind me Friday at 8 to call the plumber")
-    reply = g.db.add_message(
-        conv.id, MessageRole.ASSISTANT, "I can remind you on Friday at 8:00 - shall I?"
-    )
+    body = request.get_json(silent=True) or {}
+    if shown := g.db.get_conversation(str(body.get("conversation_id")), user.id):
+        conv, reply = shown, g.db.get_messages(shown.id)[-1]
+    else:
+        conv = g.db.create_conversation(user.id, "Plumber")
+        g.db.add_message(conv.id, MessageRole.USER, "Remind me Friday at 8 to call the plumber")
+        reply = g.db.add_message(
+            conv.id, MessageRole.ASSISTANT, "I can remind you on Friday at 8:00 - shall I?"
+        )
     payload: dict[str, object] = {
         "kind": "reminder",
         "text": "Call the plumber",
@@ -177,7 +182,7 @@ def seed_proposal() -> tuple[dict[str, Any], int]:
     }
     kind, summary, label = "schedule_item", 'Reminder: "Call the plumber"', "Set it up"
     details = {"When": "Fri 13 Nov 2099 08:00 (Europe/Prague)", "Repeat": "Once"}
-    if blocks := (request.get_json(silent=True) or {}).get("time_blocks"):
+    if blocks := body.get("time_blocks"):
         conv = g.db.get_or_create_planner_conversation(user.id)
         g.db.add_message(conv.id, MessageRole.USER, "Plan tomorrow")
         reply = g.db.add_message(
@@ -208,29 +213,6 @@ def seed_proposal() -> tuple[dict[str, Any], int]:
         )
     )
     return {"status": "seeded", "conversation_id": conv.id}, 200
-
-
-@fixtures_bp.route("/test/file-late-proposal", methods=["POST"])
-def file_late_proposal() -> tuple[dict[str, Any], int]:
-    """File a reminder card on the conversation's latest reply after it was
-    shown, the way the background memory review does (src/agent/open_loops.py)."""
-    from datetime import UTC, datetime
-
-    from flask import request
-
-    from src.agent.open_loops import ReminderOffer, file_reminder_card
-
-    conv_id = str((request.get_json(silent=True) or {}).get("conversation_id") or "")
-    user = g.db.get_or_create_user(email="local@localhost", name="Local User")
-    conv = g.db.get_conversation(conv_id, user.id)
-    messages = g.db.get_messages(conv_id) if conv else []
-    if conv is None or not messages:
-        return {"error": "no such conversation"}, 404
-    offer = ReminderOffer("Call the plumber", datetime(2099, 11, 13, 7, 0, tzinfo=UTC))
-    card = file_reminder_card(user.id, conv_id, messages[-1].id, offer)
-    if card is None:
-        return {"error": "the reply is no longer the latest message"}, 409
-    return {"status": "filed", "proposal_id": card.id}, 200
 
 
 @fixtures_bp.route("/test/seed-agent", methods=["POST"])

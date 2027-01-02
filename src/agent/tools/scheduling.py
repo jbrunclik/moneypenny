@@ -233,20 +233,8 @@ def apply_schedule(proposal: Proposal, option: ProposalOption) -> str:
 register_kind(PROPOSAL_KIND, apply_schedule, several_per_turn=True)
 
 
-def reminder_spec(text: str, at: datetime) -> Spec:
-    """A one-off reminder's payload, as the tool builds it for kind="reminder"."""
-    return {
-        "kind": "reminder",
-        "text": text,
-        "next_run_at": at.isoformat(),
-        "when": describe_instant(at, Config.APP_TIMEZONE),
-        "ends": "then done",
-    }
-
-
 def card_fields(spec: Spec) -> tuple[str, dict[str, object], list[ProposalOption]]:
-    """A schedule card's summary, details and option - the same for the tool's
-    cards and the memory review's (src/agent/open_loops.py)."""
+    """A schedule card's summary, details and option."""
     label = _KIND_LABELS[spec["kind"]]
     until = {"Repeat": "Once"} if spec["kind"] in _ONE_OFFS else {"Ends": spec["ends"]}
     return (

@@ -8,22 +8,19 @@ Every item with a date, in date order (add a line here when an item gets one):
 
 | Due | Item |
 |---|---|
-| Dec 27 | orjson: fixed release out? |
-| ~Dec 30 | Grounding: weekly flagged share |
 | Jan 1 2027 | Gemini model comparison: go without Helix? |
-| ~Jan 2 | Helium as Fast: cost and time against Hydrogen |
 | ~Jan 5 | Astra overload: fallbacks since Dec 22; Garmin `weight` trend; browser press / select / download |
 | ~Jan 7 | Cost limit and research rounds; texts from the user's material; saved workouts, schoolwork and ready-made first |
 | ~Jan 8 | Failed steps, PDF and artifact checks |
 | ~Jan 9 | Review prompt; answer feedback use |
+| ~Jan 9 | orjson: fixed release out? (none on Jan 2) |
 | ~Jan 10 | Upload timeouts: "The upload stopped moving" and "timed out before streaming started" in the browser errors |
 | ~Jan 11 | Garmin ride blocks |
-| **before Jan 12** | **Gemini cache writes**: size, price, opt out (re-measure ~Jan 19) |
 | ~Jan 13 | App-sent messages; topic notes |
 | ~Jan 14 | Planner time blocks and shared-event owners |
 | ~Jan 16 | Flaky tests: drop the quiet ones |
 | ~Jan 17 | Second look at contradicted claims |
-| January review | Open loops: still 0, drop the feature |
+| ~Jan 19 | Gemini cache writes: the estimate against the bill |
 | ~Jan 31 | Projects: does Jana use them? Deep research: drop its re-measures if unused |
 
 ## Work queue
@@ -32,7 +29,7 @@ In this order, unless a date above comes first.
 
 ### 1. Reliability
 
-- [ ] **Say when the fact check did not run** - an unchecked answer looks like a clean one (67 of 221, Dec 3-17 2026). Re-measure since the Dec 17 move to Gemini, then store checked / failed / not applicable and show a quiet line.
+- [ ] **Say when the fact check did not run** - an unchecked answer looks like a clean one (64 of 284, Dec 20 2026 - Jan 2 2027). Store checked / failed / not applicable and show a quiet line.
 - [ ] **Batch and streaming can save different text** - batch takes the last non-empty reply from the whole history (`content.py`), streaming skips text that comes with a tool call (`stream_events.py`). Derive both from this turn's messages.
 - [ ] **Costs counted twice** - a memory review is on its message and in `side_costs`, and the admin overview adds both; a turn that fell back mid-way is priced as one model; an approval pause in a job records no cost.
 - [ ] **Two sends at once can both start a turn** - the running-turn check, the question's commit and the placeholder insert are separate steps (`routes/chat.py`, `chat_turn.py`). Reserve the turn atomically.
@@ -43,11 +40,8 @@ In this order, unless a date above comes first.
 
 ### 2. Cost and models
 
-- [ ] **Gemini cache writes cost 1.25x input from Jan 12 2027** (reads stay at 0.05x; Batch, Gemini 3.x and Flash-Lite exempt). Before then:
-  1. **Size it** from December's `message_costs`: uncached input by model and call site x 0.25 x the input rate.
-  2. **Price it**: add `cache_write` (Hydrogen $1.875, Neon $3.75, Carbon $5.00 per 1M) to `MODEL_PRICING_CHANGES` dated Jan 12. Gemini reports no written-token count: check the SDK, else estimate uncached input above 4,096 tokens.
-  3. **Opt out** (`cache_control` mode `off`) for one-shot side calls: title, freshness gate, grounding check, memory review, summaries, research steps. First check that our SDK can send it on `generateContent`.
-  4. **~Jan 19**: cost per turn against December, recorded cost against the Google Cloud bill, and whether the side calls lost cache reads.
+- [ ] **Gemini cache writes, priced from Jan 12** (~Jan 19, [cost-tracking.md](docs/features/cost-tracking.md#gemini-cache-writes-from-jan-12-2027)) - recorded cost against the Google Cloud bill (ours is an upper bound; expected +$20-25 a month), and cost per turn against December.
+- [ ] **A round of +160k tokens on Helium** (Jan 2 2027, $0.87) - cause unknown: find which tool result it was.
 - [ ] **Gemini model comparison** (when Gemini 4 Helix ships; not out by Jan 1 2027: decide on another Lite model) - one paid session, ~$14-17, ask first ([routing spec](docs/superpowers/specs/2026-08-20-model-routing-design.md)):
   1. Helium against Helix on all cases, twice (~$8-10): Lite only for gate-`low` turns, only if its pass rate holds. The Helium side is also the suite's first full baseline.
   2. Neon against Helium on `chat_*` (~$5-6.50), and Neon at `low` thinking before opening it to the family (it costs nearly as much as Carbon a turn).
@@ -61,8 +55,7 @@ In this order, unless a date above comes first.
 - [ ] **Test by hand before building**: an independent second opinion on five decisions; where a reminder ends up; a draft that leaves the rest alone, on three real documents; a brief for an outsider with nothing personal in it.
 - [ ] **"Where can I buy X" skips the product-research skill half the time** (`skill_product_where_to_buy` 2 of 4, Dec 17 2026) - answers still score 4-5: check whether prices carry their source without it.
 - [ ] **Program self-tuning is rarely offered** (1 try in 69 messages, refused over the 40-character label limit) - put the limit in the tool's description, or cut the label.
-- [ ] **Memory end dates are ignored** (0 of 85 writes, Dec 9-22 2026) - check how many new memories are temporary at all; if some are, make the field required.
-- [ ] **Web search: `freshness` is ignored** (4 of 254 calls) - say in the description when to set it, or drop the parameter.
+- [ ] **Web search: `freshness` is ignored** (13 of 528 searches by Jan 2 2027) - say in the description when to set it, or drop the parameter.
 - [ ] **No safety settings or output cap** on any Gemini call - decide thresholds, add 2-3 age-appropriate evals.
 - [ ] **Left from the September sweep** - answers from memory with no lookup get no grounding marks; invented places are marked but not stopped (`skill_trip_roadstop`); moving a topic to another chat without pasting it.
 
@@ -91,8 +84,7 @@ In this order, unless a date above comes first.
 
 Measure, act on the result, then remove the line. How to measure each is in [regular-review.md](docs/regular-review.md).
 
-- [ ] **Grounding** (~Dec 30, [measurements](docs/features/grounding.md#measurements)) - flagged share since Dec 16; `Grounding check failed` near 0. Still above 60%: design a revision pass. Also remembered price ranges in shopping answers, and textbook facts.
-- [ ] **Helium as Fast** (~Jan 2, [model-providers.md](docs/features/model-providers.md#fast-on-gemini-4-helium-dec-18-2026)) - cost and p50/p90 per Fast turn by gate level against Hydrogen. Dearer: cap `high` turns at `medium` and eval (~$2-3, ask first).
+- [ ] **Grounding** ([measurements](docs/features/grounding.md#measurements)) - 52% of stored replies flagged (114 of 220, to Jan 2 2027), no failed checks: under the 60% that would call for a revision pass. Left: remembered price ranges in shopping answers, and textbook facts.
 - [ ] **Astra overload** (~Jan 5) - `messages.model_fallback` since Dec 22, and turns without usage. Log the provider's first 200 characters in the fallback line. Terra stays the backup for now.
 - [ ] **Garmin `weight` trend** (~Jan 5, [garmin.md](docs/features/garmin.md#trends-nov-19-2026)) - the row shape was assumed: compare the first real one with Garmin Connect.
 - [ ] **Browser press / select / download** (~Jan 5) - never used by Dec 5 2026. Still unused: drop this line.
@@ -106,7 +98,6 @@ Measure, act on the result, then remove the line. How to measure each is in [reg
 - [ ] **Topic notes** (~Jan 13, [topic-notes.md](docs/features/topic-notes.md)) - opened from later chats? Move the 0.65 hint cut-off on the "Note hint" scores; read a sample of what the agent saved unasked.
 - [ ] **Planner time blocks** (~Jan 14, [planner.md](docs/features/planner.md#time-blocks)) - proposed against reserved, refusals. Unused: ask the family why.
 - [ ] **Contradicted claims, second look** (~Jan 17) - `confirmed` of `claims`, and read them. A correction inside the answer only if they are right.
-- [ ] **Open loops** (January review) - 0 cards in 64 passes by Dec 22 2026. Still 0: drop the feature.
 - [ ] **Projects** (~Jan 31) - Jana's project chats after Jiri's how-to; only Jiri used them by Dec 22 2026.
 - [ ] **Deep research** (needs real runs, [measurements](docs/features/deep-research-ops.md#measurements)) - `not_found` per report, gap passes, reopen reasons; retune the estimates (~$0.10 a sub-question, 2.2-3.2 min); decide what offer recall is good.
 - [ ] **What the fixes are caused by** (~Feb 24 2027) - count two months of `fix` commits again, against Oct 25 - Dec 24 2026 (of 305: 40 layout and scrolling, 35 stale state or two writers, 27 one behaviour built twice, 23 data cut silently, 20 half-done writes).
