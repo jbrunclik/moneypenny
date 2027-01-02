@@ -379,13 +379,16 @@
 }
 
 /* The time, clock and unread count sit on the title's line, not between the
-   two lines */
-.conversation-item:has(.conversation-preview) :is(.conversation-time, .conversation-jobs) {
+   two lines (the second: a preview, or the project's name). The height is for
+   a clock without a count, which has no text to give it the line's */
+.conversation-item:has(.conversation-preview, .conversation-project)
+    :is(.conversation-time, .conversation-jobs) {
     align-self: flex-start;
+    height: 20px;
     line-height: 20px;
 }
 
-.conversation-item:has(.conversation-preview) .unread-badge {
+.conversation-item:has(.conversation-preview, .conversation-project) .unread-badge {
     align-self: flex-start;
     margin-top: 1px; /* centred on the 20px title line */
 }

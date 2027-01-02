@@ -87,8 +87,7 @@
 
 .weather-badge {
     display: inline-flex;
-    align-items: center;
-    align-self: center;
+    align-items: baseline; /* the temperature on the date's baseline */
     gap: var(--space-1-5);
     font-size: var(--font-size-sm);
     font-variant-numeric: tabular-nums;
@@ -98,6 +97,7 @@
 
 .weather-badge-icon {
     display: inline-flex;
+    align-self: center;
 }
 
 .weather-badge-icon svg {
@@ -329,7 +329,7 @@
 
 .planner-item-misfit {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: var(--space-1);
     font-size: var(--font-size-sm);
     color: var(--warning-text);
@@ -338,6 +338,12 @@
 .planner-item-misfit-icon {
     display: inline-flex;
     flex-shrink: 0;
+}
+
+/* By the first line when the note wraps */
+.planner-item-misfit > .planner-item-misfit-icon {
+    align-items: center;
+    height: 1lh;
 }
 
 .planner-item-misfit-icon svg {

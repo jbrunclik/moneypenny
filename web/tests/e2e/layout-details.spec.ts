@@ -38,6 +38,10 @@ async function openAdmin(page: Page): Promise<void> {
   await pageSettled(page);
 }
 
+/** How far the target's middle is from the middle of the text's first line. */
+const offLine = async (target: Locator, text: Locator): Promise<number> =>
+  Math.abs((await box(target)).middle - (await textBox(text)).middle);
+
 async function openPlannerWithMisfit(page: Page): Promise<void> {
   const event = (id: string, summary: string, start: string, end: string, extra = {}) => ({
     id, summary, start: `2024-12-25T${start}:00`, end: `2024-12-25T${end}:00`, is_all_day: false, calendar_id: 'primary', ...extra,
@@ -51,13 +55,15 @@ async function openPlannerWithMisfit(page: Page): Promise<void> {
             {
               date: '2024-12-25',
               day_name: 'Today',
-              events: [event('r1', 'Finish the newsletter', '17:30', '18:30', { task_id: 't1', needs_change: 'Overlaps Client meeting' })],
+              weather: { temperature_high: 8, temperature_low: 2, precipitation: 0, symbol_code: 'clearsky_day', summary: '2-8°C' },
+              events: [event('r1', 'Finish the newsletter', '17:30', '18:30', { task_id: 't1', needs_change: 'Overlaps Client meeting with the whole family, 17:00-18:00' })],
               tasks: [{ id: 't1', content: 'Finish the newsletter', priority: 4, project_name: 'Website', due_date: '2024-12-25T22:00:00' }],
             },
           ],
           overdue_tasks: [],
           todoist_connected: true,
           calendar_connected: true,
+          weather_connected: true,
           server_time: '2024-12-25T16:00:00',
         },
       },
@@ -125,6 +131,62 @@ for (const [name, size] of [['desktop', DESKTOP], ['phone', PHONE]] as const) {
       const more = await box(page.locator('.app-data-group > .btn-icon'));
       const summary = await box(page.locator('.app-data-group summary'));
       expect(Math.abs(more.middle - summary.middle)).toBeLessThan(1);
+    });
+
+    test("a chat row's clock, count and time are level with its title", async ({ page, request }) => {
+      const messages = [{ role: 'user', content: 'Hi' }, { role: 'assistant', content: 'Hello!' }];
+      const reminder = { kind: 'reminder', text: 'Water the tomatoes' };
+      const seeded = await request.post('/test/seed', {
+        data: {
+          conversations: [
+            { title: 'One job', messages, unread: true, scheduled_items: [reminder] },
+            { title: 'Two jobs', messages, scheduled_items: [reminder, reminder] },
+            { title: 'Archived in a project', messages },
+          ],
+        },
+      });
+      const archived = (await seeded.json()).conversation_ids[2];
+      const project = await (await request.post('/api/projects', { data: { name: 'Bikes' } })).json();
+      await request.put(`/api/conversations/${archived}/project`, { data: { project_id: project.id } });
+      expect((await request.post(`/api/conversations/${archived}/archive`)).ok()).toBe(true);
+
+      await page.goto('/');
+      await appReady(page);
+      if (await page.locator('#menu-btn').isVisible()) await page.click('#menu-btn');
+      for (const title of ['One job', 'Two jobs']) {
+        const row = page.locator('.conversation-item', { hasText: title });
+        await expect(row.locator('.conversation-preview')).toBeVisible();
+        await pageSettled(page);
+        for (const part of ['.conversation-jobs svg', '.conversation-time']) {
+          expect(await offLine(row.locator(part), row.locator('.conversation-title')), `${title} ${part}`).toBeLessThan(1);
+        }
+      }
+      const one = page.locator('.conversation-item', { hasText: 'One job' });
+      expect(await offLine(one.locator('.unread-badge'), one.locator('.conversation-title'))).toBeLessThan(1);
+
+      // A project's name makes the second line too
+      await page.goto('/#/archive');
+      const row = page.locator('.conversation-item', { hasText: 'Archived in a project' });
+      await expect(row.locator('.conversation-project')).toBeAttached();
+      if (!(await page.locator('#sidebar').evaluate((el) => el.getBoundingClientRect().right > 0))) await page.click('#menu-btn');
+      await pageSettled(page);
+      expect(await offLine(row.locator('.conversation-time'), row.locator('.conversation-title'))).toBeLessThan(1);
+    });
+
+    test("the planner's weather and warnings are level with their lines", async ({ page }) => {
+      await openPlannerWithMisfit(page);
+      const date = await textBox(page.locator('.dashboard-day-meta').first());
+      const weather = await textBox(page.locator('.weather-badge-temp').first());
+      expect(Math.abs(weather.middle - date.middle)).toBeLessThan(1);
+      // On a phone the warning wraps: the icon stays by its first line
+      const note = page.locator('.planner-item-misfit').first();
+      const firstLine = await note.evaluate((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el.lastChild as Text);
+        const line = range.getClientRects()[0] as DOMRect;
+        return line.top + line.height / 2;
+      });
+      expect(Math.abs((await box(note.locator('svg'))).middle - firstLine)).toBeLessThan(1.5);
     });
 
     test("text actions end on the content's edge", async ({ page }) => {
