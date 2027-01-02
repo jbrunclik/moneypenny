@@ -89,3 +89,82 @@ def test_a_calendar_that_fails_is_named_and_the_rest_still_listed(api: MagicMock
         result = _list()
     assert [e["summary"] for e in result["events"]] == ["Standup", "Shared"]
     assert "gone@example.com" in result["unavailable_calendars"]
+
+
+# ---- long ranges list compactly (Jan 2 2027: six weeks of events was 381k characters)
+
+_LONG = {"time_min": "2026-12-09T00:00:00+01:00", "time_max": "2027-01-20T00:00:00+01:00"}
+_WEEK = {"time_min": "2026-12-07T00:00:00+01:00", "time_max": "2026-12-14T00:00:00+01:00"}
+_RICH = {
+    "id": "r1",
+    "summary": "Review",
+    "description": "Agenda " * 200,
+    "status": "confirmed",
+    "htmlLink": "https://www.google.com/calendar/event?eid=abc",
+    "location": "Room 4",
+    "organizer": {"email": "boss@example.com"},
+    "conferenceData": {"entryPoints": [{"uri": "https://meet.example/x"}]},
+    "start": {"dateTime": "2026-12-10T10:00:00+01:00", "timeZone": "Europe/Prague"},
+    "end": {"dateTime": "2026-12-10T11:00:00+01:00", "timeZone": "Europe/Prague"},
+    "attendees": [
+        {"email": "boss@example.com", "responseStatus": "accepted"},
+        {"email": "me@home.example", "self": True, "responseStatus": "declined"},
+    ],
+}
+
+
+@pytest.fixture
+def rich(api: MagicMock, monkeypatch: pytest.MonkeyPatch) -> MagicMock:
+    monkeypatch.setitem(_EVENTS, "me@home.example", [_RICH])
+    return api
+
+
+def test_a_long_range_lists_every_event_without_its_details(rich: MagicMock) -> None:
+    result = _list(**_LONG)
+
+    assert result["count"] == 3
+    [event] = [e for e in result["events"] if e["id"] == "r1"]
+    assert event == {
+        "id": "r1",
+        "calendar_id": "me@home.example",
+        "summary": "Review",
+        "start": "2026-12-10T10:00:00+01:00",
+        "end": "2026-12-10T11:00:00+01:00",
+        "location": "Room 4",
+        "my_response": "declined",
+        "more": ["description", "attendees", "conference"],
+    }
+
+
+def test_a_compact_list_says_how_to_read_the_details(rich: MagicMock) -> None:
+    note = _list(**_LONG)["compact"]
+
+    assert "get_event" in note
+    assert "calendar_id" in note
+
+
+def test_a_compact_list_of_one_calendar_names_it_on_each_event(rich: MagicMock) -> None:
+    [event] = _list(calendar_id="me@home.example", **_LONG)["events"]
+    assert event["calendar_id"] == "me@home.example"
+
+
+def test_a_week_keeps_its_details(rich: MagicMock) -> None:
+    result = _list(**_WEEK)
+
+    assert "compact" not in result
+    [event] = [e for e in result["events"] if e["id"] == "r1"]
+    assert event["description"] == _RICH["description"]
+    assert len(event["attendees"]) == 2
+
+
+def test_the_details_open_on_a_calendar_with_a_hash_in_its_id(api: MagicMock) -> None:
+    """A holiday calendar's id holds a "#": unescaped, the rest of the address was lost."""
+    api.side_effect = None
+    api.return_value = _RICH
+    calendar_id = "cs.czech#holiday@group.v.calendar.google.com"
+    call = {"action": "get_event", "calendar_id": calendar_id, "event_id": "r1"}
+    event = json.loads(google_calendar.invoke(call))["event"]
+
+    assert event["description"] == _RICH["description"]
+    path = api.call_args.args[1]
+    assert path == "/calendars/cs.czech%23holiday%40group.v.calendar.google.com/events/r1"

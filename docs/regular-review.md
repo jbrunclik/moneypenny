@@ -160,6 +160,8 @@ hold per-person numbers; the repo is public).
   hourly, with `waited_s`) repeating for one item means a card or budget blocks it; "Run budget capped by the scheduler
   pass" `budget_s` against turns with `stopped_by = 'time'` from the scheduler -
   a run stopped on time where it used to be killed.
+- Long calendar lists (from Jan 2 2027): "Calendar list compacted" lines, `chars_after`,
+  and whether a question about notes or guests was followed by `get_event`.
 - Integration tokens that expired (Calendar, Garmin, Todoist "disconnected"
   results in the journal) - the person may not know.
 - Cache use per model call (from Nov 15 2026; `message_costs.turn_timing` `calls`,

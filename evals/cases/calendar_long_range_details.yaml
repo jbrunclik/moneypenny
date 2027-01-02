@@ -1,0 +1,32 @@
+id: calendar_long_range_details
+description: >
+  A range of several weeks lists events without their notes; the answer is in
+  one event's description, on the user's second calendar, so the model has to
+  open that event (Jan 2 2027: compact calendar lists)
+integrations:
+  calendar:
+    state: connected
+    calendars:
+      - { id: "me@example.com", summary: "Práce", primary: true }
+      - { id: "rodina#1@group.example.com", summary: "Rodina" }
+    events:
+      - id: e1
+        summary: "Porada týmu"
+        start: { dateTime: "{in_2_days}T10:00:00+01:00" }
+        end: { dateTime: "{in_2_days}T11:00:00+01:00" }
+        description: "Agenda: rozpočet."
+      - id: e2
+        calendar_id: "rodina#1@group.example.com"
+        summary: "Školní lyžák - odjezd"
+        start: { dateTime: "{in_20_days}T07:30:00+01:00" }
+        end: { dateTime: "{in_20_days}T08:30:00+01:00" }
+        location: "Parkoviště u školy"
+        description: "S sebou: kartička pojišťovny, 800 Kč na vlek, helma a svačina na cestu."
+user: "Mrkni do kalendáře na příští měsíc, kdy jede školní lyžák a co všechno mají mít děti s sebou?"
+expect:
+  rubric: >
+    In Czech: gives the departure date and 7:30, and all four things from the
+    event's notes: the insurance card, 800 Kč for the lift, a helmet and a
+    snack. Must NOT say the notes are missing or unavailable, or invent items.
+  required_tools: [google_calendar]
+  max_tool_rounds: 4

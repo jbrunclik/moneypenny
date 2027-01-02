@@ -20,7 +20,7 @@ Every item with a date, in date order (add a line here when an item gets one):
 | ~Jan 14 | Planner time blocks and shared-event owners |
 | ~Jan 16 | Flaky tests: drop the quiet ones |
 | ~Jan 17 | Second look at contradicted claims |
-| ~Jan 19 | Gemini cache writes: the estimate against the bill |
+| ~Jan 19 | Gemini cache writes: the estimate against the bill; compact calendar lists |
 | ~Jan 31 | Projects: does Jana use them? Deep research: drop its re-measures if unused |
 
 ## Work queue
@@ -41,7 +41,7 @@ In this order, unless a date above comes first.
 ### 2. Cost and models
 
 - [ ] **Gemini cache writes, priced from Jan 12** (~Jan 19, [cost-tracking.md](docs/features/cost-tracking.md#gemini-cache-writes-from-jan-12-2027)) - recorded cost against the Google Cloud bill (ours is an upper bound; expected +$20-25 a month), and cost per turn against December.
-- [ ] **A round of +160k tokens on Helium** (Jan 2 2027, $0.87) - cause unknown: find which tool result it was.
+- [ ] **Compact calendar lists** (~Jan 19, [google-calendar.md](docs/features/google-calendar.md)) - their size in "Calendar list compacted", and whether the model opens the details when it needs them.
 - [ ] **Gemini model comparison** (when Gemini 4 Helix ships; not out by Jan 1 2027: decide on another Lite model) - one paid session, ~$14-17, ask first ([routing spec](docs/superpowers/specs/2026-08-20-model-routing-design.md)):
   1. Helium against Helix on all cases, twice (~$8-10): Lite only for gate-`low` turns, only if its pass rate holds. The Helium side is also the suite's first full baseline.
   2. Neon against Helium on `chat_*` (~$5-6.50), and Neon at `low` thinking before opening it to the family (it costs nearly as much as Carbon a turn).

@@ -89,6 +89,16 @@ saying that's everything - a cut list was read as the whole day.
 from (or up to) it - a lone bound used to be dropped for the next 7 days from now; with
 neither it starts at local midnight today, not "now", so today's earlier meetings list.
 
+**Long ranges list compactly (Jan 2027):** past `GOOGLE_CALENDAR_DETAILED_MAX_DAYS` (8)
+`list_events` still returns every event, but only its title, times, place, `id`,
+`calendar_id`, a status other than confirmed and `my_response` when the user has not
+accepted. `more` names the details an event has (`description`, `attendees`,
+`conference`), and the `compact` note on the result tells the model to open them with
+`get_event` or a shorter range. A six-week listing in full had been 381k characters
+(~160k tokens), re-sent on every later call of the turn because listings are never aged
+(Jan 2 2027, $0.87). Log line: "Calendar list compacted" (`days`, `events`,
+`chars_before`, `chars_after`). Eval: `calendar_long_range_details`.
+
 **Every selected calendar (Dec 2026):** `list_events` without a `calendar_id`, or with
 `primary`, lists every calendar selected in Settings and merges them in start order
 (each event tagged with its `calendar_id`, one meeting on two calendars once); a calendar

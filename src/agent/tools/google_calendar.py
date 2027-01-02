@@ -190,6 +190,13 @@ def _google_calendar_api_request(
     return result
 
 
+def _events_path(calendar_id: str, event_id: str | None = None) -> str:
+    """The events endpoint of a calendar, or one event's, with the ids escaped
+    (a holiday calendar's id holds a "#", which cut the rest of the address off)."""
+    path = f"/calendars/{quote(calendar_id, safe='')}/events"
+    return f"{path}/{quote(event_id, safe='')}" if event_id else path
+
+
 def _format_calendar_event(event: dict[str, Any]) -> dict[str, Any]:
     """Normalize Google Calendar event payload."""
     formatted: dict[str, Any] = {
@@ -300,9 +307,7 @@ def _google_calendar_list_events(
     if max_results:
         params["maxResults"] = max(1, min(max_results, 100))
 
-    events = _google_calendar_api_request(
-        "GET", f"/calendars/{quote(calendar_id, safe='')}/events", token, params=params
-    )
+    events = _google_calendar_api_request("GET", _events_path(calendar_id), token, params=params)
     if not isinstance(events, dict):
         raise Exception("Unexpected response from Google Calendar")
     formatted_events = [_format_calendar_event(e) for e in events.get("items", [])]
@@ -325,9 +330,7 @@ def _google_calendar_list_events(
 
 
 def _google_calendar_get_event(token: str, calendar_id: str, event_id: str) -> dict[str, Any]:
-    event = _google_calendar_api_request(
-        "GET", f"/calendars/{calendar_id}/events/{event_id}", token
-    )
+    event = _google_calendar_api_request("GET", _events_path(calendar_id, event_id), token)
     if not isinstance(event, dict):
         raise Exception("Unexpected response when fetching event")
     return {"action": "get_event", "event": _format_calendar_event(event)}
@@ -432,7 +435,7 @@ def _google_calendar_create_event(
         params["sendUpdates"] = send_updates
 
     event = _google_calendar_api_request(
-        "POST", f"/calendars/{calendar_id}/events", token, params=params, data=payload
+        "POST", _events_path(calendar_id), token, params=params, data=payload
     )
     if not isinstance(event, dict):
         raise Exception("Unexpected response when creating event")
@@ -480,7 +483,7 @@ def _google_calendar_update_event(
 
     event = _google_calendar_api_request(
         "PATCH",
-        f"/calendars/{calendar_id}/events/{event_id}",
+        _events_path(calendar_id, event_id),
         token,
         params=params,
         data=payload,
@@ -495,7 +498,7 @@ def _google_calendar_delete_event(
 ) -> dict[str, Any]:
     params = {"sendUpdates": send_updates} if send_updates else None
     _google_calendar_api_request(
-        "DELETE", f"/calendars/{calendar_id}/events/{event_id}", token, params=params
+        "DELETE", _events_path(calendar_id, event_id), token, params=params
     )
     return {
         "action": "delete_event",
@@ -534,7 +537,7 @@ def _google_calendar_respond_event(
     params = {"sendUpdates": send_updates} if send_updates else None
     event = _google_calendar_api_request(
         "PATCH",
-        f"/calendars/{calendar_id}/events/{event_id}",
+        _events_path(calendar_id, event_id),
         token,
         params=params,
         data=payload,
@@ -589,8 +592,9 @@ def google_calendar(
     - "list_calendars": List calendars available to the user.
     - "list_events": List events within a time range. Without calendar_id (or
       with "primary") it covers every calendar the user selected, merged;
-      name another calendar_id to list that one alone.
-    - "get_event": Fetch a single event by ID.
+      name another calendar_id to list that one alone. Over a range longer than
+      about a week events come without their details (notes, attendees, call link).
+    - "get_event": Fetch a single event in full by event_id and its calendar_id.
     - "create_event": Create a new event (requires summary, start_time, end_time or all_day date).
     - "update_event": Update an existing event (requires event_id and at least one field to change).
     - "delete_event": Delete an event permanently (requires event_id).
@@ -641,7 +645,7 @@ def google_calendar(
     )
     handlers: dict[str, Callable[[], Any]] = {
         "list_calendars": lambda: _google_calendar_list_calendars(token),
-        "list_events": lambda: (
+        "list_events": lambda: _compact_long_listing(
             _google_calendar_list_selected_events(token, time_min, time_max, max_results, query)
             if every_selected
             else _google_calendar_list_events(
@@ -705,6 +709,56 @@ def _merged_events(listings: dict[str, _Json]) -> list[_Json]:
             seen.add(event.get("id") or "")
             events.append({**event, "calendar_id": calendar_id})
     return sorted(events, key=_start_key)
+
+
+# What a compact event keeps, and the details it only names
+_COMPACT_FIELDS = ("summary", "start", "end", "start_date", "end_date", "location")
+_DETAIL_FIELDS = ("description", "attendees", "conference")
+
+_COMPACT_NOTE = (
+    "Long range, so this list has every event but not its details: `more` names what an "
+    "event also has. When the answer needs any of it (notes, who is invited, the call "
+    'link), fetch it before answering: action="get_event" with that event\'s id as event_id '
+    "and its calendar_id - several in one step if needed - or list_events again over a "
+    f"range of up to {Config.GOOGLE_CALENDAR_DETAILED_MAX_DAYS} days, which has the details."
+)
+
+
+def _compact_event(event: _Json, calendar_id: str) -> _Json:
+    """An event's title, time and place, with the ids get_event needs and the
+    names of the details left out."""
+    compact: _Json = {"id": event.get("id"), "calendar_id": event.get("calendar_id", calendar_id)}
+    compact |= {key: event[key] for key in _COMPACT_FIELDS if event.get(key)}
+    if event.get("status") not in (None, "confirmed"):
+        compact["status"] = event["status"]
+    # A declined meeting does not take the user's time
+    mine = next((a for a in event.get("attendees") or [] if a.get("self")), None)
+    if mine and mine.get("response_status") != "accepted":
+        compact["my_response"] = mine.get("response_status")
+    if more := [key for key in _DETAIL_FIELDS if event.get(key)]:
+        compact["more"] = more
+    return compact
+
+
+def _compact_long_listing(listing: _Json) -> _Json:
+    """The listing without its events' details when it spans more than
+    GOOGLE_CALENDAR_DETAILED_MAX_DAYS. Jan 2 2027: six weeks in full were 381k
+    characters, re-sent on every later call of the turn ($0.87)."""
+    span = _bound(listing["time_max"]) - _bound(listing["time_min"])
+    if span <= timedelta(days=Config.GOOGLE_CALENDAR_DETAILED_MAX_DAYS):
+        return listing
+    calendar_id = str(listing.get("calendar_id") or "primary")
+    events = [_compact_event(event, calendar_id) for event in listing["events"]]
+    logger.info(
+        "Calendar list compacted",
+        extra={
+            "days": span.days,
+            "events": len(events),
+            "chars_before": len(str(listing["events"])),
+            "chars_after": len(str(events)),
+        },
+    )
+    return {**listing, "compact": _COMPACT_NOTE, "events": events}
 
 
 def _google_calendar_list_selected_events(
@@ -793,7 +847,7 @@ def event_label(args: Mapping[str, object]) -> str | None:
         return None
     calendar_id = str(args.get("calendar_id") or "primary")
     event = _google_calendar_api_request(
-        "GET", f"/calendars/{calendar_id}/events/{args['event_id']}", token_info[0]
+        "GET", _events_path(calendar_id, str(args["event_id"])), token_info[0]
     )
     if not isinstance(event, dict):
         return None

@@ -23,6 +23,7 @@ from collections.abc import Iterator
 from datetime import date, datetime
 from typing import Any
 from unittest.mock import patch
+from urllib.parse import unquote
 
 from src.utils.clock import app_tz
 
@@ -105,7 +106,7 @@ class FakeCalendar:
         data: dict[str, Any] | None = None,
         _retry_on_401: bool = True,
     ) -> dict[str, Any] | None:
-        parts = endpoint.strip("/").split("/")
+        parts = [unquote(part) for part in endpoint.strip("/").split("/")]
         if endpoint == "/users/me/calendarList" and method == "GET":
             return {"items": copy.deepcopy(self.calendars)}
         if len(parts) == 3 and parts[0] == "calendars" and parts[2] == "events":
@@ -138,5 +139,8 @@ def fake_calendar(fixture: dict[str, Any]) -> Iterator[FakeCalendar | None]:
         stack.enter_context(patch(f"{_TOOL}._is_google_calendar_configured", lambda: True))
         stack.enter_context(patch(f"{_TOOL}._get_google_calendar_access_token", lambda: token))
         if fake is not None:
+            # Every calendar of the fixture counts as selected in Settings
+            selected = [_PRIMARY if c.get("primary") else c["id"] for c in fake.calendars]
+            stack.enter_context(patch(f"{_TOOL}._selected_calendar_ids", lambda: selected))
             stack.enter_context(patch(f"{_TOOL}._google_calendar_api_request", fake.api_request))
         yield fake

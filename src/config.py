@@ -1325,6 +1325,9 @@ class Config:
     GOOGLE_CALENDAR_API_TIMEOUT_SECONDS: int = int(
         os.getenv("GOOGLE_CALENDAR_API_TIMEOUT_SECONDS", "10")
     )
+    # A longer list_events range comes without event details. A week and a day:
+    # a week across a clock change, or named by its two end dates, stays whole
+    GOOGLE_CALENDAR_DETAILED_MAX_DAYS = 8
     GOOGLE_CALENDAR_API_BASE_URL: str = "https://www.googleapis.com/calendar/v3"
     GOOGLE_OAUTH_TOKEN_URL: str = "https://oauth2.googleapis.com/token"  # noqa: S105 - URL, not a secret
     GOOGLE_USERINFO_URL: str = "https://www.googleapis.com/oauth2/v2/userinfo"
